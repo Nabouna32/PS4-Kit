@@ -105,6 +105,27 @@ Configure with `-DCMAKE_TOOLCHAIN_FILE=~/ps4-kit/toolchain/ps4-kit-toolchain.cma
 
 Heap and diagnostics settings are documented in the runtime headers. Profilers start disabled.
 
+### 🔧 Sélection de LLVM pour Kodi
+
+> Version : 1.0 | Dernière mise à jour : 2026-12-14 23:27 (Europe/Paris)
+
+LLVM 21 reste le choix par défaut du kit. Pour la migration Kodi, les scripts et
+CMake peuvent sélectionner LLVM 22 déjà installé, en exportant CLANG_VER=22
+avant de charger env.sh ou de configurer CMake. En invocation directe, une
+option CMake -DCLANG_VER=22 est également possible. Si les deux sélections
+sont présentes, elles doivent coïncider.
+
+Un changement de compilateur exige un nouveau répertoire de build et un
+sysroot dont l'ABI est cohérente. Ce réglage ne choisit pas à lui seul la
+version de libc++, libc++abi ou libunwind : leur construction et le contrat
+wchar_t de Kodi restent à qualifier dans #1. Ne pas réutiliser un sysroot
+ancien sans vérifier ce contrat.
+
+Validation locale : python3 -B toolchain/test-compiler-selection.py, avec
+CMake, Ninja, clang/clang++/llvm-readelf 22. Les fixtures compilent des objets
+C et C++ Orbis et vérifient les erreurs de sélection ; elles ne contiennent
+ni runtime complet ni liaison d'application ni test console.
+
 ## Platform notes
 
 These pitfalls of the PS4 toolchain and system shaped the kit's design. Keep them in mind when
