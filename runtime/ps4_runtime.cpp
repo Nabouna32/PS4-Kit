@@ -70,10 +70,12 @@ int32_t ps4k_sceKernelMapDirectMemory(void** addr, size_t len, int32_t prot, int
 int32_t ps4k_sceKernelReleaseDirectMemory(off_t start, size_t len) __asm__("sceKernelReleaseDirectMemory");
 int32_t ps4k_sceKernelQueryMemoryProtection(void* address, void** start, void** end, uint32_t* protection)
     __asm__("sceKernelQueryMemoryProtection");
+#if !defined(PS4_KIT_STANDARD_EXEC_MMAP)
 int32_t ps4k_sceKernelJitCreateSharedMemory(const char* name, size_t len, int32_t max_prot, int32_t* fd)
     __asm__("sceKernelJitCreateSharedMemory");
 int32_t ps4k_sceKernelJitCreateAliasOfSharedMemory(int32_t fd, int32_t max_prot, int32_t* alias_fd)
     __asm__("sceKernelJitCreateAliasOfSharedMemory");
+#endif
 int32_t ps4k_sceKernelClose(int32_t fd) __asm__("sceKernelClose");
 struct SceKernelSwVersion {
     size_t size;
@@ -1630,6 +1632,7 @@ void ps4_heap_profile_report(void) { reportHeapProfile(); }
 
 }  // extern "C"
 
+#if !defined(PS4_KIT_STANDARD_EXEC_MMAP)
 // --- Executable memory -------------------------------------------------------------------------------
 //
 // The JIT's / recompiler's code blocks. Jailbreaks differ in what they let a homebrew app map as
@@ -1642,8 +1645,11 @@ void ps4_heap_profile_report(void) { reportHeapProfile(); }
 
 extern "C" int ps4_jit_in_system_pool = 1;  // executable mappings from the system pool when it runs code
 
+#endif
+
 namespace {
 
+#if !defined(PS4_KIT_STANDARD_EXEC_MMAP)
 enum ExecSource { kExecSystemPool, kExecRegular, kExecMprotect, kExecFlexible, kExecDirect, kExecJitShm, kExecNone };
 const char* const kExecSourceNames[] = {"system flexible memory", "regular flexible memory (mmap)",
                                         "mmap + mprotect",        "named flexible memory",
@@ -1845,6 +1851,8 @@ ExecSource execSource() {
     return source;
 }
 
+#endif  // !PS4_KIT_STANDARD_EXEC_MMAP
+
 // --- The program image guard ---------------------------------------------------------------------------
 //
 // The program's own image (eboot.bin's segments). RPCS3 crashed in Tekken Tag Tournament 2 with the
@@ -1933,6 +1941,7 @@ bool g_reserveProtNone = false;
 
 extern "C" {
 
+#if !defined(PS4_KIT_STANDARD_EXEC_MMAP)
 void ps4_kit_set_jit_in_system_pool(int on) { ps4_jit_in_system_pool = on; }
 
 int ps4_exec_probe(void) {
@@ -1943,6 +1952,8 @@ int ps4_exec_probe(void) {
 const char* ps4_kit_exec_source(void) {
     return g_execProbed.load(std::memory_order_acquire) ? kExecSourceNames[execSource()] : "not probed yet";
 }
+
+#endif
 
 void ps4_kit_set_mmap_reserve_prot_none(int on) { g_reserveProtNone = on != 0; }
 void ps4_kit_set_image_guard(int on) { g_imageGuard.store(on != 0, std::memory_order_relaxed); }
@@ -1984,6 +1995,12 @@ int32_t __wrap_sceKernelMtypeprotect(const void* addr, size_t len, int type, int
 // the source the probe above found.
 void* __wrap_mmap(void* addr, size_t len, int prot, int flags, int fd, off_t offset) {
     const bool anonymous = fd == -1 && (flags & MAP_ANON) && !(flags & MAP_FIXED);
+#if defined(PS4_KIT_STANDARD_EXEC_MMAP)
+    // Kodi uses the ordinary OS contract for executable mappings. Do not
+    // probe alternate allocation sources or reinterpret a refused mapping.
+    if (prot & PROT_EXEC)
+        return __real_mmap(addr, len, prot, flags, fd, offset);
+#else
     if (anonymous && (prot & PROT_EXEC)) {
         static std::atomic<unsigned> s_logged{0};
         unsigned n = 0;
@@ -2002,6 +2019,7 @@ void* __wrap_mmap(void* addr, size_t len, int prot, int flags, int fd, off_t off
                     prot, result, elf(__builtin_return_address(0)));
         return result;
     }
+#endif
     // Optional: inaccessible mappings are address space reservations (QEMU's guest RAM is reserved
     // PROT_NONE, then mapped MAP_FIXED inside): reserve the range without memory behind it.
     if (anonymous && prot == PROT_NONE && len >= MB && g_reserveProtNone) {
