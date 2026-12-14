@@ -44,6 +44,7 @@
 #include <thread>
 
 #include "ps4_kit.h"
+#include "ps4_thread_dtors.h"
 
 // Declared by hand, under ps4k_ names bound to the kernel's symbols: the toolchain headers give
 // some of these the wrong (or no) prototypes, and a header that declares them differently can then
@@ -1259,26 +1260,6 @@ void* allocate(F alloc) {
         p = overflowAlloc(alloc);
     return p;
 }
-
-struct ThreadDtor {
-    void (*dtor)(void*);
-    void* obj;
-    ThreadDtor* next;
-};
-pthread_key_t g_threadDtorKey;
-pthread_once_t g_threadDtorOnce = PTHREAD_ONCE_INIT;
-
-void runThreadDtors(void* p) {
-    auto* head = static_cast<ThreadDtor*>(p);
-    while (head) {
-        ThreadDtor* next = head->next;
-        head->dtor(head->obj);
-        free(head);
-        head = next;
-    }
-}
-
-void createThreadDtorKey() { pthread_key_create(&g_threadDtorKey, runThreadDtors); }
 
 // Maps zero-filled read/write memory outside the heaps (the profiler's tables): system flexible
 // memory, else a plain mmap.
@@ -2904,16 +2885,9 @@ void ps4_timer_bench(char* out, size_t size) {
 // --- thread_local destructors ----------------------------------------------------------------------------
 
 int __cxa_thread_atexit_impl(void (*dtor)(void*), void* obj, void* /*dso_symbol*/) {
-    pthread_once(&g_threadDtorOnce, createThreadDtorKey);
-    auto* entry = static_cast<ThreadDtor*>(malloc(sizeof(ThreadDtor)));
-    if (!entry)
-        return -1;
-    // Destructors run in reverse order of registration, so push to the front.
-    entry->dtor = dtor;
-    entry->obj = obj;
-    entry->next = static_cast<ThreadDtor*>(pthread_getspecific(g_threadDtorKey));
-    pthread_setspecific(g_threadDtorKey, entry);
-    return 0;
+    // The current runtime owns process-lifetime code. Unloading a module
+    // with pending TLS destructors requires a separate lifetime contract.
+    return ps4_kit_register_thread_dtor(dtor, obj);
 }
 
 }  // extern "C"
