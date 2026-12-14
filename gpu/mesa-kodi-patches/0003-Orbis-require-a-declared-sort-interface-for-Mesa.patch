@@ -1,0 +1,37 @@
+From 1aee3a536cac536546ac23e2b8371d22bae24372 Mon Sep 17 00:00:00 2001
+From: ps4-kit <ps4-kit@localhost>
+Date: Tue, 15 Dec 2026 00:43:28 +0100
+Subject: [PATCH] Orbis: require a declared sort interface for Mesa
+
+---
+ meson.build | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
+
+diff --git a/meson.build b/meson.build
+index 2718919..c6e0c63 100644
+--- a/meson.build
++++ b/meson.build
+@@ -1504,6 +1504,23 @@ functions_to_detect = {
+ }
+ 
+ foreach f, prefix: functions_to_detect
++  if with_kodi_offscreen and f == 'qsort_s'
++    # The import interface exports qsort_s but the C headers do not
++    # declare its signature. Only select a callable, typed interface.
++    if cpp.links('''
++        #include <stdlib.h>
++        static int cmp(const void *a, const void *b, void *ctx) { return 0; }
++        int main() {
++          int a[] = {2, 1};
++          qsort_s(a, 2, sizeof(int), cmp, nullptr);
++          return 0;
++        }''', name : 'declared qsort_s')
++      pre_args += '-DHAVE_QSORT_S'
++    else
++      message('Orbis: using Mesa TLS sort adapter when qsort_s is not declared')
++    endif
++    continue
++  endif
+   if cc.has_function(f, args: pre_args, prefix: prefix)
+     pre_args += '-DHAVE_@0@'.format(f.to_upper())
+   endif

@@ -1,3 +1,6 @@
 * text=auto eol=lf
 *.png binary
 *.pkg binary
+
+# Preserve unified diff context whitespace in generated Mesa patches.
+gpu/mesa-kodi-patches/*.patch whitespace=-blank-at-eol,-blank-at-eof
