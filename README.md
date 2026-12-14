@@ -163,6 +163,7 @@ binôme hôte/cible ni archive du SDK v1 n'est réutilisé.
 
 La qualification compile les sources de sondes ABI de Kodi et le cœur du
 kit, compare les 24 champs C/C++ au témoin et contrôle les symboles TLS.
+Deux reconstructions indépendantes ont produit les trois archives à l'identique ; les résultats et les imports sont dans [la preuve JSON](docs/evidence/kodi-runtime-llvm22.json).
 Elle réalise seulement un lien relogeable : les imports système restants
 sont inventoriés, pas masqués. Ce n'est pas un SDK complet, un exécutable,
 un paquet ni un essai PS4. Le profil de consommation, les services C et
