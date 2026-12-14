@@ -1,0 +1,36 @@
+From e2f5566cef73bc47f4005499e8aac3ee5f6dad6f Mon Sep 17 00:00:00 2001
+From: ps4-kit <ps4-kit@localhost>
+Date: Tue, 15 Dec 2026 00:54:58 +0100
+Subject: [PATCH] Orbis: declare GLAPI TLS pointers as statically initialized
+
+---
+ src/mesa/glapi/glapi/glapi.h | 13 +++++++++++--
+ 1 file changed, 11 insertions(+), 2 deletions(-)
+
+diff --git a/src/mesa/glapi/glapi/glapi.h b/src/mesa/glapi/glapi/glapi.h
+index 14575cc..f6e10d9 100644
+--- a/src/mesa/glapi/glapi/glapi.h
++++ b/src/mesa/glapi/glapi/glapi.h
+@@ -69,8 +69,17 @@ typedef void (*_glapi_nop_handler_proc)(const char *name);
+ 
+ struct _glapi_table;
+ 
+-_GLAPI_EXPORT extern __THREAD_INITIAL_EXEC struct _glapi_table * _mesa_glapi_tls_Dispatch;
+-_GLAPI_EXPORT extern __THREAD_INITIAL_EXEC void * _mesa_glapi_tls_Context;
++/* The C definitions have static initialization. Clang C++ otherwise emits
++ * an optional dynamic TLS initializer import, which the Orbis loader cannot
++ * resolve. Keep the actual TLS variables and their initialization unchanged. */
++#if defined(HAVE_PS4_KODI_OFFSCREEN) && defined(__cplusplus) && defined(__clang__)
++#define GLAPI_STATIC_TLS __attribute__((require_constant_initialization))
++#else
++#define GLAPI_STATIC_TLS
++#endif
++_GLAPI_EXPORT extern __THREAD_INITIAL_EXEC GLAPI_STATIC_TLS struct _glapi_table * _mesa_glapi_tls_Dispatch;
++_GLAPI_EXPORT extern __THREAD_INITIAL_EXEC GLAPI_STATIC_TLS void * _mesa_glapi_tls_Context;
++#undef GLAPI_STATIC_TLS
+ 
+ #if DETECT_OS_WINDOWS && !defined(MAPI_MODE_SHARED_GLAPI)
+ # define GET_DISPATCH() _mesa_glapi_get_dispatch()
+-- 
+2.53.0
+
