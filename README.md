@@ -126,6 +126,48 @@ CMake, Ninja, clang/clang++/llvm-readelf 22. Les fixtures compilent des objets
 C et C++ Orbis et vérifient les erreurs de sélection ; elles ne contiennent
 ni runtime complet ni liaison d'application ni test console.
 
+### 🧰 Runtime LLVM 22 — candidat Kodi
+
+> Version : 1.0 | Dernière mise à jour : 2026-12-14 23:46 (Europe/Paris)
+
+Le profil candidat Kodi utilise LLVM 22.1.2, libc++/libc++abi/libunwind
+22.1.2, les headers OpenOrbis 0.5.4 et des caractères larges de 16 bits.
+Il est séparé du profil historique LLVM 21. Les versions, les URL de
+référence et empreintes des archives sont dans toolchain/kodi-runtime.lock.
+Le code LLVM conserve Apache-2.0 WITH LLVM-exception ; ses textes de
+licence sont extraits avec les sources. Les headers OpenOrbis conservent
+leurs notices. Ce diagnostic ne redistribue aucune bibliothèque tierce.
+
+Depuis la racine du kit, avec les archives locales identifiées par le verrou
+et un répertoire de sortie inexistant :
+
+~~~bash
+python3 -B toolchain/test-kodi-runtime.py
+python3 -B toolchain/prepare-kodi-runtime.py prepare \
+  --llvm-archive /chemin/llvm-project-22.1.2.src.tar.xz \
+  --openorbis-archive /chemin/openorbis-0.5.4.tar.gz \
+  --output /chemin/kit-kodi-runtime
+bash toolchain/build-kodi-runtime.sh /chemin/kit-kodi-runtime
+python3 -B toolchain/qualify-kodi-runtime.py \
+  --workspace /chemin/kit-kodi-runtime \
+  --kodi /chemin/Kodi-PS4 \
+  --output /chemin/kit-kodi-runtime/qualification
+~~~
+
+La préparation vérifie les empreintes, extrait les sources nécessaires et
+uniquement les headers OpenOrbis, applique les adaptations de plateforme
+et enregistre l'identité des arbres. Le build vérifie cette identité,
+reconstruit les trois bibliothèques et les installe dans son sysroot isolé.
+Un changement des sources ou du verrou exige un nouveau workspace. Aucun
+binôme hôte/cible ni archive du SDK v1 n'est réutilisé.
+
+La qualification compile les sources de sondes ABI de Kodi et le cœur du
+kit, compare les 24 champs C/C++ au témoin et contrôle les symboles TLS.
+Elle réalise seulement un lien relogeable : les imports système restants
+sont inventoriés, pas masqués. Ce n'est pas un SDK complet, un exécutable,
+un paquet ni un essai PS4. Le profil de consommation, les services C et
+la pile EGL/GLES restent à qualifier dans #1 et Nabouna32/Kodi-PS4#274.
+
 ### 🧪 Destructeurs TLS
 
 Le registre pthread du runtime est isolé dans runtime/ps4_thread_dtors.c.
