@@ -50,7 +50,7 @@ de l'hôte ; seuls les headers libdrm sont consommés côté cible.
 
 Reconstruire zlib depuis l'archive vérifiée SHA-512, dans un dossier distinct :
 
-\`\`\`bash
+```bash
 tar -xJf "$ZLIB" -C "$WORK"
 flags="--target=x86_64-pc-freebsd12-elf -D_GNU_SOURCE -D__PS4__ -D__ORBIS__ -D__OPENORBIS__ -fPIC -march=btver2 -fshort-wchar --sysroot=$RUNTIME/base -isystem $RUNTIME/sysroot/libc-overlay -isystem $RUNTIME/base/include"
 cmake -S "$WORK/zlib-1.3" -B "$WORK/zlib-build" -G Ninja \
@@ -62,18 +62,18 @@ cmake --build "$WORK/zlib-build" --target zlibstatic
 mkdir -p "$WORK/target-zlib/lib" "$WORK/target-zlib/include"
 cp "$WORK/zlib-build/libz.a" "$WORK/target-zlib/lib/"
 cp "$WORK/zlib-1.3/zlib.h" "$WORK/zlib-build/zconf.h" "$WORK/target-zlib/include/"
-\`\`\`
+```
 
 Le script ne télécharge rien, vérifie les entrées préparées, écrit le fichier
 cross et les pc isolés, configure/compile Mesa puis compile et lie la sonde :
 
-\`\`\`bash
+```bash
 cd "$KIT"
 python3 -B gpu/qualify-kodi-mesa.py \
   --workspace "$WORK" --runtime "$RUNTIME" --c-inputs "$C_INPUTS" \
   --openorbis-archive "$OPENORBIS" --kodi "$KODI" \
   --output "$WORK/qualification-fresh" --jobs 8
-\`\`\`
+```
 
 Un dossier de sortie neuf est requis. Les archives minces sont vérifiées
 par leurs membres et restent liées au dossier de build ; ne pas les exporter
