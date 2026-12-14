@@ -126,6 +126,20 @@ CMake, Ninja, clang/clang++/llvm-readelf 22. Les fixtures compilent des objets
 C et C++ Orbis et vérifient les erreurs de sélection ; elles ne contiennent
 ni runtime complet ni liaison d'application ni test console.
 
+### 🧪 Destructeurs TLS
+
+Le registre pthread du runtime est isolé dans runtime/ps4_thread_dtors.c.
+Une erreur d'initialisation, d'allocation ou d'enregistrement remonte à
+libc++abi ; une entrée non enregistrée est libérée. Les destructeurs
+enregistrés sont exécutés en ordre inverse sur le thread qui les possède.
+
+Vérification hôte : python3 -B toolchain/test-thread-dtors.py (Clang 22).
+Les paramètres --openorbis et --overlay permettent également de compiler
+le même registre en objet Orbis avec un sysroot de diagnostic identifié.
+La qualification du lien libc++abi et de l'arrêt réel reste à effectuer.
+Le registre ne gère pas la durée de vie de DSO déchargés ni ne garantit
+l'ordre d'arrêt de tous les services d'une application.
+
 ## Platform notes
 
 These pitfalls of the PS4 toolchain and system shaped the kit's design. Keep them in mind when

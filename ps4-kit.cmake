@@ -20,6 +20,7 @@ endif ()
 option(PS4_KIT_NETFS "SMB/NFS shares under /net (runtime/ps4_netfs.cpp; needs libsmb2 and libnfs)" ON)
 set(PS4_KIT_RUNTIME_SOURCES
     ${PS4_KIT_DIR}/runtime/ps4_runtime.cpp
+    ${PS4_KIT_DIR}/runtime/ps4_thread_dtors.c
     ${PS4_KIT_DIR}/runtime/ps4_dlmalloc.c
     ${PS4_KIT_DIR}/runtime/ps4_modules.cpp
     ${PS4_KIT_DIR}/runtime/ps4_crashlog.cpp
