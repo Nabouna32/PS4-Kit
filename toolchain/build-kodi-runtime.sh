@@ -11,6 +11,8 @@ export OPENORBIS="$PSB/base"
 export PS4_SYSROOT="$PSB/sysroot"
 export PS4_KIT="$(dirname -- "$HERE")"
 export CLANG_VER=22
+# Keep generated Python bytecode outside the immutable source inputs.
+export PYTHONDONTWRITEBYTECODE=1
 export JOBS="${JOBS:-8}"
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "Invalid JOBS" >&2; exit 2; }
 unset CFLAGS CXXFLAGS CPPFLAGS LDFLAGS CMAKE_TOOLCHAIN_FILE CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH
@@ -24,7 +26,7 @@ SRC="$PSB/src/llvm-project-$LLVM_VERSION.src"
     echo "OpenOrbis headers missing" >&2; exit 1;
 }
 bash "$HERE/prepare-sysroot.sh"
-FLAGS="$PS4_BASE_FLAGS -fshort-wchar"
+FLAGS="$PS4_BASE_FLAGS -fshort-wchar -ffile-prefix-map=$PSB=/ps4-kit-kodi-runtime"
 cmake -G Ninja -S "$SRC/runtimes" -B "$PSB/build/libcxx" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$PS4_SYSROOT" \
