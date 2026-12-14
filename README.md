@@ -204,6 +204,7 @@ Il s'agit d'une preuve de lien sur le sous-ensemble décrit, et non de la
 qualification d'un chargeur, de l'ensemble des modules du kit, de Kodi, d'un
 paquet ou d'une exécution sur console. Les archives C de cette expérience
 sont des entrées OpenOrbis vérifiées, pas une reconstruction source de la libc.
+Deux liens indépendants ont produit les mêmes ELF, avec 88 imports chacun attribués aux interfaces attendues. Voir [la preuve JSON](docs/evidence/kodi-runtime-link.json).
 Le profil graphique et la consommation effective par Kodi restent dans #1.
 
 ### 🧪 Destructeurs TLS
