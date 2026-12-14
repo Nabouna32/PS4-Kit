@@ -5,8 +5,8 @@
     "tag": "mesa-26.0.8",
     "base_commit": "60e95b787857afbc9a00b693b91c0d9c8923a430",
     "base_tree": "bb30218e53da2673a5877a30485ce1b0473860d8",
-    "patched_tree": "15f2df29948629acffc535b6a4ba6dd93967b66e",
-    "reference_commit": "3d04f5c878702b0fdad9b56aee282278caa9e4b0",
+    "patched_tree": "7ae80b096e24ab4f25bf67af65f89f146b1382b4",
+    "reference_commit": "e2f5566cef73bc47f4005499e8aac3ee5f6dad6f",
     "patch_sha256": {
       "gpu/mesa-patches/0001-PS4-build-RADV-statically-skip-FreeBSD-only-APIs.patch": "f060b5acd63ce73ca9fbc826fec6d96035547f1c3a78f40448f0da5174c6b431",
       "gpu/mesa-patches/0002-PS4-amdgpu-kernel-interface-over-GNM-ac_ps4_drm.c-no.patch": "9448e1131108afad68e6f5d7bda93d1f07b68e69497cc2bf7a778fed2eeecdbd",
@@ -47,7 +47,8 @@
       "gpu/mesa-kodi-patches/0002-Orbis-select-static-RADV-from-offscreen-EGL-Zink.patch": "1d0937880c15e4f6d1dd23ae578cb9413e099740b98991d13aa038982266e71d",
       "gpu/mesa-kodi-patches/0003-Orbis-require-a-declared-sort-interface-for-Mesa.patch": "5b7cf2d270c53d0a933e66ba775a425e7556f89c81e107706973a5d73f8afa60",
       "gpu/mesa-kodi-patches/0004-Orbis-report-unavailable-BSD-CPU-HUD-accounting.patch": "6a30be7e4cc1559449b02e7de373a79bfcaf079e08b6c35b32c0acbeabffa017",
-      "gpu/mesa-kodi-patches/0005-Orbis-include-the-common-DRI-image-frontend-without-.patch": "570533adfafad15fc2786a7e13c17c00c533e8775a8c1597095f6287936e21ed"
+      "gpu/mesa-kodi-patches/0005-Orbis-include-the-common-DRI-image-frontend-without-.patch": "570533adfafad15fc2786a7e13c17c00c533e8775a8c1597095f6287936e21ed",
+      "gpu/mesa-kodi-patches/0006-Orbis-declare-GLAPI-TLS-pointers-statically-initialized.patch": "fb9f61e1a64f36cdc081113fef2ed27d77b32d365f0e68ef2f2d2a2e98d19f7b"
     }
   },
   "v1_reference": {
@@ -181,7 +182,7 @@
     "-Dspirv-tools=disabled",
     "-Dperfetto=false",
     "-Dselinux=false",
-    "-Dradv-build-id=e2749a983cea93e60115b5a5a1da55176b6cf34a"
+    "-Dradv-build-id=a2415db9e5ae01f5fa00f42be252bafcc56eff75"
   ],
   "targets": [
     "src/egl/libEGL.a",
