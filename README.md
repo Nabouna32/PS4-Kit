@@ -169,6 +169,43 @@ sont inventoriés, pas masqués. Ce n'est pas un SDK complet, un exécutable,
 un paquet ni un essai PS4. Le profil de consommation, les services C et
 la pile EGL/GLES restent à qualifier dans #1 et Nabouna32/Kodi-PS4#274.
 
+### 🔗 Qualification du lien C pour Kodi
+
+> Version : 1.0 | Dernière mise à jour : 2026-12-14 23:59 (Europe/Paris)
+
+Le candidat Kodi utilise le profil CMake PS4_KIT_STANDARD_EXEC_MMAP=ON :
+les allocations de mémoire exécutable suivent les appels POSIX ordinaires
+et leurs erreurs, sans sondes ni mécanismes spécifiques aux émulateurs.
+Les API propres à ces mécanismes sont absentes du profil. Le comportement
+historique des autres consommateurs n'est pas modifié. La compatibilité des
+dépendances et extensions Kodi doit encore être vérifiée.
+
+Après la construction du candidat LLVM 22 ci-dessus, avec l'archive
+OpenOrbis 0.5.4 d'empreinte verrouillée et les sources de Kodi :
+
+~~~bash
+python3 -B toolchain/test-kodi-link.py
+python3 -B toolchain/qualify-kodi-link.py \
+  --workspace /chemin/kit-kodi-runtime \
+  --kodi /chemin/Kodi-PS4 \
+  --openorbis-archive /chemin/openorbis-0.5.4.tar.gz \
+  --output /chemin/kit-kodi-runtime/qualification-elf
+~~~
+
+Le diagnostic extrait uniquement les bibliothèques C et interfaces nécessaires
+au lien, sans reprendre les anciennes archives C++. Il compile le cœur du
+kit, le gestionnaire mémoire et le registre TLS, ainsi que les sondes ABI de
+Kodi. Les trois fonctions de chaînes larges de la libc sont testées sur hôte
+en tant que routines pures, sans appels système. Les deux liens ELF sont
+contrôlés sans symbole fort non résolu, avec les noms de dépendances attendus,
+les imports attribués aux interfaces et le segment TLS inspecté.
+
+Il s'agit d'une preuve de lien sur le sous-ensemble décrit, et non de la
+qualification d'un chargeur, de l'ensemble des modules du kit, de Kodi, d'un
+paquet ou d'une exécution sur console. Les archives C de cette expérience
+sont des entrées OpenOrbis vérifiées, pas une reconstruction source de la libc.
+Le profil graphique et la consommation effective par Kodi restent dans #1.
+
 ### 🧪 Destructeurs TLS
 
 Le registre pthread du runtime est isolé dans runtime/ps4_thread_dtors.c.

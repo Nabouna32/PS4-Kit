@@ -60,17 +60,19 @@ def qualify(workspace, kodi, output):
              "-funwind-tables", "-march=btver2", "-fshort-wchar",
              "--sysroot=" + str(base), "-isystem", str(sysroot / "libc-overlay"),
              "-isystem", str(base / "include")]
+    flags += [f"-ffile-prefix-map={workspace}=/ps4-kit-kodi-runtime",
+              f"-ffile-prefix-map={KIT}=/ps4-kit", f"-ffile-prefix-map={kodi}=/kodi-ps4"]
     cxx = ["-nostdinc++", "-isystem", str(sysroot / "include/c++/v1"), *flags]
     probe_flags = ["-DEXPECT_ORBIS_ABI=1", f'-DPROBE_BUILD_ID="{build_id}"',
                    "-D_POSIX_C_SOURCE=200809L", "-Wall", "-Wextra",
                    "-Wpedantic", "-Werror"]
 
-    def compile_source(source, name, extra, cxx_standard="c++17"):
+    def compile_source(source, name, extra, cxx_standard="c++17", c_standard="c11"):
         cpp = source.suffix == ".cpp"
         path = output / name
         run("clang++-22" if cpp else "clang-22",
             *(cxx if cpp else flags),
-            "-std=" + (cxx_standard if cpp else "c11"),
+            "-std=" + (cxx_standard if cpp else c_standard),
             *extra, "-c", str(source), "-o", str(path))
         read_elf(path)
         return path
@@ -79,9 +81,17 @@ def qualify(workspace, kodi, output):
                                    name + ".o", probe_flags)
               for name in ("abi_c.c", "abi_peer.cpp", "main.cpp", "tls_destructor.cpp")}
     core = compile_source(KIT / "runtime/ps4_runtime.cpp", "kit-runtime.o",
-                          ["-O2"], "c++20")
+                          ["-O2", "-DPS4_KIT_STANDARD_EXEC_MMAP=1"], "c++20")
     registry = compile_source(KIT / "runtime/ps4_thread_dtors.c", "registry.o",
                               ["-Wall", "-Wextra", "-Werror"])
+    heap = compile_source(KIT / "runtime/ps4_dlmalloc.c", "heap.o",
+                          ["-O2"], c_standard="gnu11")
+    core_symbols = run("llvm-nm-22", str(core))
+    if any(name in core_symbols for name in ("sceKernelJitCreate",
+                                            "ps4_exec_probe",
+                                            "ps4_jit_in_system_pool")):
+        raise ValueError("Nonstandard executable-mapping API in Kodi profile")
+
     spec = importlib.util.spec_from_file_location(
         "abi_layout", kodi / "toolchain/qa/abi-layout.py")
     abi = importlib.util.module_from_spec(spec)
@@ -109,7 +119,7 @@ def qualify(workspace, kodi, output):
                                ("tls", ("tls_destructor.cpp",))):
         target = output / (name + ".relocatable.o")
         run("ld.lld-22", "-r", "-o", str(target),
-            *[str(probes[n]) for n in source_names], str(core), str(registry),
+            *[str(probes[n]) for n in source_names], str(core), str(registry), str(heap),
             "--start-group", *[str(sysroot / "lib" / n) for n in LIBRARIES],
             "--end-group")
         read_elf(target)
@@ -122,11 +132,13 @@ def qualify(workspace, kodi, output):
         results[name] = {"status": "RELOCATABLE_LINK_ONLY", "sha256": digest(target),
                          "undefined_count": len(undefined),
                          "undefined_symbols": undefined}
-    return {"schema_version": 1, "kit_commit": kit_commit, "kodi_commit": kodi_commit,
+    return {"schema_version": 2, "kit_commit": kit_commit, "kodi_commit": kodi_commit,
             "compiler": run("clang-22", "--version").splitlines()[0],
             "prepared": json.loads((workspace / "prepared.json").read_text()),
             "archives": libs, "abi_fields": fields[0], "abi_reference_match": True,
-            "kit_core": "COMPILED", "tls_symbols_resolved": True,
+            "kit_core": "COMPILED", "heap": "COMPILED",
+            "runtime_profile": "STANDARD_EXEC_MMAP",
+            "tls_symbols_resolved": True,
             "relocatable_links": results, "executable_link": "NOT_PERFORMED",
             "hardware_execution": "NOT_PERFORMED"}
 

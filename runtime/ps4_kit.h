@@ -148,6 +148,9 @@ void ps4_heap_profile_report(void);
 
 // --- Executable memory and mmap ----------------------------------------------------------------
 
+// The standard executable-mapping profile exposes only the normal
+// mmap/mprotect contract; the emulator-specific probe API is unavailable.
+#if !defined(PS4_KIT_STANDARD_EXEC_MMAP)
 // Executable mappings from the system flexible pool when it runs code (default 1). 0 keeps them
 // out of it. Read once, at the first executable mmap. (DolphinPS4's ps4.ini sets it directly.)
 extern int ps4_jit_in_system_pool;
@@ -156,6 +159,7 @@ void ps4_kit_set_jit_in_system_pool(int on);
 // may call it at startup to log it early). Returns the source (0..5) or -1 when none runs code.
 int ps4_exec_probe(void);
 const char* ps4_kit_exec_source(void);  // its name, "not probed yet" before the first probe
+#endif
 // Inaccessible anonymous mappings of 1 MiB and more only reserve address space, with no memory
 // behind them (QEMU reserves guest RAM PROT_NONE, then maps MAP_FIXED inside). Default 0: such a
 // mapping is backed, so a later mprotect to read/write works.
