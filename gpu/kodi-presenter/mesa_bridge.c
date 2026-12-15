@@ -67,9 +67,9 @@ VkResult kp_mesa_present(const void *rgba, size_t bytes, size_t pitch,
             result = report(kp_videoout_wait(KP_MESA_TIMEOUT_NS), "display");
         else if (gpu.result == VK_ERROR_DEVICE_LOST)
             result = gpu.result;
-        if (result != VK_SUCCESS)
-            failed = true;
     }
+    if (owned && result != VK_SUCCESS)
+        failed = true;
     pthread_mutex_unlock(&lock);
     return result;
 }

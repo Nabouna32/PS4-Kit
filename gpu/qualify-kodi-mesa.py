@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Build/link the locked offscreen graphics candidate. Never execute target ELF."""
+"""Build/link locked offscreen or native graphics profiles; never execute target ELF."""
 import argparse
 import hashlib
 import importlib.util
@@ -13,7 +13,9 @@ import tarfile
 import tempfile
 
 KIT = Path(__file__).resolve().parents[1]
-LOCK = json.loads((KIT / "gpu/kodi-mesa.lock.json").read_text())
+LOCK_PATH = KIT / "gpu/kodi-mesa.lock.json"
+LOCK = json.loads(LOCK_PATH.read_text())
+NATIVE = None
 spec = importlib.util.spec_from_file_location("c_link", KIT / "toolchain/qualify-kodi-link.py")
 link = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(link)
@@ -24,6 +26,28 @@ run = link.runtime.run
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def load_native():
+    global NATIVE
+    path = KIT / "gpu/kodi-mesa-native.lock.json"
+    NATIVE = json.loads(path.read_text())
+    require(NATIVE["offscreen_lock_sha256"] == digest(LOCK_PATH), "Offscreen lock mismatch")
+    require(NATIVE["base_tree"] == LOCK["mesa"]["patched_tree"], "Native base mismatch")
+    require(not set(NATIVE["patch_sha256"]) & set(LOCK["mesa"]["patch_sha256"]),
+            "Native patch overlaps base")
+    for name, sha in NATIVE["presenter_sha256"].items():
+        require(digest(KIT / name) == sha, f"Native input differs: {name}")
+    LOCK["mesa"]["patch_sha256"].update(NATIVE["patch_sha256"])
+    LOCK["mesa"]["patched_tree"] = NATIVE["patched_tree"]
+    LOCK["mesa"]["reference_commit"] = NATIVE["reference_commit"]
+    LOCK["options"] = [option for option in LOCK["options"]
+                       if not option.startswith("-Dradv-build-id=")]
+    LOCK["options"] += ["-Dps4-kodi-videoout=true", "-Dradv-build-id=" + NATIVE["radv_build_id"]]
+
+
+def build_directory(work):
+    return work / ("build-mesa-native" if NATIVE else "build-mesa")
 
 
 def verify_inputs(work, runtime, c_inputs, archive, kodi):
@@ -93,7 +117,12 @@ def build(work, runtime, c_inputs, jobs):
                       ("KIT", KIT), ("C_INPUTS", c_inputs)):
         require(not any(c in str(path) for c in ("'", "\\", "\n")), "Unsupported path")
         cross = cross.replace("@" + key + "@", str(path))
-    write_exact(work / "cross.ini", cross)
+    cross_path = work / ("cross-native.ini" if NATIVE else "cross.ini")
+    if NATIVE:
+        include = f"'-I{KIT}/gpu/kodi-presenter', "
+        cross = cross.replace("c_args = [", "c_args = [" + include)
+        cross = cross.replace("cpp_args = [", "cpp_args = [" + include)
+    write_exact(cross_path, cross)
     pc = work / "target-pkgconfig"
     pc.mkdir(exist_ok=True)
     drm = work / "host-inputs/drm/usr/include"
@@ -112,9 +141,9 @@ def build(work, runtime, c_inputs, jobs):
     env.update(PYTHONDONTWRITEBYTECODE="1",
                PYTHONPATH=str(work / "host-inputs/mako/usr/lib/python3/dist-packages"),
                MESA_GIT_SHA1_OVERRIDE=LOCK["mesa"]["reference_commit"])
-    dest = work / "build-mesa"
+    dest = build_directory(work)
     setup = ["meson", "setup", str(dest), str(work / "mesa-stable"),
-             "--cross-file", str(work / "cross.ini"), "--wrap-mode=nodownload",
+             "--cross-file", str(cross_path), "--wrap-mode=nodownload",
              *LOCK["options"]]
     if (dest / "build.ninja").exists():
         setup.append("--reconfigure")
@@ -148,7 +177,7 @@ def archive_identity(path, build_root):
 def qualify(work, runtime, c_inputs, archive, kodi, output):
     output.mkdir(exist_ok=False)
     mesa = work / "mesa-stable"
-    build_root = work / "build-mesa"
+    build_root = build_directory(work)
     base = runtime / "base"
     sysroot = runtime / "sysroot"
     libs = [sysroot / "lib" / n for n in link.runtime.LIBRARIES]
@@ -169,7 +198,10 @@ def qualify(work, runtime, c_inputs, archive, kodi, output):
                 extra_hashes[name] = digest(target)
     require(set(extra_hashes) == set(extra), "Missing graphics interface")
     kodi_commit = run("git", "-C", str(kodi), "rev-parse", "HEAD").strip()
-    build_id = hashlib.sha256((LOCK["mesa"]["patched_tree"] + kodi_commit).encode()).hexdigest()
+    identity = LOCK["mesa"]["patched_tree"] + kodi_commit
+    if NATIVE:
+        identity += digest(KIT / "gpu/kodi-mesa-native.lock.json")
+    build_id = hashlib.sha256(identity.encode()).hexdigest()
     flags = ["--target=x86_64-pc-freebsd12-elf", "-D_GNU_SOURCE", "-D__PS4__",
              "-D__ORBIS__", "-D__OPENORBIS__", "-fPIC", "-funwind-tables", "-march=btver2",
              "-fshort-wchar", "--sysroot=" + str(base), "-isystem", str(sysroot / "libc-overlay"),
@@ -190,6 +222,17 @@ def qualify(work, runtime, c_inputs, archive, kodi, output):
                    ["-O2", "-DPS4_KIT_STANDARD_EXEC_MMAP=1"], "c++20")
     compile_source(KIT / "runtime/ps4_thread_dtors.c", "registry.o", ["-O2"])
     compile_source(KIT / "runtime/ps4_dlmalloc.c", "heap.o", ["-O2"], "gnu11")
+    native_objects = []
+    if NATIVE:
+        presenter = KIT / "gpu/kodi-presenter"
+        include = ["-I" + str(mesa / "include"), "-O2", "-Wall", "-Wextra", "-Werror"]
+        for source, standard in (("presenter.c", "c11"), ("videoout.cpp", "c++20"),
+                                 ("mesa_bridge.c", "c11")):
+            name = Path(source).stem + "-native.o"
+            compile_source(presenter / source, name, include, standard)
+            native_objects.append(name)
+        compile_source(presenter / "native_probe.c", "native-probe.o",
+                       [*include, f'-DPROBE_BUILD_ID="{build_id}"'])
     definitions = link.symbols(run("llvm-nm-22", "--defined-only", "--extern-only",
                                    "--format=posix", str(output / "core.o")))
     wraps = sorted(n.removeprefix("__wrap_") for n in definitions if n.startswith("__wrap_"))
@@ -199,44 +242,105 @@ def qualify(work, runtime, c_inputs, archive, kodi, output):
                "--script", str(c_inputs / "link.x"), "--eh-frame-hdr", "-L" + str(c_inputs / "lib"),
                "-L" + str(interfaces), *[f"--wrap={fn}" for fn in wraps], "-o", str(target),
                str(c_inputs / "lib/crt1.o"), *[str(output / n) for n in
-                 ("probe.o", "core.o", "registry.o", "heap.o")], "--start-group",
+                 ("probe.o", "core.o", "registry.o", "heap.o", *native_objects)], "--start-group",
                *paths[:3], "--whole-archive", paths[3], "--no-whole-archive", *paths[4:],
                str(work / "target-zlib/lib/libz.a"), *map(str, libs), "-lc", "-lm",
                "-lpthread", "-ldl", "-lclang_rt.builtins-x86_64", "-lkernel",
                "-lSceLibcInternal", "-lSceSystemService", "-lSceGnmDriver", "-lSceVideoOut",
                "--end-group"]
     run(*command)
-    header = run("llvm-readelf-22", "-h", str(target))
-    require(all(x in header for x in ("ELF64", "DYN (Shared object file)", "X86-64")),
-            "Invalid graphics ELF")
-    dynamic = run("llvm-readelf-22", "-d", str(target))
-    needed = re.findall(r"Shared library: \[([^\]]+)\]", dynamic)
-    names = (*link.INTERFACES, *extra)
-    require(set(needed) == set(names) and len(needed) == len(names) and "PIE" in dynamic
-            and not re.search(r"\((RPATH|RUNPATH)\)", dynamic), "Unexpected dynamic dependencies")
-    imports = link.symbols(run("llvm-nm-22", "--dynamic", "--undefined-only",
-                               "--format=posix", str(target)))
-    require(not any("sceKernelJitCreate" in n or "__cxa_thread_atexit" in n for n in imports),
-            "Unexpected JIT or unresolved TLS import")
-    providers = {name: link.symbols(run("llvm-nm-22", "--dynamic", "--defined-only",
-                                       "--extern-only", "--format=posix",
-                                       str((interfaces if name in extra else c_inputs / "lib") / name)))
-                 for name in names}
-    mapped = link.import_map(imports, providers)
-    require(all(mapped.values()), 'Unattributed dynamic imports: ' + ', '.join(n for n, libs in mapped.items() if not libs))
-    tls = [line.strip() for line in run("llvm-readelf-22", "-lW", str(target)).splitlines()
-           if line.strip().startswith("TLS ")]
-    require(len(tls) == 1, "Expected TLS program header")
-    return {"schema_version": 1, "status": "ELF_LINKED_NOT_EXECUTED",
+    def inspect(target):
+        header = run("llvm-readelf-22", "-h", str(target))
+        require(all(x in header for x in ("ELF64", "DYN (Shared object file)", "X86-64")),
+                "Invalid graphics ELF")
+        dynamic = run("llvm-readelf-22", "-d", str(target))
+        needed = re.findall(r"Shared library: \[([^\]]+)\]", dynamic)
+        names = (*link.INTERFACES, *extra)
+        require(set(needed) == set(names) and len(needed) == len(names) and "PIE" in dynamic
+                and not re.search(r"\((RPATH|RUNPATH)\)", dynamic), "Unexpected dynamic dependencies")
+        imports = link.symbols(run("llvm-nm-22", "--dynamic", "--undefined-only",
+                                   "--format=posix", str(target)))
+        require(not any("sceKernelJitCreate" in n or "__cxa_thread_atexit" in n for n in imports),
+                "Unexpected JIT or unresolved TLS import")
+        providers = {name: link.symbols(run("llvm-nm-22", "--dynamic", "--defined-only",
+                                           "--extern-only", "--format=posix",
+                                           str((interfaces if name in extra else c_inputs / "lib") / name)))
+                     for name in names}
+        mapped = link.import_map(imports, providers)
+        require(all(mapped.values()), 'Unattributed dynamic imports: ' + ', '.join(n for n, libs in mapped.items() if not libs))
+        tls = [line.strip() for line in run("llvm-readelf-22", "-lW", str(target)).splitlines()
+               if line.strip().startswith("TLS ")]
+        require(len(tls) == 1, "Expected TLS program header")
+        if NATIVE:
+            defined = run("llvm-nm-22", "--defined-only", "--format=posix", str(target))
+            require(all(re.search(r"^" + re.escape(name) + r" [Tt] ", defined, re.M)
+                        for name in ("eglCreateWindowSurface", "eglSwapBuffers",
+                                     "wsi_kodi_create_surface", "kodi_swap_buffers",
+                                     "kp_mesa_open", "kp_mesa_present", "kp_mesa_close")),
+                    "Native EGL/presenter implementation missing from link")
+        return {"sha256": digest(target), "bytes": target.stat().st_size,
+                "needed": needed, "dynamic_import_count": len(imports),
+                "strong_import_count": sum(t not in ("w", "v") for t in imports.values()),
+                "import_providers": mapped, "tls_program_header": tls[0]}
+
+    pbuffer_elf = inspect(target)
+    native_elf = None
+    if NATIVE:
+        native_target = output / "native-graphics.elf"
+        native_command = [str(native_target) if arg == str(target) else
+                          str(output / "native-probe.o") if arg == str(output / "probe.o") else arg
+                          for arg in command]
+        run(*native_command)
+        native_elf = inspect(native_target)
+    result = {"schema_version": 1, "status": "ELF_LINKED_NOT_EXECUTED",
             "mesa_tree": LOCK["mesa"]["patched_tree"], "patches_replayed": len(LOCK["mesa"]["patch_sha256"]),
             "kit_commit": run("git", "rev-parse", "HEAD").strip(), "kodi_commit": kodi_commit,
             "lock_sha256": digest(KIT / "gpu/kodi-mesa.lock.json"), "build_id": build_id,
             "archives": archives, "extra_interfaces_sha256": extra_hashes,
-            "elf": {"sha256": digest(target), "bytes": target.stat().st_size,
-                    "needed": needed, "dynamic_import_count": len(imports),
-                    "strong_import_count": sum(t not in ("w", "v") for t in imports.values()),
-                    "import_providers": mapped, "tls_program_header": tls[0]},
+            "elf": pbuffer_elf,
             "hardware_execution": "NOT_PERFORMED", "native_presentation": "NOT_IMPLEMENTED"}
+    if NATIVE:
+        result.update(native_elf=native_elf, native_lock_sha256=digest(
+            KIT / "gpu/kodi-mesa-native.lock.json"),
+            native_presentation="IMPLEMENTED_LINKED_NOT_EXECUTED",
+            native_objects_sha256={name: digest(output / name) for name in native_objects})
+        result["host"] = qualify_native_host(runtime, mesa, output)
+    return result
+
+
+def qualify_native_host(runtime, mesa, output):
+    presenter = KIT / "gpu/kodi-presenter"
+    module_spec = importlib.util.spec_from_file_location("presenter_qualification", presenter / "qualify.py")
+    module = importlib.util.module_from_spec(module_spec)
+    module_spec.loader.exec_module(module)
+    scenarios = (*module.SCENARIOS, "mesa-success", "mesa-gpu-timeout", "mesa-device-lost",
+                 "mesa-status-error", "mesa-submit-error", "mesa-display-timeout",
+                 "mesa-close-error", "mesa-quarantine")
+    common = ["-g", "-O1", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined",
+              "-fno-sanitize-recover=all"]
+    objects = []
+    for name in ("presenter", "mesa_bridge"):
+        obj = output / (name + "-host.o")
+        run("gcc", "-std=c11", "-Wpedantic", *common, "-I" + str(mesa / "include"),
+            "-c", str(presenter / (name + ".c")), "-o", str(obj))
+        objects.append(str(obj))
+    exe = output / "test-native-bridge"
+    run("g++", "-std=c++20", *common, "-DKP_TEST_MESA_BRIDGE", "-I" + str(mesa / "include"),
+        "-idirafter", str(runtime / "base/include"), str(presenter / "videoout.cpp"),
+        str(presenter / "test_videoout.cpp"), *objects, "-pthread", "-o", str(exe))
+    env = dict(os.environ, ASAN_OPTIONS="halt_on_error=1:detect_leaks=1",
+               UBSAN_OPTIONS="halt_on_error=1")
+    results = {}
+    for test in scenarios:
+        trial = subprocess.run([str(exe), test], cwd=KIT, env=env, text=True,
+                               capture_output=True, timeout=15, check=True)
+        require(trial.stdout.strip() == f"PASS {test}" and
+                all(line.startswith("Kodi VideoOut ") for line in trial.stderr.splitlines()),
+                f"Unexpected host result: {test}")
+        results[test] = "PASS"
+    return {"compiler": run("gcc", "--version").splitlines()[0],
+            "sanitizers": ["address", "undefined"], "scenarios": results,
+            "execution": "HOST_SIMULATED_VIDEOOUT_AND_GPU_FENCE"}
 
 
 if __name__ == "__main__":
@@ -244,16 +348,26 @@ if __name__ == "__main__":
     for name in ("workspace", "runtime", "c-inputs", "openorbis-archive", "kodi", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--jobs", type=int, default=8)
+    parser.add_argument("--native-videoout", action="store_true")
     args = parser.parse_args()
     work, runtime, c_inputs, archive, kodi, output = (
         getattr(args, name).resolve() for name in
         ("workspace", "runtime", "c_inputs", "openorbis_archive", "kodi", "output"))
     try:
         require(args.jobs > 0 and not output.exists(), "Use a fresh output directory and positive job count")
+        if args.native_videoout:
+            load_native()
         verify_inputs(work, runtime, c_inputs, archive, kodi)
         build(work, runtime, c_inputs, args.jobs)
         result = qualify(work, runtime, c_inputs, archive, kodi, output)
         (output / "evidence.json").write_text(json.dumps(result, indent=2) + "\n")
         print(json.dumps({k: v for k, v in result["elf"].items() if k != "import_providers"}, indent=2))
+        if NATIVE:
+            print("Native ELF:", result["native_elf"]["sha256"])
+            print("Host scenarios:", len(result["host"]["scenarios"]))
     except (OSError, ValueError, subprocess.SubprocessError) as error:
+        if isinstance(error, subprocess.CalledProcessError) and error.output:
+            print(error.output)
+        if isinstance(error, subprocess.CalledProcessError) and error.stderr:
+            print(error.stderr)
         parser.exit(1, f"Graphics qualification failed: {error}\n")
