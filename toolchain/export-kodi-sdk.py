@@ -100,7 +100,7 @@ def compile_runtime(output, runtime):
     ):
         obj = output / "lib" / name
         run("clang++-22" if source.endswith(".cpp") else "clang-22",
-            *flags, "-std=" + standard, *extra, "-c", str(KIT / "runtime" / source),
+            *extra, *flags, "-std=" + standard, "-c", str(KIT / "runtime" / source),
             "-o", str(obj))
         require(graphics.link.runtime.read_elf(obj) == 1, "Invalid runtime object")
     defined = graphics.link.symbols(run("llvm-nm-22", "--defined-only", "--extern-only",
