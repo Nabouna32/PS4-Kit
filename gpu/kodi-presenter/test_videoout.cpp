@@ -378,8 +378,11 @@ int main(int argc, char **argv)
         assert(kp_videoout_error().operation == KP_OP_REGISTER);
         assert(kp_videoout_stop() == KP_STATE && kp_videoout_start() == KP_INVALID);
         assert(d.unregisters == 0 && d.closes == 0 && d.unmaps == 0 && d.releases == 0);
-    } else if (test == "initial-owner") {
-        d.status.currentBuffer = 0;
+    } else if (test == "initial-owner" || test == "initial-other-owner" ||
+               test == "initial-pending") {
+        if (test == "initial-owner") d.status.currentBuffer = 0;
+        if (test == "initial-other-owner") d.status.currentBuffer = 3;
+        if (test == "initial-pending") d.status.numFlipPending = 1;
         assert(kp_videoout_start() == KP_STATE && !d.allocated && d.registrations == 0);
         finish();
     } else if (test == "owner-race") {
@@ -391,6 +394,8 @@ int main(int argc, char **argv)
         assert(kp_videoout_present(d.source.data(), frame - 1, row, wait_gpu, nullptr, 0) == KP_INVALID);
         assert(kp_videoout_present(d.source.data(), d.source.size(), row - 1, wait_gpu, nullptr, 0) == KP_INVALID);
         assert(kp_videoout_present(d.source.data(), SIZE_MAX, SIZE_MAX, wait_gpu, nullptr, 0) == KP_INVALID);
+        assert(kp_videoout_present(d.buffers[0], frame, row, wait_gpu, nullptr, 0) == KP_INVALID);
+        assert(kp_videoout_present(d.source.data(), d.source.size(), pitch, wait_gpu, nullptr, UINT64_MAX) == KP_INVALID);
         assert(d.waits == 0 && d.submits == 0);
         assert_untouched(0);
         finish();

@@ -25,11 +25,6 @@ static enum kp_result invalid_status(struct kp_presenter *p)
     return KP_STATE;
 }
 
-static bool own_index(int index)
-{
-    return index >= 0 && index < KP_BUFFER_COUNT;
-}
-
 static bool idle(const struct kp_status *s)
 {
     return s->pending == 0 && s->gpu_pending == 0;
@@ -76,9 +71,9 @@ enum kp_result kp_start(struct kp_presenter *p, const struct kp_backend *ops,
     enum kp_result result = read_status(p, &p->observed);
     if (result != KP_OK)
         return result;
-    /* The handle must not already be presenting into our reserved slots.
-     * An initial state whose ownership cannot be established is rejected. */
-    if (!idle(&p->observed) || own_index(p->observed.current))
+    /* Require an idle handle without a displayed buffer. Do not claim a
+     * preexisting scanout, even outside our two slots. */
+    if (!idle(&p->observed) || p->observed.current != -1)
         return invalid_status(p);
 
     p->allocation_attempted = true;
@@ -173,6 +168,10 @@ enum kp_result kp_wait_display(struct kp_presenter *p, uint64_t timeout_ns)
             return backend_error(p, KP_OP_CLOCK, rc);
         if (previous <= now)
             return backend_error(p, KP_OP_CLOCK, KP_STATE);
+        if (previous - start >= timeout_ns) {
+            p->error = (struct kp_error){KP_OP_DISPLAY_WAIT, KP_TIMEOUT};
+            return KP_TIMEOUT;
+        }
     }
 }
 
@@ -182,10 +181,20 @@ enum kp_result kp_present(struct kp_presenter *p, const void *rgba,
 {
     if (!p || !p->registered || p->poisoned || p->stopping)
         return KP_STATE;
-    if (!rgba || !wait_gpu || source_pitch < p->row_bytes ||
-        (p->height > 1 && source_pitch > (SIZE_MAX - p->row_bytes) / (p->height - 1)) ||
-        source_bytes < source_pitch * (p->height - 1) + p->row_bytes)
+    if (!rgba || !wait_gpu || timeout_ns == UINT64_MAX || source_pitch < p->row_bytes ||
+        (p->height > 1 && source_pitch > (SIZE_MAX - p->row_bytes) / (p->height - 1)))
         return KP_INVALID;
+    const size_t required = source_pitch * (p->height - 1) + p->row_bytes;
+    const uintptr_t src_begin = (uintptr_t)rgba;
+    if (source_bytes < required || required > UINTPTR_MAX - src_begin)
+        return KP_INVALID;
+    for (unsigned i = 0; i < KP_BUFFER_COUNT; ++i) {
+        const uintptr_t dst_begin = (uintptr_t)p->buffers[i];
+        if (p->frame_bytes > UINTPTR_MAX - dst_begin ||
+            (src_begin < dst_begin + p->frame_bytes &&
+             dst_begin < src_begin + required))
+            return KP_INVALID;
+    }
 
     enum kp_result result = kp_poll(p);
     if (result != KP_OK)
