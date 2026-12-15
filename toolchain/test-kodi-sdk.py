@@ -127,6 +127,8 @@ def qualify(sdk, kodi, output):
     config = ["cmake", "-G", "Ninja", "-S", str(source),
               "-DCMAKE_TOOLCHAIN_FILE=" + str(relocated / "cmake/ps4-kit.cmake"),
               "-DPS4_KIT_EXPECTED_MANIFEST_SHA256=" + manifest, "-DCMAKE_BUILD_TYPE=Release",
+              "-DCMAKE_C_FLAGS=-O1", "-DCMAKE_CXX_FLAGS=-O1",
+              "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--build-id=sha1",
               "-DKODI=" + str(kodi), "-DKIT=" + str(KIT), "-DBUILD_ID=" + manifest]
     build = output / "build"
     command([*config, "-B", str(build)], output / "configure.log", env)
@@ -141,6 +143,8 @@ def qualify(sdk, kodi, output):
             output / "bad-abi.log", env, True, "requires 16-bit wchar_t")
     command([*config, "-B", str(output / "bad-id"), "-DPS4_KIT_EXPECTED_MANIFEST_SHA256=" + "0"*64],
             output / "bad-id.log", env, True, "manifest does not match")
+    command([*config, "-B", str(output / "bad-pkg"), "-DPKG_CONFIG_EXECUTABLE=/usr/bin/pkg-config"],
+            output / "bad-pkg.log", env, True, "requires its isolated pkg-config wrapper")
     header = relocated / "include/ps4-kit/kodi-window.h"
     original = header.read_bytes()
     try:
@@ -154,7 +158,7 @@ def qualify(sdk, kodi, output):
             "kit_test_commit": run("git", "rev-parse", "HEAD").strip(),
             "kodi_commit": run("git", "-C", str(kodi), "rev-parse", "HEAD").strip(),
             "elf": results, "host_pkg_config_isolation": "PASS", "relocation": "PASS",
-            "canonical_zlib": "PASS", "negative_tests": ["wchar", "manifest", "content"],
+            "canonical_zlib": "PASS", "negative_tests": ["wchar", "manifest", "content", "host_pkg_config"],
             "execution": "ELF_LINKED_NOT_EXECUTED", "hardware_execution": "NOT_PERFORMED"}
 
 
@@ -166,6 +170,6 @@ if __name__ == "__main__":
     try:
         result = qualify(args.sdk.resolve(), args.kodi.resolve(), args.output.resolve())
         (args.output / "evidence.json").write_text(json.dumps(result, indent=2) + "\n")
-        print("Six CMake consumers linked; SDK relocation, zlib, isolation and three rejection tests passed")
+        print("Six CMake consumers linked; SDK relocation, zlib, isolation and four rejection tests passed")
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         parser.exit(1, f"SDK consumption failed: {error}\n")
