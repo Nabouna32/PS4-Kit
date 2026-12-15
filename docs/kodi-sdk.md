@@ -1,6 +1,6 @@
 # 🧰 Profil SDK Kodi LLVM 22
 
-Version 1 · 2026-12-15 03:38 (Europe/Paris)
+Version 1.1 · 2026-12-15 12:58 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -113,6 +113,29 @@ des manifestes identiques (2 232 fichiers) ; les archives Mesa et
 objets presenter sont les mêmes entrées qualifiées, pas un second
 build à froid. Les 23 contrôles runtime, lien, TLS et sélection du
 compilateur passent. Voir [preuves JSON](evidence/kodi-sdk-export.json).
+
+## ⏱️ Correction du contrat temporel
+
+La configuration LLVM précédente utilisait des essais de compilation
+statiques pour détecter les bibliothèques. Le test de librt a donc
+annoncé un succès sans réaliser de lien. Sur le profil Orbis, les
+horloges sont fournies par le runtime et libkernel, pas par librt.
+
+La recette LLVM fixe explicitement LIBCXX_HAS_RT_LIB=OFF. Le verrou
+[du runtime corrigé](../toolchain/kodi-clock-runtime.lock.json) démontre
+une reconstruction dont seuls deux objets diffèrent : chrono.cpp.o
+et operations.cpp.o, strictement identiques après retrait de leur
+section non chargée .deplibs contenant rt. Les headers, libc++abi,
+libunwind et tous les autres objets restent identiques. Aucun
+post-traitement des binaires livrés ni bibliothèque rt factice.
+
+L'export exige maintenant ce runtime corrigé ; les entrées Mesa
+qualifiées sont réutilisées sur cette preuve d'équivalence. Le test
+SDK vérifie sept consommateurs, dont chrono et filesystem. Deux
+exports identiques ; sur 2 232 fichiers, seul libc++.a diffère.
+[Preuves de qualification](evidence/kodi-sdk-clock.json).
+La migration du préfixe et de l'identité CMake consommateur relève
+de Kodi. Ne pas modifier le manifeste d'un export historique.
 
 ## ⏭️ Suite
 
