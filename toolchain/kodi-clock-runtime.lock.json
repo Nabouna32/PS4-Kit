@@ -31,7 +31,7 @@
   "archives": {
     "libc++.a": {
       "sha256": "0f5ff5b74e46891902370270f7d83e76869a05052e3ce22daea39a8db2f12b5e",
-      "bytes": 2528666,
+      "bytes": 2528514,
       "orbis_objects": 54
     },
     "libc++abi.a": {

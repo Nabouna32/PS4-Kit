@@ -57,7 +57,7 @@ def compare(old, new):
         members = run("llvm-ar-22", "t", str(a)).decode().splitlines()
         require(members == run("llvm-ar-22", "t", str(b)).decode().splitlines()
                 and len(set(members)) == len(members), f"Archive members changed: {name}")
-        archives[name] = dict(identity, sha256=prepare.digest(b))
+        archives[name] = dict(identity, sha256=prepare.digest(b), bytes=b.stat().st_size)
         for member in members:
             before = run("llvm-ar-22", "p", str(a), member)
             after = run("llvm-ar-22", "p", str(b), member)
