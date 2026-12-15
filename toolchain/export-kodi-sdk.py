@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Export a local SDK candidate from verified runtime and graphics inputs."""
+import argparse
+import importlib.util
+import json
+import hashlib
+from pathlib import Path
+import shutil
+import subprocess
+import tarfile
+
+HERE = Path(__file__).resolve().parent
+KIT = HERE.parent
+spec = importlib.util.spec_from_file_location("graphics", KIT / "gpu/qualify-kodi-mesa.py")
+graphics = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(graphics)
+digest, run, require = graphics.digest, graphics.run, graphics.require
+verifier_spec = importlib.util.spec_from_file_location("verify_sdk", HERE / "verify-kodi-sdk.py")
+verifier = importlib.util.module_from_spec(verifier_spec)
+verifier_spec.loader.exec_module(verifier)
+inventory, verify = verifier.inventory, verifier.verify
+EXTRA = ("libSceNet.so", "libSceNetCtl.so", "libSceAudioOut.so", "libScePad.so",
+         "libSceUserService.so", "libSceSysmodule.so", "libSceGnmDriver.so", "libSceVideoOut.so")
+
+
+def copy_file(source, dest):
+    require(source.is_file() and not source.is_symlink(), f"Invalid input: {source}")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    require(not dest.exists(), f"Duplicate export path: {dest}")
+    shutil.copyfile(source, dest)
+
+
+def copy_tree(source, dest, omit=()):
+    require(source.is_dir() and not source.is_symlink(), f"Invalid tree: {source}")
+    for child in sorted(source.iterdir()):
+        if child.name in omit:
+            continue
+        target = dest / child.name
+        require(not child.is_symlink(), f"Unexpected symlink: {child}")
+        if child.is_dir():
+            copy_tree(child, target)
+        else:
+            copy_file(child, target)
+
+
+def payload_digest(path):
+    # llvm-ar p emits member payloads in archive order, including duplicates.
+    sha = hashlib.sha256()
+    with subprocess.Popen(["llvm-ar-22", "p", str(path)], stdout=subprocess.PIPE) as proc:
+        for chunk in iter(lambda: proc.stdout.read(1024 * 1024), b""):
+            sha.update(chunk)
+        require(proc.wait() == 0, f"Could not read archive payload: {path}")
+    return sha.hexdigest()
+
+
+def export_archive(source, dest, build_root, expected):
+    identity = graphics.archive_identity(source, build_root)
+    require(identity == expected, f"Mesa archive changed: {source.name}")
+    if not identity["thin"]:
+        copy_file(source, dest)
+    else:
+        members = [(source.parent / name).resolve() for name in
+                   run("llvm-ar-22", "t", str(source)).splitlines()]
+        require(all(p.is_relative_to(build_root) and p.is_file() for p in members),
+                "Thin archive references external files")
+        subprocess.run(["llvm-ar-22", "qcD", str(dest), *map(str, members)], check=True)
+        run("llvm-ar-22", "sD", str(dest))
+    actual = graphics.archive_identity(dest, dest.parent)
+    require(not actual["thin"] and actual["orbis_objects"] == identity["orbis_objects"],
+            f"Exported archive identity differs: {dest.name}")
+    actual["payload_sha256"] = payload_digest(dest)
+    require(actual["payload_sha256"] == payload_digest(source),
+            f"Archive payload changed: {dest.name}")
+    return actual
+
+
+def extract_extra(archive, output, evidence):
+    wanted = {graphics.link.PREFIX + "lib/" + name: name for name in EXTRA}
+    wanted[graphics.link.PREFIX + "LICENSE"] = "OpenOrbis-LICENSE"
+    seen = set()
+    with tarfile.open(archive, "r|gz") as source:
+        for member in source:
+            if member.name not in wanted:
+                continue
+            name = wanted[member.name]
+            require(member.isfile() and name not in seen, "Invalid archive member")
+            target = output / ("licenses" if name.endswith("LICENSE") else "lib") / name
+            with target.open("xb") as stream:
+                stream.write(source.extractfile(member).read())
+            if name in evidence["extra_interfaces_sha256"]:
+                require(digest(target) == evidence["extra_interfaces_sha256"][name],
+                        f"Graphics interface differs: {name}")
+            seen.add(name)
+    require(seen == set(wanted.values()), "Missing required archive members")
+
+
+def compile_runtime(output, runtime):
+    base = runtime / "base"
+    sysroot = runtime / "sysroot"
+    flags = ["--target=x86_64-pc-freebsd12-elf", "-D_GNU_SOURCE",
+             "-D__PS4__", "-D__ORBIS__", "-D__OPENORBIS__", "-fPIC",
+             "-funwind-tables", "-march=btver2", "-fshort-wchar",
+             "--sysroot=" + str(base), "-isystem", str(sysroot / "libc-overlay"),
+             "-isystem", str(base / "include"), "-O2",
+             f"-ffile-prefix-map={KIT}=/ps4-kit",
+             f"-ffile-prefix-map={runtime}=/ps4-kit-kodi-runtime"]
+    for source, name, standard, extra in (
+        ("ps4_runtime.cpp", "kit-core.o", "c++20",
+         ["-nostdinc++", "-isystem", str(sysroot / "include/c++/v1"),
+          "-DPS4_KIT_STANDARD_EXEC_MMAP=1"]),
+        ("ps4_thread_dtors.c", "kit-registry.o", "c11", []),
+        ("ps4_dlmalloc.c", "kit-heap.o", "gnu11", []),
+    ):
+        obj = output / "lib" / name
+        run("clang++-22" if source.endswith(".cpp") else "clang-22",
+            *extra, *flags, "-std=" + standard, "-c", str(KIT / "runtime" / source),
+            "-o", str(obj))
+        require(graphics.link.runtime.read_elf(obj) == 1, "Invalid runtime object")
+    defined = graphics.link.symbols(run("llvm-nm-22", "--defined-only", "--extern-only",
+                                         "--format=posix", str(output / "lib/kit-core.o")))
+    wraps = sorted(n.removeprefix("__wrap_") for n in defined if n.startswith("__wrap_"))
+    (output / "link-wraps.txt").write_text(" ".join("-Wl,--wrap=" + n for n in wraps) + "\n")
+
+def metadata(output, archives):
+    names = [Path(name).name for name in archives]
+    tokens = ["-Wl,--start-group", "-lEGL", "-lGLESv2"]
+    for name in names[2:]:
+        if name == "libvulkan_radeon.a":
+            tokens += ["-Wl,--whole-archive", "-lvulkan_radeon", "-Wl,--no-whole-archive"]
+        else:
+            tokens.append("-l" + name[3:-2])
+    tokens += ["-lps4kit-presenter", "-lz", "-lSceGnmDriver", "-lSceVideoOut",
+               "-Wl,--end-group"]
+    pc = output / "lib/pkgconfig"
+    pc.mkdir()
+    prefix = "prefix=@{pcfiledir}/../..\nlibdir=@{prefix}/lib\nincludedir=@{prefix}/include\n"
+    prefix = prefix.replace("@{", chr(36) + "{")
+    for package, version, libs, requires in (
+        ("ps4kit-graphics", "26.0.8", tokens, ""),
+        ("egl", "1.5", [], "ps4kit-graphics"),
+        ("glesv2", "3.2", [], "ps4kit-graphics"),
+        ("zlib", "1.3", ["-lz"], ""),
+    ):
+        (pc / (package + ".pc")).write_text(prefix + "\nName: " + package +
+            "\nDescription: PS4 Kit Kodi candidate target library\nVersion: " + version +
+            "\nRequires: " + requires + "\nLibs: -L" + chr(36) + "{libdir} " +
+            " ".join(libs) + "\nCflags: -I" + chr(36) + "{includedir}\n")
+    cmake_dir = output / "lib/cmake/PS4Kit"
+    cmake_dir.mkdir(parents=True)
+    lines = ["# Generated from the verified native Mesa archive inventory",
+             'get_filename_component(_ps4kit_root "@{CMAKE_CURRENT_LIST_DIR}/../../.." REALPATH)',
+             "if(NOT TARGET PS4Kit::Graphics)",
+             "  add_library(PS4Kit::Graphics INTERFACE IMPORTED)",
+             '  set_property(TARGET PS4Kit::Graphics PROPERTY INTERFACE_INCLUDE_DIRECTORIES "@{_ps4kit_root}/include")',
+             '  set_property(TARGET PS4Kit::Graphics PROPERTY INTERFACE_LINK_LIBRARIES']
+    for token in tokens:
+        if token.startswith("-lSce"):
+            item = token
+        elif token.startswith("-l"):
+            item = "@{_ps4kit_root}/lib/lib" + token[2:] + ".a"
+        else:
+            item = token
+        lines.append('    "' + item + '"')
+    lines += ["  )", "endif()", ""]
+    (cmake_dir / "PS4KitConfig.cmake").write_text("\n".join(lines).replace("@{", chr(36) + "{"))
+
+
+def export(work, runtime, c_inputs, archive, kodi, qualified, output):
+    graphics.load_native()
+    graphics.verify_inputs(work, runtime, c_inputs, archive, kodi)
+    evidence_path = KIT / "docs/evidence/kodi-mesa-native.json"
+    evidence = json.loads(evidence_path.read_text())
+    require(evidence["native_lock_sha256"] == digest(KIT / "gpu/kodi-mesa-native.lock.json")
+            and evidence["mesa_tree"] == graphics.LOCK["mesa"]["patched_tree"],
+            "Native proof does not match the locks")
+    runtime_proof = json.loads((KIT / "docs/evidence/kodi-runtime-link.json").read_text())["qualification"]
+    header_lock = json.loads((HERE / "kodi-sdk-headers.lock.json").read_text())
+    require(header_lock["runtime_lock_sha256"] == digest(HERE / "kodi-runtime.lock"),
+            "Header lock runtime mismatch")
+    for name, sha in header_lock["independent_runtime_header_trees_sha256"].items():
+        require(graphics.link.prepare.tree_digest(runtime / "sysroot" / name) == sha,
+                f"Runtime header tree changed: {name}")
+    require(not run("git", "status", "--porcelain").strip(), "Commit SDK recipe before export")
+    require(not output.exists(), "Use a fresh export path")
+    output.mkdir()
+    (output / "lib").mkdir()
+    (output / "licenses").mkdir()
+    copy_tree(runtime / "base/include", output / "include",
+              omit=("c++", "EGL", "GLES", "GLES2", "GLES3", "KHR",
+                    "vulkan", "vk_video", "zlib.h", "zconf.h",
+                    "SDL2", "freetype", "ft2build.h", "stb"))
+    copy_tree(runtime / "sysroot/include/c++", output / "include/c++")
+    copy_tree(runtime / "sysroot/libc-overlay", output / "libc-overlay")
+    for name in ("EGL", "GLES2", "GLES3", "KHR", "vulkan", "vk_video"):
+        copy_tree(work / "mesa-stable/include" / name, output / "include" / name)
+    presenter = KIT / "gpu/kodi-presenter"
+    for name in ("mesa_bridge.h", "videoout.h", "presenter.h"):
+        copy_file(presenter / name, output / "include/ps4-kit/private" / name)
+    # The window token and extent are derived from the locked bridge, not
+    # independently chosen by a Kodi consumer.
+    definitions = [line for line in (presenter / "mesa_bridge.h").read_text().splitlines()
+                   if line.split()[:2] in (["#define", "KP_MESA_WIDTH"],
+                                           ["#define", "KP_MESA_HEIGHT"],
+                                           ["#define", "KP_MESA_NATIVE_WINDOW"])]
+    require(len(definitions) == 3, "Missing native window contract")
+    (output / "include/ps4-kit/kodi-window.h").write_text(
+        "/* SPDX-License-Identifier: MIT; generated from mesa_bridge.h */\n"
+        "#ifndef PS4KIT_KODI_WINDOW_H\n#define PS4KIT_KODI_WINDOW_H\n"
+        "#include <stdint.h>\n" + "\n".join(definitions) + "\n#endif\n")
+    for name in ("libc++.a", "libc++abi.a", "libunwind.a"):
+        copy_file(runtime / "sysroot/lib" / name, output / "lib" / name)
+    for name in runtime_proof["openorbis_inputs"]:
+        copy_file(c_inputs / name, output / name)
+    extract_extra(archive, output, evidence)
+    for name in graphics.LOCK["zlib"]["outputs_sha256"]:
+        copy_file(work / "target-zlib" / name, output / name)
+    build_root = work / "build-mesa-native"
+    archives = {}
+    for name in graphics.LOCK["targets"]:
+        archives[name] = export_archive(build_root / name, output / "lib" / Path(name).name,
+                                        build_root, evidence["archives"][name])
+    objects = []
+    for name, sha in evidence["native_objects_sha256"].items():
+        obj = qualified / name
+        require(digest(obj) == sha and graphics.link.runtime.read_elf(obj) == 1,
+                f"Native presenter object differs: {name}")
+        objects.append(str(obj))
+    run("llvm-ar-22", "qcD", str(output / "lib/libps4kit-presenter.a"), *objects)
+    run("llvm-ar-22", "sD", str(output / "lib/libps4kit-presenter.a"))
+    compile_runtime(output, runtime)
+    copy_file(KIT / "toolchain/kodi-sdk-toolchain.cmake", output / "cmake/ps4-kit.cmake")
+    copy_file(KIT / "toolchain/kodi-sdk-pkg-config", output / "bin/ps4-kit-pkg-config")
+    (output / "bin/ps4-kit-pkg-config").chmod(0o755)
+    copy_file(HERE / "verify-kodi-sdk.py", output / "bin/verify-kodi-sdk.py")
+    copy_file(KIT / "LICENSE", output / "licenses/PS4Kit-LICENSE")
+    copy_file(runtime / "src/llvm-project-22.1.2.src/LICENSE.TXT",
+              output / "licenses/LLVM-LICENSE")
+    copy_tree(work / "mesa-stable/licenses", output / "licenses/Mesa")
+    copy_file(work / "mesa-stable/docs/license.rst", output / "licenses/Mesa-license.rst")
+    copy_file(work / "zlib-1.3/LICENSE", output / "licenses/zlib-LICENSE")
+    metadata(output, archives)
+    record = {"schema_version": 1, "profile": "kodi-llvm22-native",
+              "kit_commit": run("git", "rev-parse", "HEAD").strip(),
+              "native_proof_sha256": digest(evidence_path), "mesa_tree": evidence["mesa_tree"],
+              "openorbis_sha256": digest(archive),
+              "runtime_lock_sha256": digest(HERE / "kodi-runtime.lock"),
+              "native_lock_sha256": evidence["native_lock_sha256"],
+              "headers_lock_sha256": digest(HERE / "kodi-sdk-headers.lock.json"),
+              "prepared_runtime": json.loads((runtime / "prepared.json").read_text()),
+              "exported_archives": archives, "files": inventory(output),
+              "status": "LOCAL_CANDIDATE_NOT_DISTRIBUTED"}
+    (output / "sdk-manifest.json").write_text(json.dumps(record, indent=2) + "\n")
+    return verify(output)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_subparsers(dest="mode", required=True)
+    create = modes.add_parser("export")
+    for name in ("workspace", "runtime", "c-inputs", "openorbis-archive", "kodi",
+                 "qualified", "output"):
+        create.add_argument("--" + name, type=Path, required=True)
+    check = modes.add_parser("verify")
+    check.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        if args.mode == "export":
+            values = [getattr(args, name).resolve() for name in
+                      ("workspace", "runtime", "c_inputs", "openorbis_archive",
+                       "kodi", "qualified", "output")]
+            record = export(*values)
+        else:
+            record = verify(args.output.resolve())
+        print(f"SDK verified: {len(record['files'])} files; {len(record['exported_archives'])} Mesa archives")
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        if isinstance(error, subprocess.CalledProcessError) and error.output:
+            print(error.output)
+        parser.exit(1, f"SDK export/verification failed: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "runtime_lock_sha256": "82069bfb7a37df64ba0d020f6d2e349e213cb710f031b7e7ef5d7ea5e40dc343",
+  "independent_runtime_header_trees_sha256": {
+    "include/c++": "13d0061274e53ce61a96ab1e33108e002b29f0a2a83bebcd087ac535f4301c54",
+    "libc-overlay": "35f96379e35a223c01e3773ea4a9f60192ad6df4ee40ca3a172c3c62bbebbeb9"
+  }
+}
