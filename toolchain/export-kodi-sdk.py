@@ -248,6 +248,7 @@ def export(work, runtime, c_inputs, archive, kodi, qualified, output):
               "native_lock_sha256": evidence["native_lock_sha256"],
               "headers_lock_sha256": digest(HERE / "kodi-sdk-headers.lock.json"),
               "prepared_runtime": json.loads((runtime / "prepared.json").read_text()),
+              "clock_runtime_lock_sha256": digest(HERE / "kodi-clock-runtime.lock.json"),
               "exported_archives": archives, "files": inventory(output),
               "status": "LOCAL_CANDIDATE_NOT_DISTRIBUTED"}
     (output / "sdk-manifest.json").write_text(json.dumps(record, indent=2) + "\n")

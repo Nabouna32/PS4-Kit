@@ -27,6 +27,10 @@ SRC="$PSB/src/llvm-project-$LLVM_VERSION.src"
 }
 bash "$HERE/prepare-sysroot.sh"
 FLAGS="$PS4_BASE_FLAGS -fshort-wchar -ffile-prefix-map=$PSB=/ps4-kit-kodi-runtime"
+# The pinned Orbis C runtime provides clock_gettime via libkernel and the
+# kit clock wrapper, not a separate librt. A STATIC_LIBRARY try_compile
+# cannot prove library availability. Set the actual target contract here;
+# qualify std::chrono in a real executable link before export.
 cmake -G Ninja -S "$SRC/runtimes" -B "$PSB/build/libcxx" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$PS4_SYSROOT" \
@@ -37,6 +41,7 @@ cmake -G Ninja -S "$SRC/runtimes" -B "$PSB/build/libcxx" \
     -DCMAKE_C_COMPILER_TARGET="$PS4_TARGET" -DCMAKE_CXX_COMPILER_TARGET="$PS4_TARGET" \
     -DCMAKE_C_FLAGS="$FLAGS" -DCMAKE_CXX_FLAGS="$FLAGS" -DCMAKE_ASM_FLAGS="$FLAGS" \
     -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+    -DLIBCXX_HAS_RT_LIB=OFF \
     -DLLVM_ENABLE_RUNTIMES="libcxx;libcxxabi;libunwind" \
     -DLLVM_INCLUDE_TESTS=OFF \
     -DLIBCXX_ENABLE_SHARED=OFF -DLIBCXX_ENABLE_STATIC=ON \

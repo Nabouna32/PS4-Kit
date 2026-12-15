@@ -116,8 +116,8 @@ def qualify(workspace, kodi, archive, output):
     identities = extract_inputs(archive, base, lock["OPENORBIS_SHA256"])
     probe_dir = output / "runtime"
     evidence = runtime.qualify(workspace, kodi, probe_dir)
-    historical = json.loads((KIT / "docs/evidence/kodi-runtime-llvm22.json").read_text())
-    if evidence["archives"] != historical["qualification"]["archives"]:
+    clock_lock = json.loads((HERE / "kodi-clock-runtime.lock.json").read_text())
+    if evidence["archives"] != clock_lock["archives"] or evidence["prepared"] != clock_lock["prepared_runtime"]:
         raise ValueError("LLVM runtime archives differ from the qualified build")
     wide = check_wide_functions(base, output)
     libraries = workspace / "sysroot/lib"

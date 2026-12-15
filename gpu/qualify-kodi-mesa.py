@@ -72,7 +72,18 @@ def verify_inputs(work, runtime, c_inputs, archive, kodi):
     run("python3", "-B", str(KIT / "toolchain/prepare-kodi-runtime.py"),
         "verify", "--output", str(runtime))
     proof = json.loads((KIT / LOCK["runtime"]["evidence"]).read_text())["qualification"]
-    for name, entry in proof["runtime"]["archives"].items():
+    clock_lock = json.loads((KIT / "toolchain/kodi-clock-runtime.lock.json").read_text())
+    require(clock_lock["previous_runtime_proof_sha256"] ==
+            digest(KIT / LOCK["runtime"]["evidence"]), "Historical runtime proof differs")
+    require(clock_lock["previous_archives"] == proof["runtime"]["archives"],
+            "Clock correction does not match the Mesa runtime")
+    require(clock_lock["prepared_runtime"] == json.loads((runtime / "prepared.json").read_text()),
+            "Clock runtime source differs")
+    require(clock_lock["build_recipe_sha256"] == digest(KIT / "toolchain/build-kodi-runtime.sh"),
+            "Clock runtime build recipe differs")
+    # Same headers and machine code; only two false rt autolink sections were
+    # removed by the source rebuild. Existing Mesa objects remain compatible.
+    for name, entry in clock_lock["archives"].items():
         require(digest(runtime / "sysroot/lib" / name) == entry["sha256"],
                 f"Runtime archive differs: {name}")
     for name, sha in proof["openorbis_inputs"].items():

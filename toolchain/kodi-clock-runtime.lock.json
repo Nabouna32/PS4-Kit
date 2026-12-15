@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "prepared_runtime": {
+    "schema_version": 1,
+    "lock_sha256": "82069bfb7a37df64ba0d020f6d2e349e213cb710f031b7e7ef5d7ea5e40dc343",
+    "patcher_sha256": "34670f90d22257f6253affd10b5a8989ec673a8932063288d57ea1e0185cb7db",
+    "llvm_archive_sha256": "62f2f13ff25b1bb28ea507888e858212d19aafb65e8e72b4a65ee0629ec4ae0c",
+    "openorbis_archive_sha256": "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526",
+    "wchar_bits": 16,
+    "llvm_source_tree_sha256": "24ad4e5f6ac0dd821bc064dd7436be5415be27c7ce118c1013c033c475bed340",
+    "openorbis_headers_sha256": "1ab4006a6f773bcda86de98377d996f728c9948e50aa1a5f08bf72f8db1e1529"
+  },
+  "previous_runtime_proof_sha256": "8ba2736a6c259a85b8959820ba17f013afe39e73ba7409d51d16729977193b83",
+  "previous_archives": {
+    "libc++.a": {
+      "sha256": "45660f7c84fec9efa2ad595dcea9b6dac77f15efa16d790901946ec55bee6e65",
+      "bytes": 2528666,
+      "orbis_objects": 54
+    },
+    "libc++abi.a": {
+      "sha256": "b260e94376c35166fe1e23ccdcdf34fa84f15e080d9af9cb6a3714de1b114e38",
+      "bytes": 718088,
+      "orbis_objects": 18
+    },
+    "libunwind.a": {
+      "sha256": "a0adcc8fad52d5262ac22fc0cde6e9a699995590c0737b2e86c05ed1ca117d26",
+      "bytes": 132342,
+      "orbis_objects": 9
+    }
+  },
+  "archives": {
+    "libc++.a": {
+      "sha256": "0f5ff5b74e46891902370270f7d83e76869a05052e3ce22daea39a8db2f12b5e",
+      "bytes": 2528514,
+      "orbis_objects": 54
+    },
+    "libc++abi.a": {
+      "sha256": "b260e94376c35166fe1e23ccdcdf34fa84f15e080d9af9cb6a3714de1b114e38",
+      "bytes": 718088,
+      "orbis_objects": 18
+    },
+    "libunwind.a": {
+      "sha256": "a0adcc8fad52d5262ac22fc0cde6e9a699995590c0737b2e86c05ed1ca117d26",
+      "bytes": 132342,
+      "orbis_objects": 9
+    }
+  },
+  "changed_members": {
+    "chrono.cpp.o": {
+      "previous_sha256": "f972b1e48f94a799768d41ff2fa86a51da96fd7ea96c2363ed05e22f33ab40eb",
+      "rebuilt_sha256": "a5528344b6d8a5d0a8a6e262d31bdc4f47e5385e909d5a069f1ac176887d1b78",
+      "only_removed_section": ".deplibs:rt"
+    },
+    "operations.cpp.o": {
+      "previous_sha256": "350f4d78ec64a30b63cc9220cab1fe82842c29d04095edd08e23735fcb3143b6",
+      "rebuilt_sha256": "8196c8084c6c68eca5af5d0ed7aff8b99e2b6afb329f7db386c2cb85001c1b30",
+      "only_removed_section": ".deplibs:rt"
+    }
+  },
+  "header_trees_sha256": {
+    "include/c++": "13d0061274e53ce61a96ab1e33108e002b29f0a2a83bebcd087ac535f4301c54",
+    "libc-overlay": "35f96379e35a223c01e3773ea4a9f60192ad6df4ee40ca3a172c3c62bbebbeb9"
+  },
+  "build_recipe_sha256": "63a4d4f918a8c011d4deb01134a6aba66a9f75f8993862a41fa5ea68e6053622",
+  "hardware_execution": "NOT_PERFORMED"
+}
