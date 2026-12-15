@@ -4,6 +4,7 @@
 import argparse
 import importlib.util
 import json
+import hashlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -43,6 +44,16 @@ def copy_tree(source, dest, omit=()):
             copy_file(child, target)
 
 
+def payload_digest(path):
+    # llvm-ar p emits member payloads in archive order, including duplicates.
+    sha = hashlib.sha256()
+    with subprocess.Popen(["llvm-ar-22", "p", str(path)], stdout=subprocess.PIPE) as proc:
+        for chunk in iter(lambda: proc.stdout.read(1024 * 1024), b""):
+            sha.update(chunk)
+        require(proc.wait() == 0, f"Could not read archive payload: {path}")
+    return sha.hexdigest()
+
+
 def export_archive(source, dest, build_root, expected):
     identity = graphics.archive_identity(source, build_root)
     require(identity == expected, f"Mesa archive changed: {source.name}")
@@ -58,6 +69,9 @@ def export_archive(source, dest, build_root, expected):
     actual = graphics.archive_identity(dest, dest.parent)
     require(not actual["thin"] and actual["orbis_objects"] == identity["orbis_objects"],
             f"Exported archive identity differs: {dest.name}")
+    actual["payload_sha256"] = payload_digest(dest)
+    require(actual["payload_sha256"] == payload_digest(source),
+            f"Archive payload changed: {dest.name}")
     return actual
 
 
@@ -161,17 +175,39 @@ def export(work, runtime, c_inputs, archive, kodi, qualified, output):
             and evidence["mesa_tree"] == graphics.LOCK["mesa"]["patched_tree"],
             "Native proof does not match the locks")
     runtime_proof = json.loads((KIT / "docs/evidence/kodi-runtime-link.json").read_text())["qualification"]
+    header_lock = json.loads((HERE / "kodi-sdk-headers.lock.json").read_text())
+    require(header_lock["runtime_lock_sha256"] == digest(HERE / "kodi-runtime.lock"),
+            "Header lock runtime mismatch")
+    for name, sha in header_lock["independent_runtime_header_trees_sha256"].items():
+        require(graphics.link.prepare.tree_digest(runtime / "sysroot" / name) == sha,
+                f"Runtime header tree changed: {name}")
     require(not run("git", "status", "--porcelain").strip(), "Commit SDK recipe before export")
     require(not output.exists(), "Use a fresh export path")
     output.mkdir()
     (output / "lib").mkdir()
     (output / "licenses").mkdir()
     copy_tree(runtime / "base/include", output / "include",
-              omit=("c++", "EGL", "GLES", "GLES2", "GLES3", "KHR", "zlib.h", "zconf.h"))
+              omit=("c++", "EGL", "GLES", "GLES2", "GLES3", "KHR",
+                    "vulkan", "vk_video", "zlib.h", "zconf.h",
+                    "SDL2", "freetype", "ft2build.h", "stb"))
     copy_tree(runtime / "sysroot/include/c++", output / "include/c++")
     copy_tree(runtime / "sysroot/libc-overlay", output / "libc-overlay")
-    for name in ("EGL", "GLES2", "GLES3", "KHR"):
+    for name in ("EGL", "GLES2", "GLES3", "KHR", "vulkan", "vk_video"):
         copy_tree(work / "mesa-stable/include" / name, output / "include" / name)
+    presenter = KIT / "gpu/kodi-presenter"
+    for name in ("mesa_bridge.h", "videoout.h", "presenter.h"):
+        copy_file(presenter / name, output / "include/ps4-kit/private" / name)
+    # The window token and extent are derived from the locked bridge, not
+    # independently chosen by a Kodi consumer.
+    definitions = [line for line in (presenter / "mesa_bridge.h").read_text().splitlines()
+                   if line.split()[:2] in (["#define", "KP_MESA_WIDTH"],
+                                           ["#define", "KP_MESA_HEIGHT"],
+                                           ["#define", "KP_MESA_NATIVE_WINDOW"])]
+    require(len(definitions) == 3, "Missing native window contract")
+    (output / "include/ps4-kit/kodi-window.h").write_text(
+        "/* SPDX-License-Identifier: MIT; generated from mesa_bridge.h */\n"
+        "#ifndef PS4KIT_KODI_WINDOW_H\n#define PS4KIT_KODI_WINDOW_H\n"
+        "#include <stdint.h>\n" + "\n".join(definitions) + "\n#endif\n")
     for name in ("libc++.a", "libc++abi.a", "libunwind.a"):
         copy_file(runtime / "sysroot/lib" / name, output / "lib" / name)
     for name in runtime_proof["openorbis_inputs"]:
@@ -210,6 +246,7 @@ def export(work, runtime, c_inputs, archive, kodi, qualified, output):
               "openorbis_sha256": digest(archive),
               "runtime_lock_sha256": digest(HERE / "kodi-runtime.lock"),
               "native_lock_sha256": evidence["native_lock_sha256"],
+              "headers_lock_sha256": digest(HERE / "kodi-sdk-headers.lock.json"),
               "prepared_runtime": json.loads((runtime / "prepared.json").read_text()),
               "exported_archives": archives, "files": inventory(output),
               "status": "LOCAL_CANDIDATE_NOT_DISTRIBUTED"}
