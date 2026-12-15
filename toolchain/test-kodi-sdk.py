@@ -47,8 +47,9 @@ target_link_libraries(pbuffer PRIVATE PS4Kit::Graphics)
 target_link_libraries(native PRIVATE PS4Kit::Graphics)
 target_link_libraries(pkg_graphics PRIVATE @{GRAPHICS_STATIC_LDFLAGS})
 add_executable(zlib zlib.c)
+add_executable(clock clock.cpp)
 target_link_libraries(zlib PRIVATE ZLIB::ZLIB)
-foreach(probe IN ITEMS abi tls pbuffer native pkg_graphics zlib)
+foreach(probe IN ITEMS abi tls pbuffer native pkg_graphics zlib clock)
   target_compile_definitions(@{probe} PRIVATE EXPECT_ORBIS_ABI=1
                              _POSIX_C_SOURCE=200809L PROBE_BUILD_ID="@{BUILD_ID}")
   target_compile_options(@{probe} PRIVATE -Wall -Wextra -Wpedantic -Werror)
@@ -110,6 +111,18 @@ def qualify(sdk, kodi, output):
     (source / "CMakeLists.txt").write_text(CMAKE)
     (source / "zlib.c").write_text(
         '#include <zlib.h>\nint main(void) { return zlibVersion()[0] != \'1\'; }\n')
+    (source / "clock.cpp").write_text(
+        """#include <chrono>
+#include <filesystem>
+#include <system_error>
+int main(int argc, char **argv) {
+  auto wall = std::chrono::system_clock::now().time_since_epoch().count();
+  auto mono = std::chrono::steady_clock::now().time_since_epoch().count();
+  std::error_code ec;
+  auto stamp = std::filesystem::last_write_time(argc > 1 ? argv[1] : ".", ec);
+  return wall == 0 || mono == 0 || (!ec && stamp.time_since_epoch().count() == 0);
+}
+""")
     env = dict(os.environ)
     for name in ("CFLAGS", "CXXFLAGS", "CPPFLAGS", "LDFLAGS", "CPATH", "C_INCLUDE_PATH",
                  "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "CMAKE_PREFIX_PATH", "CC", "CXX"):
@@ -136,7 +149,7 @@ def qualify(sdk, kodi, output):
     require((build / "zlib-path.txt").read_text() == str(relocated / "lib/libz.a"),
             "CMake selected another zlib")
     results = {name: check_elf(build / name, relocated, name in ("pbuffer", "native", "pkg_graphics"))
-               for name in ("abi", "tls", "pbuffer", "native", "pkg_graphics", "zlib")}
+               for name in ("abi", "tls", "pbuffer", "native", "pkg_graphics", "zlib", "clock")}
     require(str(sdk) not in (output / "build.log").read_text(), "Original SDK prefix leaked")
     # An explicit invalid ABI, wrong identity, and altered content must fail.
     command([*config, "-B", str(output / "bad-abi"), "-DCMAKE_CXX_FLAGS=-fno-short-wchar"],
@@ -170,6 +183,6 @@ if __name__ == "__main__":
     try:
         result = qualify(args.sdk.resolve(), args.kodi.resolve(), args.output.resolve())
         (args.output / "evidence.json").write_text(json.dumps(result, indent=2) + "\n")
-        print("Six CMake consumers linked; SDK relocation, zlib, isolation and four rejection tests passed")
+        print("Seven CMake consumers linked; SDK relocation, zlib, isolation and four rejection tests passed")
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         parser.exit(1, f"SDK consumption failed: {error}\n")
