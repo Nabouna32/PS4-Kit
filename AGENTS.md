@@ -1,16 +1,16 @@
 # 🤖 AGENTS.md — Règles de travail de l'agent
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-15 01:33 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-15 01:57 (Europe/Paris)
 
 ## 📌 Résumé
 
-Lire ce fichier intégralement. Le socle général est autonome ; la partie spécifique fixe le mandat du fork PS4 Kit au service du portage Kodi PS4. La source commune est le socle 1.2 adopté par le propriétaire ; aucune consultation distante du modèle n'est requise pour travailler.
+Lire ce fichier intégralement. Le socle général est autonome ; la partie spécifique fixe le mandat du fork PS4 Kit au service du portage Kodi PS4. La source commune est le socle 1.3 adopté par le propriétaire ; aucune consultation distante du modèle n'est requise pour travailler.
 
 ---
 
 ## 🧰 Règles générales — socle réutilisable
 
-> Socle général : 1.2
+> Socle général : 1.3
 
 ### 🔴 Noyau vital
 
@@ -33,6 +33,8 @@ Lire ce fichier intégralement. Le socle général est autonome ; la partie spé
 - Vérifier les outils et connexions réellement disponibles. Privilégier l'interface documentée la plus directe : terminal/Git, connecteur GitHub, Windows MCP (PowerShell, WSL, applications, navigateur, captures et UI Automation) selon la tâche. Employer une autre interface autorisée si la première ne convient pas ; ne pas contourner un refus, une permission, une confirmation ou une protection.
 - **Autonomie pratique** — Exécuter directement les manipulations courantes, réversibles, autorisées et vérifiables que les outils permettent. Ne pas demander au propriétaire de cliquer, copier, télécharger, lancer une commande ou installer un skill personnel si l'agent peut le faire dans le mandat. Vérifier la cible, les effets réels et l'état final ; distinguer accès technique et autorisation. Les arrêts obligatoires du noyau vital restent applicables.
 - **Administration GitHub** — Ne pas assimiler les limites du connecteur à une impossibilité d'agir. Utiliser Git, gh CLI, API REST/GraphQL documentées et l'interface officielle du compte via Windows MCP selon les fonctions disponibles. Avant toute mutation de paramètres ou Projects, identifier dépôt/compte, état initial, mandat, impact et retour arrière ; vérifier la valeur enregistrée. Ne jamais élargir les scopes, contourner un refus ni modifier visibilité, droits, secrets, facturation, protections, politiques de sécurité ou compte sans mandat explicite approprié. Le navigateur officiel ChatGPT peut aussi servir aux actions autorisées ; ne pas envoyer de relais vers une autre conversation sans autorisation d'envoi et de destination.
+- **Vérification préalable obligatoire** — Au début d'un chantier, identifier le checkout, le SHA, les outils accessibles et les droits utiles. Utiliser le contrôle exécutable versionné s'il est disponible. Avant de demander une manipulation technique au propriétaire ou de déclarer une opération impossible, invoquer le skill `autonomie-outils-windows` si accessible et examiner les voies pertinentes : connecteur natif, Git/CLI/API documentée, Windows MCP/PowerShell/WSL, navigateur officiel/UI Automation. Essayer les voies autorisées applicables, sans demander un GO redondant ; vérifier le résultat réel et ne pas répéter des essais identiques. Une absence de fonction n'est pas un refus d'autorisation. Un refus, une confirmation d'identité, une protection ou une politique reste applicable à toutes les voies ; ne pas le contourner.
+- **Actions importantes** — Dans le mandat, préparer et vérifier les opérations à impact (cible, portée, état initial, dépendances, sauvegarde/retour arrière, résultat). Utiliser Plan/Apply, assertions et preuves de Windows MCP lorsqu'ils sont disponibles et pertinents, sans déroger aux arrêts obligatoires. Ne pas affaiblir les contrôles ni modifier le serveur qui porte l'accès en cours par réflexe.
 - Si aucune voie sûre n'est disponible après vérification, expliquer précisément le blocage, les essais et l'unique action humaine nécessaire ; avancer sur un lot autonome si possible.
 
 ### 🧠 Capitalisation et amélioration continue des skills
@@ -83,6 +85,8 @@ Lire ce fichier intégralement. Le socle général est autonome ; la partie spé
 
 - **GitHub Issues : suivi opérationnel** — Tâches, bugs, critères, états et dépendances sont suivis dans les issues. GitHub Projects peut fournir la vue de pilotage lorsque le mandat le prévoit ; ne pas y dupliquer les issues ni déclarer un statut sur une intention. Le plan versionné décrit la vision, les décisions, jalons, stratégie et liens vers les issues, pas un deuxième backlog à cocher. Pour migrer un ancien plan, conserver ses analyses/preuves à une révision immuable, cartographier ses tâches et critères vers les issues ou parents existants, et tracer les écarts non réconciliés.
 - **Réconciliation continue** — Après chaque changement significatif et avant clôture, comparer les décisions, preuves, issues, PR, plan et documents canoniques affectés. Mettre à jour leur état réel dans le périmètre, pas un journal de progression. Une issue fermée n'est pas nécessairement réalisée ; vérifier motif et critères. Les priorités suivent impact produit, risques, prérequis et preuves. Ne pas inventer de pourcentage de progression global.
+- **Contrôle Projects** — Vérifier l'identité, la visibilité, les dépôts inclus et les automatisations réellement configurées ; comparer issues ouvertes et éléments, détecter doublons, statuts incohérents, priorité absente et éléments hors périmètre. Privilégier les workflows natifs pour l'ajout et le cycle de vie, conserver l'issue comme source opérationnelle ; désactiver la fermeture d'une issue sur le seul statut Done lorsque ce réglage est autorisé. Les écritures automatiques de réconciliation doivent être bornées et explicitement mandatées ; une PR fusionnée ne clôt pas nécessairement un objectif parent. Utiliser les scripts d'audit disponibles ; aucune écriture destructive automatique.
+- **Audit d'outillage** — Comparer les paramètres GitHub à une référence approuvée lorsque disponible, inventorier outils et ressources sans exporter de secrets, comparer les sources de skills aux exports officiels, relever les mesures de build/caches effectivement observées. Signaler les données inconnues ; un audit ne vaut pas autorisation de changer des protections, d'installer ou de supprimer des ressources.
 
 ### 🏷️ Labels GitHub (taxonomie du dépôt)
 
