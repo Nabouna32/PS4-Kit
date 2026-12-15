@@ -1,0 +1,124 @@
+# 🧰 Profil SDK Kodi LLVM 22
+
+Version 1 · 2026-12-15 03:38 (Europe/Paris)
+
+## 📌 Résumé
+
+Exporter un préfixe local autonome depuis les entrées qualifiées : LLVM
+22.1.2, ABI wchar_t 16 bits, OpenOrbis 0.5.4, Mesa 26.0.8 et VideoOut
+natif. Le profil historique et le SDK de référence de Kodi restent
+inchangés. Le candidat ne constitue ni une distribution SDK publique
+ni une validation d'exécution sur PS4.
+
+## 🧭 Contrat
+
+- Le préfixe contient les headers C, libc++ 22 et Mesa ainsi que les
+  overlays libc, les objets startup/runtime et les bibliothèques Orbis.
+  Les anciens headers C++, SDL2, Freetype et stb d'OpenOrbis ne sont pas
+  exportés ; les dépendances applicatives restent dans Kodi.
+- Les 19 archives Mesa sont des archives ordinaires, avec identité et
+  contenu des membres vérifiés (plus de dépendance aux fichiers objets
+  du build Mesa). Le même zlib 1.3 cible est sélectionné par CMake et
+  par le groupe de lien graphique. Aucun binaire de v1 n'est réutilisé.
+- Les interfaces natives proviennent de l'archive OpenOrbis verrouillée.
+  Les interfaces Net, NetCtl, AudioOut, Pad, UserService et Sysmodule
+  sont disponibles pour les consommateurs suivants ; leur présence ne
+  démontre pas leur comportement matériel.
+- Le manifeste local enregistre l'identité des entrées, la version du
+  kit, les empreintes des fichiers et leurs droits d'exécution. Il
+  permet un contrôle d'intégrité, pas une signature ni un audit de
+  redistribution exhaustif. Les notices fournies sont préservées.
+
+## 🔧 Exporter
+
+Préparer les entrées selon les [preuves de lien du runtime](../README.md)
+et la [qualification Mesa native](kodi-mesa-native.md). `QUALIFIED`
+désigne la sortie de qualification native contenant les trois objets
+du presenter dont les empreintes sont enregistrées dans la preuve Mesa.
+`SDK` doit être un répertoire neuf. Les sources du kit doivent être
+commitées. Aucune archive de dépendance n'est téléchargée par l'export.
+
+```bash
+python3 -B toolchain/export-kodi-sdk.py export \
+  --workspace "$WORK" --runtime "$RUNTIME" \
+  --c-inputs "$C_INPUTS" --openorbis-archive "$OPENORBIS" \
+  --kodi "$KODI" --qualified "$QUALIFIED" --output "$SDK"
+python3 -B "$SDK/bin/verify-kodi-sdk.py"
+```
+
+Les deux arbres de headers runtime reconstruits indépendamment ont été
+comparés et verrouillés dans
+[le verrou headers](../toolchain/kodi-sdk-headers.lock.json).
+Le manifeste de l'export est autonome et portable entre préfixes locaux ;
+les compilateurs et outils LLVM 22.1.2 installés sur WSL restent des
+prérequis. Conserver l'empreinte du manifeste dans le verrou du projet
+consommateur, plutôt que d'accepter n'importe quel manifeste local.
+
+## 🔗 Consommer avec CMake
+
+```bash
+cmake -G Ninja -S "$SOURCE" -B "$BUILD" \
+  -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" \
+  -DPS4_KIT_EXPECTED_MANIFEST_SHA256="$SDK_MANIFEST_SHA256"
+cmake --build "$BUILD"
+```
+
+Le toolchain fournit le triple Orbis, le sysroot, les paramètres ABI et
+le lien du runtime. Il conserve les options de compilation explicitement
+ajoutées par le consommateur. Les options incompatibles avec wchar_t 16
+bits sont rejetées. Les programmes hôtes restent recherchés sur l'hôte ;
+headers, bibliothèques et packages CMake sont recherchés côté cible.
+Ne pas transmettre d'options supplémentaires qui injectent des chemins
+hôtes dans les commandes de compilation. Pour chaque changement d'identité
+du SDK, utiliser un nouveau build.
+
+```cmake
+find_package(PS4Kit CONFIG REQUIRED)
+target_link_libraries(my_target PRIVATE PS4Kit::Graphics)
+```
+
+L'interface graphique apporte l'ensemble ordonné des archives, dont
+RADV intégralement retenue pour son enregistrement statique. Elle ne
+duplique pas zlib. Le contrat de fenêtre EGL (token et taille) est
+généré depuis le bridge dans `ps4-kit/kodi-window.h` ; les autres
+headers du presenter sont internes.
+
+Le wrapper `$SDK/bin/ps4-kit-pkg-config` fournit `egl`,
+`glesv2`, `ps4kit-graphics` et `zlib`. Il ignore les chemins
+pkg-config hérités de l'hôte. Pour un lien statique, préserver l'ordre
+complet de `--static --libs`, notamment les groupes et whole-archive.
+Préférer `PS4Kit::Graphics` dans CMake ; la qualification pkg-config
+utilise la liste ordonnée des LDFLAGS, pas un import générique qui
+réordonne les flags de lien. Le raccordement des recettes Autotools,
+Meson et de leurs préfixes de dépendances reste à faire côté Kodi.
+
+## 🧪 Qualification
+
+```bash
+python3 -B toolchain/test-kodi-sdk.py \
+  --sdk "$SDK" --kodi "$KODI" --output "$OUTPUT"
+```
+
+La qualification déplace une copie du SDK dans un nouveau préfixe.
+Six consommateurs CMake compilent et lient les sources ABI C/C++,
+destructeurs TLS, pbuffer, fenêtre EGL, lien par pkg-config et zlib.
+Les imports sont attribués aux interfaces attendues. Les quatre refus
+(wchar incompatible, mauvais SHA du manifeste, fichier modifié,
+pkg-config hôte explicite) sont vérifiés ainsi que l'absence de fuite
+d'un package hôte par l'environnement. Les flags C/C++ et de lien
+explicitement définis par le consommateur sont exercés.
+
+Deux exports à partir des deux runtimes LLVM indépendants ont donné
+des manifestes identiques (2 232 fichiers) ; les archives Mesa et
+objets presenter sont les mêmes entrées qualifiées, pas un second
+build à froid. Les 23 contrôles runtime, lien, TLS et sélection du
+compilateur passent. Voir [preuves JSON](evidence/kodi-sdk-export.json).
+
+## ⏭️ Suite
+
+La configuration CMake et la compilation de Kodi Piers RC2 elles-mêmes
+restent à réaliser dans Nabouna32/Kodi-PS4#274 : adapter les scripts
+et le patch de plateforme, reconstruire le préfixe de dépendances pour
+ce SDK, sans changer les options fonctionnelles ni mélanger v1 et le
+candidat. Les essais réels restent coordonnés par Kodi #237 et #272.
+Aucun ELF cible n'a été exécuté, aucun SDK ou paquet n'a été publié.
