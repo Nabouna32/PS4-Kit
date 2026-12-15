@@ -113,7 +113,7 @@ enum kp_result kp_poll(struct kp_presenter *p)
 
     if (p->pending >= 0) {
         if (s.serial == p->pending_serial && s.current == p->pending &&
-            s.count > p->observed.count) {
+            p->observed.count != UINT64_MAX && s.count == p->observed.count + 1u) {
             if (!idle(&s))
                 return KP_BUSY;
             p->current = p->pending;

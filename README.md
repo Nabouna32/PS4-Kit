@@ -205,7 +205,7 @@ qualification d'un chargeur, de l'ensemble des modules du kit, de Kodi, d'un
 paquet ou d'une exécution sur console. Les archives C de cette expérience
 sont des entrées OpenOrbis vérifiées, pas une reconstruction source de la libc.
 Deux liens indépendants ont produit les mêmes ELF, avec 88 imports chacun attribués aux interfaces attendues. Voir [la preuve JSON](docs/evidence/kodi-runtime-link.json).
-Le [profil graphique Mesa/EGL/GLES hors écran](docs/kodi-mesa-offscreen.md) compile et se lie avec ce runtime. La présentation native et la consommation effective par Kodi restent dans #1.
+Le [profil graphique Mesa/EGL/GLES hors écran](docs/kodi-mesa-offscreen.md) compile et se lie avec ce runtime. Le [presenter VideoOut candidat](docs/kodi-videoout.md) est qualifié sur pilote simulé et lié pour Orbis ; son raccordement à Mesa, la présentation réelle et la consommation effective par Kodi restent dans #1.
 
 ### 🧪 Destructeurs TLS
 

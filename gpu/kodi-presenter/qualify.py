@@ -5,7 +5,6 @@
 No target executable is launched, packaged, or sent to a console.
 """
 import argparse
-import hashlib
 import importlib.util
 import json
 import os
@@ -25,7 +24,7 @@ digest = link.runtime.digest
 SCENARIOS = (
     "fifo", "display-timeout", "display-complete", "sleep-error",
     "gpu-error", "gpu-timeout", "status-error", "status-after-gpu",
-    "foreign-flip", "wrong-index", "wrong-serial", "submit-error", "drain",
+    "foreign-flip", "wrong-index", "wrong-serial", "count-gap", "submit-error", "drain",
     "close-error", "unmap-error", "release-error", "open-error", "allocate-error",
     "map-error", "map-uncertain", "register-error", "initial-owner",
     "initial-other-owner", "initial-pending", "owner-race", "invalid-source",
@@ -46,6 +45,10 @@ def verify_inputs(runtime, inputs, archive, output):
     lock = link.prepare.lock_fields()
     require(digest(archive) == lock["OPENORBIS_SHA256"], "OpenOrbis archive differs")
     proof = json.loads((KIT / "docs/evidence/kodi-runtime-link.json").read_text())["qualification"]
+    require(run("clang-22", "--version").splitlines()[0] == proof["runtime"]["compiler"],
+            "Target compiler differs from the qualified runtime")
+    require(run("clang++-22", "--version").splitlines()[0] == proof["runtime"]["compiler"],
+            "Target C++ compiler differs from the qualified runtime")
     for name, sha in proof["openorbis_inputs"].items():
         require(digest(inputs / name) == sha, f"SDK link input differs: {name}")
     # Reuse only the public SDK interface from the hash-locked archive.

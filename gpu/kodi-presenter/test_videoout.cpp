@@ -309,12 +309,13 @@ int main(int argc, char **argv)
         assert_untouched(0);
         assert(present() == KP_STATE);
         finish();
-    } else if (test == "wrong-index" || test == "wrong-serial") {
+    } else if (test == "wrong-index" || test == "wrong-serial" || test == "count-gap") {
         start();
         assert(present() == KP_OK);
         shown();
         if (test == "wrong-index") d.status.currentBuffer = 1;
-        else d.status.flipArg += 1;
+        else if (test == "wrong-serial") d.status.flipArg += 1;
+        else ++d.status.num;
         assert(kp_videoout_poll() == KP_STATE && present() == KP_STATE);
         assert(d.submits == 1);
         assert_untouched(1);
