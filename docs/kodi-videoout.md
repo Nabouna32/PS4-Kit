@@ -87,9 +87,10 @@ exacts, empreintes, SHA testé et fournisseurs des imports.
 
 ## ⏭️ Suite et limites
 
-Raccorder explicitement les surfaces natives EGL/Kopper et le WSI Mesa à
-ce contrat, attendre la fin GPU avec propagation réelle de VkResult, puis
-qualifier les erreurs jusque dans eglSwapBuffers. Vérifier la résolution,
+Le [raccordement EGL/Kopper et WSI Mesa](kodi-mesa-native.md) est compilé
+et lié pour Orbis, avec tests du pont sur pilote simulé. La propagation
+des erreurs jusque dans eglSwapBuffers reste à exécuter sur cible.
+Vérifier la résolution,
 le format et la cohérence mémoire, le statut initial, l'arrêt propre et la
 libération matérielle (notamment si UnregisterBuffers refuse un buffer
 encore affiché). Ne pas supposer que Close suffit ni inventer un flip blank.

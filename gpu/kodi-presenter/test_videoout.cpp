@@ -2,6 +2,9 @@
 // The actual adapter and core are linked against a deterministic fake driver
 // with signatures from the locked public OpenOrbis headers, never a console.
 #include "videoout.h"
+#ifdef KP_TEST_MESA_BRIDGE
+#include "mesa_bridge.h"
+#endif
 #include <orbis/VideoOut.h>
 #include <orbis/libkernel.h>
 #include <algorithm>
@@ -233,10 +236,101 @@ extern "C" int32_t sceKernelUsleep(uint32_t us)
     return 0;
 }
 
+#ifdef KP_TEST_MESA_BRIDGE
+static VKAPI_ATTR VkResult VKAPI_CALL mesa_wait(VkDevice device, uint32_t count,
+                                                const VkFence *fences,
+                                                VkBool32 all, uint64_t timeout)
+{
+    assert(device && count == 1 && fences && fences[0] && all);
+    assert(timeout == KP_MESA_TIMEOUT_NS);
+    const int result = wait_gpu(nullptr, timeout);
+    if (result > 0)
+        return VK_TIMEOUT;
+    if (result < 0)
+        return VK_ERROR_DEVICE_LOST;
+    return VK_SUCCESS;
+}
+
+static VkResult mesa_present()
+{
+    return kp_mesa_present(d.source.data(), d.source.size(), pitch, mesa_wait,
+                            (VkDevice)(uintptr_t)1, (VkFence)(uintptr_t)1);
+}
+
+static bool test_mesa(std::string_view test)
+{
+    if (!test.starts_with("mesa-"))
+        return false;
+    assert(kp_mesa_open() == VK_SUCCESS);
+    assert(kp_mesa_open() == VK_ERROR_NATIVE_WINDOW_IN_USE_KHR);
+    assert(d.opens == 1);
+    d.complete_on_sleep = true;
+    if (test == "mesa-success") {
+        assert(mesa_present() == VK_SUCCESS);
+        assert(d.submits == 1 && d.waits == 1);
+        assert(d.status.currentBuffer == 0 && d.status.flipArg == 1);
+        assert(mesa_present() == VK_SUCCESS);
+        assert(d.status.currentBuffer == 1 && d.status.flipArg == 2);
+    } else if (test == "mesa-gpu-timeout" || test == "mesa-device-lost") {
+        d.gpu_rc = test == "mesa-gpu-timeout" ? 1 : -1;
+        assert(mesa_present() == (d.gpu_rc > 0 ? VK_ERROR_SURFACE_LOST_KHR : VK_ERROR_DEVICE_LOST));
+        assert(d.submits == 0 && d.waits == 1);
+        assert_untouched(0);
+        d.gpu_rc = 0;
+        assert(mesa_present() == VK_ERROR_SURFACE_LOST_KHR && d.waits == 1);
+    } else if (test == "mesa-status-error") {
+        d.status_rc = -65;
+        assert(mesa_present() == VK_ERROR_SURFACE_LOST_KHR);
+        assert(d.submits == 0);
+        assert_untouched(0);
+        d.status_rc = 0;
+        assert(mesa_present() == VK_ERROR_SURFACE_LOST_KHR);
+    } else if (test == "mesa-submit-error") {
+        d.submit_rc = -77;
+        assert(mesa_present() == VK_ERROR_SURFACE_LOST_KHR);
+        assert(d.submits == 1);
+        shown();
+        assert(mesa_present() == VK_ERROR_SURFACE_LOST_KHR && d.submits == 1);
+    } else if (test == "mesa-display-timeout") {
+        d.complete_on_sleep = false;
+        assert(mesa_present() == VK_ERROR_SURFACE_LOST_KHR);
+        assert(d.submits == 1 && d.waits == 1);
+        assert(mesa_present() == VK_ERROR_SURFACE_LOST_KHR && d.submits == 1);
+        shown();
+    } else if (test == "mesa-close-error") {
+        d.unregister_rc = -91;
+        assert(kp_mesa_close() == VK_ERROR_SURFACE_LOST_KHR);
+        assert(d.closes == 0 && d.releases == 0);
+        assert(kp_mesa_open() == VK_ERROR_NATIVE_WINDOW_IN_USE_KHR);
+        d.unregister_rc = 0;
+        assert(kp_mesa_close() == VK_SUCCESS);
+        assert(kp_mesa_open() == VK_ERROR_NATIVE_WINDOW_IN_USE_KHR);
+        return true;
+    } else if (test == "mesa-quarantine") {
+        kp_mesa_quarantine();
+        assert(mesa_present() == VK_ERROR_SURFACE_LOST_KHR && d.submits == 0);
+        assert(kp_mesa_close() == VK_SUCCESS);
+        assert(kp_mesa_open() == VK_ERROR_NATIVE_WINDOW_IN_USE_KHR);
+        return true;
+    } else {
+        return false;
+    }
+    assert(kp_mesa_close() == VK_SUCCESS);
+    assert(!d.opened && !d.registered && !d.allocated);
+    return true;
+}
+#endif
+
 int main(int argc, char **argv)
 {
     assert(argc == 2);
     const std::string_view test(argv[1]);
+#ifdef KP_TEST_MESA_BRIDGE
+    if (test_mesa(test)) {
+        std::printf("PASS %s\n", argv[1]);
+        return 0;
+    }
+#endif
     if (test == "fifo") {
         start();
         assert(present() == KP_OK && d.submits == 1 && d.waits == 1);

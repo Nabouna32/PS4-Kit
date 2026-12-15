@@ -1,0 +1,919 @@
+From e58632203e380dd061e2eba85c5ece41bd3cd20e Mon Sep 17 00:00:00 2001
+From: ps4-kit <ps4-kit@localhost>
+Date: Tue, 15 Dec 2026 03:11:27 +0100
+Subject: [PATCH] Orbis: connect private native EGL surface to VideoOut WSI
+
+---
+ meson.build                                 |   7 +
+ meson.options                               |   4 +
+ src/egl/drivers/dri2/egl_dri2.c             |   6 +
+ src/egl/drivers/dri2/platform_surfaceless.c | 131 +++++++++++++++
+ src/egl/main/eglapi.c                       |   8 +
+ src/egl/main/egldisplay.c                   |   3 +
+ src/egl/main/egldisplay.h                   |   3 +
+ src/gallium/drivers/zink/zink_kopper.c      |  90 ++++++++++-
+ src/gallium/drivers/zink/zink_kopper.h      |   5 +-
+ src/gallium/drivers/zink/zink_screen.c      |  20 ++-
+ src/gallium/frontends/dri/kopper.c          |  17 ++
+ src/vulkan/wsi/wsi_common.c                 |  23 ++-
+ src/vulkan/wsi/wsi_common_headless.c        | 166 +++++++++++++++++++-
+ src/vulkan/wsi/wsi_common_private.h         |   4 +
+ 14 files changed, 479 insertions(+), 8 deletions(-)
+
+diff --git a/meson.build b/meson.build
+index c6e0c63..3c8e525 100644
+--- a/meson.build
++++ b/meson.build
+@@ -147,6 +147,13 @@ with_any_opengl = with_opengl or with_gles1 or with_gles2
+ system_has_kms_drm = ['openbsd', 'netbsd', 'freebsd', 'gnu/kfreebsd', 'dragonfly', 'linux', 'sunos', 'android', 'managarm'].contains(host_machine.system())
+ # Explicit candidate profile: no Linux DRM device on Orbis.
+ with_kodi_offscreen = get_option('ps4-kodi-offscreen')
++with_kodi_videoout = get_option('ps4-kodi-videoout')
++if with_kodi_videoout
++  if not with_kodi_offscreen
++    error('ps4-kodi-videoout requires ps4-kodi-offscreen')
++  endif
++  pre_args += '-DHAVE_PS4_KODI_VIDEOOUT'
++endif
+ if with_kodi_offscreen
+   if cc.get_define('__ORBIS__') == '' or get_option('default_library') != 'static'
+     error('ps4-kodi-offscreen requires the static Orbis target')
+diff --git a/meson.options b/meson.options
+index 076b248..ab88e99 100644
+--- a/meson.options
++++ b/meson.options
+@@ -868,3 +868,7 @@ option(
+ 
+ option('ps4-kodi-offscreen', type : 'boolean', value : false,
+        description : 'Static Orbis EGL/GLES Zink pbuffer candidate; no native presentation')
++
++# Opt-in native presentation for the static Kodi profile.
++option('ps4-kodi-videoout', type : 'boolean', value : false,
++       description : 'Enable the private Kodi VideoOut EGL/WSI platform')
+diff --git a/src/egl/drivers/dri2/egl_dri2.c b/src/egl/drivers/dri2/egl_dri2.c
+index 89c31fb..d18fd17 100644
+--- a/src/egl/drivers/dri2/egl_dri2.c
++++ b/src/egl/drivers/dri2/egl_dri2.c
+@@ -878,6 +878,9 @@ dri2_initialize(_EGLDisplay *disp)
+    loader_set_logger(_eglLog);
+ 
+    switch (disp->Platform) {
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   case _EGL_PLATFORM_KODI_VIDEOOUT:
++#endif
+    case _EGL_PLATFORM_SURFACELESS:
+       ret = dri2_initialize_surfaceless(disp);
+       break;
+@@ -986,6 +989,9 @@ dri2_display_destroy(_EGLDisplay *disp)
+       u_gralloc_destroy(&dri2_dpy->gralloc);
+ #endif
+       break;
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   case _EGL_PLATFORM_KODI_VIDEOOUT:
++#endif
+    case _EGL_PLATFORM_SURFACELESS:
+       break;
+    case _EGL_PLATFORM_DEVICE:
+diff --git a/src/egl/drivers/dri2/platform_surfaceless.c b/src/egl/drivers/dri2/platform_surfaceless.c
+index 34281ea..f192ced 100644
+--- a/src/egl/drivers/dri2/platform_surfaceless.c
++++ b/src/egl/drivers/dri2/platform_surfaceless.c
+@@ -41,6 +41,9 @@
+ #include "loader_dri_helper.h"
+ #include "dri_util.h"
+ #include "dri_screen.h"
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++#include "mesa_bridge.h"
++#endif
+ 
+ static struct dri_image *
+ surfaceless_alloc_image(struct dri2_egl_display *dri2_dpy,
+@@ -173,6 +176,123 @@ dri2_surfaceless_create_pbuffer_surface(_EGLDisplay *disp, _EGLConfig *conf,
+                                           attrib_list);
+ }
+ 
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++static _EGLSurface *
++kodi_create_window(_EGLDisplay *disp, _EGLConfig *conf,
++                   void *window, const EGLint *attrs)
++{
++   if ((uintptr_t)window != KP_MESA_NATIVE_WINDOW) {
++      _eglError(EGL_BAD_NATIVE_WINDOW, "Kodi VideoOut native window");
++      return NULL;
++   }
++   struct dri2_egl_surface *surf = calloc(1, sizeof(*surf));
++   if (!surf) {
++      _eglError(EGL_BAD_ALLOC, "Kodi VideoOut surface");
++      return NULL;
++   }
++   if (!dri2_init_surface(&surf->base, disp, EGL_WINDOW_BIT, conf, attrs,
++                          false, window))
++      goto fail;
++   if (surf->base.RequestedRenderBuffer != EGL_BACK_BUFFER) {
++      _eglError(EGL_BAD_MATCH, "Kodi VideoOut requires a back buffer");
++      goto fail;
++   }
++   const struct dri_config *config =
++      dri2_get_dri_config(dri2_egl_config(conf), EGL_WINDOW_BIT, surf->base.GLColorspace);
++   if (!config) {
++      _eglError(EGL_BAD_MATCH, "Kodi VideoOut config");
++      goto fail;
++   }
++   surf->base.Width = KP_MESA_WIDTH;
++   surf->base.Height = KP_MESA_HEIGHT;
++   if (kp_mesa_open() != VK_SUCCESS) {
++      _eglError(EGL_BAD_ALLOC, "Kodi VideoOut owner unavailable");
++      goto fail;
++   }
++   if (!dri2_create_drawable(dri2_egl_display(disp), config, surf, surf)) {
++      kp_mesa_close();
++      goto fail;
++   }
++   return &surf->base;
++fail:
++   dri2_fini_surface(&surf->base);
++   free(surf);
++   return NULL;
++}
++
++static EGLBoolean
++kodi_destroy_surface(_EGLDisplay *disp, _EGLSurface *surf)
++{
++   bool window = surf->Type == EGL_WINDOW_BIT;
++   EGLBoolean result = surfaceless_destroy_surface(disp, surf);
++   if (window && kp_mesa_close() != VK_SUCCESS)
++      return _eglError(EGL_BAD_NATIVE_WINDOW, "Kodi VideoOut close failed");
++   return result;
++}
++
++static EGLBoolean
++kodi_swap_buffers(_EGLDisplay *disp, _EGLSurface *surf)
++{
++   if (surf->Type != EGL_WINDOW_BIT)
++      return EGL_TRUE;
++   struct dri_drawable *drawable = dri2_egl_surface(surf)->dri_drawable;
++   if (kopperSwapBuffers(drawable, __DRI2_FLUSH_INVALIDATE_ANCILLARY) < 0) {
++      surf->Lost = EGL_TRUE;
++      return _eglError(EGL_BAD_NATIVE_WINDOW, "Kodi VideoOut present failed");
++   }
++   return EGL_TRUE;
++}
++
++static void
++kodi_drawable_info(struct dri_drawable *draw, int *w, int *h, void *data)
++{
++   struct dri2_egl_surface *surf = data;
++   *w = surf->base.Width;
++   *h = surf->base.Height;
++}
++
++static void
++kodi_surface_info(void *data, struct kopper_loader_info *info)
++{
++   struct dri2_egl_surface *surf = data;
++   if (surf->base.Type == EGL_WINDOW_BIT) {
++      info->bos.sType = VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT;
++      info->initial_swap_interval = 1;
++      info->present_opaque = true;
++   }
++}
++
++static const __DRIkopperLoaderExtension kodi_kopper_loader = {
++   .base = {__DRI_KOPPER_LOADER, 1},
++   .GetDrawableInfo = kodi_drawable_info,
++   .SetSurfaceCreateInfo = kodi_surface_info,
++};
++static const __DRIextension *kodi_loader_extensions[] = {
++   &kodi_kopper_loader.base, &image_lookup_extension.base, NULL,
++};
++
++static const struct dri2_egl_display_vtbl kodi_display_vtbl = {
++   .create_window_surface = kodi_create_window,
++   .destroy_surface = kodi_destroy_surface,
++   .swap_buffers = kodi_swap_buffers,
++   .create_image = dri2_create_image_khr,
++   .get_dri_drawable = dri2_surface_get_dri_drawable,
++};
++
++static void
++kodi_add_window_configs(_EGLDisplay *disp)
++{
++   struct dri2_egl_display *dpy = dri2_egl_display(disp);
++   dpy->min_swap_interval = dpy->max_swap_interval = dpy->default_swap_interval = 1;
++   for (unsigned i = 0; dpy->driver_configs[i]; ++i) {
++      const struct gl_config *config =
++         (const struct gl_config *)dpy->driver_configs[i];
++      if (config->color_format == PIPE_FORMAT_RGBA8888_UNORM)
++         dri2_add_config(disp, dpy->driver_configs[i], EGL_WINDOW_BIT, NULL);
++   }
++}
++#endif
++
+ static const struct dri2_egl_display_vtbl dri2_surfaceless_display_vtbl = {
+    .create_pbuffer_surface = dri2_surfaceless_create_pbuffer_surface,
+    .destroy_surface = surfaceless_destroy_surface,
+@@ -377,6 +497,10 @@ surfaceless_probe_device_sw(_EGLDisplay *disp)
+    else
+       dri2_dpy->loader_extensions = swrast_loader_extensions;
+ 
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   if (disp->Platform == _EGL_PLATFORM_KODI_VIDEOOUT)
++      dri2_dpy->loader_extensions = kodi_loader_extensions;
++#endif
+    dri2_dpy->fd_display_gpu = dri2_dpy->fd_render_gpu;
+ 
+    if (!dri2_create_screen(disp)) {
+@@ -425,6 +549,13 @@ dri2_initialize_surfaceless(_EGLDisplay *disp)
+ #endif
+    dri2_set_WL_bind_wayland_display(disp);
+ 
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   if (disp->Platform == _EGL_PLATFORM_KODI_VIDEOOUT) {
++      kodi_add_window_configs(disp);
++      dri2_dpy->vtbl = &kodi_display_vtbl;
++      return EGL_TRUE;
++   }
++#endif
+    dri2_add_pbuffer_configs_for_visuals(disp);
+ 
+    /* Fill vtbl last to prevent accidentally calling virtual function during
+diff --git a/src/egl/main/eglapi.c b/src/egl/main/eglapi.c
+index fb5a8b6..bcb4a5e 100644
+--- a/src/egl/main/eglapi.c
++++ b/src/egl/main/eglapi.c
+@@ -414,7 +414,15 @@ eglGetDisplay(EGLNativeDisplayType nativeDisplay)
+    STATIC_ASSERT(sizeof(void *) >= sizeof(nativeDisplay));
+    native_display_ptr = (void *)nativeDisplay;
+ 
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   /* Native EGL uses the single physical display. Explicit
++    * eglGetPlatformDisplay(SURFACELESS_MESA) remains unchanged. */
++   if (native_display_ptr != EGL_DEFAULT_DISPLAY)
++      RETURN_EGL_ERROR(NULL, EGL_BAD_PARAMETER, EGL_NO_DISPLAY);
++   plat = _EGL_PLATFORM_KODI_VIDEOOUT;
++#else
+    plat = _eglGetNativePlatform(native_display_ptr);
++#endif
+    disp = _eglFindDisplay(plat, native_display_ptr, NULL);
+    return _eglGetDisplayHandle(disp);
+ }
+diff --git a/src/egl/main/egldisplay.c b/src/egl/main/egldisplay.c
+index a75855c..e3fb9f9 100644
+--- a/src/egl/main/egldisplay.c
++++ b/src/egl/main/egldisplay.c
+@@ -84,6 +84,9 @@ static const struct {
+    {_EGL_PLATFORM_SURFACELESS, "surfaceless"},
+    {_EGL_PLATFORM_DEVICE, "device"},
+    {_EGL_PLATFORM_WINDOWS, "windows"},
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   {_EGL_PLATFORM_KODI_VIDEOOUT, "kodi-videoout"},
++#endif
+ };
+ 
+ /**
+diff --git a/src/egl/main/egldisplay.h b/src/egl/main/egldisplay.h
+index 6178140..97c74ea 100644
+--- a/src/egl/main/egldisplay.h
++++ b/src/egl/main/egldisplay.h
+@@ -55,6 +55,9 @@ enum _egl_platform_type {
+    _EGL_PLATFORM_SURFACELESS,
+    _EGL_PLATFORM_DEVICE,
+    _EGL_PLATFORM_WINDOWS,
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   _EGL_PLATFORM_KODI_VIDEOOUT,
++#endif
+ 
+    _EGL_NUM_PLATFORMS,
+    _EGL_INVALID_PLATFORM = -1
+diff --git a/src/gallium/drivers/zink/zink_kopper.c b/src/gallium/drivers/zink/zink_kopper.c
+index 4ab5839..584cbe0 100644
+--- a/src/gallium/drivers/zink/zink_kopper.c
++++ b/src/gallium/drivers/zink/zink_kopper.c
+@@ -29,6 +29,10 @@
+ #include "zink_surface.h"
+ #include "zink_resource.h"
+ #include "zink_kopper.h"
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++#include "mesa_bridge.h"
++VkResult wsi_kodi_create_surface(VkInstance instance, VkSurfaceKHR *surface);
++#endif
+ 
+ static void
+ zink_kopper_set_present_mode_for_interval(struct kopper_displaytarget *cdt, int interval)
+@@ -37,6 +41,12 @@ zink_kopper_set_present_mode_for_interval(struct kopper_displaytarget *cdt, int
+     // not hooked up yet so let's not sabotage benchmarks
+     cdt->present_mode = VK_PRESENT_MODE_IMMEDIATE_KHR;
+ #else
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   if (cdt->type == KOPPER_KODI_VIDEOOUT) {
++      cdt->present_mode = VK_PRESENT_MODE_FIFO_KHR;
++      return;
++   }
++#endif
+    assert(interval >= 0); /* TODO: VK_PRESENT_MODE_FIFO_RELAXED_KHR */
+    if (interval == 0) {
+       /* Many wayland EGL applications will set SwapInterval 0, and then
+@@ -65,6 +75,11 @@ init_dt_type(struct kopper_displaytarget *cdt)
+ {
+    VkStructureType type = cdt->info.bos.sType;
+    switch (type) {
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   case VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT:
++      cdt->type = KOPPER_KODI_VIDEOOUT;
++      break;
++#endif
+ #ifdef VK_USE_PLATFORM_XCB_KHR
+    case VK_STRUCTURE_TYPE_XCB_SURFACE_CREATE_INFO_KHR:
+       cdt->type = KOPPER_X11;
+@@ -94,6 +109,11 @@ kopper_CreateSurface(struct zink_screen *screen, struct kopper_displaytarget *cd
+    init_dt_type(cdt);
+    VkStructureType type = cdt->info.bos.sType;
+    switch (type) {
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   case VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT:
++      error = wsi_kodi_create_surface(screen->instance, &surface);
++      break;
++#endif
+ #ifdef VK_USE_PLATFORM_XCB_KHR
+    case VK_STRUCTURE_TYPE_XCB_SURFACE_CREATE_INFO_KHR: {
+ #ifdef GLX_USE_APPLE
+@@ -214,6 +234,11 @@ find_dt_entry(struct zink_screen *screen, const struct kopper_displaytarget *cdt
+ {
+    struct hash_entry *he = NULL;
+    switch (cdt->type) {
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   case KOPPER_KODI_VIDEOOUT:
++      he = _mesa_hash_table_search(&screen->dts, (void *)KP_MESA_NATIVE_WINDOW);
++      break;
++#endif
+ #ifdef VK_USE_PLATFORM_XCB_KHR
+    case KOPPER_X11: {
+       VkXcbSurfaceCreateInfoKHR *xcb = (VkXcbSurfaceCreateInfoKHR *)&cdt->info.bos;
+@@ -311,6 +336,9 @@ kopper_CreateSwapchain(struct zink_screen *screen, struct kopper_displaytarget *
+ 
+    /* different display platforms have, by vulkan spec, different sizing methodologies */
+    switch (cdt->type) {
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   case KOPPER_KODI_VIDEOOUT:
++#endif
+    case KOPPER_X11:
+    case KOPPER_WIN32:
+       /* With Xcb, minImageExtent, maxImageExtent, and currentExtent must always equal the window size.
+@@ -346,7 +374,11 @@ kopper_CreateSwapchain(struct zink_screen *screen, struct kopper_displaytarget *
+ 
+    error = VKSCR(CreateSwapchainKHR)(screen->dev, &cswap->scci, NULL,
+                                 &cswap->swapchain);
+-   if (error == VK_ERROR_NATIVE_WINDOW_IN_USE_KHR) {
++   if (error == VK_ERROR_NATIVE_WINDOW_IN_USE_KHR
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++       && cdt->type != KOPPER_KODI_VIDEOOUT
++#endif
++       ) {
+       if (cdt->async)
+          util_queue_finish(&screen->flush_queue);
+       simple_mtx_lock(screen->queue_lock);
+@@ -442,6 +474,9 @@ zink_kopper_displaytarget_create(struct zink_screen *screen, unsigned tex_usage,
+          case KOPPER_X11:
+             _mesa_hash_table_init(&screen->dts, screen, NULL, _mesa_key_pointer_equal);
+             break;
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++         case KOPPER_KODI_VIDEOOUT:
++#endif
+          case KOPPER_WAYLAND:
+          case KOPPER_WIN32:
+             _mesa_hash_table_init(&screen->dts, screen, _mesa_hash_pointer, _mesa_key_pointer_equal);
+@@ -490,11 +525,23 @@ zink_kopper_displaytarget_create(struct zink_screen *screen, unsigned tex_usage,
+    if (!cdt->surface)
+       goto out;
+ 
+-   if (update_swapchain(screen, cdt, width, height) != VK_SUCCESS)
++   if (update_swapchain(screen, cdt, width, height) != VK_SUCCESS) {
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++      if (cdt->type == KOPPER_KODI_VIDEOOUT) {
++         destroy_swapchain(screen, cdt->swapchain);
++         VKSCR(DestroySurfaceKHR)(screen->instance, cdt->surface, NULL);
++      }
++#endif
+       goto out;
++   }
+ 
+    simple_mtx_lock(&screen->dt_lock);
+    switch (cdt->type) {
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   case KOPPER_KODI_VIDEOOUT:
++      _mesa_hash_table_insert(&screen->dts, (void *)KP_MESA_NATIVE_WINDOW, cdt);
++      break;
++#endif
+ #ifdef VK_USE_PLATFORM_XCB_KHR
+    case KOPPER_X11: {
+       VkXcbSurfaceCreateInfoKHR *xcb = (VkXcbSurfaceCreateInfoKHR *)&cdt->info.bos;
+@@ -529,7 +576,11 @@ zink_kopper_displaytarget_create(struct zink_screen *screen, unsigned tex_usage,
+     * means we can't do async submit on Wayland.
+     */
+    cdt->async = util_queue_is_initialized(&screen->flush_queue) &&
+-                cdt->type != KOPPER_WAYLAND;
++                cdt->type != KOPPER_WAYLAND
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++                && cdt->type != KOPPER_KODI_VIDEOOUT
++#endif
++                ;
+ 
+    *stride = cdt->stride;
+    return cdt;
+@@ -755,7 +806,11 @@ kopper_present(void *data, void *gdata, int thread_idx)
+    cpi->info.pResults = &error;
+ 
+    simple_mtx_lock(screen->queue_lock);
+-   if (screen->driver_workarounds.implicit_sync && cdt->type != KOPPER_WIN32) {
++   if (screen->driver_workarounds.implicit_sync && cdt->type != KOPPER_WIN32
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++       && cdt->type != KOPPER_KODI_VIDEOOUT
++#endif
++       ) {
+       if (!screen->fence) {
+          VkFenceCreateInfo fci = {0};
+          fci.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+@@ -788,6 +843,18 @@ kopper_present(void *data, void *gdata, int thread_idx)
+    zink_screen_debug_marker_end(screen, screen->frame_marker_emitted);
+    zink_screen_debug_marker_begin(screen, "frame");
+    simple_mtx_unlock(screen->queue_lock);
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   if (cdt->type == KOPPER_KODI_VIDEOOUT &&
++       (error2 != VK_SUCCESS || error != VK_SUCCESS)) {
++      cdt->is_kill = true;
++      mesa_loge("Kodi native present: %s / %s", vk_Result_to_str(error2),
++                 vk_Result_to_str(error));
++      /* Keep the present semaphore owned by this chain until safe
++       * retirement, never recycle it as a successfully consumed one. */
++      kp_mesa_quarantine();
++      goto out;
++   }
++#endif
+    swapchain->last_present = cpi->image;
+    if (cpi->indefinite_acquire)
+       p_atomic_dec(&swapchain->num_acquires);
+@@ -829,6 +896,13 @@ kopper_present(void *data, void *gdata, int thread_idx)
+       arr = malloc(sizeof(struct util_dynarray));
+       if (!arr) {
+          mesa_loge("ZINK: failed to allocate arr!");
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++         if (cdt->type == KOPPER_KODI_VIDEOOUT) {
++            cdt->is_kill = true;
++            kp_mesa_quarantine();
++            goto out;
++         }
++#endif
+          return;
+       }
+ 
+@@ -860,6 +934,10 @@ zink_kopper_present_queue(struct zink_screen *screen, struct zink_resource *res,
+    struct zink_kopper_present_info *cpi = malloc(sizeof(struct zink_kopper_present_info));
+    if (!cpi) {
+       mesa_loge("ZINK: failed to allocate cpi!");
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++      if (cdt->type == KOPPER_KODI_VIDEOOUT)
++         cdt->is_kill = true;
++#endif
+       return;
+    }
+       
+@@ -929,6 +1007,10 @@ zink_kopper_present_queue(struct zink_screen *screen, struct zink_resource *res,
+          util_queue_finish(&screen->flush_queue);
+       kopper_present(cpi, screen, -1);
+    }
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   if (cdt->type == KOPPER_KODI_VIDEOOUT && cdt->is_kill)
++      return;
++#endif
+    res->obj->indefinite_acquire = false;
+    res->use_damage = false;
+    memset(&res->damage, 0, sizeof(res->damage));
+diff --git a/src/gallium/drivers/zink/zink_kopper.h b/src/gallium/drivers/zink/zink_kopper.h
+index fba05a0..ea98f35 100644
+--- a/src/gallium/drivers/zink/zink_kopper.h
++++ b/src/gallium/drivers/zink/zink_kopper.h
+@@ -74,7 +74,10 @@ struct kopper_swapchain {
+ enum kopper_type {
+    KOPPER_X11,
+    KOPPER_WAYLAND,
+-   KOPPER_WIN32
++   KOPPER_WIN32,
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   KOPPER_KODI_VIDEOOUT,
++#endif
+ };
+ 
+ struct kopper_displaytarget
+diff --git a/src/gallium/drivers/zink/zink_screen.c b/src/gallium/drivers/zink/zink_screen.c
+index 2055154..65d712d 100644
+--- a/src/gallium/drivers/zink/zink_screen.c
++++ b/src/gallium/drivers/zink/zink_screen.c
+@@ -1876,7 +1876,17 @@ zink_flush_frontbuffer(struct pipe_screen *pscreen,
+ 
+    if (!zink_kopper_acquired(res->obj->dt, res->obj->dt_idx)) {
+       /* swapbuffers to an undefined surface: acquire and present garbage */
+-      zink_kopper_acquire(ctx, res, UINT64_MAX);
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++      if (res->obj->dt->type == KOPPER_KODI_VIDEOOUT) {
++         if (!zink_kopper_acquire(ctx, res, 0) || !res->obj->dt ||
++             !zink_kopper_acquired(res->obj->dt, res->obj->dt_idx)) {
++            if (res->obj->dt)
++               res->obj->dt->is_kill = true;
++            return;
++         }
++      } else
++#endif
++         zink_kopper_acquire(ctx, res, UINT64_MAX);
+       zink_resource_reference(&ctx->needs_present, res);
+       /* set batch usage to submit acquire semaphore */
+       zink_batch_resource_usage_set(ctx->bs, res, true, false);
+@@ -1895,6 +1905,14 @@ zink_flush_frontbuffer(struct pipe_screen *pscreen,
+    }
+    res->use_damage = false;
+ 
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   if (res->obj->dt && res->obj->dt->type == KOPPER_KODI_VIDEOOUT &&
++       (screen->device_lost || !res->obj->present ||
++        !zink_kopper_acquired(res->obj->dt, res->obj->dt_idx))) {
++      res->obj->dt->is_kill = true;
++      return;
++   }
++#endif
+    /* always verify that this was acquired */
+    assert(zink_kopper_acquired(res->obj->dt, res->obj->dt_idx));
+    zink_kopper_present_queue(screen, res, nboxes, sub_box);
+diff --git a/src/gallium/frontends/dri/kopper.c b/src/gallium/frontends/dri/kopper.c
+index 45f9090..659c02d 100644
+--- a/src/gallium/frontends/dri/kopper.c
++++ b/src/gallium/frontends/dri/kopper.c
+@@ -326,6 +326,13 @@ XXX do this once swapinterval is hooked up
+             if (drawable->textures[statts[i]])
+                dri_image_fence_sync(ctx, drawable->image);
+          }
++#endif
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++         if (is_window && drawable->info.bos.sType == VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT &&
++             statts[i] < ST_ATTACHMENT_DEPTH_STENCIL && !drawable->textures[statts[i]]) {
++            drawable->window_valid = false;
++            return;
++         }
+ #endif
+          if (!drawable->textures[statts[i]])
+             drawable->textures[statts[i]] =
+@@ -522,6 +529,12 @@ kopperSwapBuffersWithDamage(struct dri_drawable *drawable, uint32_t flush_flags,
+    struct dri_context *ctx = dri_get_current();
+    struct pipe_resource *ptex;
+ 
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   bool native = drawable->info.bos.sType == VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT;
++   if (native && (!ctx || !drawable->window_valid ||
++                  !drawable->textures[ST_ATTACHMENT_BACK_LEFT]))
++      return -1;
++#endif
+    if (!ctx)
+       return 0;
+ 
+@@ -537,7 +550,11 @@ kopperSwapBuffersWithDamage(struct dri_drawable *drawable, uint32_t flush_flags,
+ 
+    dri_flush(ctx, drawable,
+              __DRI2_FLUSH_DRAWABLE | flush_flags,
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++             native ? __DRI2_NOTHROTTLE_SWAPBUFFER : __DRI2_THROTTLE_SWAPBUFFER);
++#else
+              __DRI2_THROTTLE_SWAPBUFFER);
++#endif
+ 
+    struct pipe_box stack_boxes[64];
+    if (nrects > ARRAY_SIZE(stack_boxes))
+diff --git a/src/vulkan/wsi/wsi_common.c b/src/vulkan/wsi/wsi_common.c
+index 48eceb4..6deb37c 100644
+--- a/src/vulkan/wsi/wsi_common.c
++++ b/src/vulkan/wsi/wsi_common.c
+@@ -1464,6 +1464,12 @@ wsi_common_queue_present(const struct wsi_device *wsi,
+       VK_FROM_HANDLE(wsi_swapchain, swapchain, pPresentInfo->pSwapchains[i]);
+       uint32_t image_index = pPresentInfo->pImageIndices[i];
+ 
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++      if (swapchain->kodi_videoout_failed) {
++         results[i] = VK_ERROR_SURFACE_LOST_KHR;
++         continue;
++      }
++#endif
+       if (swapchain->fences[image_index] == VK_NULL_HANDLE) {
+          const VkFenceCreateInfo fence_info = {
+             .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
+@@ -1478,7 +1484,17 @@ wsi_common_queue_present(const struct wsi_device *wsi,
+          MESA_TRACE_SCOPE("throttle");
+          results[i] = wsi->WaitForFences(vk_device_to_handle(dev),
+                                          1, &swapchain->fences[image_index],
+-                                         true, ~0ull);
++                                         true,
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++                                         swapchain->kodi_videoout ? 250000000ull : ~0ull
++#else
++                                         ~0ull
++#endif
++                                         );
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++         if (swapchain->kodi_videoout && results[i] == VK_TIMEOUT)
++            results[i] = VK_ERROR_SURFACE_LOST_KHR;
++#endif
+          if (results[i] != VK_SUCCESS)
+             continue;
+ 
+@@ -1797,6 +1813,11 @@ wsi_common_queue_present(const struct wsi_device *wsi,
+    }
+ 
+    for (uint32_t i = 0; i < pPresentInfo->swapchainCount; i++) {
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++      VK_FROM_HANDLE(wsi_swapchain, native_chain, pPresentInfo->pSwapchains[i]);
++      if (native_chain->kodi_videoout && results[i] != VK_SUCCESS)
++         native_chain->kodi_videoout_failed = true;
++#endif
+       if (pPresentInfo->pResults != NULL)
+          pPresentInfo->pResults[i] = results[i];
+ 
+diff --git a/src/vulkan/wsi/wsi_common_headless.c b/src/vulkan/wsi/wsi_common_headless.c
+index 4bcaf13..4df23f3 100644
+--- a/src/vulkan/wsi/wsi_common_headless.c
++++ b/src/vulkan/wsi/wsi_common_headless.c
+@@ -32,6 +32,25 @@
+ #include "wsi_common_private.h"
+ 
+ #include "drm-uapi/drm_fourcc.h"
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++#include "mesa_bridge.h"
++#endif
++
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++struct kodi_headless_surface {
++   VkIcdSurfaceHeadless base;
++   bool native;
++};
++
++static bool
++kodi_surface(VkIcdSurfaceBase *surface)
++{
++   return ((struct kodi_headless_surface *)surface)->native;
++}
++
++VkResult
++wsi_kodi_create_surface(VkInstance instance, VkSurfaceKHR *surface);
++#endif
+ 
+ struct wsi_headless {
+    struct wsi_interface base;
+@@ -89,6 +108,14 @@ wsi_headless_surface_get_capabilities(VkIcdSurfaceBase *surface,
+    if (pdevice->supported_extensions.EXT_attachment_feedback_loop_layout)
+       caps->supportedUsageFlags |= VK_IMAGE_USAGE_ATTACHMENT_FEEDBACK_LOOP_BIT_EXT;
+ 
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   if (kodi_surface(surface)) {
++      caps->minImageCount = caps->maxImageCount = 2;
++      caps->currentExtent = caps->minImageExtent = caps->maxImageExtent =
++         (VkExtent2D){KP_MESA_WIDTH, KP_MESA_HEIGHT};
++      caps->supportedCompositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
++   }
++#endif
+    return VK_SUCCESS;
+ }
+ 
+@@ -159,6 +186,16 @@ wsi_headless_surface_get_formats(VkIcdSurfaceBase *icd_surface,
+ {
+    VK_OUTARRAY_MAKE_TYPED(VkSurfaceFormatKHR, out, pSurfaceFormats, pSurfaceFormatCount);
+ 
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   if (kodi_surface(icd_surface)) {
++      vk_outarray_append_typed(VkSurfaceFormatKHR, &out, fmt) {
++         fmt->format = VK_FORMAT_R8G8B8A8_UNORM;
++         fmt->colorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
++      }
++      return vk_outarray_status(&out);
++   }
++#endif
++
+    if (wsi_device->force_bgra8_unorm_first) {
+       vk_outarray_append_typed(VkSurfaceFormatKHR, &out, out_fmt) {
+          out_fmt->format = VK_FORMAT_B8G8R8A8_UNORM;
+@@ -191,6 +228,16 @@ wsi_headless_surface_get_formats2(VkIcdSurfaceBase *icd_surface,
+ {
+    VK_OUTARRAY_MAKE_TYPED(VkSurfaceFormat2KHR, out, pSurfaceFormats, pSurfaceFormatCount);
+ 
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   if (kodi_surface(icd_surface)) {
++      vk_outarray_append_typed(VkSurfaceFormat2KHR, &out, fmt) {
++         fmt->surfaceFormat.format = VK_FORMAT_R8G8B8A8_UNORM;
++         fmt->surfaceFormat.colorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
++      }
++      return vk_outarray_status(&out);
++   }
++#endif
++
+    if (wsi_device->force_bgra8_unorm_first) {
+       vk_outarray_append_typed(VkSurfaceFormat2KHR, &out, out_fmt) {
+          out_fmt->surfaceFormat.format = VK_FORMAT_B8G8R8A8_UNORM;
+@@ -220,6 +267,19 @@ wsi_headless_surface_get_present_modes(VkIcdSurfaceBase *surface,
+                                        uint32_t* pPresentModeCount,
+                                        VkPresentModeKHR* pPresentModes)
+ {
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   if (kodi_surface(surface)) {
++      if (!pPresentModes) {
++         *pPresentModeCount = 1;
++         return VK_SUCCESS;
++      }
++      if (!*pPresentModeCount)
++         return VK_INCOMPLETE;
++      pPresentModes[0] = VK_PRESENT_MODE_FIFO_KHR;
++      *pPresentModeCount = 1;
++      return VK_SUCCESS;
++   }
++#endif
+    if (pPresentModes == NULL) {
+       *pPresentModeCount = ARRAY_SIZE(present_modes);
+       return VK_SUCCESS;
+@@ -292,6 +352,10 @@ wsi_headless_swapchain_release_images(struct wsi_swapchain *wsi_chain,
+    struct wsi_headless_swapchain *chain =
+       (struct wsi_headless_swapchain *)wsi_chain;
+ 
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   if (wsi_chain->kodi_videoout_failed)
++      return VK_ERROR_SURFACE_LOST_KHR;
++#endif
+    for (uint32_t i = 0; i < count; i++) {
+       uint32_t index = indices[i];
+       assert(index < chain->base.image_count);
+@@ -309,6 +373,23 @@ wsi_headless_swapchain_acquire_next_image(struct wsi_swapchain *wsi_chain,
+ {
+    struct wsi_headless_swapchain *chain =
+       (struct wsi_headless_swapchain *)wsi_chain;
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   if (wsi_chain->kodi_videoout) {
++      if (wsi_chain->kodi_videoout_failed)
++         return VK_ERROR_SURFACE_LOST_KHR;
++      for (uint32_t i = 0; i < chain->base.image_count; ++i) {
++         if (!chain->images[i].busy_on_host) {
++            chain->images[i].busy_on_host = true;
++            *image_index = i;
++            return VK_SUCCESS;
++         }
++      }
++      /* The private FIFO is synchronous: there is no asynchronous release
++       * to wait for here. Both acquired images cannot become free without
++       * a new application present/release. */
++      return info->timeout ? VK_ERROR_SURFACE_LOST_KHR : VK_NOT_READY;
++   }
++#endif
+    struct timespec start_time, end_time;
+    struct timespec rel_timeout;
+ 
+@@ -354,6 +435,22 @@ wsi_headless_swapchain_queue_present(struct wsi_swapchain *wsi_chain,
+ 
+    assert(image_index < chain->base.image_count);
+ 
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   if (wsi_chain->kodi_videoout) {
++      if (wsi_chain->kodi_videoout_failed)
++         return VK_ERROR_SURFACE_LOST_KHR;
++      struct wsi_image *image = &chain->images[image_index].base;
++      VkResult result = kp_mesa_present(image->cpu_map, image->sizes[0],
++                                        image->row_pitches[0],
++                                        wsi_chain->wsi->WaitForFences,
++                                        wsi_chain->device,
++                                        wsi_chain->fences[image_index]);
++      if (result != VK_SUCCESS) {
++         wsi_chain->kodi_videoout_failed = true;
++         return result;
++      }
++   }
++#endif
+    chain->images[image_index].busy_on_host = false;
+ 
+    return VK_SUCCESS;
+@@ -366,6 +463,24 @@ wsi_headless_swapchain_destroy(struct wsi_swapchain *wsi_chain,
+    struct wsi_headless_swapchain *chain =
+       (struct wsi_headless_swapchain *)wsi_chain;
+ 
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   /* VideoOut never owns these Vulkan images: it scans its independent
++    * allocation. But a failed GPU submit/wait may leave a blit in flight.
++    * Vulkan's void destroy API cannot convey that failure. Quarantine this
++    * single native chain rather than free memory still in use. */
++   if (wsi_chain->kodi_videoout && wsi_chain->kodi_videoout_failed &&
++       wsi_chain->fences) {
++      for (uint32_t i = 0; i < wsi_chain->image_count; ++i) {
++         if (wsi_chain->fences[i] &&
++             wsi_chain->wsi->WaitForFences(wsi_chain->device, 1,
++                &wsi_chain->fences[i], VK_TRUE, KP_MESA_TIMEOUT_NS) != VK_SUCCESS) {
++            kp_mesa_quarantine();
++            fprintf(stderr, "Kodi WSI: retaining uncertain GPU resources\n");
++            return VK_ERROR_SURFACE_LOST_KHR;
++         }
++      }
++   }
++#endif
+    for (uint32_t i = 0; i < chain->base.image_count; i++) {
+       if (chain->images[i].base.image != VK_NULL_HANDLE)
+          wsi_destroy_image(&chain->base, &chain->images[i].base);
+@@ -391,6 +506,18 @@ wsi_headless_surface_create_swapchain(VkIcdSurfaceBase *icd_surface,
+ 
+    assert(pCreateInfo->sType == VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR);
+ 
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   bool native = kodi_surface(icd_surface);
++   if (native &&
++       (pCreateInfo->minImageCount != 2 ||
++        pCreateInfo->imageExtent.width != KP_MESA_WIDTH ||
++        pCreateInfo->imageExtent.height != KP_MESA_HEIGHT ||
++        pCreateInfo->imageFormat != VK_FORMAT_R8G8B8A8_UNORM ||
++        pCreateInfo->presentMode != VK_PRESENT_MODE_FIFO_KHR ||
++        pCreateInfo->oldSwapchain != VK_NULL_HANDLE ||
++        pCreateInfo->imageArrayLayers != 1))
++      return VK_ERROR_INITIALIZATION_FAILED;
++#endif
+    int num_images = pCreateInfo->minImageCount;
+ 
+    size_t size = sizeof(*chain) + num_images * sizeof(chain->images[0]);
+@@ -427,7 +554,11 @@ wsi_headless_surface_create_swapchain(VkIcdSurfaceBase *icd_surface,
+    struct wsi_base_image_params *image_params = NULL;
+    struct wsi_cpu_image_params cpu_params;
+    struct wsi_drm_image_params drm_params;
+-   if (wsi_device->sw) {
++   if (wsi_device->sw
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++       || native
++#endif
++       ) {
+       cpu_params = (struct wsi_cpu_image_params) {
+          .base.image_type = WSI_IMAGE_TYPE_CPU,
+       };
+@@ -454,6 +585,14 @@ wsi_headless_surface_create_swapchain(VkIcdSurfaceBase *icd_surface,
+       return result;
+    }
+ 
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   chain->base.kodi_videoout = native;
++   if (native && chain->base.blit.type != WSI_SWAPCHAIN_BUFFER_BLIT) {
++      wsi_swapchain_finish(&chain->base);
++      vk_free(pAllocator, chain);
++      return VK_ERROR_INITIALIZATION_FAILED;
++   }
++#endif
+    chain->base.destroy = wsi_headless_swapchain_destroy;
+    chain->base.get_wsi_image = wsi_headless_swapchain_get_wsi_image;
+    chain->base.acquire_next_image = wsi_headless_swapchain_acquire_next_image;
+@@ -538,14 +677,39 @@ VkResult wsi_CreateHeadlessSurfaceEXT(
+ {
+    VK_FROM_HANDLE(vk_instance, instance, _instance);
+    VkIcdSurfaceHeadless *surface;
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   struct kodi_headless_surface *storage =
++      vk_zalloc2(&instance->alloc, pAllocator, sizeof(*storage), 8,
++                 VK_SYSTEM_ALLOCATION_SCOPE_OBJECT);
++   if (!storage)
++      return VK_ERROR_OUT_OF_HOST_MEMORY;
++   surface = &storage->base;
++#else
+ 
+    surface = vk_alloc2(&instance->alloc, pAllocator, sizeof *surface, 8,
+                        VK_SYSTEM_ALLOCATION_SCOPE_OBJECT);
+    if (surface == NULL)
+       return VK_ERROR_OUT_OF_HOST_MEMORY;
++#endif
+ 
+    surface->base.platform = VK_ICD_WSI_PLATFORM_HEADLESS;
+ 
+    *pSurface = VkIcdSurfaceBase_to_handle(&surface->base);
+    return VK_SUCCESS;
+ }
++
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++VkResult
++wsi_kodi_create_surface(VkInstance instance, VkSurfaceKHR *surface)
++{
++   VkHeadlessSurfaceCreateInfoEXT info = {
++      .sType = VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT,
++   };
++   VkResult result = wsi_CreateHeadlessSurfaceEXT(instance, &info, NULL, surface);
++   if (result == VK_SUCCESS) {
++      ICD_FROM_HANDLE(VkIcdSurfaceBase, base, *surface);
++      ((struct kodi_headless_surface *)base)->native = true;
++   }
++   return result;
++}
++#endif
+diff --git a/src/vulkan/wsi/wsi_common_private.h b/src/vulkan/wsi/wsi_common_private.h
+index 6664a79..eeed133 100644
+--- a/src/vulkan/wsi/wsi_common_private.h
++++ b/src/vulkan/wsi/wsi_common_private.h
+@@ -225,6 +225,10 @@ struct wsi_swapchain {
+    uint32_t image_count;
+ 
+    uint64_t present_serial;
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   bool kodi_videoout;
++   bool kodi_videoout_failed;
++#endif
+ 
+    struct {
+       enum wsi_swapchain_blit_type type;

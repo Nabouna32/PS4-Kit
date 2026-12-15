@@ -1,0 +1,83 @@
+# Mesa EGL natif pour Kodi
+
+Version 1 · 2026-12-15 03:21 (Europe/Paris)
+
+## Résumé
+
+Profil candidat distinct de la qualification hors écran, avec le presenter
+VideoOut de #16 et la base Mesa 26.0.8 de #10. Il compile et lie une sonde
+fenêtre EGL et la sonde GLES3 pbuffer existante. Pas de lancement matériel,
+de paquet, de validation fonctionnelle de Kodi ou de promotion du SDK.
+
+## Contrat graphique
+
+- Activer le profil Meson `ps4-kodi-offscreen=true` et
+  `ps4-kodi-videoout=true`. Le profil précédent reste disponible sans
+  cette deuxième option ; le WSI historique du kit n'est pas utilisé.
+- `eglGetDisplay(EGL_DEFAULT_DISPLAY)` conserve les configs pbuffer et
+  expose aussi les configs fenêtre RGBA8 UNORM. Une fenêtre native est
+  identifiée par `(EGLNativeWindowType)(uintptr_t)1` ; une seule fenêtre
+  possède VideoOut. Les pbuffers n'ouvrent pas VideoOut. Le display
+  surfaceless explicite reste distinct.
+- La fenêtre candidate est fixe, 1920 × 1080, deux images et mode FIFO
+  opaque. Pas de redimensionnement, de nouveau swapchain natif sur un ancien
+  swapchain, de HDR ni de zéro-copie dans ce lot.
+- Kopper/Zink sélectionne une surface WSI privée, sans présentation
+  asynchrone. Les sémaphores de présentation sont transmis à WSI, qui
+  enchaîne le blit GPU vers un buffer CPU mappé, la barrière GPU → CPU,
+  la fence, puis le presenter VideoOut. Les slots scanout sont des
+  allocations distinctes des images Vulkan.
+- Les attentes natives explicites (fence WSI, flip et drain du presenter)
+  ont un plafond de 250 ms chacune. Un échec est remonté au pont, puis au
+  chemin Vulkan/EGL ; une présentation ambiguë interdit la réutilisation.
+  Un échec de libération peut maintenir les allocations réservées. Les
+  autres chemins internes de Mesa/RADV, notamment la destruction du
+  périphérique après perte GPU, ne sont pas qualifiés sur matériel.
+
+## Qualification reproductible
+
+Suivre la [préparation Mesa hors écran](kodi-mesa-offscreen.md), puis
+appliquer les trois patches de `gpu/mesa-kodi-native-patches/` dans
+l'ordre du [verrou natif](../gpu/kodi-mesa-native.lock.json). Réutiliser
+les entrées verrouillées et le cache existant. Ne pas modifier le checkout
+Mesa utilisé par un autre build. Le script vérifie les empreintes, rejoue
+les 44 patches dans un index privé et construit 19 archives statiques
+Orbis dans `build-mesa-native` (séparé du build hors écran).
+
+```bash
+python3 -B gpu/qualify-kodi-mesa.py --native-videoout \
+  --workspace "$WORK" --runtime "$RUNTIME" \
+  --c-inputs "$C_INPUTS" --openorbis-archive "$OPENORBIS" \
+  --kodi "$KODI" --output "$OUTPUT" --jobs "$(nproc)"
+```
+
+OUTPUT doit être neuf. Les objets et ELF sont locaux, jamais distribués par
+cette commande. Les deux ELF ont 150 imports forts chacun, tous associés
+aux interfaces vérifiées. Deux liens réalisés dans des dossiers neufs à
+partir des mêmes archives ont donné des ELF identiques octet pour octet.
+Ce n'est pas une preuve de deux reconstructions indépendantes de Mesa.
+
+37 scénarios de tests hôte (ASan/UBSan) exercent le coeur, l'adaptateur et
+le pont avec pilote/fence simulés : 29 régressions et huit nouveaux cas
+de présentation réussie, refus d'un second propriétaire, erreurs GPU,
+status et submit, timeout d'affichage, fermeture et quarantaine.
+17 tests complémentaires de préparation runtime, lien et TLS passent.
+Les tests hôte n'exécutent pas l'implémentation EGL/Zink/RADV complète ;
+la propagation dans cette chaîne est vérifiée par revue de code et lien,
+pas par exécution.
+
+Voir [les preuves](evidence/kodi-mesa-native.json) pour les SHA exacts,
+empreintes, imports et résultats. Le témoin
+`native-graphics.elf` crée une fenêtre EGL, demande un contexte GLES3
+et alterne neuf clear rouge/vert/bleu avec contrôle de retour de
+`eglSwapBuffers`. Ne pas lancer ces ELF dans WSL.
+
+## Étapes suivantes
+
+Intégrer le candidat dans la consommation CMake de Kodi Piers RC2 et
+préparer le témoin natif pour une session de laboratoire autorisée.
+Sur PS4 réelle, vérifier l'ordre des couleurs, les flips, les fences et
+l'arrêt sans libération prématurée. Le choix FIFO + copie privilégie une
+référence de correction, non une performance mesurée. Le zéro-copie sera
+comparé après cette validation. Suivi : #1, Nabouna32/Kodi-PS4#237,
+Nabouna32/Kodi-PS4#274.
