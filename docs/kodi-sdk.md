@@ -1,6 +1,6 @@
 # 🧰 Profil SDK Kodi LLVM 22
 
-Version 1.6 · 2026-12-18 19:31 (Europe/Paris)
+Version 1.7 · 2026-12-18 20:11 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -196,8 +196,15 @@ choisit directement `_exit` afin de ne pas fermer l'application parente.
 Aucun chemin ne lance le teardown global libc/C++ qui a provoqué les crashes
 GPU/VideoOut historiques.
 
-La qualification `python3 -B toolchain/qualify-kodi-runtime.py` vérifie
-l'objet CRT réel de `libc.a`, la transformation `exit` vers `__wrap_exit`,
+La qualification vérifie le manifeste SDK puis exécute :
+
+```bash
+python3 -B toolchain/qualify-kodi-runtime.py \
+  --workspace "$WORKSPACE" --kodi "$KODI" --sdk "$SDK" \
+  --output "$OUTPUT"
+```
+
+Elle vérifie l'objet CRT réel de `libc.a`, la transformation `exit` vers `__wrap_exit`,
 la présence du wrapper dans le runtime compilé et sa portée limitée aux
 applications. Ce contrôle est un lien relogeable, pas une exécution de
 l'application ni une validation matérielle du shell Orbis.

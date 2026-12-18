@@ -35,7 +35,7 @@ def read_elf(path):
     return count
 
 
-def verify_exit_wrap(sysroot, runtime_object, output):
+def verify_exit_wrap(sdk, runtime_object, output):
     runtime_symbols = run("llvm-nm-22", str(runtime_object))
     if not any(line.split()[-2:] == ["T", "__wrap_exit"]
                for line in runtime_symbols.splitlines() if len(line.split()) >= 2):
@@ -44,7 +44,9 @@ def verify_exit_wrap(sysroot, runtime_object, output):
                for line in runtime_symbols.splitlines() if len(line.split()) >= 2):
         raise ValueError("Compiled runtime does not define ps4_kit_exit")
 
-    libc = sysroot / "lib/libc.a"
+    libc = sdk / "lib/libc.a"
+    if not libc.is_file():
+        raise ValueError(f"OpenOrbis libc archive is missing: {libc}")
     member = "__libc_start_main.lo"
     startup_bytes = subprocess.check_output(
         ["llvm-ar-22", "p", str(libc), member], cwd=KIT, timeout=60)
@@ -84,7 +86,7 @@ def verify_exit_wrap(sysroot, runtime_object, output):
             "application_only": True, "execution": "NOT_PERFORMED"}
 
 
-def qualify(workspace, kodi, output):
+def qualify(workspace, kodi, sdk, output):
     run("python3", "-B", str(HERE / "prepare-kodi-runtime.py"), "verify",
         "--output", str(workspace))
     if run("git", "-C", str(kodi), "status", "--porcelain", "--",
@@ -93,6 +95,7 @@ def qualify(workspace, kodi, output):
         raise ValueError("Kodi ABI probe inputs are modified")
     if run("git", "status", "--porcelain", "--", "runtime", "toolchain").strip():
         raise ValueError("Kit runtime inputs are modified")
+    run("python3", str(sdk / "bin/verify-kodi-sdk.py"))
     output.mkdir(exist_ok=False)
     kit_commit = run("git", "rev-parse", "HEAD").strip()
     kodi_commit = run("git", "-C", str(kodi), "rev-parse", "HEAD").strip()
@@ -132,7 +135,7 @@ def qualify(workspace, kodi, output):
               for name in ("abi_c.c", "abi_peer.cpp", "main.cpp", "tls_destructor.cpp")}
     core = compile_source(KIT / "runtime/ps4_runtime.cpp", "kit-runtime.o",
                           ["-O2", "-DPS4_KIT_STANDARD_EXEC_MMAP=1"], "c++20")
-    exit_wrap = verify_exit_wrap(sysroot, core, output)
+    exit_wrap = verify_exit_wrap(sdk, core, output)
     registry = compile_source(KIT / "runtime/ps4_thread_dtors.c", "registry.o",
                               ["-Wall", "-Wextra", "-Werror"])
     heap = compile_source(KIT / "runtime/ps4_dlmalloc.c", "heap.o",
@@ -198,11 +201,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", type=Path, required=True)
     parser.add_argument("--kodi", type=Path, required=True)
+    parser.add_argument("--sdk", type=Path, required=True,
+                        help="Verified PS4 Kit SDK export containing OpenOrbis libc.a")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
         result = qualify(args.workspace.resolve(), args.kodi.resolve(),
-                         args.output.absolute())
+                         args.sdk.resolve(strict=True), args.output.absolute())
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Runtime qualification failed: {error}\n")
     print(json.dumps(result, indent=2))
