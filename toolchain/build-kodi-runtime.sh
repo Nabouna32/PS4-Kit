@@ -54,7 +54,7 @@ cmake -G Ninja -S "$SRC/runtimes" -B "$PSB/build/libcxx" \
     -DLIBCXXABI_USE_LLVM_UNWINDER=ON -DLIBCXXABI_ENABLE_STATIC_UNWINDER=OFF \
     -DLIBCXXABI_INCLUDE_TESTS=OFF \
     -DLIBUNWIND_ENABLE_SHARED=OFF -DLIBUNWIND_ENABLE_STATIC=ON \
-    -DLIBUNWIND_INCLUDE_TESTS=OFF
+    -DLIBUNWIND_IS_BAREMETAL=ON -DLIBUNWIND_INCLUDE_TESTS=OFF
 
 ninja -C "$PSB/build/libcxx" -j "$JOBS" cxx cxxabi unwind
 ninja -C "$PSB/build/libcxx" -j "$JOBS" install-cxx install-cxxabi install-unwind
