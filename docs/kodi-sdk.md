@@ -139,17 +139,17 @@ de Kodi. Ne pas modifier le manifeste d'un export historique.
 
 ## 🧵 Exceptions C++ des exécutables statiques
 
-Le profil LLVM 22 active  pour libunwind uniquement.
-Le script de liaison doit délimiter  et  et le lien
-doit générer cet index avec . Le dérouleur lit ces tables
-directement. La libc conserve son implémentation de .
+Le profil LLVM 22 active `LIBUNWIND_IS_BAREMETAL` pour libunwind uniquement.
+Le script de liaison doit délimiter `.eh_frame` et `.eh_frame_hdr` et le lien
+doit générer cet index avec `--eh-frame-hdr`. Le dérouleur lit ces tables
+directement. La libc conserve son implémentation de `dl_iterate_phdr`.
 Les exceptions traversant des modules dynamiques restent à qualifier.
 
-Après compilation, exécuter .
+Après compilation, exécuter `python3 -B toolchain/test-orbis-unwind.py chemin/libunwind.a`.
 Ce test Linux x86-64 utilise GNU g++ et la véritable archive cible.
 Il vérifie les symboles requis et le passage dans un destructeur avant
 la capture de l'exception. Le contrôle comparatif du runtime vérifie
-également que seul  change dans cette archive.
+également que seul `libunwind.cpp.o` change dans cette archive.
 
 La [qualification sur PS4](https://github.com/Nabouna32/ps4-kit/issues/24)
 et la migration du SDK consommé par Kodi restent distinctes du test hôte.
