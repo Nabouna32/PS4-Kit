@@ -1,169 +1,145 @@
-# Runtime core merge: ps4_runtime.cpp, ps4_dlmalloc.c, ps4_crt1.S, ps4_string.c, ps4_random.c
+# Notes de fusion — cœur du runtime
 
-Merged 2026-10-25 from the `port/` copies of all 12 ports. Public API: `runtime/ps4_kit.h`.
+> Version : 1.0 | Dernière mise à jour : 2026-12-18 13:44 (Europe/Paris)
 
-## What the copies were
+Fichiers concernés : \`ps4_runtime.cpp\`, \`ps4_dlmalloc.c\`, \`ps4_crt1.S\`, \`ps4_string.c\`, \`ps4_random.c\`. Fusion réalisée le 2026-10-25 à partir des copies \`port/\` des 12 portages. API publique : \`runtime/ps4_kit.h\`.
 
-`ps4_runtime.cpp` (compared with CR stripped and the per-app log tag / mapping names normalised):
+## 📚 État des copies d'origine
 
-| Port | Lines | Relation |
+\`ps4_runtime.cpp\` (comparaison après retrait des CR et normalisation du tag de log et des noms de mapping propres à chaque application) :
+
+| Portage | Lignes | Relation |
+|---|---:|---|
+| Sonic (10-10) | 780 | Base ; seule différence avec Resonance : déclarations asm-alias \`ps4k_\` (en-têtes PacBrew). |
+| Resonance (10-12) | 780 | Base. |
+| March33 | 787 | Base + \`ps4_heap_footprint\`. |
+| SMW | 796 | + plafond pool système 256 Mio, \`ps4_new_thread_cores\`, piles 4 Mio, \`ps4_boost_thread\`. |
+| SSBU | 798 | SMW + appel \`ps4_profile_thread_begin()\` (fort, non weak). |
+| Vita3K | 797 | + plafond 256 Mio, \`ps4_heap_footprint\`, \`ps4_boost_thread\`. |
+| Conker | 796 | Vita3K + cœurs 0x7F, \`ps4_thread_entry\` (sans boost). |
+| xemu-ps4 | 801 | + noms d'arènes xemu, PROT_NONE = réservation, limitation des logs mmap, \`ps4_boost_thread\`. |
+| G-Diffuser-PS4 | 879 | + adresse fixe du tas, sonde mémoire exécutable (5 méthodes, sigsetjmp), sonde alias JIT ; wrapper pthread_create retiré. |
+| PS2 (10-21) | 1 122 | Ancien instantané de CEMUPS4 : aucun élément absent de CEMUPS4. |
+| CEMUPS4 (10-23) | 1 161 | + logStack borné, attente overflow, 20 arènes de 10 Mio, compteurs d'opérations par thread, sonde mémoire exécutable (3 sources, correction RIP/RSP), cœurs 0x7F, sonde TSC, boost, rapport tas, benchmark timer. |
+| rcps3 | 1 562 | Sonde exécutable CEMUPS4 + tas principal en mémoire directe, 6 tas overflow libérables, comptabilité d'usage, profileur échantillonné du tas, grandes arènes compilateur, garde de l'image programme (5 wrappers supplémentaires), noms d'arènes RPCS3. |
+
+Les ajouts des variantes les plus longues sont donc surtout génériques. Les éléments propres aux applications sont les listes de noms de threads et l'ordre des tas RPCS3 ; ils sont désormais des paramètres (voir plus bas).
+
+\`ps4_dlmalloc.c\` : quatre variantes. Base, puis \`USE_SPIN_LOCKS 0\` (Conker, CEMUPS4, rcps3, PS2), puis \`ps4_heap_top_free\` (CEMUPS4 seulement).
+
+\`ps4_crt1.S\` et \`ps4_string.c\` : identiques dans les 12 portages, copiés octet pour octet (CRLF conservés).
+
+\`ps4_random.c\` : identique dans 11 portages. Sonic déclarait \`sysctl\` manuellement, car l'OpenOrbis de PacBrew n'a pas \`<sys/sysctl.h>\`, tandis que les autres l'incluent. La version du kit utilise \`__has_include\` et fonctionne dans les deux cas.
+
+## 🧩 Fonctionnalités et provenance
+
+| Fonctionnalité | Origine | Forme dans le kit |
 |---|---|---|
-| Sonic (10-10) | 780 | base; only difference from Resonance: `ps4k_` asm-alias declarations (PacBrew headers) |
-| Resonance (10-12) | 780 | base |
-| March33 | 787 | base + `ps4_heap_footprint` |
-| SMW | 796 | + 256 MiB system-pool cap, `ps4_new_thread_cores`, 4 MiB stacks, `ps4_boost_thread` |
-| SSBU | 798 | SMW + `ps4_profile_thread_begin()` call (strong, not weak) |
-| Vita3K | 797 | + 256 MiB cap, `ps4_heap_footprint`, `ps4_boost_thread` |
-| Conker | 796 | Vita3K + 0x7F cores, `ps4_thread_entry` (no boost) |
-| xemu-ps4 | 801 | + xemu arena names, PROT_NONE = reservation, mmap log throttling, `ps4_boost_thread` |
-| G-Diffuser-PS4 | 879 | + fixed heap address, exec-memory probe (5 methods, sigsetjmp), JIT alias probe; pthread_create wrapper removed |
-| PS2 (10-21) | 1122 | an older snapshot of CEMUPS4: nothing that CEMUPS4 lacks |
-| CEMUPS4 (10-23) | 1161 | + bounded logStack, overflow wait, 10 MiB x 20 arenas, per-thread op counters, exec-memory probe (3 sources, rip/rsp fix-up), 0x7F cores, TSC probe, boost, heap report, timer bench |
-| rcps3 | 1562 | CEMUPS4's exec probe + direct-memory main heap, 6 releasable overflow heaps, in-use accounting, sampling heap profiler, big compiler arenas, program-image guard (5 more wraps), RPCS3 arena names |
+| Tas dlmalloc mspace, page de garde, éloignement de 0x200000000, autotest | Tous | Repris tel quel. |
+| \`USE_SPIN_LOCKS 0\` (verrous dlmalloc bloquants) | Conker, CEMUPS4, rcps3, PS2 | Inclus, commentaire fusionné (Crema 1.61, Conker v00.09/10, TOTK). |
+| \`ps4_heap_top_free\` | CEMUPS4 | Inclus, utilisé par \`ps4rt_heap_report\`. |
+| Assert statique : \`pthread_mutexattr_t\` ≥ 8 octets | Nouveau | \`dlmalloc\` conserve l'attribut sur la pile dans \`pthread_init_lock\` lorsque les spin locks sont désactivés. Avec le type musl de 4 octets, il écraserait 4 octets de pile à chaque nouveau mspace ; le build échoue donc plutôt que de produire cette corruption. |
+| Tas principal ≤ 256 Mio dans le pool système | SMW, Vita3K, Conker, SSBU | \`system_pool_max\` par défaut (512 dans Sonic/Resonance/March33/xemu/G-Diffuser/CEMUPS4/PS2). |
+| Tas principal en mémoire directe en premier | rcps3 | \`source_order = PS4_KIT_HEAP_DIRECT_FIRST\`. |
+| Adresse de base fixe du tas | G-Diffuser | \`fixed_address\` (tas principal seulement, pools flexibles seulement ; G-Diffuser le plaçait dans \`reserveAwayFromKernel\`, donc chaque mmap l'essayait en premier). |
+| Tas direct de dernier recours éloigné du noyau | rcps3 (\`createDirectHeapAway\`) | Utilisé pour chaque tas direct (le \`createDirectHeap\` Sonic laissait le placement au noyau). |
+| Plusieurs tas overflow, libérés lorsqu'ils sont vides, réserve directe | rcps3 | Inclus. \`max_overflow_heaps\` (6) et \`overflow_direct_reserve\` (192 Mio) sont configurables. |
+| Attente des threads pendant la création d'un tas overflow | CEMUPS4 | Couvert par le verrou rcps3 et la nouvelle tentative « un autre thread en a ajouté un » ; le verrou dort désormais au lieu d'appeler \`sched_yield\`. |
+| Arènes par thread, réutilisation des arènes des threads terminés | Tous | Inclus. Les listes de noms sont des paramètres applicatifs ; valeurs par défaut : 20 arènes de 10 Mio (CEMUPS4/rcps3). |
+| Grandes arènes compilateur (10 × 32 Mio) | rcps3 | \`ps4_kit_set_big_arena_threads\`. |
+| Compteurs d'opérations par thread dans \`checkHeap\` | CEMUPS4 | Inclus. |
+| Comptabilité de mémoire utilisée (\`ps4_heap_in_use_mib\`) | rcps3 | Incluse, toujours active (deltas thread-local). |
+| Profileur échantillonné du tas | rcps3 | Inclus, **désactivé par défaut** (\`ps4_kit_set_heap_profiler\`) ; tables (~3,5 Mio) mappées à la première utilisation au lieu d'occuper .bss. |
+| Scans de pile bornés | CEMUPS4 (\`QueryMemoryProtection\`), rcps3 (pile pthread) | Fusion : fin de pile pthread, sinon fin du mapping, sinon fin de page. |
+| Plage de code pour les scans de pile | Nouveau | \`__text_start\` à \`__eh_frame_start\` (weak), au lieu d'une fenêtre fixe de 16 Mio (logStack) ou 128 Mio (profileur). |
+| Sonde de mémoire exécutable | CEMUPS4/rcps3 (pool système, ordinaire, direct) + G-Diffuser (mmap+mprotect, flexible nommé, JIT shm, log alias) | Une sonde, six sources dans cet ordre. \`sigaction\` FreeBSD est déclaré avec sa propre structure, sans dépendre de l'en-tête signal utilisé par le build. G-Diffuser utilisait le \`SIGBUS\` musl (7, qui est \`SIGEMT\` sur FreeBSD). |
+| \`ps4_exec_probe()\` | G-Diffuser | Inclus, renvoie l'index de la source. |
+| Garde de l'image programme (munmap/mprotect) | rcps3 | Incluse, active par défaut ; **périmètre réduit** : mprotect refusé uniquement sur les segments en lecture seule (code, rodata), munmap sur tout segment. |
+| PROT_NONE = réservation uniquement | xemu | \`ps4_kit_set_mmap_reserve_prot_none\`, désactivé par défaut (une application qui applique mprotect à cette plage a besoin qu'elle soit adossée à de la mémoire). |
+| Limitation des logs mmap (32 premiers, puis un sur 256) | xemu | Incluse pour toutes les lignes de log mmap. |
+| \`ps4_heap_footprint\` (principal + overflow) | March33, SMW, SSBU, Vita3K, Conker | Inclus. |
+| \`ps4rt_heap_footprint\`, \`ps4rt_heap_report\` | CEMUPS4 | Inclus ; le rapport couvre maintenant chaque tas overflow. |
+| \`ps4_new_thread_cores\` | SMW, SSBU | Inclus ; par défaut, cœurs du processus lus à la première allocation (0x7F avec le 7e cœur, sinon 0x3F). Conker/CEMUPS4/rcps3 imposaient 0x7F ; les autres 0x3F. |
+| Pile minimale de thread | Tous (2 Mio), SMW/SSBU (4 Mio) | \`ps4_kit_set_min_thread_stack\`, défaut 2 Mio. |
+| \`ps4_thread_entry\` (arrêt backtrace, pas de tail call) | Conker | Inclus pour tous les portages. |
+| \`ps4_profile_thread_begin\` au démarrage du thread | SSBU | Hook weak. |
+| \`ps4_boost_thread\` (priorité 650) | SMW, SSBU, Vita3K, xemu, CEMUPS4, rcps3, PS2 | Inclus, \`ps4_kit_set_boost_priority\`. |
+| Horloge \`clock_gettime\` basée sur TSC | Tous | Reprise telle quelle. \`ps4_clock_reads\` n'est compté qu'avec \`ps4_kit_set_count_clock_reads(1)\`. |
+| \`ps4_tsc_probe\`, \`ps4_timer_bench\` (tests flottants inclus) | CEMUPS4 | Inclus dans les diagnostics, jamais appelés par le kit. |
+| \`pthread_once\` (once sur 4 octets) | Tous | Repris ; les threads en attente temporisent puis dorment. |
+| \`__cxa_thread_atexit_impl\` | Tous | Repris tel quel. |
+| Hooks de table de remplacement malloc libc (\`ps4_replace_*\`) | Tous | Repris ; statistiques incluant les tas overflow ; usable-size/reallocalign vérifient d'abord la propriété. |
+| \`__wrap_malloc_usable_size\` | Nouveau | Optionnel ; celui de musl lirait nos chunks comme les siens. |
+| Déclarations kernel asm-alias \`ps4k_\` | Sonic | Utilisées pour chaque appel noyau, afin qu'aucun prototype d'en-tête ne puisse entrer en conflit. |
+| Tags de log et noms de mappings | Propres à chaque portage (\`[srb2]\`, \`[cemu]\`, \`"smw heap"\`, etc.) | Paramètre \`log_tag\` (défaut \`ps4\`) : \`[tag] heap: ...\`, \`"tag heap"\`, \`"tag mmap"\`, \`"tag code"\`. |
 
-So the big outliers' additions are mostly generic. What was app-specific in them is the thread-name lists and the
-RPCS3 heap order. Those are now settings (see below).
+### 🔧 Correctifs liés au même fait matériel que le gel dlmalloc
 
-`ps4_dlmalloc.c`: 4 versions. The base, then `USE_SPIN_LOCKS 0` (Conker, CEMUPS4, rcps3, PS2), then `ps4_heap_top_free`
-(CEMUPS4 only).
-`ps4_crt1.S`, `ps4_string.c`: identical in all 12, copied byte for byte (CRLF kept).
-`ps4_random.c`: identical in 11. Sonic declared `sysctl` by hand because PacBrew's OpenOrbis has no `<sys/sysctl.h>`, while the
-others include it. The kit version uses `__has_include` and works with both.
+Toutes les boucles d'attente \`sched_yield()\` des originaux présentaient le même risque d'inversion de priorité que les spin locks dlmalloc. Cela concernait le verrou de liste libre des arènes, la création de clé d'arène, le verrou des tas overflow, l'attente de dé-pinning, le verrou de site du profileur et les threads en attente de \`pthread_once\`.
 
-## Features and where they came from
+Elles utilisent désormais \`Backoff\` : 64 spins \`pause\`, puis \`nanosleep\` de 50 µs (le \`nanosleep\` OpenOrbis appelle \`_nanosleep\` de libkernel). \`sched_yield\` reste uniquement dans le changement de cœur ponctuel de la sonde TSC et dans le benchmark.
 
-| Feature | From | Kit form |
-|---|---|---|
-| dlmalloc mspace heap, guard page, away from 0x200000000, self-test | all | as is |
-| `USE_SPIN_LOCKS 0` (blocking dlmalloc locks) | Conker, CEMUPS4, rcps3, PS2 | **in**, comment merged (Crema 1.61, Conker v00.09/10, TOTK) |
-| `ps4_heap_top_free` | CEMUPS4 | in (used by `ps4rt_heap_report`) |
-| static assert: `pthread_mutexattr_t` >= 8 bytes | new | dlmalloc's `pthread_init_lock` (used when spin locks are off) keeps the attr on the stack. Built against musl's 4-byte type it would overwrite 4 bytes of stack on every new mspace, so the build fails instead |
-| main heap ≤ 256 MiB in the system pool | SMW, Vita3K, Conker, SSBU | default `system_pool_max` (512 in Sonic/Resonance/March33/xemu/G-Diffuser/CEMUPS4/PS2) |
-| main heap in direct memory first | rcps3 | `source_order = PS4_KIT_HEAP_DIRECT_FIRST` |
-| fixed heap base address | G-Diffuser | `fixed_address` (main heap only, flexible pools only; G-Diffuser put it in `reserveAwayFromKernel`, so every mmap tried it first) |
-| last-resort direct heap placed away from the kernel | rcps3 (`createDirectHeapAway`) | used for every direct heap (Sonic's `createDirectHeap` left placement to the kernel) |
-| several overflow heaps, released when empty, direct reserve | rcps3 | in. `max_overflow_heaps` (6) and `overflow_direct_reserve` (192 MiB) are settings |
-| threads wait for an overflow heap being created | CEMUPS4 | covered by rcps3's lock and "another thread added one" retry; the lock now sleeps instead of `sched_yield` |
-| per-thread arenas, reuse of exited threads' arenas | all | in. Name lists are app settings; 10 MiB x 20 (CEMUPS4/rcps3) are the defaults |
-| big compiler arenas (32 MiB x 10) | rcps3 | `ps4_kit_set_big_arena_threads` |
-| per-thread op counters in `checkHeap` | CEMUPS4 | in |
-| in-use accounting (`ps4_heap_in_use_mib`) | rcps3 | in, always on (thread-local deltas) |
-| sampling heap profiler | rcps3 | in, **off by default** (`ps4_kit_set_heap_profiler`); tables (~3.5 MiB) mapped on first use instead of sitting in `.bss` |
-| bounded stack scans | CEMUPS4 (QueryMemoryProtection), rcps3 (pthread stack) | merged: pthread stack end, else the mapping's end, else the page |
-| code range for stack scans | new | `__text_start`..`__eh_frame_start` (weak), instead of a fixed 16 MiB (logStack) / 128 MiB (profiler) |
-| executable-memory probe | CEMUPS4/rcps3 (system pool, regular, direct) + G-Diffuser (mmap+mprotect, named flexible, JIT shm, alias log) | one probe, 6 sources in that order. FreeBSD `sigaction` declared with its own struct, so it does not depend on which `signal.h` the build uses. G-Diffuser's version used musl's `SIGBUS` (7, which is `SIGEMT` on FreeBSD) |
-| `ps4_exec_probe()` | G-Diffuser | in, returns the source index |
-| program-image guard (munmap/mprotect) | rcps3 | in, default on; **narrowed**: mprotect is refused only on read-only segments (code, rodata), munmap on any segment |
-| PROT_NONE = reservation only | xemu | `ps4_kit_set_mmap_reserve_prot_none`, default **off** (an app that mprotects such a range needs it backed) |
-| mmap log throttling (first 32, every 256th) | xemu | in, for all mmap log lines |
-| `ps4_heap_footprint` (main + overflow) | March33, SMW, SSBU, Vita3K, Conker | in |
-| `ps4rt_heap_footprint`, `ps4rt_heap_report` | CEMUPS4 | in, the report now covers every overflow heap |
-| `ps4_new_thread_cores` | SMW, SSBU | in; default = the process's cores read at the first allocation (0x7F with the 7th core, else 0x3F). Conker/CEMUPS4/rcps3 hard-coded 0x7F, the rest 0x3F |
-| minimum thread stack | all (2 MiB), SMW/SSBU 4 MiB | `ps4_kit_set_min_thread_stack`, default 2 MiB |
-| `ps4_thread_entry` (backtrace stop, no tail call) | Conker | in, for every port |
-| `ps4_profile_thread_begin` at thread start | SSBU | weak hook |
-| `ps4_boost_thread` (priority 650) | SMW, SSBU, Vita3K, xemu, CEMUPS4, rcps3, PS2 | in, `ps4_kit_set_boost_priority` |
-| TSC clock_gettime | all | as is. `ps4_clock_reads` is only counted when `ps4_kit_set_count_clock_reads(1)` |
-| `ps4_tsc_probe`, `ps4_timer_bench` (with float tests) | CEMUPS4 | in (diagnostics, never called by the kit) |
-| `pthread_once` (4-byte once) | all | as is, waiters back off to sleep |
-| `__cxa_thread_atexit_impl` | all | as is |
-| libc malloc replacement table hooks (`ps4_replace_*`) | all | as is; stats count the overflow heaps; usable-size/reallocalign check ownership first |
-| `__wrap_malloc_usable_size` | new | optional; musl's would read our chunks as its own |
-| `ps4k_` asm-alias kernel declarations | Sonic | used for every kernel call, so no header prototype can clash |
-| log tag / mapping names | each port had its own (`[srb2]`, `[cemu]`, `"smw heap"`...) | `log_tag` setting (default `ps4`): `[tag] heap: ...`, `"tag heap"`, `"tag mmap"`, `"tag code"` |
+Correctifs complémentaires : une réservation placée trop bas par le noyau est désallouée (elle fuyait auparavant) ; l'échec d'un mapping de tas à adresse fixe libère sa plage pour que la taille suivante puisse être essayée ; l'échec de \`create_mspace_with_base\` libère le bloc de l'arène ; les allocations imbriquées pendant la création du tas ne tentent plus de mapper des tas overflow ni de journaliser une erreur dlmalloc pour un mspace nul. Tous les globals utilisés par malloc sont \`constinit\`, et le fichier objet n'a pas d'initialiseur statique.
 
-### Fixes I added (same hardware fact as the dlmalloc freeze)
+## 🧊 Course de mise à zéro mémoire paresseuse
 
-Every `sched_yield()` wait loop in the originals had the same priority-inversion risk that froze dlmalloc's spin locks.
-These are the arena free-list lock, the arena key creation, the overflow-heap lock, the wait for unpinning, the profiler's site
-lock, and the `pthread_once` waiters. They now use `Backoff`: 64 pause spins, then 50 µs `nanosleep`
-(the OpenOrbis `nanosleep` jumps to libkernel's `_nanosleep`). `sched_yield` is left only in the TSC probe's one-off core switch and in the benchmark.
+Aucun de ces fichiers ne présente ce motif. Les mappings ne sont pas effacés en place : le noyau les met à zéro et aucun autre thread ne peut les voir avant publication. dlmalloc fonctionne avec \`HAVE_MMAP 0\`, donc \`calloc\` efface toujours son propre chunk. Le motif existait dans les gestionnaires de mémoire invitée des portages (SSBU v00.17, TOTK, BOTW), hors du cœur runtime.
 
-Smaller fixes: a reservation the kernel placed too low is unmapped (it used to leak). A failed fixed-address heap mapping
-unmaps its range so the next size can try it. A failed arena `create_mspace_with_base` frees its block. Nested allocations made
-during heap creation no longer try to map overflow heaps or log a dlmalloc usage error for a null mspace. All globals that malloc touches
-are `constinit`, and the object file has no static initializer.
+## 🧵 Pile de thread fournie par l'appelant (corrigé le 2026-12-03)
 
-## Lazy memory zero race
+\`__wrap_pthread_create\` augmentait la taille de pile dans les attributs du thread (taille par défaut ou \`g_minThreadStack\`) même si l'appelant fournissait sa propre mémoire via \`pthread_attr_setstack\`. Le système place le sommet de pile à l'adresse fournie + taille ; la nouvelle taille dépassait donc le mapping de l'appelant et le thread mourait au premier push (klog : SIGILL « page fault (user write data, page not present) » au sommet de pile).
 
-None of these files has the pattern. Fresh mappings are not cleared in place. The kernel zero-fills them, and no
-other thread can see them before they are published. dlmalloc runs with `HAVE_MMAP 0`, so `calloc` always clears its own chunk.
-The pattern lived in the ports' guest-memory managers (SSBU v00.17, TOTK, BOTW), which are outside the runtime core.
+Le problème a été trouvé dans AndroidPS4 v00.14, où le pool de threads ART mappe ses propres piles d'environ 1 Mio. Le wrapper conserve désormais la taille de la pile fournie par l'appelant ; le tas et les piles paresseuses excluaient déjà ces threads. AndroidPS4 contourne le problème dans ART (\`thread_pool.cc\` : piles d'au moins 2 Mio sous \`__ORBIS__\`) et peut retirer ce contournement.
 
-## A caller's own thread stack (fixed 2026-12-03)
+## 🚫 Éléments laissés de côté
 
-`__wrap_pthread_create` raised a thread's stack size (to the default stack or `g_minThreadStack`) on the caller's attributes
-even when the caller gave its own stack memory with `pthread_attr_setstack`. The system puts the thread's stack top at the given
-address plus the size, so the new size put it past the caller's mapping and the thread died on its first push (kernel log: SIGILL
-"page fault (user write data, page not present)" at the stack top). Found in AndroidPS4 v00.14, where ART's thread pool workers
-map ~1 MiB stacks of their own. The wrapper now leaves the size of a caller's own stack alone; the heap and lazy stacks already
-skipped such threads. AndroidPS4 works around it in ART (`thread_pool.cc`: stacks of at least 2 MiB on `__ORBIS__`) and can drop that.
+- \`ps4_fault_count\` (Sonic et les autres : « fastmem faults seen by Dolphin's handler ») est propre à Dolphin ; aucun fichier hors \`ps4_runtime.cpp\` ne le référence dans les portages. Un portage qui en a besoin peut définir son propre compteur.
+- Les listes de noms d'arènes par application ne sont pas compilées en dur. Aucun thread ne reçoit d'arène si l'application ne le liste pas. Pour retrouver le comportement antérieur, fournir par exemple :
+  - **DolphinPS4** (Sonic, Resonance, March33, SMW, SSBU, Vita3K, Conker, G-Diffuser les conservaient sans changement) : \`"CPU thread", "CPU-GPU thread", "Video thread", "VK submission thread", "AsyncShaderCompiler Worker", "DVD thread", "Audio thread - PS4"\`.
+  - **Crema (CEMUPS4)** : \`"PPCRecompiler", "OSSched[core=0]", "OSSched[core=1]", "OSSched[core=2]", "LatteThread", "LatteDriver", "compilePl", "vkShaderComp", "plCacheCompiler", "vkDriverPlCache", "fileCache", "PS4AudioOut", "H264Decoder"\` (PS2 : même liste sans \`LatteDriver\`).
+  - **xemu** : \`"CPU 0/TCG", "ALL CPUs/TCG", "nv2a.pfifo_thread", "mcpx.apu_thread", "qemu_main"\`.
+  - **RPCS3** : liste Crema + \`"PPU[*", "SPU[*", "rsx::*", "RSX*", "cellAudio*", "VK *", "PPU Worker*", "SPU Worker*", "Shader*", "PS4AudioOut*"\` ; grande liste : \`"PPUW.*", "SPRX Worker*", "SPUW.*", "SPU Worker*", "PPU Worker*"\`.
+- Le retrait du wrapper \`pthread_create\` de G-Diffuser n'a pas été repris. Son build cessait aussi de passer \`--wrap=pthread_create\`, sans explication dans l'historique d'un seul commit.
 
-## Left out
+## ⚙️ Paramètres par portage pour conserver le comportement lors de la migration
 
-- `ps4_fault_count` (Sonic and all others: "fastmem faults seen by Dolphin's handler"). It is Dolphin-specific, and nothing outside
-  `ps4_runtime.cpp` in any port references it. A port that needs it can define its own counter.
-- The per-app arena name lists are not compiled in. No thread gets an arena unless the app lists it. To get the old behaviour,
-  a port passes its list, for example:
-  - DolphinPS4 (Sonic, Resonance, March33, SMW, SSBU, Vita3K, Conker, G-Diffuser kept these unchanged): `"CPU thread", "CPU-GPU thread", "Video thread", "VK submission thread", "AsyncShaderCompiler Worker", "DVD thread", "Audio thread - PS4"`
-  - Crema (CEMUPS4): `"PPCRecompiler", "OSSched[core=0]", "OSSched[core=1]", "OSSched[core=2]", "LatteThread", "LatteDriver", "compilePl", "vkShaderComp", "plCacheCompiler", "vkDriverPlCache", "fileCache", "PS4AudioOut", "H264Decoder"` (PS2 is the same minus `LatteDriver`)
-  - xemu: `"CPU 0/TCG", "ALL CPUs/TCG", "nv2a.pfifo_thread", "mcpx.apu_thread", "qemu_main"`
-  - RPCS3: the Crema list plus `"PPU[*", "SPU[*", "rsx::*", "RSX*", "cellAudio*", "VK *", "PPU Worker*", "SPU Worker*", "Shader*", "PS4AudioOut*"`; big: `"PPUW.*", "SPRX Worker*", "SPUW.*", "SPU Worker*", "PPU Worker*"`
-- G-Diffuser's removal of the pthread_create wrapper was not taken. Its build also stopped passing `--wrap=pthread_create`, and the
-  one-commit history gives no reason.
-
-## Settings per port, to keep each port's current behaviour when it migrates
-
-| Port | Setting |
+| Portage | Paramètres |
 |---|---|
-| Sonic, Resonance, March33, xemu, G-Diffuser, CEMUPS4, PS2 | `system_pool_max = 512 MiB` |
-| rcps3 | `source_order = PS4_KIT_HEAP_DIRECT_FIRST` (direct_max 1 GiB = default) |
-| G-Diffuser | `fixed_address = 0x1040000000` |
-| SMW, SSBU | `ps4_kit_set_min_thread_stack(4 MiB)`; they already set `ps4_new_thread_cores` |
-| Sonic, Resonance, March33, xemu, G-Diffuser | before: 0x3F for new threads (kit default reads the process's cores) |
-| xemu | `ps4_kit_set_mmap_reserve_prot_none(1)` |
-| ports whose code reads `ps4_clock_reads` | `ps4_kit_set_count_clock_reads(1)` |
-| rcps3 | `ps4_kit_set_heap_profiler(1)` if the profile lines are wanted |
+| Sonic, Resonance, March33, xemu, G-Diffuser, CEMUPS4, PS2 | \`system_pool_max = 512 MiB\`. |
+| rcps3 | \`source_order = PS4_KIT_HEAP_DIRECT_FIRST\` (\`direct_max\` 1 Gio = valeur par défaut). |
+| G-Diffuser | \`fixed_address = 0x1040000000\`. |
+| SMW, SSBU | \`ps4_kit_set_min_thread_stack(4 MiB)\` ; ils définissent déjà \`ps4_new_thread_cores\`. |
+| Sonic, Resonance, March33, xemu, G-Diffuser | Ancienne valeur : 0x3F pour les nouveaux threads (le défaut kit lit les cœurs du processus). |
+| xemu | \`ps4_kit_set_mmap_reserve_prot_none(1)\`. |
+| Portages lisant \`ps4_clock_reads\` | \`ps4_kit_set_count_clock_reads(1)\`. |
+| rcps3 | \`ps4_kit_set_heap_profiler(1)\` pour activer les lignes de profil. |
 
-## `__wrap_` functions defined (the build must pass `--wrap=<fn>`)
+## 🔗 Fonctions \`__wrap_\` définies (le build doit transmettre \`--wrap=<fn>\`)
 
-Required. They reference `__real_<fn>`, or are the reason the runtime exists:
+Requises. Elles référencent \`__real_<fn>\` ou sont la raison d'être du runtime :
 
-`malloc free calloc realloc memalign __memalign mmap munmap mprotect sceKernelMunmap sceKernelMprotect
-sceKernelMtypeprotect clock_gettime pthread_once pthread_create`
+\`\`\`text
+malloc free calloc realloc memalign __memalign mmap munmap mprotect
+sceKernelMunmap sceKernelMprotect sceKernelMtypeprotect clock_gettime
+pthread_once pthread_create
+\`\`\`
 
-Optional (defines no `__real_`): `malloc_usable_size`.
+Optionnelle (ne définit aucun \`__real_\`) : \`malloc_usable_size\`.
 
-Without `--wrap` for any of `mmap munmap mprotect sceKernelMunmap sceKernelMprotect sceKernelMtypeprotect clock_gettime
-pthread_create`, the link fails with an undefined `__real_<fn>`. The five image-guard wraps are new for every port except rcps3.
-Not wrapped here: `open`/`close` (ps4_crashlog.cpp), the network and file wraps (io layer).
+Sans \`--wrap\` pour l'un de \`mmap munmap mprotect sceKernelMunmap sceKernelMprotect sceKernelMtypeprotect clock_gettime pthread_create\`, le lien échoue sur un \`__real_<fn>\` indéfini. Les cinq wrappers de garde de l'image sont nouveaux pour tous les portages sauf rcps3. Non wrappés ici : \`open\`/\`close\` (ps4_crashlog.cpp), wrappers réseau et fichiers (couche E/S).
 
-Also defined for other parts of the program: `__cxa_thread_atexit_impl`, `ps4_heap_error` (called by dlmalloc), and the
-`ps4_replace_*` table entries (referenced by `ps4_crt1.S`).
+Autres symboles définis pour le reste du programme : \`__cxa_thread_atexit_impl\`, \`ps4_heap_error\` (appelé par dlmalloc) et entrées de table \`ps4_replace_*\` (référencées par \`ps4_crt1.S\`).
 
-## Build notes
+## 🧪 Notes de compilation
 
-- The compile command in the task puts `$PS4_BASE_FLAGS` before `$PS4_CXX_FLAGS`. Then the C headers come before libc++'s, and
-  `<atomic>` fails ("`<cstring>` tried including `<string.h>`"). The original `Vita3K/port/ps4_runtime.cpp` fails the same way
-  (24 errors). With `$PS4_CXX_FLAGS` first, `ps4_runtime.cpp` compiles with `-Wall -Wextra` and no warnings. The C files and `ps4_crt1.S`
-  compile as given. `ps4_random.c` also compiles without the libc-overlay. `ps4_dlmalloc.c` deliberately does not (static assert).
-- The `.cpp` needs the libc-overlay's FreeBSD-sized pthread types (same as the ports).
+- La commande de compilation de la tâche place \`$PS4_BASE_FLAGS\` avant \`$PS4_CXX_FLAGS\`. Les en-têtes C passent alors avant ceux de libc++ et \`<atomic>\` échoue (« \`<cstring>\` tried including \`<string.h>\` »). L'original \`Vita3K/port/ps4_runtime.cpp\` échoue de la même façon (24 erreurs). Avec \`$PS4_CXX_FLAGS\` en premier, \`ps4_runtime.cpp\` compile avec \`-Wall -Wextra\` sans avertissement. Les fichiers C et \`ps4_crt1.S\` compilent comme fournis. \`ps4_random.c\` compile aussi sans libc-overlay. \`ps4_dlmalloc.c\` ne le fait volontairement pas (assertion statique).
+- Le C++ nécessite les types pthread de taille FreeBSD fournis par libc-overlay (comme dans les portages).
 
-## Open questions
+## ❓ Questions ouvertes
 
-1. **Weak undefined hooks.** `ps4_boot_trace`, `ps4_install_signal_stack`, `ps4_watch_thread`, `ps4_profile_thread_begin`,
-   `ps4_kit_configure_heap` and `__eh_frame_start` are weak references. Every port linked crashlog and the sampler, so nobody
-   has tested a link where a hook is missing. Check that create-fself accepts an unresolved weak symbol, or that lld resolves it to 0
-   without a dynamic import.
-2. **The default system-pool cap of 256 MiB.** Ports that used 512 (Crema, DawnStation, Dolphin) will spill to overflow heaps
-   sooner. That works, but costs a failed main-heap attempt per spilled allocation. Is 256 right as the kit default?
-3. **Image guard default on.** It is safe for every port known to me, but a port that patches or re-protects its own code
-   segment (a self-modifying recompiler) would be refused, with a "GUARD:" log line. Turn it off with `ps4_kit_set_image_guard(0)`.
-4. **`ps4_new_thread_cores` default.** It comes from the main thread's affinity at the first allocation. Conker's notes say the
-   main thread starts with 0x7F. If a firmware starts it with fewer than 6 cores, the kit falls back to 0x3F. This is unverified on
-   a console without the 7th core.
-5. **Exec probe order.** The kit tries the system pool first (CEMUPS4 order), while G-Diffuser tried a plain mmap first. On
-   consoles where the system pool runs code, G-Diffuser's JIT will now get system flexible memory instead of regular. This
-   matches Crema, but has not been tested with G-Diffuser.
-6. Direct memory used for exec blocks is never released on munmap (as in CEMUPS4/rcps3). Is it zero-filled? No caller needs
-   that, but nobody has checked.
+1. **Hooks faibles non définis.** \`ps4_boot_trace\`, \`ps4_install_signal_stack\`, \`ps4_watch_thread\`, \`ps4_profile_thread_begin\`, \`ps4_kit_configure_heap\` et \`__eh_frame_start\` sont des références faibles. Tous les portages liaient crashlog et sampler ; personne n'a testé un lien où un hook manque. Vérifier que create-fself accepte un symbole faible non résolu, ou que lld le résout à 0 sans import dynamique.
+2. **Plafond par défaut du pool système à 256 Mio.** Les portages qui utilisaient 512 (Crema, DawnStation, Dolphin) basculeront plus tôt vers les tas overflow. Cela fonctionne, mais coûte une tentative échouée de tas principal par allocation déplacée. 256 est-il le bon défaut du kit ?
+3. **Garde d'image active par défaut.** Sûre pour tous les portages connus, mais un portage qui patche ou reprotège son propre segment de code (recompileur auto-modifiant) serait refusé avec une ligne « GUARD: ». Désactivation via \`ps4_kit_set_image_guard(0)\`.
+4. **Défaut de \`ps4_new_thread_cores\`.** Il vient de l'affinité du thread principal à la première allocation. Les notes Conker indiquent que le thread principal démarre avec 0x7F. Si un firmware le démarre avec moins de 6 cœurs, le kit revient à 0x3F. Non vérifié sur console sans le 7e cœur.
+5. **Ordre de la sonde exécutable.** Le kit essaie d'abord le pool système (ordre CEMUPS4), tandis que G-Diffuser essayait d'abord un mmap ordinaire. Sur les consoles où le pool système exécute du code, le JIT G-Diffuser recevra désormais de la mémoire flexible système plutôt que régulière. Cela correspond à Crema, mais n'a pas été testé avec G-Diffuser.
+6. La mémoire directe utilisée pour les blocs exécutables n'est jamais libérée sur munmap (comme CEMUPS4/rcps3). Est-elle remise à zéro ? Aucun appelant ne l'exige, mais personne ne l'a vérifié.
