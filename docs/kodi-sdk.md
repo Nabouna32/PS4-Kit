@@ -1,6 +1,6 @@
 # 🧰 Profil SDK Kodi LLVM 22
 
-Version 1.3 · 2026-12-18 17:46 (Europe/Paris)
+Version 1.5 · 2026-12-18 17:55 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -156,3 +156,27 @@ la capture de l'exception. Le contrôle comparatif du runtime vérifie
 
 La [qualification sur PS4](https://github.com/Nabouna32/ps4-kit/issues/24)
 et la migration du SDK consommé par Kodi restent distinctes du test hôte.
+
+## 🧵 Destructeurs TLS par thread
+
+`__cxa_thread_atexit_impl` enregistre les destructeurs dans une pile propre
+à chaque thread. Un destructeur qui crée un nouvel objet TLS doit faire
+exécuter son nouveau destructeur avant les objets plus anciens encore en
+attente ; le registre draine donc les réenregistrements immédiatement et ne
+dépend pas de `PTHREAD_DESTRUCTOR_ITERATIONS`.
+
+Après compilation, exécuter `python3 -B toolchain/test-thread-dtors.py`.
+Les scénarios hôtes couvrent le retour normal, `pthread_exit`, l'ordre LIFO,
+une chaîne réentrante supérieure à la limite pthread, l'échec du vidage de la
+clé, l'isolation des threads et les échecs d'initialisation/allocation.
+L'objet Orbis peut être compilé avec `--openorbis` et `--overlay`, mais n'est
+pas exécuté par ce test. Le test de déroulement C++ s'exécute séparément avec
+`python3 -B toolchain/test-orbis-unwind.py chemin/libunwind.a`.
+
+Le runtime garde une durée de vie de code égale à celle du processus :
+`dso_symbol` n'est pas utilisé et `dlclose` avec des destructeurs TLS pendants
+n'est pas pris en charge. La sortie d'une application PS4 passe par
+`ps4_kit_exit` : le shell ferme l'application puis `_exit` évite le teardown
+CRT global qui avait provoqué des crashes GPU/VideoOut. Les destructeurs TLS
+des threads qui se terminent pendant la vie de l'application restent exécutés ;
+le teardown TLS du thread principal à la fermeture du processus n'est pas promis.
