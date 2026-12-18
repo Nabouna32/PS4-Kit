@@ -36,7 +36,7 @@ Dans `VulkanDriverThread.cpp`, Crema copie les arguments de chaque appel `vkCmd*
   - après 4 secondes occupées (thread inactif moins de 5 %), activation d'un essai : 1 s de stabilisation, puis 4 s de mesure ;
   - conservation uniquement si le nombre de frames augmente d'au moins 3 %, sinon désactivation et nouvel essai après 1, 2, 4 puis 8 minutes ;
   - lorsqu'il est actif, un essai sans le thread driver est effectué toutes les 90 s.
-  
+
   La désactivation attend que l'anneau soit vide, puis repasse aux appels directs (les hooks transmettent directement lorsque le drapeau local au thread est désactivé). Un portage à 60 FPS dispose de temps libre sur le thread de rendu et ne déclenche donc jamais ce mécanisme.
 
   Mesure BotW monde ouvert, Crema Lab `109ee892`, 2026-11-14 : thread driver actif, le thread de rendu descend à 2,9 µs par draw et 40 % d'inactivité, mais le jeu reste à 21,5–22,5 FPS ; désactivé, 22,7 FPS à 6,2 µs et 1 % d'inactivité. Le contrôle automatique à 90 s l'a désactivé ; un essai ultérieur perd 6 % et est abandonné. Le thread de rendu a ensuite 11–14 % d'inactivité alors que le thread principal CPU émulé (87 % d'utilisation, cœur 2 à 100 %) devient la limite. Libérer le thread de rendu n'améliore les FPS que s'il était seul limitant.
