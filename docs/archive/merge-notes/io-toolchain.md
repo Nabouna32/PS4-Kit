@@ -1,137 +1,139 @@
-# Merge notes: file/network layer and toolchain
+# Notes de fusion — couche fichiers/réseau et toolchain
 
-Merged from the 12 ports' copies on 2026-10-25. Nothing in the ports was changed.
+> Version : 1.0 | Dernière mise à jour : 2026-12-18 13:44 (Europe/Paris)
 
-## Runtime (`runtime/`)
+Fusion des copies des 12 portages le 2026-10-25. Aucun portage source n'a été modifié.
 
-### ps4_net.cpp: host names through libSceNet's resolver
+## ⚙️ Runtime (\`runtime/\`)
 
-| Copy | Ports | What it had |
+### \`ps4_net.cpp\` — résolution des noms via libSceNet
+
+| Variante | Portages | Contenu |
 |---|---|---|
-| 99 lines | CEMUPS4, Resonance, rcps3, xemu-ps4 | `__wrap_getaddrinfo` + `__wrap_gethostbyname` (calls `__real_gethostbyname` with the numeric address) |
-| 125 lines | March33 | + AI_ADDRCONFIG/AI_V4MAPPED dropped from hints; `gethostbyname` defined outright |
-| 125 lines | Conker = Vita3K, SMW = SSBU | same as March33; only the pool name and the comment prefixes differ |
+| 99 lignes | CEMUPS4, Resonance, rcps3, xemu-ps4 | \`__wrap_getaddrinfo\` et \`__wrap_gethostbyname\` (appelle \`__real_gethostbyname\` avec l'adresse numérique). |
+| 125 lignes | March33 | Retrait de AI_ADDRCONFIG/AI_V4MAPPED des hints et définition directe de \`gethostbyname\`. |
+| 125 lignes | Conker = Vita3K, SMW = SSBU | Identique à March33 ; seuls le nom du pool et les préfixes des commentaires diffèrent. |
 
-Kit version = the 125-line one, plus:
+La version du kit reprend la variante 125 lignes et ajoute :
+- **Cache des réponses** : 32 noms, 60 s pour une réponse positive et 5 s pour un échec. Le contrôle d'accessibilité netfs et les boucles de reconnexion redemandaient toujours le même nom ; un nom introuvable coûtait deux attentes de 5 s à chaque fois.
+- **\`localhost\`** renvoie directement 127.0.0.1, sans resolver (musl cherche dans un \`/etc/hosts\` absent de la PS4).
+- \`gethostbyname\` est défini directement (M33 : les imports de libc.a demandaient un symbole absent des modules console et create-fself refusait la liaison). Un \`__wrap_gethostbyname\` existe aussi sur la même recherche interne pour les builds qui passent encore \`--wrap=gethostbyname\` (CMake de Crema). Les deux fonctions ne s'appellent pas par leur symbole : avec ce wrapper, l'appel reviendrait sur lui-même.
+- API publique \`ps4_net_resolve\` / \`ps4_net_forget\` dans \`ps4_kit_io.h\`.
+- Nom du pool : \`ps4kit-dns\` (auparavant crema-/v3k-/m33-/smw-dns).
+- La trace de démarrage passe par une définition faible par défaut, sans effet, et non par une référence faible (voir « Symboles faibles »).
 
-- **Answers kept** (32 names, 60 s found / 5 s not found). netfs' reachability check and games' reconnect loops asked for the same name each time; a name without an answer cost 2 x 5 s every time.
-- **`localhost`** answers 127.0.0.1 without the resolver (musl looks in an /etc/hosts the PS4 doesn't have).
-- `gethostbyname` defined outright (M33: libc.a's imports a symbol no console module has, and create-fself refuses the link). A `__wrap_gethostbyname` is defined too, on the same internal lookup, so a build that still passes `--wrap=gethostbyname` (Crema's cmake) links. Neither calls the other through the symbol: with that wrap in force the call would come back.
-- `ps4_net_resolve` / `ps4_net_forget` are public (ps4_kit_io.h).
-- Pool name "ps4kit-dns" (was crema-/v3k-/m33-/smw-dns).
-- The boot trace is reached through a weak do-nothing default definition, not a weak reference (see "Weak symbols" below).
+### \`ps4_netfs.cpp\` — partages SMB/NFS sous \`/net\` (Crema)
 
-### ps4_netfs.cpp: SMB/NFS shares under /net (from Crema)
+Les sept copies (CEMUPS4, Conker, March33, Resonance, SMW, SSBU, Vita3K) étaient identiques (MD5 \`f1fb3325\`). Modifications du kit :
+- **Lecture anticipée séquentielle :** un défaut sur le bloc suivant les derniers blocs récupérés demande 2 puis 4 blocs (1 Mio) en une requête ; chaque bloc supplémentaire rejoint le cache séparément. Un défaut aléatoire repart à un bloc. La lecture d'une image disque en petits morceaux coûtait auparavant un aller-retour serveur par 256 Kio. L'état est conservé dans le fichier et protégé par le verrou du montage (\`pread\` ne prend pas le verrou du fichier).
+- \`keepBlock\` remplace une copie existante du même bloc au lieu d'ajouter un doublon (deux threads manquant simultanément le même bloc remplissaient deux slots).
+- **Options de build** \`PS4_KIT_NETFS_SMB2=0\` / \`PS4_KIT_NETFS_NFS=0\` retirent un protocole et sa bibliothèque. Monter une adresse de ce protocole échoue avec « SMB/NFS isn't in this build » dans le statut du menu. Tout le fichier reste optionnel via \`PS4_KIT_NETFS\` de \`ps4-kit.cmake\`.
+- \`stat\` n'est plus wrappé ici : \`ps4_fileat.cpp\` possède tous les wrappers de chemins et appelle le hook \`ps4_netfs_stat\` pour les chemins \`/net\` (déjà absolus et normalisés).
+- \`ps4_netfs_mount\` refuse un nom NULL/vide ou contenant \`/\` (utilisé comme clé de map et composant de chemin).
+- Définition faible par défaut de la trace de démarrage.
 
-All 7 copies (CEMUPS4, Conker, March33, Resonance, SMW, SSBU, Vita3K) were identical (md5 f1fb3325). Kit changes:
+**Bibliothèques :** \`libsmb2.a\` et \`libnfs.a\` (Ronnie Sahlberg, LGPL-2.1), en-têtes \`<smb2/smb2.h>\`, \`<smb2/libsmb2.h>\`, \`<nfsc/libnfs.h>\` dans \`$PS4_SYSROOT/include\`, archives dans \`$PS4_SYSROOT/lib\`.
+- CEMUPS4 \`scripts/build-deps.sh\` (\`build_libsmb2\`, \`build_libnfs\`) : libsmb2 v6.0.0 et libnfs 8.0.0. Patches libsmb2 importants : suppression du \`CMAKE_C_FLAGS\` propre à la branche PS4 ; laisser \`__bswapNN\` intact pour OpenOrbis ; **renommer les fonctions AES libsmb2** en \`smb2_AES128_*\`. Cemu possède une variable \`AES128_ECB_encrypt\` et la signature SMB3 sautait dans des données après connexion. Toute application possédant ses propres symboles AES doit faire ce renommage.
+- Resonance \`scripts/build-netfs.sh\` : clones Git (commits dans \`patches/BASE.txt\`), \`-DENABLE_LIBKRB5=OFF -DENABLE_GSSAPI=OFF\`, correction bswap via définitions \`-D\`.
+- Conker et SSBU lient les deux archives dans CMake ; le sysroot HENkaku (\`~/vita3k-build/sysroot\`, base du seed du kit) les possède déjà.
+- Recommandation historique : intégrer les deux fonctions de build CEMUPS4 (avec renommage AES) au script de dépendances du kit.
 
-- **Sequential read-ahead**: a miss on the block right after the last ones fetched asks for 2, then 4 blocks (1 MiB) in one request; each extra block goes into the cache by itself. A random miss starts over at one block. Streaming a disc image in small reads was one server round trip per 256 KiB. The state lives in the file and is guarded by the mount's lock (`pread` doesn't take the file's lock).
-- `keepBlock` replaces an existing copy of the same block instead of adding a duplicate (two threads missing the same block filled two slots).
-- **Build switches** `PS4_KIT_NETFS_SMB2=0` / `PS4_KIT_NETFS_NFS=0` leave a protocol and its library out; mounting such an address fails with "SMB/NFS isn't in this build" in the menu's status. The whole file stays optional via ps4-kit.cmake's `PS4_KIT_NETFS`.
-- `stat` is no longer wrapped here: ps4_fileat.cpp owns every path wrap and calls the new hook `ps4_netfs_stat` for /net paths (already absolute and tidy).
-- `ps4_netfs_mount` refuses a NULL/empty name or one containing "/" (it was used as a map key and a path part).
-- Weak boot-trace default (as above).
+### \`ps4_fileat.cpp\` — fonctions *at, chemins et répertoire courant
 
-**Libraries**: `libsmb2.a` and `libnfs.a` (Ronnie Sahlberg, LGPL-2.1), headers `<smb2/smb2.h>`, `<smb2/libsmb2.h>`, `<nfsc/libnfs.h>` in `$PS4_SYSROOT/include`, archives in `$PS4_SYSROOT/lib`. Where the ports get them:
+Les copies Conker et Vita3K étaient identiques (MD5 \`85c4cb73\`). Modifications du kit :
+- **Fonctions *at supplémentaires :** \`mkdirat\`, \`renameat\`, \`faccessat\`, \`readlinkat\` (stubs ENOSYS dans libc.a OpenOrbis, identifiés par scan du motif des stubs comme dans \`trim-libc.py\` de xemu), ainsi que \`fstatvfs\`.
+- **Wrappers déplacés ici :** \`open\`, \`close\` (forts ; remplacent les versions faibles de \`ps4_crashlog.cpp\` et appellent \`ps4_diag_note_open/close\`), \`stat\`, \`lstat\`, \`mkdir\`, \`rmdir\`, \`unlink\`, \`rename\`, \`access\`. Les chemins \`/net\` sont dirigés vers netfs (lecture seule : EROFS pour les modifications ; \`access\` répond à partir du stat netfs), les autres vers le noyau.
+- **Tous les chemins transmis au noyau sont absolus et normalisés** (\`.\` et \`..\` supprimés par nom). Le noyau ne parcourt \`..\` qu'à travers les dossiers existants : les sauvegardes SSBU v00.25 sous \`dump/modules/../../save\` étaient perdues sur les consoles sans \`dump/modules\`. Les systèmes de fichiers PS4 n'ont pas de liens, le traitement par nom est donc exact. Chemin rapide : un chemin absolu sans \`/.\` ni \`//\` est transmis sans copie.
+- **Répertoire courant :** \`getcwd\` et \`fchdir\` de libc sont des stubs ENOSYS (\`getcwd\` renvoie toujours NULL après désassemblage) ; le noyau refuse les noms relatifs même après \`chdir\` (SSBU v00.04). Les wrappers \`getcwd\`, \`chdir\`, \`fchdir\` conservent le répertoire courant dans cette couche (initialement \`/\` ; \`chdir\` appelle aussi le noyau). Tous les chemins relatifs sont résolus par rapport à ce répertoire. Avant, ils étaient toujours résolus par rapport à \`/\`.
+- \`openat\` évite son \`fstat\` pour les ouvertures qui ne peuvent pas viser un répertoire (accès écriture ou \`O_CREAT\`) et pour \`O_DIRECTORY\`.
+- API publique \`ps4_kit_tidy_path\`.
+- Stubs faibles des hooks netfs (\`ps4_netfs_is_path/open/close/stat\`) et de \`ps4_diag_note_open/close\`, afin que le fichier puisse être lié sans \`ps4_netfs.cpp\` ni \`ps4_crashlog.cpp\`.
 
-- CEMUPS4 `scripts/build-deps.sh` (`build_libsmb2`, `build_libnfs`): libsmb2 v6.0.0 and libnfs 8.0.0 tarballs, built with ps4-deps.cmake. Its libsmb2 patches matter: the PS4 branch's own `CMAKE_C_FLAGS` removed, `__bswapNN` left alone on OpenOrbis, and **libsmb2's AES functions renamed** (`smb2_AES128_*`): Cemu has a variable `AES128_ECB_encrypt`, and SMB3 signing jumped into data right after login. Any app with its own AES symbols needs that rename.
-- Resonance `scripts/build-netfs.sh`: git clones (commits in Resonance's patches/BASE.txt), `-DENABLE_LIBKRB5=OFF -DENABLE_GSSAPI=OFF`, the bswap fix as `-D` defines.
-- Conker and SSBU link `${PS4_SYSROOT}/lib/libnfs.a ${PS4_SYSROOT}/lib/libsmb2.a` in their cmake; HENkaku's sysroot (`~/vita3k-build/sysroot`, the kit's seed) has both, so the seeded kit sysroot has them.
-- Recommendation: put CEMUPS4's two build functions (with the AES rename) into the kit's deps script when one exists.
+**Ordre de liaison requis :** \`stat\`, \`lstat\`, \`access\`, \`mkdir\`, \`rename\`, \`unlink\`, \`rmdir\`, \`chmod\`, \`utimes\`, \`chdir\`, \`open\`, \`close\`, \`_fstatfs\` doivent être liés à **libkernel** (\`-lkernel\` avant \`-lc\`, comme dans ps4.cmake et bin/ps4-cc). Le \`lstat\` de libc.a est celui de musl et appelle \`fstatat\` ; avec \`--wrap=fstatat\`, cela boucle via \`__wrap_fstatat\` → \`lstat\`. Même risque pour \`utime\`/\`futimesat\` de libc qui appellent \`utimensat\`.
 
-### ps4_fileat.cpp: *at functions, paths, working directory
+### 📁 Limite d'environ 250 fichiers ouverts
 
-Conker and Vita3K copies were identical (md5 85c4cb73). Kit changes:
+La PS4 refuse de nouveaux fichiers lorsqu'environ 250 sont ouverts simultanément (le suivi \`open()/close()\` de \`ps4_crashlog.cpp\` liste les fichiers et leurs appelants). Un chargeur qui ouvre tout un ensemble au démarrage atteint cette limite même sans fuite.
 
-- **More *at functions**: `mkdirat`, `renameat`, `faccessat`, `readlinkat` (all ENOSYS stubs in OpenOrbis libc.a; listed by scanning libc.a for the ENOSYS stub pattern, as xemu's trim-libc.py does), and **`fstatvfs`** (same member as the broken statvfs).
-- **Path wraps moved here**: `open`, `close` (strong; ps4_crashlog.cpp's weak ones give way, as its comment expects, and these call `ps4_diag_note_open/close` themselves), `stat` (from netfs), and new `lstat`, `mkdir`, `rmdir`, `unlink`, `rename`, `access`. They route /net paths to netfs (read-only: EROFS for changes, `access` answered from netfs' stat) and the rest to the kernel.
-- **Every path the kernel gets is absolute and tidy** ("." and ".." removed by name). The kernel only walks ".." through folders that exist: SSBU v00.25's saves under `dump/modules/../../save` were lost on consoles without `dump/modules`. The PS4's file systems have no links, so by-name is exact. Fast path: an absolute path without "/." or "//" is passed through without a copy.
-- **Working directory**: libc's `getcwd` and `fchdir` are ENOSYS stubs (disassembled: getcwd always returns NULL), and the kernel refuses relative names even after `chdir` (SSBU v00.04). New wraps `getcwd`, `chdir`, `fchdir` keep it here ("/" until set; `chdir` also calls the kernel's), and relative names anywhere in the layer resolve against it. Before, relative names always resolved against "/" (getcwd always failed).
-- `openat` skips its fstat for opens that can't be a directory (write access or O_CREAT) and for O_DIRECTORY.
-- `ps4_kit_tidy_path` public.
-- Weak stand-ins for netfs' hooks (`ps4_netfs_is_path/open/close/stat`) and for `ps4_diag_note_open/close`, so the file links without ps4_netfs.cpp or ps4_crashlog.cpp.
+Crema, 2026-11-16 : Cemu ouvrait au montage chaque fichier de contenu (\`.app\`) d'un titre Wii U au format téléchargé (title.tmd + fichiers .app). Breath of the Wild de base (126 fichiers) plus sa mise à jour (214) dépassait la limite et empêchait le montage de la mise à jour ; la même version décompressée (dossiers code/content/meta) fonctionnait. Correctif : ouvrir chaque fichier lors de sa première lecture et garder au maximum 48 fichiers ouverts par titre, en fermant le moins récemment lu (\`FSTDataSourceApp\` de Cemu sous \`__ORBIS__\`). Tout portage dont le chargeur ouvre d'un coup des archives fractionnées ou des fichiers par bloc doit appliquer la même stratégie.
 
-**Link order requirement** (unchanged, but now load-bearing for more functions): `stat`, `lstat`, `access`, `mkdir`, `rename`, `unlink`, `rmdir`, `chmod`, `utimes`, `chdir`, `open`, `close`, `_fstatfs` must bind to **libkernel** (`-lkernel` before `-lc`, as ps4.cmake and bin/ps4-cc do). libc.a's `lstat` is musl's, which calls `fstatat`: with `--wrap=fstatat` that would recurse through `__wrap_fstatat` -> `lstat`. Same for libc's `utime`/`futimesat` -> `utimensat`.
+Autre piège : \`/data\` est sensible à la casse sur PS4, et les outils de téléchargement avaient écrit les fichiers avec des hexadécimaux majuscules (\`0000000A.app\`) alors que Cemu demandait des minuscules. Le \`FileStream\` Unix de Cemu retombe silencieusement sur une recherche insensible à la casse ; \`std::filesystem\` ne le fait pas. Une vérification via \`std::filesystem\` déclarait donc les fichiers absents (Crema Lab v03.46). \`stat()\` fonctionne sur PS4. Faire une recherche insensible à la casse une fois par dossier, ou vérifier avec le même chemin que celui utilisé pour la lecture.
 
-### The ~250 open files limit
+### 🔐 HTTPS et horloge console incorrecte
 
-The PS4 refuses new files at about 250 open at once (ps4_crashlog.cpp's open()/close() tracking lists what is open and who opened it). A loader that opens a whole set of files up front hits it even though nothing leaks. Crema, 2026-11-16: Cemu opened every content file (`.app`) of a Wii U title in its download form (title.tmd + .app files) at mount time. Breath of the Wild's base (126 files) plus its update (214) went past the limit, so the update failed to mount; the same game unpacked (code/content/meta folders) worked. The fix opens each content file when it is first read and keeps at most 48 per title open, closing the least recently read one (Cemu `FSTDataSourceApp`, under `__ORBIS__`). Any port whose loader opens split archives or per-chunk files all at once needs the same treatment. A second trap from the same fix: the PS4's /data is case-sensitive, and the download tools had written those files with uppercase hex (`0000000A.app`) where Cemu asks for lowercase. Cemu's unix FileStream silently falls back to a case-insensitive search of the folder, std::filesystem doesn't, so an existence check through std::filesystem called the files missing (Crema Lab v03.46). `stat()` itself works on the PS4. Look names up case-insensitively once per folder, or check with the same open path the reads use.
+La date de la PS4 peut être fausse. Crema, 2026-11-19, sur PS4 Pro (Lab v03.52) : curl avec le bundle CA refusait GitHub avec « SSL certificate problem: certificate is not yet valid », car la date console précédait le début de validité du certificat. Sur une telle console, toute vérification de certificat par rapport à une CA échoue : mises à jour, téléchargements et serveurs propres à l'application.
 
-### HTTPS and a console clock that is off
+- **Serveur propre à l'application :** épingler sa clé publique avec \`CURLOPT_PINNEDPUBLICKEY\` (\`sha256//<base64 du SHA-256 de la clé>\`), et \`CURLOPT_SSL_VERIFYPEER\` / \`CURLOPT_SSL_VERIFYHOST\` à 0. curl compare alors la clé sans vérifier les dates. Test PC : \`curl -k --pinnedpubkey\` accepte la clé du serveur et refuse une autre clé (code 90). Le plan Crema Network figure dans \`server/DESIGN.md\` de CEMUPS4.
+- **HTTPS tiers (GitHub) :** si curl indique « not yet valid » ou « expired », demander au joueur de vérifier la date et l'heure de la PS4.
 
-A PS4's date can be wrong. Crema, 2026-11-19, on a PS4 Pro (Lab v03.52): curl with the CA bundle refused GitHub with "SSL certificate problem: certificate is not yet valid", so the console's date was before the certificate's start. On such a console, everything that checks a certificate against a CA fails: updaters, downloads, an app's own server.
+### \`ps4_modules.cpp\` — modules système avant main
 
-- **For a server of the app's own:** pin its public key with curl's `CURLOPT_PINNEDPUBLICKEY` (`sha256//<base64 of the key's SHA-256>`), with `CURLOPT_SSL_VERIFYPEER` and `CURLOPT_SSL_VERIFYHOST` at 0. curl then compares the key and checks no dates. Tested on the PC: `curl -k --pinnedpubkey` accepts the server's own key and refuses another one (exit 90). Crema Network's plan is in CEMUPS4 `server/DESIGN.md`.
-- **For HTTPS the app doesn't control (GitHub):** when curl says "not yet valid" or "expired", tell the player to check the PS4's date and time.
+Copies Conker, SSBU et Vita3K identiques (MD5 \`5b525086\`). Conservation des cinq modules (SystemService, UserService, VideoOut, AudioOut, Pad) dans un constructeur priorité 102. Généralisation :
+- \`ps4_kit_load_module(id, name)\` charge un module ultérieurement et journalise les échecs dans la trace de démarrage.
+- \`ps4_kit_extra_modules(size_t* count)\` est un hook optionnel de l'application (définition faible vide dans ps4_modules.cpp) pour charger d'autres modules avant main.
 
-### ps4_modules.cpp: system modules before main
+### \`ps4_bsd.c\` — getpagesizes (rcps3 uniquement)
 
-Conker, SSBU, Vita3K identical (md5 5b525086). Kept the five modules (SystemService, UserService, VideoOut, AudioOut, Pad) at constructor priority 102. Generalized:
+Considéré générique : fonction de libc FreeBSD absente de libkernel/musl, tailles de pages 16 Kio et 2 Mio propres à la PS4, sans état. Sa déclaration a été ajoutée au \`sys/mman.h\` de \`prepare-sysroot.sh\` (rcps3 le faisait dans \`rpcs3-overlay.sh\`). Il faut ajouter \`runtime/ps4_bsd.c\` à la liste de sources de \`ps4-kit.cmake\`.
 
-- `ps4_kit_load_module(id, name)`: load one later, failures to the boot trace.
-- `ps4_kit_extra_modules(size_t* count)`: optional app hook (weak empty default in ps4_modules.cpp) for more modules before main.
+### \`ps4_kit_io.h\`
 
-### ps4_bsd.c: getpagesizes (rcps3 only)
+API publique : \`ps4_net_resolve\`, \`ps4_net_forget\`, \`ps4_netfs_mount\`, \`ps4_netfs_check\`, \`ps4_netfs_forget\`, hooks \`ps4_netfs_is_path/open/close/stat\`, \`ps4_fileat_opened/closed\`, \`ps4_kit_tidy_path\`, \`ps4_kit_load_module\`, \`ps4_kit_extra_modules\`.
 
-Judged generic: a FreeBSD libc function libkernel/musl lack, 16 KiB + 2 MiB page sizes are PS4 facts, no state. Its declaration went into prepare-sysroot.sh's `sys/mman.h` (rcps3 did that in rpcs3-overlay.sh). ps4-kit.cmake's source list needs `runtime/ps4_bsd.c` added.
+### 🔗 Symboles faibles
 
-### ps4_kit_io.h
+Une **référence** faible non définie devient un import dynamique ; create-fself refuse alors l'eboot (« missing module for symbol (ps4_boot_trace) », observé lors du test de liaison de cette fusion). Ces fichiers utilisent donc des **définitions faibles par défaut** (\`ps4_boot_trace\`, hooks netfs, \`ps4_diag_note_*\`, \`ps4_kit_extra_modules\`) qu'une définition forte remplace.
 
-Public API: `ps4_net_resolve`, `ps4_net_forget`, `ps4_netfs_mount`, `ps4_netfs_check`, `ps4_netfs_forget`, hooks `ps4_netfs_is_path/open/close/stat`, `ps4_fileat_opened/closed`, `ps4_kit_tidy_path`, `ps4_kit_load_module`, `ps4_kit_extra_modules`.
+À noter pour \`ps4_runtime.cpp\` : il déclare \`ps4_boot_trace\` comme référence faible ; cela fonctionne tant que \`ps4_crashlog.cpp\` est toujours lié, sinon le même échec apparaît. Cela suppose que le runtime est une bibliothèque OBJECT (comme dans \`ps4-kit.cmake\`) : depuis une archive statique, les définitions faibles par défaut pourraient satisfaire les références et empêcher l'extraction des vrais fichiers.
 
-### Weak symbols
+## 🧷 Wrappers \`__wrap_\` définis par les fichiers runtime
 
-An undefined weak *reference* that nothing defines becomes a dynamic import, and create-fself then refuses the eboot ("missing module for symbol (ps4_boot_trace)": seen in this merge's test link). So these files use weak *default definitions* (`ps4_boot_trace`, the netfs hooks, `ps4_diag_note_*`, `ps4_kit_extra_modules`) that a strong definition overrides. FYI for ps4_runtime.cpp: it declares `ps4_boot_trace` as a weak reference; fine while ps4_crashlog.cpp is always linked, same failure otherwise. This relies on the runtime being an OBJECT library (as ps4-kit.cmake does): from a static archive the weak defaults could satisfy the references and the real files never be pulled.
+Chaque wrapper doit avoir son \`--wrap=\` correspondant au lien de l'application ; chaque \`--wrap=\` ci-dessous doit être transmis lorsque son fichier est lié, car les fichiers référencent \`__real_<fn>\`, qui reste indéfini sans ce drapeau.
 
-## Every `__wrap_` the runtime files define
-
-All must have a matching `--wrap=` on the app link, and every `--wrap=` below must be passed when its file is linked: the files reference `__real_<fn>`, which stays undefined without the flag.
-
-| File | Wraps |
+| Fichier | Wrappers |
 |---|---|
-| ps4_net.cpp | `getaddrinfo`; `gethostbyname` defined outright (`__wrap_gethostbyname` only for builds still passing that flag: don't add it) |
-| ps4_netfs.cpp | `read`, `_read`, `readv`, `_readv`, `pread`, `lseek`, `fstat`, `getdents` |
-| ps4_fileat.cpp | `open`, `close`, `stat`, `lstat`, `mkdir`, `rmdir`, `unlink`, `rename`, `access`, `getcwd`, `chdir`, `fchdir`, `fstatat`, `openat`, `unlinkat`, `mkdirat`, `renameat`, `faccessat`, `readlinkat`, `fchmodat`, `utimensat`, `realpath`, `readlink`, `statvfs`, `fstatvfs` |
+| \`ps4_net.cpp\` | \`getaddrinfo\` ; \`gethostbyname\` défini directement (\`__wrap_gethostbyname\` seulement pour les builds passant encore ce drapeau : ne pas l'ajouter). |
+| \`ps4_netfs.cpp\` | \`read\`, \`_read\`, \`readv\`, \`_readv\`, \`pread\`, \`lseek\`, \`fstat\`, \`getdents\`. |
+| \`ps4_fileat.cpp\` | \`open\`, \`close\`, \`stat\`, \`lstat\`, \`mkdir\`, \`rmdir\`, \`unlink\`, \`rename\`, \`access\`, \`getcwd\`, \`chdir\`, \`fchdir\`, \`fstatat\`, \`openat\`, \`unlinkat\`, \`mkdirat\`, \`renameat\`, \`faccessat\`, \`readlinkat\`, \`fchmodat\`, \`utimensat\`, \`realpath\`, \`readlink\`, \`statvfs\`, \`fstatvfs\`. |
 
-Changes needed in ps4-kit.cmake's lists (I didn't edit it):
+Modifications nécessaires aux listes de \`ps4-kit.cmake\` (non effectuées dans cette fusion) :
+- \`PS4_KIT_APP_WRAPS\` (toujours) : ajouter \`stat lstat mkdir rmdir unlink rename access getcwd chdir fchdir mkdirat renameat faccessat readlinkat fstatvfs\`.
+- Liste netfs uniquement : retirer \`stat\` (désormais dans fileat, toujours présent).
+- \`getaddrinfo\` est dans la liste process-wide, mais \`__wrap_getaddrinfo\` n'existe que dans les objets runtime de l'application : un programme de test CMake appelant getaddrinfo échouerait au lien. Le déplacer vers la liste app-only est plus sûr.
+- Sources : ajouter \`runtime/ps4_bsd.c\`. Bibliothèques si \`PS4_KIT_NETFS\` : \`$PS4_SYSROOT/lib/libnfs.a\` et \`$PS4_SYSROOT/lib/libsmb2.a\`. \`ps4_net.cpp\` et \`ps4_modules.cpp\` nécessitent \`-lSceNet -lSceSysmodule\` (déjà ajoutés par ps4-deps.cmake).
 
-- `PS4_KIT_APP_WRAPS` (always): add `stat lstat mkdir rmdir unlink rename access getcwd chdir fchdir mkdirat renameat faccessat readlinkat fstatvfs`.
-- netfs-only list: remove `stat` (now in fileat, always).
-- `getaddrinfo` sits in the process-wide list, but `__wrap_getaddrinfo` is only in the app's runtime objects: a CMake probe program that calls getaddrinfo would fail to link. Moving it to the app-only list is safer.
-- Sources: add `runtime/ps4_bsd.c`. Libraries when `PS4_KIT_NETFS`: `${PS4_SYSROOT}/lib/libnfs.a ${PS4_SYSROOT}/lib/libsmb2.a`. ps4_net.cpp and ps4_modules.cpp need `-lSceNet -lSceSysmodule` (ps4-deps.cmake already adds both).
+Vérification historique : tous les fichiers compilent avec Clang 21 / libc++ 21 (\`-Wall -Wextra\` sans avertissement, netfs dans les quatre combinaisons d'options) ; un programme de test liant les cinq fichiers, libsmb2/libnfs et tous les wrappers ci-dessus est accepté par le linker et create-fself.
 
-Checked: all files compile with clang 21 / libc++ 21 (`-Wall -Wextra` clean, netfs in all four switch combinations); a test program with all five files, libsmb2/libnfs and every wrap above links, and create-fself accepts it.
+## 🧰 Toolchain (\`toolchain/\`)
 
-## Toolchain (`toolchain/`)
-
-| File | Source | Kit changes |
+| Fichier | Origine | Modifications du kit |
 |---|---|---|
-| prepare-sysroot.sh | identical in 10 ports | installs the checked-in `libc-overlay/` at the end (was CEMUPS4/rpcs3 `scripts/install-overlay.sh`, which DolphinPS4's tree skipped), then runs ucontext-overlay.sh; `getpagesizes` in `sys/mman.h`; the 0x30 pad generated into `bits/signal.h` directly; DolphinPS4's two-line `sys/socket.h` dropped (the checked-in full header, which has SO_NOSIGPIPE, overwrote it anyway). Generated headers' md5s match the ports' sysroots except those changes. |
-| ucontext-overlay.sh | Conker/Vita3K (differ only in PSB), = m33/smw/ssbu/rpcs3-overlay.sh's ucontext part | any port's pad name counts as done (each script only knew its own, so a sysroot seeded from another port's tree failed its assert: tested with SSBU's and DolphinPS4's trees); PSB from env.sh, no hard-coded build root; `mktemp` check file. |
-| libc-overlay/ | 5 files identical in 9 ports | + `elf.h` (rpcs3: FreeBSD `Elf*_Auxinfo` names), + `sys/event.h` (xemu: kqueue/kevent, in libkernel), + `dirent.h` (xemu: `d_ino` alias for the PS4's `d_fileno`; kit adds: `_DIRENT_HAVE_D_OFF` removed, the struct has no d_off; `_DIRENT_HAVE_D_NAMLEN` added) |
-| bin/ps4-cc, ps4-c++ | xemu's variant | bare `-v` only is version (CMake's ABI probe links with -v), `-shared` writes an empty file, hooks `PS4_CRT1`, `PS4_APP_LDFLAGS`, `PS4_APP_LDFLAGS_END`, `PS4_RT_LIB`, new `PS4_LINK_SCRIPT`; link script from `toolchain/ps4-link.x` (xemu generated one into the sysroot) |
-| ps4-link.x | identical in 10 | + `.data.*`, `.tdata.*`, `.tbss.*` collected (ps4-kit.cmake's fix; tested: `.tdata.t` was an orphan next to .rodata with the old script, now inside `.tls`). Also keeps PSChrome's `.fini_array`/`.ctors`, which ps4-kit.cmake's generated script lacks: worth using this file there. |
-| check-oelf.cmake | SMW's variant (`$ENV{SMW_LLVM}/bin`) | hints generalized to `$ENV{PS4_LLVM}/bin`, `$ENV{OPENORBIS}/bin`, `llvm-readelf-$ENV{CLANG_VER}`, only when set; tested on HENkaku v01.13's OELF |
-| patch-crt1.sh | identical in 12 | `llvm-objcopy-${CLANG_VER:-21}`; note that ps4-kit.cmake's ps4_crt1.S supersedes it |
-| build-libcxx.sh | identical in 10 | `LLVM_VER` overridable |
-| build-runtime.sh, runtime/ps4_malloc.c | identical in 10 | unchanged (`libdolphinps4_rt.a` name kept: ps4-deps.cmake and ps4-cc refer to it) |
+| \`prepare-sysroot.sh\` | Identique dans 10 portages | Installe à la fin le \`libc-overlay/\` versionné (auparavant \`scripts/install-overlay.sh\` dans CEMUPS4/rpcs3, omis dans l'arbre DolphinPS4), puis exécute \`ucontext-overlay.sh\` ; ajoute \`getpagesizes\` dans \`sys/mman.h\`, génère directement le padding 0x30 dans \`bits/signal.h\) ; retire le \`sys/socket.h\` de deux lignes de DolphinPS4 (écrasé de toute façon par l'en-tête complet versionné, qui contient SO_NOSIGPIPE). Les MD5 des en-têtes générés correspondent aux sysroots des portages hors ces changements. |
+| \`ucontext-overlay.sh\` | Conker/Vita3K (seul PSB diffère), partie ucontext de m33/smw/ssbu/rpcs3-overlay.sh | Tout nom de padding des portages est accepté comme déjà traité (chaque script ne connaissait que le sien, donc un sysroot seedé depuis un autre portage échouait à l'assertion : testé avec SSBU et DolphinPS4) ; PSB vient de env.sh, pas de chemin de build codé en dur ; fichier de contrôle via \`mktemp\`. |
+| \`libc-overlay/\` | Cinq fichiers identiques dans neuf portages | Ajout de \`elf.h\) (rpcs3 : noms FreeBSD \`Elf*_Auxinfo\`), \`sys/event.h\` (xemu : kqueue/kevent dans libkernel), \`dirent.h\` (xemu : alias \`d_ino\` pour \`d_fileno\` PS4 ; kit retire \`_DIRENT_HAVE_D_OFF\` car pas de d_off et ajoute \`_DIRENT_HAVE_D_NAMLEN\`). |
+| \`bin/ps4-cc\`, \`ps4-c++\` | Variante xemu | Seul \`-v\` seul indique la version (la sonde ABI CMake lie avec -v), \`-shared\` écrit un fichier vide ; hooks \`PS4_CRT1\`, \`PS4_APP_LDFLAGS\`, \`PS4_APP_LDFLAGS_END\`, \`PS4_RT_LIB\`, nouveau \`PS4_LINK_SCRIPT\) ; script de lien depuis \`toolchain/ps4-link.x\` (xemu le générait dans le sysroot). |
+| \`ps4-link.x\` | Identique dans 10 portages | Ajoute les sections \`.data.*\`, \`.tdata.*\`, \`.tbss.*\` (correctif ps4-kit.cmake ; test : \`.tdata.t\` était orphelin près de .rodata avec l'ancien script, désormais dans \`.tls\`). Conserve aussi \`.fini_array\`/\`.ctors\` de PSChrome, absents du script généré par ps4-kit.cmake. |
+| \`check-oelf.cmake\` | Variante SMW (\`$ENV{SMW_LLVM}/bin\`) | Indications généralisées vers \`$ENV{PS4_LLVM}/bin\`, \`$ENV{OPENORBIS}/bin\`, \`llvm-readelf-$ENV{CLANG_VER}\`, uniquement si définis ; testé sur OELF HENkaku v01.13. |
+| \`patch-crt1.sh\` | Identique dans 12 portages | \`llvm-objcopy-\${CLANG_VER:-21}\` ; le \`ps4_crt1.S\` de ps4-kit.cmake le remplace. |
+| \`build-libcxx.sh\` | Identique dans 10 portages | \`LLVM_VER\` surchargeable. |
+| \`build-runtime.sh\`, \`runtime/ps4_malloc.c\` | Identiques dans 10 portages | Inchangés (nom \`libdolphinps4_rt.a\` conservé : ps4-deps.cmake et ps4-cc le référencent). |
 
-Left out (app-specific): xemu's `closefrom` declaration and libps4compat.a/libresolv.a/trim-libc.py/make-link-script.py (its own runtime), xemu's `SCM_CREDS`/`struct cmsgcred` (GIO only) and `SOCK_CLOEXEC`/`SOCK_NONBLOCK` (PSChrome's socket.h deliberately leaves `SOCK_CLOEXEC` undefined: the FreeBSD 9 kernel refuses the flags, and code that doesn't retry without them would lose its sockets), xemu ps4-cc's `-lSceNet` and `libps4compat.a` (pass through `PS4_APP_LDFLAGS[_END]`).
+Éléments spécifiques aux applications laissés de côté : déclaration \`closefrom\` de xemu et \`libps4compat.a\`/\`libresolv.a\`/\`trim-libc.py\`/\`make-link-script.py\` (runtime propre à xemu) ; \`SCM_CREDS\`/\`struct cmsgcred\` de xemu (GIO uniquement) ; \`SOCK_CLOEXEC\`/\`SOCK_NONBLOCK\` (le \`socket.h\` de PSChrome laisse volontairement \`SOCK_CLOEXEC\` indéfini : le noyau FreeBSD 9 refuse ces flags et un code qui ne réessaie pas sans eux perdrait ses sockets) ; \`-lSceNet\` et \`libps4compat.a\` de ps4-cc xemu (à passer via \`PS4_APP_LDFLAGS[_END]\`).
 
-### env.sh variables the scripts use
+### Variables de \`env.sh\` utilisées par les scripts
 
-Required: `PSB`, `OPENORBIS`, `PS4_SYSROOT`, `PS4_TARGET`, `CLANG_VER`, `PS4_CC`, `PS4_CXX`, `PS4_AR`, `PS4_RANLIB`, `PS4_BASE_FLAGS`, `JOBS`, `need()`. All are in the current kit env.sh. `PS4_LD`, `PS4_CXX_FLAGS` aren't used by these scripts (ps4-cc builds its C++ flags itself).
+Obligatoires : \`PSB\`, \`OPENORBIS\`, \`PS4_SYSROOT\`, \`PS4_TARGET\`, \`CLANG_VER\`, \`PS4_CC\`, \`PS4_CXX\`, \`PS4_AR\`, \`PS4_RANLIB\`, \`PS4_BASE_FLAGS\`, \`JOBS\`, \`need()\`. Toutes sont présentes dans le env.sh actuel du kit. \`PS4_LD\` et \`PS4_CXX_FLAGS\` ne sont pas utilisés par ces scripts (ps4-cc construit lui-même les options C++).
 
-Optional (read from the environment): `LLVM_VER`, `LLVM_LOCAL_SRC` (build-libcxx.sh), `PS4_LLVM` (check-oelf.cmake), `PS4_CRT1`, `PS4_APP_LDFLAGS`, `PS4_APP_LDFLAGS_END`, `PS4_RT_LIB`, `PS4_LINK_SCRIPT` (bin/ps4-cc).
+Optionnelles (lues dans l'environnement) : \`LLVM_VER\`, \`LLVM_LOCAL_SRC\` (build-libcxx.sh), \`PS4_LLVM\` (check-oelf.cmake), \`PS4_CRT1\`, \`PS4_APP_LDFLAGS\`, \`PS4_APP_LDFLAGS_END\`, \`PS4_RT_LIB\`, \`PS4_LINK_SCRIPT\` (bin/ps4-cc).
 
-Note for the compile check in the brief: `$PS4_CXX_FLAGS` has to come before `$PS4_BASE_FLAGS` (libc++'s headers ahead of the C overlay), or `<cstddef>` errors out.
+Pour le contrôle de compilation : \`$PS4_CXX_FLAGS\` doit précéder \`$PS4_BASE_FLAGS\) (en-têtes libc++ avant overlay C), sinon \`<cstddef>\` échoue.
 
-## Open questions / risks
+## ❓ Questions ouvertes et risques
 
-- **Behaviour change, relative paths**: once an app calls `chdir`, relative names resolve against it instead of "/". Any port that called chdir and still relied on "/" would change. Absolute paths with ".." now go to the kernel tidied (fixes SSBU's case; differs from POSIX only through missing intermediate folders, which is the point).
-- **open() now allocates** (a std::string) for relative or untidy paths; absolute tidy paths don't. An open from inside a signal handler with such a path would call malloc. ps4_crashlog.cpp uses `__real_open` for its own files.
-- Read-ahead is untested on hardware. Worst case it reads up to 768 KiB more than needed at the end of a sequential run.
-- The DNS failure cache (5 s) means an app retrying right after the network comes up can see one more failure.
-- `getnameinfo` without NI_NUMERICHOST: musl would try DNS on 127.0.0.1:53 (no resolv.conf) and wait out its timeouts. Not seen on hardware, not wrapped.
-- Not wrapped yet (would complete the relative/tidy/net path story): `chmod`, `utimes`. Covered through `open`: `opendir` (musl calls `open`) and `fopen`/std::ifstream (OpenOrbis' stdio reaches `open`; netfs already serves std::ifstream that way).
-- create-fself's duplicated data PT_LOAD appeared on the merge's test link with both the old and new ps4-link.x, so it's the known size-dependent create-fself bug, not the script change; check-oelf caught it.
+- **Changement de comportement des chemins relatifs :** après appel à \`chdir\`, les chemins relatifs sont résolus depuis le nouveau répertoire plutôt que depuis \`/\`. Un portage qui appelait chdir tout en comptant sur \`/\` change donc de comportement. Les chemins absolus contenant \`..\` sont normalisés avant transmission au noyau (corrige le cas SSBU) ; la différence avec POSIX concerne les dossiers intermédiaires inexistants, ce qui est intentionnel.
+- **\`open()\` alloue maintenant** un \`std::string\` pour les chemins relatifs ou non normalisés ; les chemins absolus propres n'allouent pas. Un open depuis un handler de signal avec un tel chemin appellerait malloc. \`ps4_crashlog.cpp\` utilise \`__real_open\` pour ses propres fichiers.
+- Lecture anticipée non testée sur matériel. Dans le pire cas, jusqu'à 768 Kio supplémentaires sont lus à la fin d'une séquence.
+- Le cache d'échec DNS (5 s) signifie qu'une application qui réessaie juste après le retour du réseau peut subir encore un échec.
+- \`getnameinfo\` sans \`NI_NUMERICHOST\` : musl tenterait DNS vers 127.0.0.1:53 (pas de resolv.conf) et attendrait ses timeouts. Non observé sur matériel, pas de wrapper.
+- Wrappers manquants pour compléter la gestion des chemins relatifs/normalisés/net : \`chmod\`, \`utimes\`. Déjà couverts via \`open\` : \`opendir\` (musl appelle open) et \`fopen\`/\`std::ifstream\` (stdio OpenOrbis arrive à open ; netfs sert déjà std::ifstream ainsi).
+- Le PT_LOAD data dupliqué de create-fself apparaissait au lien de test avec l'ancien et le nouveau ps4-link.x : il s'agit du bug create-fself connu dépendant de la taille, pas du changement de script ; check-oelf l'a détecté.
