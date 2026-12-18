@@ -93,3 +93,23 @@ tampon restent à vérifier sur cible avec les compteurs DRI et EGL.
 
 Les patches ont été rejoués et les deux objets recompilés pour GFX9.
 Les preuves historiques du SDK concernent encore la révision précédente.
+
+### GFX10 — RADV et présentation privée
+
+Sur GFX9, le premier appel de support de surface depuis Kopper a sauté
+à zéro. RADV initialise WSI et lie ses tables, mais les gardes des
+plateformes de bureau excluaient les extensions sur Orbis. Le patch 0005
+expose KHR_surface et KHR_swapchain pour HAVE_PS4_KODI_VIDEOOUT et active
+la liaison mémoire des images de swapchain. Il conserve le chemin privé
+wsi_kodi_create_surface et ne demande aucune extension de bureau.
+
+Kopper vérifie les extensions activées et les neuf entrées utilisées dans
+la table Zink et auprès du pilote, car un stub peut être non nul. Il trace
+support, modes, capacités, création, images, acquisition et présentation.
+Le backend exige deux images RGBA8 UNORM, FIFO, 1920 × 1080 et une copie
+vers un tampon CPU. Le pont attend la fence GPU puis la fin du flip.
+Conserver la mise en quarantaine en cas de perte du périphérique.
+
+Rejeu complet vérifié sur l'arbre a5ea623f79472ec6784468a51999c78ddda09921.
+Le relink privé et les 29 scénarios hôtes du presenter ne qualifient
+ni un export SDK complet ni le rendu matériel.
