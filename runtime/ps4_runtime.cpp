@@ -2917,8 +2917,8 @@ int __cxa_thread_atexit_impl(void (*dtor)(void*), void* obj, void* /*dso_symbol*
 // GPU still running) crashed kit-test v00.01 on its way out, leaving a system crash report and no
 // crash.log of ours. The ports always asked the shell to close them instead -
 // sceSystemServiceLoadExec("exit") (HENkaku's quit path) - and the shell then ends the process.
-// --wrap=exit (ps4-kit.cmake, app only) routes both a return from main (crt1 calls exit) and an
-// explicit exit() here.
+// --wrap=exit (ps4-kit.cmake, app only) routes the libc startup routine's call to exit after main
+// returns, as well as explicit exit() calls, through this wrapper.
 
 extern "C" {
 int sceSystemServiceLoadExec(const char* path, char* const argv[]);

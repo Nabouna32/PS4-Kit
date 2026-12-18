@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import re
 from pathlib import Path
 import subprocess
 
@@ -32,6 +33,55 @@ def read_elf(path):
     if not count or header.count("ELF64") != count or header.count("FreeBSD") != count:
         raise ValueError(f"Unexpected ELF identity: {path.name}")
     return count
+
+
+def verify_exit_wrap(sysroot, runtime_object, output):
+    runtime_symbols = run("llvm-nm-22", str(runtime_object))
+    if not any(line.split()[-2:] == ["T", "__wrap_exit"]
+               for line in runtime_symbols.splitlines() if len(line.split()) >= 2):
+        raise ValueError("Compiled runtime does not define __wrap_exit")
+    if not any(line.split()[-2:] == ["T", "ps4_kit_exit"]
+               for line in runtime_symbols.splitlines() if len(line.split()) >= 2):
+        raise ValueError("Compiled runtime does not define ps4_kit_exit")
+
+    libc = sysroot / "lib/libc.a"
+    member = "__libc_start_main.lo"
+    startup_bytes = subprocess.check_output(
+        ["llvm-ar-22", "p", str(libc), member], cwd=KIT, timeout=60)
+    startup = output / "libc-start.o"
+    startup.write_bytes(startup_bytes)
+    read_elf(startup)
+    before = run("llvm-nm-22", "--undefined-only", str(startup)).split()
+    if "exit" not in before:
+        raise ValueError("OpenOrbis __libc_start_main does not reference exit")
+
+    wrapped = output / "libc-start-wrapped.o"
+    run("ld.lld-22", "-r", "--wrap=exit", "-o", str(wrapped), str(startup))
+    read_elf(wrapped)
+    after = run("llvm-nm-22", "--undefined-only", str(wrapped)).split()
+    if "__wrap_exit" not in after or "exit" in after:
+        raise ValueError("Linker --wrap=exit did not redirect the CRT exit reference")
+
+    cmake = (KIT / "ps4-kit.cmake").read_text()
+    def wrapped_symbols(variable):
+        match = re.search(rf"set\({variable}\s+(.*?)\)", cmake, re.DOTALL)
+        if not match:
+            raise ValueError(f"Missing {variable} in ps4-kit.cmake")
+        return match.group(1).split()
+    if "exit" in wrapped_symbols("PS4_KIT_WRAPS"):
+        raise ValueError("exit must not wrap generic SDK probe executables")
+    if "exit" not in wrapped_symbols("PS4_KIT_APP_WRAPS"):
+        raise ValueError("Application linker flags do not wrap exit")
+
+    source = (KIT / "runtime/ps4_runtime.cpp").read_text()
+    for required in ("void __wrap_exit(int status)", "ps4_kit_exit(status)",
+                     "if (g_exitEndsProcessOnly)", "_exit(status)",
+                     'sceSystemServiceLoadExec("exit", nullptr)'):
+        if required not in source:
+            raise ValueError(f"Exit contract source is missing: {required}")
+    return {"crt_member": member, "crt_undefined_before": "exit",
+            "crt_undefined_after": "__wrap_exit", "runtime_wrapper_defined": True,
+            "application_only": True, "execution": "NOT_PERFORMED"}
 
 
 def qualify(workspace, kodi, output):
@@ -82,6 +132,7 @@ def qualify(workspace, kodi, output):
               for name in ("abi_c.c", "abi_peer.cpp", "main.cpp", "tls_destructor.cpp")}
     core = compile_source(KIT / "runtime/ps4_runtime.cpp", "kit-runtime.o",
                           ["-O2", "-DPS4_KIT_STANDARD_EXEC_MMAP=1"], "c++20")
+    exit_wrap = verify_exit_wrap(sysroot, core, output)
     registry = compile_source(KIT / "runtime/ps4_thread_dtors.c", "registry.o",
                               ["-Wall", "-Wextra", "-Werror"])
     heap = compile_source(KIT / "runtime/ps4_dlmalloc.c", "heap.o",
@@ -132,13 +183,13 @@ def qualify(workspace, kodi, output):
         results[name] = {"status": "RELOCATABLE_LINK_ONLY", "sha256": digest(target),
                          "undefined_count": len(undefined),
                          "undefined_symbols": undefined}
-    return {"schema_version": 2, "kit_commit": kit_commit, "kodi_commit": kodi_commit,
+    return {"schema_version": 3, "kit_commit": kit_commit, "kodi_commit": kodi_commit,
             "compiler": run("clang-22", "--version").splitlines()[0],
             "prepared": json.loads((workspace / "prepared.json").read_text()),
             "archives": libs, "abi_fields": fields[0], "abi_reference_match": True,
             "kit_core": "COMPILED", "heap": "COMPILED",
             "runtime_profile": "STANDARD_EXEC_MMAP",
-            "tls_symbols_resolved": True,
+            "tls_symbols_resolved": True, "exit_wrap": exit_wrap,
             "relocatable_links": results, "executable_link": "NOT_PERFORMED",
             "hardware_execution": "NOT_PERFORMED"}
 
