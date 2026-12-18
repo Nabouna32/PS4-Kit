@@ -108,10 +108,10 @@ Vérification historique : tous les fichiers compilent avec Clang 21 / libc++ 21
 
 | Fichier | Origine | Modifications du kit |
 |---|---|---|
-| `prepare-sysroot.sh` | Identique dans 10 portages | Installe à la fin le `libc-overlay/` versionné (auparavant `scripts/install-overlay.sh` dans CEMUPS4/rpcs3, omis dans l'arbre DolphinPS4), puis exécute `ucontext-overlay.sh` ; ajoute `getpagesizes` dans `sys/mman.h`, génère directement le padding 0x30 dans `bits/signal.h) ; retire le `sys/socket.h` de deux lignes de DolphinPS4 (écrasé de toute façon par l'en-tête complet versionné, qui contient SO_NOSIGPIPE). Les MD5 des en-têtes générés correspondent aux sysroots des portages hors ces changements. |
+| `prepare-sysroot.sh` | Identique dans 10 portages | Installe à la fin le `libc-overlay/` versionné (auparavant `scripts/install-overlay.sh` dans CEMUPS4/rpcs3, omis dans l'arbre DolphinPS4), puis exécute `ucontext-overlay.sh` ; ajoute `getpagesizes` dans `sys/mman.h`, génère directement le padding 0x30 dans `bits/signal.h`) ; retire le `sys/socket.h` de deux lignes de DolphinPS4 (écrasé de toute façon par l'en-tête complet versionné, qui contient SO_NOSIGPIPE). Les MD5 des en-têtes générés correspondent aux sysroots des portages hors ces changements. |
 | `ucontext-overlay.sh` | Conker/Vita3K (seul PSB diffère), partie ucontext de m33/smw/ssbu/rpcs3-overlay.sh | Tout nom de padding des portages est accepté comme déjà traité (chaque script ne connaissait que le sien, donc un sysroot seedé depuis un autre portage échouait à l'assertion : testé avec SSBU et DolphinPS4) ; PSB vient de env.sh, pas de chemin de build codé en dur ; fichier de contrôle via `mktemp`. |
-| `libc-overlay/` | Cinq fichiers identiques dans neuf portages | Ajout de `elf.h) (rpcs3 : noms FreeBSD `Elf*_Auxinfo`), `sys/event.h` (xemu : kqueue/kevent dans libkernel), `dirent.h` (xemu : alias `d_ino` pour `d_fileno` PS4 ; kit retire `_DIRENT_HAVE_D_OFF` car pas de d_off et ajoute `_DIRENT_HAVE_D_NAMLEN`). |
-| `bin/ps4-cc`, `ps4-c++` | Variante xemu | Seul `-v` seul indique la version (la sonde ABI CMake lie avec -v), `-shared` écrit un fichier vide ; hooks `PS4_CRT1`, `PS4_APP_LDFLAGS`, `PS4_APP_LDFLAGS_END`, `PS4_RT_LIB`, nouveau `PS4_LINK_SCRIPT ; script de lien depuis `toolchain/ps4-link.x` (xemu le générait dans le sysroot). |
+| `libc-overlay/` | Cinq fichiers identiques dans neuf portages | Ajout de `elf.h` (rpcs3 : noms FreeBSD `Elf*_Auxinfo`), `sys/event.h` (xemu : kqueue/kevent dans libkernel), `dirent.h` (xemu : alias `d_ino` pour `d_fileno` PS4 ; kit retire `_DIRENT_HAVE_D_OFF` car pas de d_off et ajoute `_DIRENT_HAVE_D_NAMLEN`). |
+| `bin/ps4-cc`, `ps4-c++` | Variante xemu | Seul `-v` seul indique la version (la sonde ABI CMake lie avec -v), `-shared` écrit un fichier vide ; hooks `PS4_CRT1`, `PS4_APP_LDFLAGS`, `PS4_APP_LDFLAGS_END`, `PS4_RT_LIB`, nouveau `PS4_LINK_SCRIPT` ; script de lien depuis `toolchain/ps4-link.x` (xemu le générait dans le sysroot). |
 | `ps4-link.x` | Identique dans 10 portages | Ajoute les sections `.data.*`, `.tdata.*`, `.tbss.*` (correctif ps4-kit.cmake ; test : `.tdata.t` était orphelin près de .rodata avec l'ancien script, désormais dans `.tls`). Conserve aussi `.fini_array`/`.ctors` de PSChrome, absents du script généré par ps4-kit.cmake. |
 | `check-oelf.cmake` | Variante SMW (`$ENV{SMW_LLVM}/bin`) | Indications généralisées vers `$ENV{PS4_LLVM}/bin`, `$ENV{OPENORBIS}/bin`, `llvm-readelf-$ENV{CLANG_VER}`, uniquement si définis ; testé sur OELF HENkaku v01.13. |
 | `patch-crt1.sh` | Identique dans 12 portages | `llvm-objcopy-${CLANG_VER:-21}` ; le `ps4_crt1.S` de ps4-kit.cmake le remplace. |
@@ -126,7 +126,7 @@ Obligatoires : `PSB`, `OPENORBIS`, `PS4_SYSROOT`, `PS4_TARGET`, `CLANG_VER`, `PS
 
 Optionnelles (lues dans l'environnement) : `LLVM_VER`, `LLVM_LOCAL_SRC` (build-libcxx.sh), `PS4_LLVM` (check-oelf.cmake), `PS4_CRT1`, `PS4_APP_LDFLAGS`, `PS4_APP_LDFLAGS_END`, `PS4_RT_LIB`, `PS4_LINK_SCRIPT` (bin/ps4-cc).
 
-Pour le contrôle de compilation : `$PS4_CXX_FLAGS` doit précéder `$PS4_BASE_FLAGS) (en-têtes libc++ avant overlay C), sinon `<cstddef>` échoue.
+Pour le contrôle de compilation : `$PS4_CXX_FLAGS` doit précéder `$PS4_BASE_FLAGS` (en-têtes libc++ avant overlay C), sinon `<cstddef>` échoue.
 
 ## ❓ Questions ouvertes et risques
 
