@@ -1,6 +1,6 @@
 # Documentation PS4 Kit
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-18 13:27 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-18 13:52 (Europe/Paris)
 
 ## 📌 Choisir un guide
 
