@@ -1,6 +1,6 @@
 # 🧰 Profil SDK Kodi LLVM 22
 
-Version 1.5 · 2026-12-18 17:55 (Europe/Paris)
+Version 1.7 · 2026-12-18 20:20 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -180,3 +180,31 @@ n'est pas pris en charge. La sortie d'une application PS4 passe par
 CRT global qui avait provoqué des crashes GPU/VideoOut. Les destructeurs TLS
 des threads qui se terminent pendant la vie de l'application restent exécutés ;
 le teardown TLS du thread principal à la fermeture du processus n'est pas promis.
+
+## 🚪 Sortie du processus et retour de main
+
+Le CRT OpenOrbis appelle `__libc_start_main` depuis `crt1.o`. Son objet
+`__libc_start_main.lo` appelle ensuite `exit` après le retour de `main`.
+Le toolchain ajoute `--wrap=exit` uniquement aux exécutables applicatifs :
+le linker redirige cette référence vers `__wrap_exit`, défini par le runtime.
+Les sondes génériques du SDK ne reçoivent pas ce wrapper.
+
+`ps4_kit_exit` vide les flux, demande au shell de fermer l'application,
+puis utilise `_exit` si le shell ne termine pas le processus. Pour un
+processus local lancé par l'application, `ps4_kit_set_exit_ends_process_only(1)`
+choisit directement `_exit` afin de ne pas fermer l'application parente.
+Aucun chemin ne lance le teardown global libc/C++ qui a provoqué les crashes
+GPU/VideoOut historiques.
+
+La qualification vérifie le manifeste SDK puis exécute :
+
+```bash
+python3 -B toolchain/qualify-kodi-runtime.py \
+  --workspace "$WORKSPACE" --kodi "$KODI" --sdk "$SDK" \
+  --output "$OUTPUT"
+```
+
+Elle vérifie l'objet CRT réel de `libc.a`, la transformation `exit` vers `__wrap_exit`,
+la présence du wrapper dans le runtime compilé et sa portée limitée aux
+applications. Ce contrôle est un lien relogeable, pas une exécution de
+l'application ni une validation matérielle du shell Orbis.
