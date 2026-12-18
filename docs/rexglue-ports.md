@@ -1,152 +1,73 @@
-# Xbox 360 games recompiled with ReXGlue: what the ports found
+# Jeux Xbox 360 recompilés avec ReXGlue : enseignements des portages
 
-Lessons from the ReXGlue ports built on this kit (Vigilante 8 Arcade, Max Payne 3, Gears of War 2, ...) and from a
-Switch port of Gears of War that solved the same problems on another machine. Each says whether it was measured and
-where. The render thread's general costs on the Jaguar are in [gpu-thread-performance.md](gpu-thread-performance.md).
+> Version : 1.0 | Dernière mise à jour : 2026-12-18 13:44 (Europe/Paris)
 
-Sources: [iHaiDeeZ/Gears-of-War-2-PS4](https://github.com/iHaiDeeZ/Gears-of-War-2-PS4) (docs/DEVELOPMENT.md),
-[iHaiDeeZ/Vigilante-8-Arcade-PS4](https://github.com/iHaiDeeZ/Vigilante-8-Arcade-PS4), [StevensND/Gears-NX](https://github.com/StevensND/Gears-NX)
-(Gears of War on the Switch: docs/gears-notes.md, docs/optimising-functions.md, docs/render-thread-turn-offs.md).
+Retours des portages ReXGlue construits avec ce kit (Vigilante 8 Arcade, Max Payne 3, Gears of War 2, etc.) et d'un portage Switch de Gears of War qui a résolu des problèmes similaires sur une autre machine. Chaque point indique s'il a été mesuré et dans quel contexte. Les coûts généraux du thread de rendu sur Jaguar sont détaillés dans [gpu-thread-performance.md](gpu-thread-performance.md).
 
-## Presenting
+Sources : [iHaiDeeZ/Gears-of-War-2-PS4](https://github.com/iHaiDeeZ/Gears-of-War-2-PS4) (`docs/DEVELOPMENT.md`), [iHaiDeeZ/Vigilante-8-Arcade-PS4](https://github.com/iHaiDeeZ/Vigilante-8-Arcade-PS4), [StevensND/Gears-NX](https://github.com/StevensND/Gears-NX) (Gears of War sur Switch : `docs/gears-notes.md`, `docs/optimising-functions.md`, `docs/render-thread-turn-offs.md`).
 
-- **Tearing (measured, Gears of War 2 v00.04).** The ReXGlue SDK's presenter takes Vulkan's IMMEDIATE mode when it is
-  offered ("tearing to reduce latency"), and this kit's WSI flips IMMEDIATE swapchains at the next scanline
-  (`ORBIS_VIDEO_OUT_FLIP_HSYNC`). With the guest's vblank on the SDK's own 60.00 Hz clock, every frame tears at a
-  drifting line; a capture of camera movement shows a frame's top and bottom from two moments. Call
-  `ps4kit::set_force_vsync(true)` (it is an atomic: an app option can switch it live).
-- **The guest's vblank from the display (built, Gears of War 2 v00.05).** With flips at the vblank, a 60.00 Hz guest
-  clock beside the TV's 59.94 Hz drifts through its phase every ~33 s, and for a few seconds of each cycle 30 fps
-  frames show for 1, then 3 refreshes. A thread on `ps4kit::wait_vblank()` that fires one guest vblank per display
-  vblank removes the drift (the SDK change `vblank_from_display` in Gears-of-War-2-PS4's `patches/sdk-gow2.patch`;
-  fall back to the clock when `wait_vblank` gives up).
-- **VideoOut has one owner.** The WSI opens VideoOut itself (`sceVideoOutOpen(0xFF, 0, 0, nullptr)`, once a process)
-  and registers each swapchain in a free bank of slots 0-3, 4-7 or 8-11. A second opener (another library, a splash
-  screen) makes `vkCreateSwapchainKHR` fail with -3 (VK_ERROR_INITIALIZATION_FAILED): `sceVideoOutOpen` = 80290009
-  (busy), or `sceVideoOutRegisterBuffers` = 80290010 / 8029000F (slots taken). A screen before the swapchain uses
-  `ps4kit::video_out_open()`, `ps4kit::video_handle()` and slots 12-15, with its own flipArg range. Every step and its
-  result is in the boot trace (`wsi: sceVideoOutOpen = ...`, `wsi: sceVideoOutRegisterBuffers = ...`).
+## 🖥️ Présentation
 
-## Pipelines
+- **Tearing (mesuré, Gears of War 2 v00.04).** Le presenter du SDK ReXGlue choisit le mode Vulkan IMMEDIATE lorsqu'il est proposé (« tearing to reduce latency »). Le WSI du kit présente alors les swapchains IMMEDIATE à la ligne de balayage suivante (`ORBIS_VIDEO_OUT_FLIP_HSYNC`). Avec le vblank du jeu calé sur sa propre horloge à 60,00 Hz, chaque frame déchire l'image à une ligne qui dérive ; une capture d'un mouvement de caméra montre le haut et le bas d'une frame issus de deux instants. Appeler `ps4kit::set_force_vsync(true)` (drapeau atomique, modifiable à chaud par une option de l'application).
+- **Vblank du jeu dérivé de l'écran (compilé, Gears of War 2 v00.05).** Avec des flips au vblank, l'horloge du jeu à 60,00 Hz dérive par rapport aux 59,94 Hz du téléviseur sur un cycle d'environ 33 s. Pendant quelques secondes du cycle, les frames à 30 FPS restent affichées tantôt un, tantôt trois rafraîchissements. Un thread utilisant `ps4kit::wait_vblank()` pour produire un vblank invité par vblank écran supprime cette dérive (modification SDK `vblank_from_display` dans `patches/sdk-gow2.patch` de Gears-of-War-2-PS4 ; revenir à l'horloge si `wait_vblank` abandonne).
+- **VideoOut n'a qu'un propriétaire.** Le WSI ouvre lui-même VideoOut (`sceVideoOutOpen(0xFF, 0, 0, nullptr)`, une fois par processus) et enregistre chaque swapchain dans une banque libre de slots 0–3, 4–7 ou 8–11. Une seconde ouverture (autre bibliothèque, écran de démarrage) fait échouer `vkCreateSwapchainKHR` avec -3 (`VK_ERROR_INITIALIZATION_FAILED`) : `sceVideoOutOpen` renvoie 80290009 (occupé) ou `sceVideoOutRegisterBuffers` renvoie 80290010 / 8029000F (slots pris). Un écran affiché avant la swapchain utilise `ps4kit::video_out_open()`, `ps4kit::video_handle()` et les slots 12–15, avec sa propre plage de `flipArg`. Chaque étape et son résultat apparaissent dans la trace de démarrage (`wsi: sceVideoOutOpen = ...`, `wsi: sceVideoOutRegisterBuffers = ...`).
 
-- **Hitches from pipeline creation (measured, Gears of War 2 v00.01: ~150 freezes of 100-800 ms in minutes of play).**
-  The SDK's asynchronous path still compiled a placeholder on the command thread for every new pipeline, compiled the
-  creation queue and waited at the end of each submission, and RADV's disk cache was off. Leaving a draw out until its
-  pipeline exists, creation threads below the game's priority, and `MESA_SHADER_CACHE_DIR` set before the device is
-  made ended them (v00.02: 0-1.3 draws a frame left out).
+## 🧩 Pipelines
 
-## Views with many draws
+- **À-coups lors de la création de pipelines (mesuré, Gears of War 2 v00.01 : environ 150 gels de 100 à 800 ms en quelques minutes).** Le chemin asynchrone du SDK compilait quand même un pipeline provisoire sur le thread de commandes pour chaque nouveau pipeline, compilait la file de création et attendait à la fin de chaque soumission ; le cache disque RADV était désactivé. Ne pas émettre un draw tant que son pipeline n'existe pas, placer les threads de création sous la priorité du jeu et définir `MESA_SHADER_CACHE_DIR` avant de créer le périphérique a supprimé ces gels (v00.02 : 0 à 1,3 draw omis par frame).
 
-The SDK's Xenos command processor translates the game's command ring to Vulkan on one core, one draw at a time:
-about 9 us a draw (Vigilante 8 after its shortcuts) to 11 us (Gears of War 2) on a 2.1 GHz Jaguar, so the frame rate
-follows the number of draws. What took draws or per-draw work away:
+## 🎯 Scènes comportant beaucoup de draws
 
-- **Predicated tiling (measured, Vigilante 8 v00.10: 25-50 fps to ~60).** A 720p game with MSAA draws its scene once
-  per EDRAM tile; the SDK reports whole-screen extents, so every draw runs in every tile. Set the game's sample count
-  to one (a game patch), FXAA on the picture instead.
-- **Unreal's depth pre-pass (measured, Gears of War 2: 533 of 1,936 draws in a fight).** Every solid mesh drawn into
-  depth before the base pass. On the PS4 it costs the CPU as much as a real draw; leave it out by hooking
-  `FDepthDrawingPolicyFactory::AddStaticMesh` and `DrawDynamicMesh` (same picture).
-- **Repeat draws (built with a self-check, Gears of War 2 v00.07).** Three in four draws in busy views find every
-  register as the draw before left it except the shader constants (the SDK's `[cp2]` line counts them). Such a draw
-  can take the draw before's shader variants, pipeline, viewport, samplers and texture sets (`vulkan_repeat_draw_shortcut`
-  in Gears-of-War-2-PS4's SDK patch), checked against the full work at the start of every session.
-- **Occlusion queries (measured on the Switch, Gears of War).** Unreal culls what is behind walls only from real query
-  answers. Gears-NX found every query answered "visible": 92 % of the draws sat behind a query. Answering them for
-  real without ever waiting (BEGIN and END queue GPU counter reports; GetData gives END minus BEGIN once both are in,
-  "visible" before that - Unreal spins on GetData, so a wait stalls its rendering thread) took the draws down 25-28 %,
-  its render thread 23.2 -> 16.4 ms and the frame rate 23 -> 26-27.
-  On this SDK, `occlusion_query_enable` either answers "visible" or ends the submission and waits for the GPU at
-  each query; neither is that. **Check every Unreal port first:** Gears of War 2's `[cp2]` shows 0 occlusion query
-  events a frame, because xenia-canary's "AO Upscaling Fix" (carried by the PC port) returns from Unreal's
-  occlusion-test pass at its first instruction. `scripts/x360/pm4-packets.py ... 5b` finds the function that writes
-  the queries' `EVENT_WRITE_ZPD` packets; `xrefs.py calls` walks up to the pass that issues them.
-  **Built for Gears of War 2 v00.08 (not measured yet), what it took:**
-  - *The pass's return is not the only switch.* The same AO patch forces Unreal's `GIgnoreAllOcclusionQueries`
-    (Gears of War 2: 0x83123CD0, found as the word the `TOGGLEOCCLUSION` console command flips) to TRUE at both its
-    renderer reads: the scene renderer's gate that calls the test pass, and the view setup that then marks every
-    object "not occluded". Undo all of them, then check `[cp2]`'s occlusion query events in the log before
-    measuring anything (Gears of War 2 v00.08 had 0: only the return was undone).
-  - *The tests need the pre-pass.* Unreal issues them right after the depth pre-pass, before the base pass; with the
-    pre-pass left out (above) they test against a cleared depth buffer and hide nothing. Culling turns it back on, so
-    it only pays off where it hides more draws than the pre-pass adds.
-  - *D3D's protocol (Xbox 360, decompiled from Gears of War 2):* BEGIN points `RB_SAMPLE_COUNT_ADDR` at report + 0x20
-    and writes the event; END writes 0xFFFFFEED into the report's ZPass_A/ZPass_B with `MEM_WRITE`, then a
-    `WAIT_REG_MEM` until both read so, then the event at the report. GetData is "not done" while both still hold
-    the marker, else (END A + B) - (BEGIN A + B), counts little-endian. **An answer for an older use of the same
-    report written between those markers and the END makes that `WAIT_REG_MEM` wait forever:** count a generation
-    per report, moved on at every BEGIN (report = address - 0x20) and END, and write only an answer of the current
-    one.
-  - *No render pass broken:* begin the host query inside the open render pass; end it before every render pass end
-    and begin another in the guest's next render pass (not the render target cache's transfer passes); sum them.
-  - *No waits:* at the submission's end, `vkCmdCopyQueryPoolResults` (32-bit, `WAIT_BIT`, runs of indices, then a
-    TRANSFER -> HOST barrier) into host-coherent memory whose slots hold 0xFFFFFFFF until the GPU writes them; any
-    thread sums written slots in submission order, writes the report, sets the slots back and frees the queries,
-    which the next submission resets before use. The game's result fetch (Unreal's `RHIGetOcclusionQueryResult`
-    spins on GetData with D3DGETDATA_FLUSH) becomes a native function: GetData once, poll the answers, GetData again,
-    still not done -> "visible". End the submission at the first draw after a run of queries, so the answers come
-    back before the next frame asks.
+Le processeur de commandes Xenos du SDK traduit l'anneau de commandes du jeu en Vulkan sur un seul cœur, un draw à la fois : environ 9 µs par draw (Vigilante 8 après ses raccourcis) à 11 µs (Gears of War 2) sur un Jaguar à 2,1 GHz. Le débit d'images suit donc le nombre de draws. Les changements qui ont supprimé des draws ou du travail par draw :
 
-## More than one controller
+- **Tuilage prédicat (mesuré, Vigilante 8 v00.10 : 25–50 FPS vers environ 60).** Un jeu 720p avec MSAA dessine la scène une fois par tuile EDRAM ; le SDK rapporte des limites couvrant tout l'écran, donc chaque draw est exécuté dans chaque tuile. Régler le nombre d'échantillons du jeu à un (patch du jeu) et appliquer FXAA à l'image à la place.
+- **Pré-passe de profondeur Unreal (mesuré, Gears of War 2 : 533 draws sur 1 936 pendant un combat).** Chaque mesh opaque est dessiné en profondeur avant la passe de base. Sur PS4, cela coûte autant au CPU qu'un vrai draw. La supprimer en interceptant `FDepthDrawingPolicyFactory::AddStaticMesh` et `DrawDynamicMesh` conserve la même image.
+- **Répétition des draws (compilé avec auto-vérification, Gears of War 2 v00.07).** Dans les scènes chargées, trois draws sur quatre retrouvent tous les registres du draw précédent, sauf les constantes de shader (la ligne SDK `[cp2]` les compte). Le draw peut reprendre les variantes de shaders, pipeline, viewport, samplers et jeux de textures du draw précédent (`vulkan_repeat_draw_shortcut` dans le patch SDK de Gears-of-War-2-PS4), avec vérification par rapport au chemin complet au début de chaque session.
+- **Requêtes d'occlusion (mesurées sur Switch, Gears of War).** Unreal élimine les objets derrière les murs uniquement à partir de réponses réelles aux requêtes. Gears-NX a constaté que toutes les requêtes répondaient « visible » : 92 % des draws étaient derrière une requête. Répondre réellement sans jamais attendre (BEGIN et END déposent des compteurs GPU ; GetData renvoie END moins BEGIN lorsque les deux sont disponibles, « visible » avant cela — Unreal boucle sur GetData, donc attendre bloquerait le thread de rendu) a réduit les draws de 25–28 %, le thread de rendu de 23,2 à 16,4 ms et augmenté le débit de 23 à 26–27 FPS.
 
-The SDK's PS4 input driver opens a DUALSHOCK 4 for each signed-in PS4 user (up to four), and its input system
-numbers pads in the order they connect, so the second pad reaches guest user 1. **But the SDK's XAM has a single
-profile:** users 1-3 read "no such user" everywhere (sign-in state, XUID, name, profile settings, privileges), so
-the game never reads that pad, and a press of START on it can make the game ask for a sign-in that never comes.
-What Gears of War 2 v00.09 added to its SDK patch: a `local_users` option (the upstream SDK's name) that signs in
-profiles of their own for users 1 to N-1 (their own XUID, name and title-settings folder, so player 2 never writes
-over player 1's settings); every XAM user call answering for each of them; the sign-in notification carrying the
-mask of local users; and saves made under the asking user's XUID (content_root/<xuid>/... - the SDK always used the
-first profile's, so a second player's save would have landed on the first one's). With one local player, every pad
-plays as user 0 (the input system's SharedAssignment: any controller in hand works); with more, pad N is user N-1.
+  Sur ce SDK, `occlusion_query_enable` répond soit « visible », soit termine la soumission et attend le GPU à chaque requête : aucune des deux options ne convient. **Vérifier chaque portage Unreal avant d'aller plus loin :** `[cp2]` de Gears of War 2 montre zéro événement de requête d'occlusion par frame, car le correctif « AO Upscaling Fix » de xenia-canary (repris par le portage PC) retourne dès la première instruction du test d'occlusion Unreal. `scripts/x360/pm4-packets.py ... 5b` trouve la fonction qui écrit les paquets `EVENT_WRITE_ZPD` des requêtes ; `xrefs.py calls` remonte jusqu'à la passe qui les émet.
 
-## The game's own threads (flat profiles)
+  **Implémentation compilée pour Gears of War 2 v00.08 (pas encore mesurée), et conditions nécessaires :**
+  - Le retour de la passe n'est pas le seul interrupteur. Le même correctif AO force `GIgnoreAllOcclusionQueries` (Gears of War 2 : 0x83123CD0, repéré comme le mot modifié par la commande console `TOGGLEOCCLUSION`) à TRUE dans les deux lectures Unreal : la condition du scene renderer qui appelle la passe de test, et la préparation de la vue qui marque ensuite tous les objets « non occultés ». Annuler les deux changements, puis vérifier les événements `[cp2]` avant toute mesure (v00.08 en avait zéro : seul le retour avait été annulé).
+  - Les tests ont besoin de la pré-passe. Unreal les émet juste après la pré-passe de profondeur, avant la passe de base ; si la pré-passe est supprimée, ils testent un buffer de profondeur effacé et ne masquent rien. Le culling la réactive : le gain n'existe que si les draws éliminés sont plus nombreux que ceux ajoutés par la pré-passe.
+  - Protocole D3D (Xbox 360, décompilé depuis Gears of War 2) : BEGIN pointe `RB_SAMPLE_COUNT_ADDR` vers report + 0x20 et écrit l'événement ; END écrit `0xFFFFFEED` dans ZPass_A/ZPass_B du report avec `MEM_WRITE`, puis attend avec `WAIT_REG_MEM` que les deux soient lus, puis écrit l'événement dans le report. GetData indique « pas terminé » tant que les deux champs contiennent le marqueur ; sinon il renvoie (END A + B) - (BEGIN A + B), en little-endian. **Une réponse à une ancienne utilisation du même report écrite entre ces marqueurs et END ferait attendre `WAIT_REG_MEM` indéfiniment.** Compter une génération par report, incrémentée à chaque BEGIN (report = adresse - 0x20) et END, et n'écrire que la réponse de la génération courante.
+  - Ne pas casser les render passes : commencer la requête hôte dans la render pass ouverte ; la terminer avant chaque fin de render pass et en commencer une autre dans la render pass invitée suivante (pas dans les passes de transfert du cache de render targets), puis additionner les résultats.
+  - Ne jamais attendre : à la fin de la soumission, `vkCmdCopyQueryPoolResults` (32 bits, `WAIT_BIT`, plages d'indices, puis barrière TRANSFER → HOST) copie vers une mémoire cohérente hôte dont les slots valent `0xFFFFFFFF` jusqu'à l'écriture GPU. Un thread additionne les slots écrits dans l'ordre des soumissions, écrit le report, réinitialise les slots et libère les requêtes ; la soumission suivante réinitialise les requêtes avant usage. La récupération du résultat du jeu (Unreal `RHIGetOcclusionQueryResult`, qui boucle sur GetData avec `D3DGETDATA_FLUSH`) devient une fonction native : GetData une fois, sonder les réponses, GetData une seconde fois, puis répondre « visible » si ce n'est toujours pas terminé. Terminer la soumission au premier draw après une série de requêtes pour que les réponses reviennent avant la demande de la frame suivante.
 
-A recompiled game's threads have flat profiles (the hottest function 2-8 %). What helped:
+## 🎮 Plusieurs manettes
 
-- **Native versions of small hot functions (measured).** The C runtime's memcpy/memset, Unreal's TMap find by FName,
-  the bone quaternion-to-matrix, `XMemDecompress` (LZX through libmspack, which the SDK carries) - from the Switch
-  ports, about 8-10 % of a fight's game thread in Gears of War 2. Also the D3D runtime's shader constant setters
-  (memcpy into the device's shadow plus a big-endian OR of the dirty bits). Each gives way to the recompiled code on
-  an unusual argument (a range across 0xE0000000).
-- **Hot code together (built, Gears of War 2 v00.05).** `scripts/make-order.py` makes an ld.lld
-  `--symbol-ordering-file` from a burst profile.
-- **PGO and LTO (measured on the Switch, Gears of War).** An instrumented build trained on the console for ~12 minutes
-  took its renderer thread from 16 to 9.4-10.9 ms a frame and the fight's start from 28.8-29.2 to 29.4-29.7 fps. The
-  profile must be trained again after changes to the hot code. Not done on the PS4 yet: it needs the profile runtime
-  for the console (writing .profraw to /data).
-- **Level streaming (measured on the Switch).** Unreal's cross-level navigation fix-up (the pawn list, every actor's
-  references, every navigation point's GUID) runs as a streamed level comes in or goes, and led the game thread's
-  work in Gears of War's slow frames; a native version with the same calls and stores in the same order saved 10-15 %
-  of it.
-- **Audio off the game's cores (measured on the Switch).** XAudio's mixing thread took ~40 % of a core; putting it on
-  a core the game threads don't use cut the cutscenes' p99 frame time from 48 to 36 ms.
-- **Logging (measured on the Switch).** A 10 s report built on a game thread cost it 45 ms each time: build reports
-  on a thread that has room (the command processor's lines are made on its own thread).
+Le pilote d'entrée PS4 du SDK ouvre une DUALSHOCK 4 pour chaque utilisateur PS4 connecté (jusqu'à quatre) et numérote les manettes dans l'ordre de connexion ; la seconde arrive donc chez l'utilisateur invité 1. Mais XAM dans le SDK ne possède qu'un seul profil : les utilisateurs 1 à 3 répondent « utilisateur inexistant » partout (connexion, XUID, nom, paramètres de profil, privilèges). Le jeu ne lit donc jamais cette manette, et START sur celle-ci peut déclencher une demande de connexion qui n'aboutit jamais.
 
-## Decompiling the game's data
+Le patch SDK Gears of War 2 v00.09 ajoute `local_users` (nom repris du SDK amont) : profils propres connectés pour les utilisateurs 1 à N-1 (XUID, nom et dossier de paramètres du titre distincts, afin que le joueur 2 n'écrase pas les paramètres du joueur 1), réponses de chaque appel XAM pour chaque profil, notification de connexion portant le masque des utilisateurs locaux et sauvegardes sous le XUID de l'utilisateur demandeur (`content_root/<xuid>/...` — le SDK utilisait toujours le premier profil, ce qui aurait placé la sauvegarde du second joueur sous le premier). Avec un seul joueur local, toutes les manettes jouent comme utilisateur 0 (SharedAssignment du système d'entrée : n'importe quelle manette fonctionne) ; avec plusieurs joueurs, la manette N correspond à l'utilisateur N-1.
 
-- **A global object's fields can start after a vtable pointer (measured, Gears of War 2 v00.03-v00.05).** Unreal's
-  `GSystemSettings` keeps a vtable pointer at +0, and its loader's key table gives offsets from the data, 4 bytes in.
-  Three versions wrote every option 4 bytes low ("motion blur off" switched off the lightmaps: black surfaces).
-  Before writing a decompiled field, check who reads the absolute address: `scripts/x360/field-readers.py` (here only
-  the motion blur effect read data + 0x28; +0 was only ever stored, by the two constructors).
+## 🧵 Threads propres au jeu (profils répartis)
 
-## Tools
+Les threads d'un jeu recompilé ont des profils répartis (fonction la plus chaude : 2–8 %). Les optimisations utiles :
 
-The Xbox 360 tools read the code generator's image dump (`REX_DUMP_IMAGE`) and the generated register file:
+- **Versions natives de petites fonctions chaudes (mesurées).** `memcpy`/`memset` du runtime C, recherche TMap Unreal par FName, conversion quaternion d'os vers matrice, `XMemDecompress` (LZX via libmspack, fourni par le SDK) — reprises des portages Switch, elles représentent environ 8–10 % du thread de jeu pendant un combat dans Gears of War 2. Également les setters de constantes shader du runtime D3D (copie dans l'ombre du périphérique et OR big-endian des bits modifiés). Chaque fonction revient au code recompilé pour un argument inhabituel (plage traversant `0xE0000000`).
+- **Regrouper le code chaud (compilé, Gears of War 2 v00.05).** `scripts/make-order.py` produit un fichier d'ordre des symboles `ld.lld --symbol-ordering-file` à partir d'un profil burst.
+- **PGO et LTO (mesurés sur Switch, Gears of War).** Un build instrumenté entraîné sur console pendant environ 12 minutes a fait passer le thread renderer de 16 à 9,4–10,9 ms par frame et le début des combats de 28,8–29,2 à 29,4–29,7 FPS. Il faut réentraîner le profil après chaque modification du code chaud. Pas encore réalisé sur PS4 : il faut le runtime de profilage console (écriture des fichiers .profraw dans /data).
+- **Streaming de niveaux (mesuré sur Switch).** La correction de navigation entre niveaux d'Unreal (liste des pawns, références de chaque acteur, GUID des points de navigation) s'exécute à l'arrivée ou au départ d'un niveau streamé et dominait le thread de jeu dans les frames lentes de Gears of War. Une version native conservant les mêmes appels et écritures dans le même ordre en a économisé 10–15 %.
+- **Audio hors des cœurs du jeu (mesuré sur Switch).** Le thread de mixage XAudio utilisait environ 40 % d'un cœur ; l'affecter à un cœur non utilisé par les threads du jeu a réduit le p99 des frames de cinématique de 48 à 36 ms.
+- **Journalisation (mesurée sur Switch).** Un rapport de 10 s construit sur un thread du jeu lui coûtait 45 ms à chaque fois : produire les rapports sur un thread qui dispose de marge (les lignes du processeur de commandes sont générées sur son propre thread).
 
-| Tool | What it does |
+## 🔍 Décompilation des données du jeu
+
+- **Les champs d'un objet global peuvent commencer après le pointeur de vtable (mesuré, Gears of War 2 v00.03 à v00.05).** `GSystemSettings` d'Unreal possède un pointeur de vtable à +0, et la table de clés du chargeur donne les offsets à partir des données, 4 octets plus loin. Trois versions écrivaient chaque option 4 octets trop tôt (« motion blur off » désactivait les lightmaps et produisait des surfaces noires). Avant d'écrire un champ décompilé, vérifier qui lit l'adresse absolue : `scripts/x360/field-readers.py` (ici, seul l'effet motion blur lisait data + 0x28 ; +0 n'était qu'écrit par les deux constructeurs).
+
+## 🧰 Outils
+
+Les outils Xbox 360 lisent le dump image du générateur de code (`REX_DUMP_IMAGE`) et le fichier de registres généré :
+
+| Outil | Rôle |
 |---|---|
-| `scripts/x360/xrefs.py` | who builds an address, who calls a function, what a function builds |
-| `scripts/x360/field-readers.py` | who loads or stores a global's field |
-| `scripts/x360/pm4-packets.py` | which functions write a PM4 packet (queries, draws, constants) |
-| `scripts/x360/disasm.py` | PowerPC disassembly (capstone), or just the calls with their argument set-up |
-| `scripts/self-time.py` | every sample of a thread in a burst profile, by function (the named file lists only the biggest stacks) |
-| `scripts/make-order.py` | a hot-function link order from burst profiles |
+| `scripts/x360/xrefs.py` | Qui construit une adresse, qui appelle une fonction, ce qu'une fonction construit |
+| `scripts/x360/field-readers.py` | Qui lit ou écrit un champ global |
+| `scripts/x360/pm4-packets.py` | Fonctions qui écrivent un paquet PM4 (requêtes, draws, constantes) |
+| `scripts/x360/disasm.py` | Désassemblage PowerPC (Capstone), ou seulement les appels et leur préparation d'arguments |
+| `scripts/self-time.py` | Chaque échantillon d'un thread dans un profil burst, par fonction (le fichier nommé ne liste que les piles les plus importantes) |
+| `scripts/make-order.py` | Ordre de liaison des fonctions chaudes à partir des profils burst |
 
-## Packages
+## 📦 Paquets
 
-GoldHEN's FTP gives the right size in its listing for packages over 4 GiB (the SIZE command wraps at 2^32), so
-`scripts/upload.sh` checks a 6.9 GB package correctly. It sends a package again when it went missing; for a package
-holding the game, sending once and checking (Gears-of-War-2-PS4's `scripts/upload-full.sh`) is quicker to recover.
+Le FTP GoldHEN renvoie la bonne taille dans son listing pour les paquets de plus de 4 Gio (la commande SIZE reboucle à 2^32) ; `scripts/upload.sh` vérifie donc correctement un paquet de 6,9 Go. Il renvoie le paquet s'il a disparu ; pour un paquet contenant le jeu, un seul envoi suivi d'une vérification (script `scripts/upload-full.sh` de Gears-of-War-2-PS4) permet une reprise plus rapide.

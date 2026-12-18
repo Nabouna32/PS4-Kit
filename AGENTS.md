@@ -1,6 +1,6 @@
 # 🤖 AGENTS.md — Règles de travail de l'agent
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-15 01:57 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-18 13:27 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -142,9 +142,30 @@ Lire ce fichier intégralement. Le socle général est autonome ; la partie spé
 - L'[issue #1](https://github.com/Nabouna32/ps4-kit/issues/1) est le suivi produit du support minimal de Kodi Piers RC2. Décomposer les tranches indépendantes en issues ciblées. Coordonner l'intégration et la qualification avec [Kodi #274](https://github.com/Nabouna32/Kodi-PS4/issues/274), le premier lancement avec [Kodi #272](https://github.com/Nabouna32/Kodi-PS4/issues/272) et les contrats TLS/WSI avec les issues concernées. Ne pas dupliquer le backlog des deux dépôts ; chaque issue demeure dans le dépôt responsable.
 - Priorité : fournir les primitives ABI, runtime, présentation et le profil SDK réellement nécessaires à Kodi. Les codecs, Python, extensions et adaptations applicatives restent dans Kodi sauf primitive SDK manquante démontrée. Reporter les nouveaux backends, samples et optimisations sans besoin Kodi mesuré.
 
+### 📍 Checkouts et outils du poste de développement
+
+> Repères vérifiés le 2026-12-18 sur le poste de Benjamin. Ils peuvent changer ; vérifier leur existence avant usage. Les chemins Windows ne sont pas des chemins WSL.
+
+| Élément | Chemin / commande | État observé |
+|---|---|---|
+| Checkout PS4 Kit (ce dépôt) | `/home/benjamin/dev/projects/ps4-kit-kodi-migration` | `origin` = `https://github.com/Nabouna32/ps4-kit.git` |
+| Checkout Kodi PS4 | `/home/benjamin/dev/projects/Kodi-PS4` | dépôt de travail principal |
+| Préparation PS4 Kit | `scripts/seed-build-tree.sh` | crée `~/ps4kit-build` et le lien `~/ps4-kit` ; absents lors du relevé |
+| Construction Mesa/RADV | `gpu/build-mesa.sh` | arbre attendu : `~/ps4kit-build` |
+| Exemple et paquet de test | `samples/kit-test/build.sh` | génère le PKG de test |
+| Packaging | `scripts/make-pkg.sh` | appelé par les scripts de build |
+| Transfert FTP | `scripts/upload.sh` | à exécuter depuis Windows/Git Bash, pas WSL |
+| Environnement de compilation | `toolchain/env.sh` | définit `PS4_KIT`, `PSB`, `OPENORBIS` et les outils |
+| Remote Play (Chiaki-ng) | `Kodi-PS4/toolchain/qa/remote-play.ps1` | script PowerShell du dépôt Kodi PS4 |
+| Capture klog | `Kodi-PS4/toolchain/qa/klog-capture.py` | réception bornée ; suivre les précautions de Kodi `AGENTS.md` |
+| Chiaki-ng portable | `C:\Users\Benjamin\AppData\Local\Kodi-PS4-tools\chiaki-ng-1.9.9\portable\chiaki-ng-Win\chiaki.exe` | version 1.9.9.0 observée sur Windows |
+| OpenOrbis par défaut | `/opt/pacbrew/ps4/openorbis` | chemin attendu par `env.sh`, absent lors du relevé ; vérifier `OPENORBIS` avant build |
+
+Commandes de repérage : `git -C /home/benjamin/dev/projects/ps4-kit-kodi-migration status --short --branch` et `git -C /home/benjamin/dev/projects/Kodi-PS4 status --short --branch`.
+
 ### 🖥️ Environnement et validation
 
-- Lire [README.md](README.md), les scripts, verrous et preuves versionnés avant intervention. Identifier le checkout existant, la toolchain et les caches réellement accessibles (Linux ou WSL2). Ne pas créer un second checkout ni installer de nouveaux outils par réflexe ; ne pas inscrire de chemins personnels dans le dépôt.
+- Lire [README.md](README.md), les scripts, verrous et preuves versionnés avant intervention. Identifier le checkout existant, la toolchain et les caches réellement accessibles (Linux ou WSL2). Ne pas créer un second checkout ni installer de nouveaux outils par réflexe. Les chemins personnels ci-dessous sont une fiche de repérage du poste de Benjamin, pas des prérequis pour les autres contributeurs.
 - Conserver le profil historique LLVM 21 par défaut. Le candidat Kodi LLVM 22 doit rester explicitement sélectionné et attribué aux versions et empreintes de [toolchain/kodi-runtime.lock](toolchain/kodi-runtime.lock) et aux preuves actuelles. Ne pas mélanger sysroots, ABI ou bibliothèques incompatibles ; réutiliser les environnements compatibles et isoler logiquement les sorties par profil. Ne pas présumer un candidat promu en production.
 - Choisir les contrôles selon le changement : par exemple `python3 -B toolchain/test-compiler-selection.py`, `python3 -B toolchain/test-thread-dtors.py`, `python3 -B toolchain/test-kodi-runtime.py`, `python3 -B toolchain/test-kodi-link.py` ; vérifier leurs prérequis réels. Pour Mesa, suivre [la qualification hors écran](docs/kodi-mesa-offscreen.md) et les commandes/tests versionnés pertinents. Attribuer le test au SHA exact, au profil et aux artefacts. Ne pas imposer un build complet pour un changement purement documentaire.
 - Lire les protections et workflows réellement présents avant chaque fusion. La qualification locale pertinente est la référence ; aucune règle CI propre à Kodi ou Namesia n'est implicitement importée. Aucun test non exécuté ne doit être déclaré réussi.
