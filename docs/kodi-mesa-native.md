@@ -81,3 +81,15 @@ l'arrêt sans libération prématurée. Le choix FIFO + copie privilégie une
 référence de correction, non une performance mesurée. Le zéro-copie sera
 comparé après cette validation. Suivi : #1, Nabouna32/Kodi-PS4#237,
 Nabouna32/Kodi-PS4#274.
+
+### GFX9 — fenêtres RGBA pour le chargeur Kopper VideoOut
+
+Sans image loader, dri_loader_get_cap renvoie zéro et DRI écarte le
+RGBA8888_UNORM requis par VideoOut. Le patch 0004 autorise ce format
+uniquement pour le chargeur privé sans détourner la récupération des
+tampons dans Kopper. Les fenêtres double tampon passent avant les
+pbuffers afin de réserver leurs emplacements DRI. Les pbuffers simple
+tampon restent à vérifier sur cible avec les compteurs DRI et EGL.
+
+Les patches ont été rejoués et les deux objets recompilés pour GFX9.
+Les preuves historiques du SDK concernent encore la révision précédente.
