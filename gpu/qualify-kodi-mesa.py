@@ -81,8 +81,8 @@ def verify_inputs(work, runtime, c_inputs, archive, kodi):
             "Clock runtime source differs")
     require(clock_lock["build_recipe_sha256"] == digest(KIT / "toolchain/build-kodi-runtime.sh"),
             "Clock runtime build recipe differs")
-    # Same headers and machine code; only two false rt autolink sections were
-    # removed by the source rebuild. Existing Mesa objects remain compatible.
+    # Mesa uses the same headers. The final static link supplies the
+    # qualified unwinder and the corrected libc++ clock implementation.
     for name, entry in clock_lock["archives"].items():
         require(digest(runtime / "sysroot/lib" / name) == entry["sha256"],
                 f"Runtime archive differs: {name}")

@@ -1,6 +1,6 @@
 # 🧰 Profil SDK Kodi LLVM 22
 
-Version 1.1 · 2026-12-15 12:58 (Europe/Paris)
+Version 1.2 · 2026-12-18 09:42 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -137,11 +137,19 @@ exports identiques ; sur 2 232 fichiers, seul libc++.a diffère.
 La migration du préfixe et de l'identité CMake consommateur relève
 de Kodi. Ne pas modifier le manifeste d'un export historique.
 
-## ⏭️ Suite
+## 🧵 Exceptions C++ des exécutables statiques
 
-La configuration CMake et la compilation de Kodi Piers RC2 elles-mêmes
-restent à réaliser dans Nabouna32/Kodi-PS4#274 : adapter les scripts
-et le patch de plateforme, reconstruire le préfixe de dépendances pour
-ce SDK, sans changer les options fonctionnelles ni mélanger v1 et le
-candidat. Les essais réels restent coordonnés par Kodi #237 et #272.
-Aucun ELF cible n'a été exécuté, aucun SDK ou paquet n'a été publié.
+Le profil LLVM 22 active  pour libunwind uniquement.
+Le script de liaison doit délimiter  et  et le lien
+doit générer cet index avec . Le dérouleur lit ces tables
+directement. La libc conserve son implémentation de .
+Les exceptions traversant des modules dynamiques restent à qualifier.
+
+Après compilation, exécuter .
+Ce test Linux x86-64 utilise GNU g++ et la véritable archive cible.
+Il vérifie les symboles requis et le passage dans un destructeur avant
+la capture de l'exception. Le contrôle comparatif du runtime vérifie
+également que seul  change dans cette archive.
+
+La [qualification sur PS4](https://github.com/Nabouna32/ps4-kit/issues/24)
+et la migration du SDK consommé par Kodi restent distinctes du test hôte.

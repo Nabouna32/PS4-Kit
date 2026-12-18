@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Prove the corrected libc++ archive changes only two false rt autolinks."""
+"""Verify the libc++ clock correction and static Orbis unwind tables."""
 import argparse
 import contextlib
 import sys
@@ -41,6 +41,10 @@ def compare(old, new):
     cache = (new / "build/libcxx/CMakeCache.txt").read_text().splitlines()
     require(any(x.startswith("LIBCXX_HAS_RT_LIB:") and x.endswith("=OFF") for x in cache),
             "Corrected target librt contract not selected")
+    require("LIBUNWIND_IS_BAREMETAL:BOOL=ON" in cache,
+            "Orbis static unwind mode missing")
+    run(sys.executable, "-B", str(HERE / "test-orbis-unwind.py"),
+        str(new / "sysroot/lib/libunwind.a"))
     lock = json.loads((HERE / "kodi-sdk-headers.lock.json").read_text())
     for name, sha in lock["independent_runtime_header_trees_sha256"].items():
         require(prepare.tree_digest(old / "sysroot" / name) ==
@@ -49,6 +53,7 @@ def compare(old, new):
     historic = json.loads((HERE.parent / "docs/evidence/kodi-runtime-link.json").read_text())
     old_archives = historic["qualification"]["runtime"]["archives"]
     changes = {}
+    unwind_changes = {}
     archives = {}
     for name, identity in old_archives.items():
         a = old / "sysroot/lib" / name
@@ -62,6 +67,10 @@ def compare(old, new):
             before = run("llvm-ar-22", "p", str(a), member)
             after = run("llvm-ar-22", "p", str(b), member)
             if before == after:
+                continue
+            if name == "libunwind.a":
+                unwind_changes[member] = {"previous_sha256": digest(before),
+                                          "rebuilt_sha256": digest(after)}
                 continue
             require(name == "libc++.a" and member in EXPECTED,
                     f"Unexpected changed object: {name}/{member}")
@@ -82,7 +91,8 @@ def compare(old, new):
                                "rebuilt_sha256": digest(after),
                                "only_removed_section": ".deplibs:rt"}
     require(set(changes) == EXPECTED, "Missing expected corrected objects")
-    return {"schema_version": 1,
+    require(set(unwind_changes) == {"libunwind.cpp.o"}, "Unexpected unwind object changes")
+    return {"schema_version": 2, "unwind_members": unwind_changes,
             "prepared_runtime": json.loads((new / "prepared.json").read_text()),
             "previous_runtime_proof_sha256": prepare.digest(HERE.parent / "docs/evidence/kodi-runtime-link.json"),
             "previous_archives": old_archives,
