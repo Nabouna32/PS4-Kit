@@ -1,6 +1,6 @@
 # 🧰 Profil SDK Kodi LLVM 22
 
-Version 1.2 · 2026-12-18 09:42 (Europe/Paris)
+Version 1.3 · 2026-12-18 17:46 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -95,18 +95,21 @@ Meson et de leurs préfixes de dépendances reste à faire côté Kodi.
 ## 🧪 Qualification
 
 ```bash
+python3 -B toolchain/test-kodi-sdk-path-boundary.py
 python3 -B toolchain/test-kodi-sdk.py \
   --sdk "$SDK" --kodi "$KODI" --output "$OUTPUT"
 ```
 
 La qualification déplace une copie du SDK dans un nouveau préfixe.
-Six consommateurs CMake compilent et lient les sources ABI C/C++,
-destructeurs TLS, pbuffer, fenêtre EGL, lien par pkg-config et zlib.
+Sept consommateurs CMake compilent et lient les sources ABI C/C++,
+destructeurs TLS, pbuffer, fenêtre EGL, lien par pkg-config, zlib et horloges.
 Les imports sont attribués aux interfaces attendues. Les quatre refus
 (wchar incompatible, mauvais SHA du manifeste, fichier modifié,
 pkg-config hôte explicite) sont vérifiés ainsi que l'absence de fuite
 d'un package hôte par l'environnement. Les flags C/C++ et de lien
-explicitement définis par le consommateur sont exercés.
+explicitement définis par le consommateur sont exercés. Le contrôle de
+relocalisation compare les composants de chemin complets : un préfixe
+voisin comme `sdk-unwind24-test` n'est pas confondu avec `sdk-unwind24`.
 
 Deux exports à partir des deux runtimes LLVM indépendants ont donné
 des manifestes identiques (2 232 fichiers) ; les archives Mesa et

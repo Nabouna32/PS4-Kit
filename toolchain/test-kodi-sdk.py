@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 
@@ -88,6 +89,29 @@ def check_elf(path, sdk, graphics):
             "needed": needed, "imports": len(imports), "providers": mapped}
 
 
+def references_path(text, prefix):
+    """Detect a complete path inside prefix, not a neighbouring name prefix."""
+    root = Path(prefix).resolve()
+    option_prefixes = ("-I", "-L", "-isystem", "-iquote", "--sysroot")
+    for line in text.splitlines():
+        try:
+            tokens = shlex.split(line)
+        except ValueError:
+            tokens = line.split()
+        for token in tokens:
+            for candidate in re.split(r"[,=]", token):
+                for option in option_prefixes:
+                    if candidate.startswith(option):
+                        candidate = candidate[len(option):]
+                        break
+                if not candidate or not Path(candidate).is_absolute():
+                    continue
+                resolved = Path(candidate).resolve(strict=False)
+                if resolved == root or root in resolved.parents:
+                    return True
+    return False
+
+
 def command(args, log, env, fail=False, error=None):
     trial = subprocess.run(args, env=env, text=True, capture_output=True, timeout=120)
     log.write_text(trial.stdout + trial.stderr)
@@ -150,7 +174,8 @@ int main(int argc, char **argv) {
             "CMake selected another zlib")
     results = {name: check_elf(build / name, relocated, name in ("pbuffer", "native", "pkg_graphics"))
                for name in ("abi", "tls", "pbuffer", "native", "pkg_graphics", "zlib", "clock")}
-    require(str(sdk) not in (output / "build.log").read_text(), "Original SDK prefix leaked")
+    require(not references_path((output / "build.log").read_text(), sdk),
+            "Original SDK prefix leaked as a complete path component")
     # An explicit invalid ABI, wrong identity, and altered content must fail.
     command([*config, "-B", str(output / "bad-abi"), "-DCMAKE_CXX_FLAGS=-fno-short-wchar"],
             output / "bad-abi.log", env, True, "requires 16-bit wchar_t")
