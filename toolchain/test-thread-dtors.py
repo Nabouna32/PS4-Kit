@@ -31,8 +31,11 @@ def main():
                 ("malloc", "free", "pthread_once", "pthread_key_create",
                  "pthread_setspecific")]
         run("clang-22", *flags, "-pthread", source, test, *wrap, "-o", host)
-        for scenario in ("normal", "once", "key", "alloc", "set"):
-            run(host, scenario)
+        for scenario in ("normal", "reentrant", "reentrant-set-clear", "pthread-exit",
+                         "once", "key", "alloc", "set"):
+            output = run(host, scenario)
+            if scenario == "reentrant-set-clear" and "retry deferred" not in output:
+                raise RuntimeError("Failed pthread_setspecific cleanup was not reported")
             print(f"PASS host: {scenario}", flush=True)
         if args.openorbis:
             if not (args.openorbis / "include/pthread.h").is_file():

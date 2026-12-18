@@ -8,10 +8,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum Fault { NONE, ONCE, KEY, ALLOC, SET };
+enum Fault { NONE, ONCE, KEY, ALLOC, SET, SET_CLEAR };
 static enum Fault fault;
 static atomic_int allocations;
 static atomic_int key_calls;
+static atomic_int setspecific_calls;
 
 void* __real_malloc(size_t size);
 void __real_free(void* value);
@@ -49,36 +50,48 @@ int __wrap_pthread_key_create(pthread_key_t* key, void (*dtor)(void*))
 
 int __wrap_pthread_setspecific(pthread_key_t key, const void* value)
 {
-    return fault == SET ? ENOMEM : __real_pthread_setspecific(key, value);
+    const int call = ++setspecific_calls;
+    if (fault == SET || (fault == SET_CLEAR && call == 4))
+        return ENOMEM;
+    return __real_pthread_setspecific(key, value);
 }
 
 struct Result {
     int count;
-    int order[2];
+    int order[8];
 };
 
 struct Entry {
     struct Result* result;
     int value;
+    struct Entry* reentrant;
 };
 
 static void record(void* data)
 {
     struct Entry* entry = data;
-    assert(entry->result->count < 2);
+    assert(entry->result->count < 8);
     entry->result->order[entry->result->count++] = entry->value;
+}
+
+static void record_and_register(void* data)
+{
+    struct Entry* entry = data;
+    record(data);
+    if (entry->reentrant)
+        assert(ps4_kit_register_thread_dtor(record_and_register, entry->reentrant) == 0);
 }
 
 struct Work {
     struct Result result;
-    struct Entry entries[2];
+    struct Entry entries[8];
 };
 
 static void init_work(struct Work* work)
 {
     memset(work, 0, sizeof(*work));
-    work->entries[0] = (struct Entry){&work->result, 1};
-    work->entries[1] = (struct Entry){&work->result, 2};
+    for (int i = 0; i < 8; ++i)
+        work->entries[i] = (struct Entry){&work->result, i + 1, NULL};
 }
 
 static void* normal_worker(void* data)
@@ -86,6 +99,23 @@ static void* normal_worker(void* data)
     struct Work* work = data;
     assert(ps4_kit_register_thread_dtor(record, &work->entries[0]) == 0);
     assert(ps4_kit_register_thread_dtor(record, &work->entries[1]) == 0);
+    return NULL;
+}
+
+static void* reentrant_worker(void* data)
+{
+    struct Work* work = data;
+    assert(ps4_kit_register_thread_dtor(record, &work->entries[0]) == 0);
+    assert(ps4_kit_register_thread_dtor(record_and_register, &work->entries[1]) == 0);
+    return NULL;
+}
+
+static void* pthread_exit_worker(void* data)
+{
+    struct Work* work = data;
+    assert(ps4_kit_register_thread_dtor(record, &work->entries[0]) == 0);
+    assert(ps4_kit_register_thread_dtor(record, &work->entries[1]) == 0);
+    pthread_exit(NULL);
     return NULL;
 }
 
@@ -111,22 +141,54 @@ static void* failure_worker(void* data)
     return NULL;
 }
 
+static void assert_order(const struct Work* work, const int* expected, int count)
+{
+    assert(work->result.count == count);
+    for (int i = 0; i < count; ++i)
+        assert(work->result.order[i] == expected[i]);
+}
+
 int main(int argc, char** argv)
 {
     assert(argc == 2);
     struct Work first, second;
     init_work(&first);
     init_work(&second);
-    pthread_t a, b;
+    pthread_t thread;
+
     if (strcmp(argv[1], "normal") == 0) {
+        pthread_t other;
         assert(ps4_kit_register_thread_dtor(NULL, NULL) != 0);
-        assert(pthread_create(&a, NULL, normal_worker, &first) == 0);
-        assert(pthread_create(&b, NULL, normal_worker, &second) == 0);
-        assert(pthread_join(a, NULL) == 0);
-        assert(pthread_join(b, NULL) == 0);
-        assert(first.result.count == 2 && second.result.count == 2);
-        assert(first.result.order[0] == 2 && first.result.order[1] == 1);
-        assert(second.result.order[0] == 2 && second.result.order[1] == 1);
+        assert(pthread_create(&thread, NULL, normal_worker, &first) == 0);
+        assert(pthread_create(&other, NULL, normal_worker, &second) == 0);
+        assert(pthread_join(thread, NULL) == 0);
+        assert(pthread_join(other, NULL) == 0);
+        const int expected[] = {2, 1};
+        assert_order(&first, expected, 2);
+        assert_order(&second, expected, 2);
+        assert(key_calls == 1);
+    } else if (strcmp(argv[1], "reentrant") == 0) {
+        for (int i = 1; i < 6; ++i)
+            first.entries[i].reentrant = &first.entries[i + 1];
+        assert(pthread_create(&thread, NULL, reentrant_worker, &first) == 0);
+        assert(pthread_join(thread, NULL) == 0);
+        const int expected[] = {2, 3, 4, 5, 6, 7, 1};
+        assert_order(&first, expected, 7);
+        assert(key_calls == 1);
+    } else if (strcmp(argv[1], "reentrant-set-clear") == 0) {
+        first.entries[1].reentrant = &first.entries[2];
+        fault = SET_CLEAR;
+        assert(pthread_create(&thread, NULL, reentrant_worker, &first) == 0);
+        assert(pthread_join(thread, NULL) == 0);
+        const int expected[] = {2, 3, 1};
+        assert_order(&first, expected, 3);
+        assert(setspecific_calls == 4);
+        assert(key_calls == 1);
+    } else if (strcmp(argv[1], "pthread-exit") == 0) {
+        assert(pthread_create(&thread, NULL, pthread_exit_worker, &first) == 0);
+        assert(pthread_join(thread, NULL) == 0);
+        const int expected[] = {2, 1};
+        assert_order(&first, expected, 2);
         assert(key_calls == 1);
     } else {
         if (strcmp(argv[1], "once") == 0) fault = ONCE;
@@ -135,8 +197,8 @@ int main(int argc, char** argv)
         else if (strcmp(argv[1], "set") == 0) fault = SET;
         else abort();
         enum Fault selected = fault;
-        assert(pthread_create(&a, NULL, failure_worker, &first) == 0);
-        assert(pthread_join(a, NULL) == 0);
+        assert(pthread_create(&thread, NULL, failure_worker, &first) == 0);
+        assert(pthread_join(thread, NULL) == 0);
         assert(first.result.count == (selected == SET ? 1 : 0));
         if (selected == SET)
             assert(first.result.order[0] == 1);
