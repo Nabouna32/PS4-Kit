@@ -208,3 +208,13 @@ Elle vérifie l'objet CRT réel de `libc.a`, la transformation `exit` vers `__wr
 la présence du wrapper dans le runtime compilé et sa portée limitée aux
 applications. Ce contrôle est un lien relogeable, pas une exécution de
 l'application ni une validation matérielle du shell Orbis.
+
+### Diagnostic de taille des fichiers Orbis (#33)
+
+Dans un sysroot LLVM 22 **vierge**, exporter `KODI_ORBIS_STAT72=1` avant la
+préparation pour tester un champ `st_mode` de 16 bits. Les vérifications C et
+C++ imposent 120 octets pour la structure et les offsets 72 et 80 pour la
+taille et le nombre de blocs. Le type des arguments mode_t reste inchangé.
+Le profil par défaut conserve son ABI. Reconstruire tous les consommateurs
+avant qualification. Ne pas mélanger les deux dispositions dans un SDK.
+La mesure matérielle de la taille seule ne qualifie pas les autres champs.
