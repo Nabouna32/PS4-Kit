@@ -52,14 +52,18 @@ def verify_exit_wrap(sdk, runtime_object, output):
         ["llvm-ar-22", "p", str(libc), member], cwd=KIT, timeout=60)
     startup = output / "libc-start.o"
     startup.write_bytes(startup_bytes)
-    read_elf(startup)
+    startup_header = run("llvm-readelf-22", "-h", str(startup))
+    if "ELF64" not in startup_header or "REL (Relocatable file)" not in startup_header:
+        raise ValueError("OpenOrbis CRT startup member is not an ELF64 relocatable object")
     before = run("llvm-nm-22", "--undefined-only", str(startup)).split()
     if "exit" not in before:
         raise ValueError("OpenOrbis __libc_start_main does not reference exit")
 
     wrapped = output / "libc-start-wrapped.o"
     run("ld.lld-22", "-r", "--wrap=exit", "-o", str(wrapped), str(startup))
-    read_elf(wrapped)
+    wrapped_header = run("llvm-readelf-22", "-h", str(wrapped))
+    if "ELF64" not in wrapped_header or "REL (Relocatable file)" not in wrapped_header:
+        raise ValueError("Wrapped CRT startup is not an ELF64 relocatable object")
     after = run("llvm-nm-22", "--undefined-only", str(wrapped)).split()
     if "__wrap_exit" not in after or "exit" in after:
         raise ValueError("Linker --wrap=exit did not redirect the CRT exit reference")
@@ -81,8 +85,9 @@ def verify_exit_wrap(sdk, runtime_object, output):
                      'sceSystemServiceLoadExec("exit", nullptr)'):
         if required not in source:
             raise ValueError(f"Exit contract source is missing: {required}")
-    return {"crt_member": member, "crt_undefined_before": "exit",
-            "crt_undefined_after": "__wrap_exit", "runtime_wrapper_defined": True,
+    return {"crt_member": member, "crt_osabi": "System V (OpenOrbis input object)",
+            "crt_undefined_before": "exit", "crt_undefined_after": "__wrap_exit",
+            "runtime_wrapper_defined": True,
             "application_only": True, "execution": "NOT_PERFORMED"}
 
 
