@@ -113,3 +113,19 @@ Conserver la mise en quarantaine en cas de perte du périphérique.
 Rejeu complet vérifié sur l'arbre a5ea623f79472ec6784468a51999c78ddda09921.
 Le relink privé et les 29 scénarios hôtes du presenter ne qualifient
 ni un export SDK complet ni le rendu matériel.
+
+### GFX11b — suspension après une rafale courte
+
+Sur GFX10, la fermeture depuis le menu PS4 a produit une faute asynchrone
+0xa0d0c00a (CPU_FAULT_SUBMITDONE_TIMEOUT_IN_SUSPEND_ASYNC). Le système
+attendait submitDone. Le presenter VideoOut soumet ses flips séparément.
+La règle du pilote (flip ou 4 ms) pouvait laisser la dernière soumission
+sans notification quand le thread se rendormait. Le patch 0006 vérifie
+aussi la fin de file sous le verrou du producteur, puis appelle submitDone
+hors verrou. La limite de 4 ms reste active sous charge. Le chemin non
+VideoOut conserve son comportement. Le test gpu/test-kodi-submit-done.py
+exerce les deux chemins avec une fonction simulée et le compteur circulaire.
+
+Contrôler sur PS4 le premier résultat GNM, le coût des appels supplémentaires,
+la suspension après inactivité, la reprise et la fermeture depuis le menu
+système. Une fermeture interne Kodi est un essai distinct.
