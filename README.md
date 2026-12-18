@@ -1,5 +1,7 @@
 # PS4 Kit
 
+> Version : 1.1 | Dernière mise à jour : 2026-12-18 13:52 (Europe/Paris)
+
 PS4 Kit est une base commune pour les portages homebrew sur PS4 : chaîne de compilation, runtime, pilote Vulkan, présentation à l'écran et scripts de packaging. Ces briques sont maintenues ici plutôt que copiées dans chaque portage.
 
 Le projet s'appuie sur la chaîne open source [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain). **Il n'utilise pas le SDK officiel Sony.**
