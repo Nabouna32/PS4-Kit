@@ -1,6 +1,6 @@
 # 🧰 Profil SDK Kodi LLVM 22
 
-Version 1.7 · 2026-12-18 20:11 (Europe/Paris)
+Version 1.7 · 2026-12-18 20:20 (Europe/Paris)
 
 ## 📌 Résumé
 
