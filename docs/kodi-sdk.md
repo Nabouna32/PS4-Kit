@@ -262,3 +262,22 @@ Les sept consommateurs CMake et les quatre contrôles négatifs passent.
 Le contrôle supplémentaire retrouve `W` pour le consommateur autonome et
 `T` pour celui qui inclut la source Kodi. La sonde matérielle NABO00016
 utilisait le cœur antérieur à la modification de liaison du symbole.
+
+### Qualification complète du profil stat72
+
+Sur un export stat72 neuf, utiliser un dossier de rapport inexistant et
+le fournisseur Orbis de l’arbre Kodi préparé. Une commande couvre les
+sept consommateurs habituels, les quatre rejets, les deux ordres des
+en-têtes C et C++, le déroulement d’une exception sur hôte et les deux
+liens de getrandom.
+
+```bash
+python3 -B toolchain/test-kodi-sdk.py --sdk "$SDK" --kodi "$KODI" \
+  --output "$REPORT" \
+  --stat72-provider "$KODI/build/piers-rc2/strict/xbmc/platform/orbis/OrbisRandom.cpp"
+```
+
+Le champ `stat72_checks` de `evidence.json` contient les résultats et
+l’empreinte du fournisseur. Tous les contrôles complémentaires utilisent
+le même SDK relocalisé. Aucun ELF cible n’est exécuté. Sans cette option,
+la qualification historique reste disponible pour les autres profils.

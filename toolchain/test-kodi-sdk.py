@@ -11,6 +11,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 
 HERE = Path(__file__).resolve().parent
 KIT = HERE.parent
@@ -121,8 +122,26 @@ def command(args, log, env, fail=False, error=None):
         require(trial.returncode == 0, f"Command failed: {log.name}\n" + log.read_text()[-5000:])
 
 
-def qualify(sdk, kodi, output):
+def qualify_stat72(sdk, provider, output, env):
+    """Run the three complementary checks against the same relocated export."""
+    provider_sha = digest(provider)
+    for check, arguments in (
+        ("kodi-stat72", [sdk]),
+        ("orbis-unwind", [sdk / "lib/libunwind.a"]),
+        ("kodi-entropy", ["--sdk", sdk, "--provider", provider]),
+    ):
+        command([sys.executable, "-B", HERE / f"test-{check}.py", *arguments],
+                output / f"{check}.log", env)
+    require(digest(provider) == provider_sha, "Kodi provider changed during qualification")
+    return {"stat72_headers": "C_CXX_BOTH_ORDERS_PASS", "unwind": "HOST_EXCEPTION_PASS",
+            "entropy": "STANDALONE_WEAK_KODI_STRONG", "provider_sha256": provider_sha}
+
+
+def qualify(sdk, kodi, output, provider=None):
     record = exporter.verify(sdk)
+    if provider is not None:
+        require(record.get("stat_abi") == "orbis-stat72", "Expected a stat72 SDK")
+        require(provider.is_file(), "Missing Kodi random provider")
     require(not run("git", "-C", str(kodi), "status", "--porcelain", "--",
                     "probes/abi", "probes/graphics", "probes/common").strip(), "Kodi probe sources changed")
     output.mkdir(exist_ok=False)
@@ -191,8 +210,11 @@ int main(int argc, char **argv) {
                 output / "bad-content.log", env, True, "integrity check failed")
     finally:
         header.write_bytes(original)
-    exporter.verify(relocated)
-    return {"schema_version": 1, "sdk_manifest_sha256": manifest, "sdk_commit": record["kit_commit"],
+    extra = {}
+    if provider is not None:
+        extra["stat72_checks"] = qualify_stat72(relocated, provider, output, env)
+    require(exporter.verify(relocated) == record, "SDK changed during qualification")
+    return {**extra, "schema_version": 1, "sdk_manifest_sha256": manifest, "sdk_commit": record["kit_commit"],
             "kit_test_commit": run("git", "rev-parse", "HEAD").strip(),
             "kodi_commit": run("git", "-C", str(kodi), "rev-parse", "HEAD").strip(),
             "elf": results, "host_pkg_config_isolation": "PASS", "relocation": "PASS",
@@ -204,10 +226,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("sdk", "kodi", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--stat72-provider", type=Path,
+                        help="Also test stat72, unwind and linkage with Kodi OrbisRandom.cpp")
     args = parser.parse_args()
     try:
-        result = qualify(args.sdk.resolve(), args.kodi.resolve(), args.output.resolve())
+        provider = args.stat72_provider.resolve(strict=True) if args.stat72_provider else None
+        result = qualify(args.sdk.resolve(), args.kodi.resolve(), args.output.resolve(), provider)
         (args.output / "evidence.json").write_text(json.dumps(result, indent=2) + "\n")
+        if provider:
+            print("stat72 headers, host unwind and standalone/Kodi entropy linkage passed")
         print("Seven CMake consumers linked; SDK relocation, zlib, isolation and four rejection tests passed")
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         parser.exit(1, f"SDK consumption failed: {error}\n")
