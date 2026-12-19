@@ -4,7 +4,7 @@
 
 ## 📌 Résumé
 
-Lire ce fichier intégralement. Le socle général est autonome ; la partie spécifique fixe le mandat du fork PS4 Kit au service du portage Kodi PS4. La source commune est le socle 1.3 adopté par le propriétaire ; aucune consultation distante du modèle n'est requise pour travailler.
+Lire ce fichier intégralement. Le socle général est autonome ; la partie spécifique fixe le mandat du fork PS4 Kit au service du portage Orbis PS4. La source commune est le socle 1.3 adopté par le propriétaire ; aucune consultation distante du modèle n'est requise pour travailler.
 
 ---
 
@@ -134,13 +134,13 @@ Lire ce fichier intégralement. Le socle général est autonome ; la partie spé
 ## 🎯 Règles spécifiques à notre fork PS4 Kit
 
 > [!IMPORTANT]
-> Ces règles concernent uniquement le fork [Nabouna32/ps4-kit](https://github.com/Nabouna32/ps4-kit), pas le dépôt amont. Le produit prioritaire est [Kodi PS4](https://github.com/Nabouna32/Kodi-PS4). Ne pas engager une réécriture généraliste du SDK avant de disposer du socle utile à Kodi.
+> Ces règles concernent le fork [Nabouna32/ps4-kit](https://github.com/Nabouna32/ps4-kit).
 
 ### 🧭 Mandat et coordination
 
-- Propriétaire du fork : Nabouna32. Branche de référence : `main`. Référence amont : [iHaiDeeZ/ps4-kit](https://github.com/iHaiDeeZ/ps4-kit). Préserver le caractère indépendant du port Kodi, les crédits et l'historique du kit. Ne rien pousser vers l'amont ni soumettre de contribution à un tiers sans mandat distinct ; ne pas synchroniser en écrasant les adaptations du fork.
-- L'[issue #1](https://github.com/Nabouna32/ps4-kit/issues/1) est le suivi produit du support minimal de Kodi Piers RC2. Décomposer les tranches indépendantes en issues ciblées. Coordonner l'intégration et la qualification avec [Kodi #274](https://github.com/Nabouna32/Kodi-PS4/issues/274), le premier lancement avec [Kodi #272](https://github.com/Nabouna32/Kodi-PS4/issues/272) et les contrats TLS/WSI avec les issues concernées. Ne pas dupliquer le backlog des deux dépôts ; chaque issue demeure dans le dépôt responsable.
-- Priorité : fournir les primitives ABI, runtime, présentation et le profil SDK réellement nécessaires à Kodi. Les codecs, Python, extensions et adaptations applicatives restent dans Kodi sauf primitive SDK manquante démontrée. Reporter les nouveaux backends, samples et optimisations sans besoin Kodi mesuré.
+- Propriétaire du fork : Nabouna32. Branche de référence : `main`. Référence amont : [iHaiDeeZ/ps4-kit](https://github.com/iHaiDeeZ/ps4-kit). Préserver le caractère indépendant du port Orbis, les crédits et l'historique du kit. Ne rien pousser vers l'amont ni soumettre de contribution à un tiers sans mandat distinct ; ne pas synchroniser en écrasant les adaptations du fork.
+- Décomposer les travaux indépendants en issues et PR vérifiables.
+- Maintenir les interfaces communes aux applications Orbis. Les intégrations propres à chaque application relèvent de ses mainteneurs.
 
 ### 📍 Checkouts et outils du poste de développement
 
@@ -148,39 +148,34 @@ Lire ce fichier intégralement. Le socle général est autonome ; la partie spé
 
 | Élément | Chemin / commande | État observé |
 |---|---|---|
-| Checkout PS4 Kit (ce dépôt) | `/home/benjamin/dev/projects/ps4-kit-kodi-migration` | `origin` = `https://github.com/Nabouna32/ps4-kit.git` |
-| Checkout Kodi PS4 | `/home/benjamin/dev/projects/Kodi-PS4` | dépôt de travail principal |
+| Checkout PS4 Kit | Racine du dépôt courant | `git rev-parse --show-toplevel` |
 | Préparation PS4 Kit | `scripts/seed-build-tree.sh` | crée `~/ps4kit-build` et le lien `~/ps4-kit` ; absents lors du relevé |
 | Construction Mesa/RADV | `gpu/build-mesa.sh` | arbre attendu : `~/ps4kit-build` |
 | Exemple et paquet de test | `samples/kit-test/build.sh` | génère le PKG de test |
 | Packaging | `scripts/make-pkg.sh` | appelé par les scripts de build |
 | Transfert FTP | `scripts/upload.sh` | à exécuter depuis Windows/Git Bash, pas WSL |
 | Environnement de compilation | `toolchain/env.sh` | définit `PS4_KIT`, `PSB`, `OPENORBIS` et les outils |
-| Remote Play (Chiaki-ng) | `Kodi-PS4/toolchain/qa/remote-play.ps1` | script PowerShell du dépôt Kodi PS4 |
-| Capture klog | `Kodi-PS4/toolchain/qa/klog-capture.py` | réception bornée ; suivre les précautions de Kodi `AGENTS.md` |
-| Chiaki-ng portable | `C:\Users\Benjamin\AppData\Local\Kodi-PS4-tools\chiaki-ng-1.9.9\portable\chiaki-ng-Win\chiaki.exe` | version 1.9.9.0 observée sur Windows |
 | OpenOrbis par défaut | `/opt/pacbrew/ps4/openorbis` | chemin attendu par `env.sh`, absent lors du relevé ; vérifier `OPENORBIS` avant build |
 
-Commandes de repérage : `git -C /home/benjamin/dev/projects/ps4-kit-kodi-migration status --short --branch` et `git -C /home/benjamin/dev/projects/Kodi-PS4 status --short --branch`.
 
 ### 🖥️ Environnement et validation
 
 - Lire [README.md](README.md), les scripts, verrous et preuves versionnés avant intervention. Identifier le checkout existant, la toolchain et les caches réellement accessibles (Linux ou WSL2). Ne pas créer un second checkout ni installer de nouveaux outils par réflexe. Les chemins personnels ci-dessous sont une fiche de repérage du poste de Benjamin, pas des prérequis pour les autres contributeurs.
-- Conserver le profil historique LLVM 21 par défaut. Le candidat Kodi LLVM 22 doit rester explicitement sélectionné et attribué aux versions et empreintes de [toolchain/kodi-runtime.lock](toolchain/kodi-runtime.lock) et aux preuves actuelles. Ne pas mélanger sysroots, ABI ou bibliothèques incompatibles ; réutiliser les environnements compatibles et isoler logiquement les sorties par profil. Ne pas présumer un candidat promu en production.
-- Choisir les contrôles selon le changement : par exemple `python3 -B toolchain/test-compiler-selection.py`, `python3 -B toolchain/test-thread-dtors.py`, `python3 -B toolchain/test-kodi-runtime.py`, `python3 -B toolchain/test-kodi-link.py` ; vérifier leurs prérequis réels. Pour Mesa, suivre [la qualification hors écran](docs/mesa-offscreen.md) et les commandes/tests versionnés pertinents. Attribuer le test au SHA exact, au profil et aux artefacts. Ne pas imposer un build complet pour un changement purement documentaire.
-- Lire les protections et workflows réellement présents avant chaque fusion. La qualification locale pertinente est la référence ; aucune règle CI propre à Kodi ou Namesia n'est implicitement importée. Aucun test non exécuté ne doit être déclaré réussi.
+- Conserver le profil historique LLVM 21 par défaut. Le candidat Orbis LLVM 22 doit rester explicitement sélectionné et attribué aux versions et empreintes de [toolchain/orbis-runtime.lock](toolchain/orbis-runtime.lock) et aux preuves actuelles. Ne pas mélanger sysroots, ABI ou bibliothèques incompatibles ; réutiliser les environnements compatibles et isoler logiquement les sorties par profil. Ne pas présumer un candidat promu en production.
+- Choisir les contrôles selon le changement : par exemple `python3 -B toolchain/test-compiler-selection.py`, `python3 -B toolchain/test-thread-dtors.py`, `python3 -B toolchain/test-orbis-runtime.py`, `python3 -B toolchain/test-orbis-link.py` ; vérifier leurs prérequis réels. Pour Mesa, suivre [la qualification hors écran](docs/mesa-offscreen.md) et les commandes/tests versionnés pertinents. Attribuer le test au SHA exact, au profil et aux artefacts. Ne pas imposer un build complet pour un changement purement documentaire.
+- Lire les protections et workflows réellement présents avant chaque fusion. La qualification locale pertinente est la référence ; aucune règle CI propre à un projet consommateur n'est implicitement importée. Aucun test non exécuté ne doit être déclaré réussi.
 
 ### 🏗️ Architecture, provenance et licences
 
-- Respecter les interfaces publiques du kit et le profil historique ; tester la compatibilité des autres ports lorsque le contrat partagé change. Pour Kodi, préserver le contrat wchar_t à 16 bits et les invariants C/C++ prouvés ; ne pas changer les contrats ABI des autres profils sans décision argumentée.
-- Préférer une seule Mesa et un seul propriétaire de la présentation VideoOut ; évaluer EGL/GLES/Zink/RADV selon les usages Kodi et les preuves, sans doublon de renderer ni shim factice. Distinguer liaison hors écran, présentation réelle, intégration Kodi et performance mesurée. Garder la référence v1 côté Kodi tant que la bascule n'est pas qualifiée.
+- Respecter les interfaces publiques du kit et le profil historique ; tester la compatibilité des autres ports lorsque le contrat partagé change. Pour LLVM 22, préserver le contrat wchar_t à 16 bits et les invariants C/C++ prouvés ; ne pas changer les contrats ABI des autres profils sans décision argumentée.
+- Préférer une seule Mesa et un seul propriétaire de la présentation VideoOut ; évaluer EGL/GLES/Zink/RADV selon les usages Orbis et les preuves, sans doublon de renderer ni shim factice. Distinguer liaison hors écran, présentation réelle, intégration Orbis et performance mesurée. Garder la référence v1 côté application tant que la bascule n'est pas qualifiée.
 - Respecter [LICENSE](LICENSE) (licence MIT du kit) et les licences propres aux composants et adaptations tierces. Préserver notices, versions, provenance et empreintes ; ne reprendre que les sources dont les droits sont établis. Ne pas assimiler licence du dépôt, disponibilité d'une archive et droit de redistribution d'un SDK ou binaire.
 
 ### 🧪 Qualification matérielle et distribution
 
 - Les scripts d'upload, packaging, diagnostics ou tests réels ne sont pas un mandat d'exécution sur une console. Composer avec `labo-ps4` pour une session expressément disponible et autorisée ; conserver profils, données privées et réglages du propriétaire. Ne pas contourner les protections.
-- Distinguer tests hôtes, objets Orbis, lien complet, artefact reproductible, paquet installable et scénario réellement exécuté. La présence d'un ELF ou d'une preuve Mesa hors écran ne démontre ni affichage ni lancement réel de Kodi. Référencer les preuves de `docs/evidence/` et les issues plutôt que déclarer une validation non réalisée.
-- Toute promotion du candidat dans Kodi doit pointer vers le SHA du fork et les résultats d'intégration correspondants. Aucune diffusion d'artefact sans qualification et mandat adaptés.
+- Distinguer tests hôtes, objets Orbis, lien complet, artefact reproductible, paquet installable et scénario réellement exécuté. La présence d'un ELF ou d'une preuve Mesa hors écran ne démontre ni affichage ni lancement réel de Orbis. Référencer les preuves de `docs/evidence/` et les issues plutôt que déclarer une validation non réalisée.
+- Toute promotion du candidat dans une application doit pointer vers le SHA du fork et les résultats d'intégration correspondants. Aucune diffusion d'artefact sans qualification et mandat adaptés.
 
 ### 🏷️ Domaines GitHub
 

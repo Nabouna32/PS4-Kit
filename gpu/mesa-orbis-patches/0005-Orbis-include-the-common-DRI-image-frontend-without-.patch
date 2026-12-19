@@ -1,0 +1,24 @@
+From 3d04f5c878702b0fdad9b56aee282278caa9e4b0 Mon Sep 17 00:00:00 2001
+From: ps4-kit <ps4-kit@localhost>
+Date: Tue, 15 Dec 2026 00:48:11 +0100
+Subject: [PATCH] Orbis: include the common DRI image frontend without DRM
+
+---
+ src/gallium/frontends/dri/meson.build | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/src/gallium/frontends/dri/meson.build b/src/gallium/frontends/dri/meson.build
+index 6d54dae..0f8b676 100644
+--- a/src/gallium/frontends/dri/meson.build
++++ b/src/gallium/frontends/dri/meson.build
+@@ -32,7 +32,9 @@ if with_dri
+   files_libdri += files('drisw.c')
+ endif
+ 
+-if with_dri2
++# dri2.c also implements the common image/interop contract used by
++# EGL and kopper; its DRM-specific code is already guarded by HAVE_LIBDRM.
++if with_dri2 or with_orbis_offscreen
+   files_libdri += files('dri2.c')
+ endif
+ 

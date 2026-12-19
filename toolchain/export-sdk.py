@@ -17,7 +17,7 @@ spec = importlib.util.spec_from_file_location("graphics", KIT / "gpu/qualify-mes
 graphics = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(graphics)
 digest, run, require = graphics.digest, graphics.run, graphics.require
-verifier_spec = importlib.util.spec_from_file_location("verify_sdk", HERE / "verify-kodi-sdk.py")
+verifier_spec = importlib.util.spec_from_file_location("verify_sdk", HERE / "verify-orbis-sdk.py")
 verifier = importlib.util.module_from_spec(verifier_spec)
 verifier_spec.loader.exec_module(verifier)
 inventory, verify = verifier.inventory, verifier.verify
@@ -105,7 +105,7 @@ def compile_runtime(output, runtime, *, installed=False):
              "--sysroot=" + str(base), "-isystem", str(sysroot / "libc-overlay"),
              "-isystem", str(base / "include"), "-O2",
              f"-ffile-prefix-map={KIT}=/ps4-kit",
-             f"-ffile-prefix-map={runtime}=/ps4-kit-kodi-runtime"]
+             f"-ffile-prefix-map={runtime}=/ps4-kit-orbis-runtime"]
     if installed:
         for unit in ("ps4_net", "ps4_statvfs"):
             run("clang++-22", "-nostdinc++", "-isystem", str(sysroot / "include/c++/v1"),
@@ -189,19 +189,19 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     graphics.load_native()
     graphics.verify_inputs(work, runtime, c_inputs, archive, mesa_source)
     stat72 = mesa_source is not None
-    evidence_path = KIT / ("docs/evidence/kodi-mesa-stat72.json" if stat72
-                           else "docs/evidence/kodi-mesa-native.json")
+    evidence_path = KIT / ("docs/evidence/orbis-mesa-stat72.json" if stat72
+                           else "docs/evidence/orbis-mesa-native.json")
     evidence = json.loads(evidence_path.read_text())
-    require(evidence["native_lock_sha256"] == digest(KIT / "gpu/kodi-mesa-native.lock.json")
+    require(evidence["native_lock_sha256"] == digest(KIT / "gpu/orbis-mesa-native.lock.json")
             and evidence["mesa_tree"] == graphics.LOCK["mesa"]["patched_tree"],
             "Native proof does not match the locks")
-    runtime_proof = json.loads((KIT / "docs/evidence/kodi-runtime-link.json").read_text())["qualification"]
-    header_lock = json.loads((HERE / "kodi-sdk-headers.lock.json").read_text())
-    require(header_lock["runtime_lock_sha256"] == digest(HERE / "kodi-runtime.lock"),
+    runtime_proof = json.loads((KIT / "docs/evidence/orbis-runtime-link.json").read_text())["qualification"]
+    header_lock = json.loads((HERE / "orbis-sdk-headers.lock.json").read_text())
+    require(header_lock["runtime_lock_sha256"] == digest(HERE / "orbis-runtime.lock"),
             "Header lock runtime mismatch")
     headers = header_lock["independent_runtime_header_trees_sha256"]
     if stat72:
-        abi_path = HERE / "kodi-stat72.lock.json"
+        abi_path = HERE / "orbis-stat72.lock.json"
         require(evidence["stat72_lock_sha256"] == digest(abi_path),
                 "Native proof does not match the stat72 ABI")
         headers = json.loads(abi_path.read_text())["headers"]
@@ -225,7 +225,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
         shutil.copyfile(output / "libc-overlay/bits/stat.h", output / "include/bits/stat.h")
     for name in ("EGL", "GLES2", "GLES3", "KHR", "vulkan", "vk_video"):
         copy_tree(work / "mesa-stable/include" / name, output / "include" / name)
-    presenter = KIT / "gpu/kodi-presenter"
+    presenter = KIT / "gpu/orbis-presenter"
     for name in ("mesa_bridge.h", "videoout.h", "presenter.h"):
         copy_file(presenter / name, output / "include/ps4-kit/private" / name)
     # The window token and extent are derived from the locked bridge, not
@@ -235,11 +235,10 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
                                            ["#define", "KP_MESA_HEIGHT"],
                                            ["#define", "KP_MESA_NATIVE_WINDOW"])]
     require(len(definitions) == 3, "Missing native window contract")
-    (output / "include/ps4-kit/kodi-window.h").write_text(
+    (output / "include/ps4-kit/window.h").write_text(
         "/* SPDX-License-Identifier: MIT; generated from mesa_bridge.h */\n"
-        "#ifndef PS4KIT_KODI_WINDOW_H\n#define PS4KIT_KODI_WINDOW_H\n"
+        "#ifndef PS4KIT_WINDOW_H\n#define PS4KIT_WINDOW_H\n"
         "#include <stdint.h>\n" + "\n".join(definitions) + "\n#endif\n")
-    copy_file(output / "include/ps4-kit/kodi-window.h", output / "include/ps4-kit/window.h")
     for name in ("libc++.a", "libc++abi.a", "libunwind.a"):
         copy_file(runtime / "sysroot/lib" / name, output / "lib" / name)
     for name in runtime_proof["openorbis_inputs"]:
@@ -261,10 +260,10 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     run("llvm-ar-22", "qcD", str(output / "lib/libps4kit-presenter.a"), *objects)
     run("llvm-ar-22", "sD", str(output / "lib/libps4kit-presenter.a"))
     compile_runtime(output, runtime)
-    copy_file(KIT / "toolchain/kodi-sdk-toolchain.cmake", output / "cmake/ps4-kit.cmake")
-    copy_file(KIT / "toolchain/kodi-sdk-pkg-config", output / "bin/ps4-kit-pkg-config")
+    copy_file(KIT / "toolchain/orbis-sdk-toolchain.cmake", output / "cmake/ps4-kit.cmake")
+    copy_file(KIT / "toolchain/orbis-sdk-pkg-config", output / "bin/ps4-kit-pkg-config")
     (output / "bin/ps4-kit-pkg-config").chmod(0o755)
-    copy_file(HERE / "verify-kodi-sdk.py", output / "bin/verify-kodi-sdk.py")
+    copy_file(HERE / "verify-orbis-sdk.py", output / "bin/verify-orbis-sdk.py")
     copy_file(KIT / "LICENSE", output / "licenses/PS4Kit-LICENSE")
     copy_file(runtime / "src/llvm-project-22.1.2.src/LICENSE.TXT",
               output / "licenses/LLVM-LICENSE")
@@ -272,15 +271,15 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     copy_file(work / "mesa-stable/docs/license.rst", output / "licenses/Mesa-license.rst")
     copy_file(work / "zlib-1.3/LICENSE", output / "licenses/zlib-LICENSE")
     metadata(output, archives)
-    record = {"schema_version": 1, "profile": "kodi-llvm22-native",
+    record = {"schema_version": 1, "profile": "orbis-llvm22-native",
               "kit_commit": run("git", "rev-parse", "HEAD").strip(),
               "native_proof_sha256": digest(evidence_path), "mesa_tree": evidence["mesa_tree"],
               "openorbis_sha256": digest(archive),
-              "runtime_lock_sha256": digest(HERE / "kodi-runtime.lock"),
+              "runtime_lock_sha256": digest(HERE / "orbis-runtime.lock"),
               "native_lock_sha256": evidence["native_lock_sha256"],
-              "headers_lock_sha256": digest(HERE / "kodi-sdk-headers.lock.json"),
+              "headers_lock_sha256": digest(HERE / "orbis-sdk-headers.lock.json"),
               "prepared_runtime": json.loads((runtime / "prepared.json").read_text()),
-              "clock_runtime_lock_sha256": digest(HERE / "kodi-clock-runtime.lock.json"),
+              "clock_runtime_lock_sha256": digest(HERE / "orbis-clock-runtime.lock.json"),
               "exported_archives": archives, "files": inventory(output),
               "status": "LOCAL_CANDIDATE_NOT_DISTRIBUTED"}
     if stat72:

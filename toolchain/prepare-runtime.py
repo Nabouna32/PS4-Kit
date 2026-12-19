@@ -9,8 +9,8 @@ import subprocess
 import tarfile
 
 HERE = Path(__file__).resolve().parent
-LOCK = HERE / "kodi-runtime.lock"
-PATCHER = HERE / "patch-kodi-llvm22.py"
+LOCK = HERE / "orbis-runtime.lock"
+PATCHER = HERE / "patch-orbis-llvm22.py"
 
 
 def digest(path):

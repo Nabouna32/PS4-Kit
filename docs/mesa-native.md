@@ -10,8 +10,8 @@ Le pilote simulé permet de vérifier les erreurs de présentation sur hôte.
 
 ## Contrat graphique
 
-- Activer le profil Meson `ps4-kodi-offscreen=true` et
-  `ps4-kodi-videoout=true`. Le profil précédent reste disponible sans
+- Activer le profil Meson `ps4-orbis-offscreen=true` et
+  `ps4-orbis-videoout=true`. Le profil précédent reste disponible sans
   cette deuxième option ; le WSI historique du kit n'est pas utilisé.
 - `eglGetDisplay(EGL_DEFAULT_DISPLAY)` conserve les configs pbuffer et
   expose aussi les configs fenêtre RGBA8 UNORM. Une fenêtre native est
@@ -36,8 +36,8 @@ Le pilote simulé permet de vérifier les erreurs de présentation sur hôte.
 ## Qualification reproductible
 
 Suivre la [préparation Mesa hors écran](mesa-offscreen.md), puis
-appliquer les trois patches de `gpu/mesa-kodi-native-patches/` dans
-l'ordre du [verrou natif](../gpu/kodi-mesa-native.lock.json). Réutiliser
+appliquer les trois patches de `gpu/mesa-orbis-native-patches/` dans
+l'ordre du [verrou natif](../gpu/orbis-mesa-native.lock.json). Réutiliser
 les entrées verrouillées et le cache existant. Ne pas modifier le checkout
 Mesa utilisé par un autre build. Le script vérifie les empreintes, rejoue
 les 44 patches dans un index privé et construit 19 archives statiques
@@ -65,7 +65,7 @@ Les tests hôte n'exécutent pas l'implémentation EGL/Zink/RADV complète ;
 la propagation dans cette chaîne est vérifiée par revue de code et lien,
 pas par exécution.
 
-Voir [les preuves](evidence/kodi-mesa-native.json) pour les SHA exacts,
+Voir [les preuves](evidence/orbis-mesa-native.json) pour les SHA exacts,
 empreintes, imports et résultats. Le témoin
 `native-graphics.elf` crée une fenêtre EGL, demande un contexte GLES3
 et alterne neuf clear rouge/vert/bleu avec contrôle de retour de
@@ -94,9 +94,9 @@ Les preuves historiques du SDK concernent encore la révision précédente.
 Sur GFX9, le premier appel de support de surface depuis Kopper a sauté
 à zéro. RADV initialise WSI et lie ses tables, mais les gardes des
 plateformes de bureau excluaient les extensions sur Orbis. Le patch 0005
-expose KHR_surface et KHR_swapchain pour HAVE_PS4_KODI_VIDEOOUT et active
+expose KHR_surface et KHR_swapchain pour HAVE_PS4_ORBIS_VIDEOOUT et active
 la liaison mémoire des images de swapchain. Il conserve le chemin privé
-wsi_kodi_create_surface et ne demande aucune extension de bureau.
+wsi_orbis_create_surface et ne demande aucune extension de bureau.
 
 Kopper vérifie les extensions activées et les neuf entrées utilisées dans
 la table Zink et auprès du pilote, car un stub peut être non nul. Il trace
@@ -118,7 +118,7 @@ La règle du pilote (flip ou 4 ms) pouvait laisser la dernière soumission
 sans notification quand le thread se rendormait. Le patch 0006 vérifie
 aussi la fin de file sous le verrou du producteur, puis appelle submitDone
 hors verrou. La limite de 4 ms reste active sous charge. Le chemin non
-VideoOut conserve son comportement. Le test gpu/test-kodi-submit-done.py
+VideoOut conserve son comportement. Le test gpu/test-orbis-submit-done.py
 exerce les deux chemins avec une fonction simulée et le compteur circulaire.
 
 Contrôler sur PS4 le premier résultat GNM, le coût des appels supplémentaires,

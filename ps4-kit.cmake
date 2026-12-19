@@ -42,7 +42,7 @@ target_include_directories(ps4kit_runtime PUBLIC ${PS4_KIT_DIR}/runtime)
 target_include_directories(ps4kit_runtime SYSTEM PRIVATE ${PS4_SYSROOT}/include)  # libsmb2, libnfs
 target_compile_features(ps4kit_runtime PRIVATE cxx_std_20)
 target_compile_options(ps4kit_runtime PRIVATE -O2)
-# Kodi's candidate requires only ordinary OS-backed executable mappings.
+# Orbis's candidate requires only ordinary OS-backed executable mappings.
 # Keep the profile explicit and propagate its API contract to consumers.
 option(PS4_KIT_STANDARD_EXEC_MMAP "Use standard mmap for executable mappings without probing alternatives" OFF)
 if (PS4_KIT_STANDARD_EXEC_MMAP)

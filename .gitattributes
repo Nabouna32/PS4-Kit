@@ -3,7 +3,7 @@
 *.pkg binary
 
 # Preserve unified diff context whitespace in generated Mesa patches.
-gpu/mesa-kodi-patches/*.patch whitespace=-blank-at-eol,-blank-at-eof
+gpu/mesa-orbis-patches/*.patch whitespace=-blank-at-eol,-blank-at-eof
 
 # Preserve unified diff context in the native profile.
-gpu/mesa-kodi-native-patches/*.patch whitespace=-blank-at-eol,-blank-at-eof
+gpu/mesa-orbis-native-patches/*.patch whitespace=-blank-at-eol,-blank-at-eof

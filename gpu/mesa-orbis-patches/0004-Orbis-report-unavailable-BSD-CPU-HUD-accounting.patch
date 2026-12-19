@@ -1,0 +1,42 @@
+From ec9cbfcbd0598f77ed8ebb0909373f473b0cf39e Mon Sep 17 00:00:00 2001
+From: ps4-kit <ps4-kit@localhost>
+Date: Tue, 15 Dec 2026 00:45:27 +0100
+Subject: [PATCH] Orbis: report unavailable BSD CPU HUD accounting
+
+---
+ src/gallium/auxiliary/hud/hud_cpu.c | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+diff --git a/src/gallium/auxiliary/hud/hud_cpu.c b/src/gallium/auxiliary/hud/hud_cpu.c
+index ce66a03..a848535 100644
+--- a/src/gallium/auxiliary/hud/hud_cpu.c
++++ b/src/gallium/auxiliary/hud/hud_cpu.c
+@@ -95,6 +95,16 @@ get_cpu_stats(unsigned cpu_index, uint64_t *busy_time, uint64_t *total_time)
+    return true;
+ }
+ 
++#elif defined(HAVE_PS4_ORBIS_OFFSCREEN)
++
++/* The Orbis headers do not expose the BSD per-CPU accounting contract.
++ * Do not fabricate values for this optional HUD diagnostic. */
++static bool
++get_cpu_stats(unsigned cpu_index, uint64_t *busy_time, uint64_t *total_time)
++{
++   return false;
++}
++
+ #elif DETECT_OS_BSD
+ 
+ static bool
+@@ -270,6 +280,11 @@ hud_cpu_graph_install(struct hud_pane *pane, unsigned cpu_index)
+    struct cpu_info *info;
+    uint64_t busy, total;
+ 
++#ifdef HAVE_PS4_ORBIS_OFFSCREEN
++   fprintf(stderr, "Gallium HUD: CPU accounting unavailable on Orbis\n");
++   return;
++#endif
++
+    /* see if the cpu exists */
+    if (cpu_index != ALL_CPUS && !get_cpu_stats(cpu_index, &busy, &total)) {
+       return;

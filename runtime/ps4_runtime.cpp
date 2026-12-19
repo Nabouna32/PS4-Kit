@@ -1996,7 +1996,7 @@ int32_t __wrap_sceKernelMtypeprotect(const void* addr, size_t len, int type, int
 void* __wrap_mmap(void* addr, size_t len, int prot, int flags, int fd, off_t offset) {
     const bool anonymous = fd == -1 && (flags & MAP_ANON) && !(flags & MAP_FIXED);
 #if defined(PS4_KIT_STANDARD_EXEC_MMAP)
-    // Kodi uses the ordinary OS contract for executable mappings. Do not
+    // Orbis uses the ordinary OS contract for executable mappings. Do not
     // probe alternate allocation sources or reinterpret a refused mapping.
     if (prot & PROT_EXEC)
         return __real_mmap(addr, len, prot, flags, fd, offset);

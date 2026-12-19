@@ -26,7 +26,7 @@ créé par Clang C++ pour une variable C déjà initialisée statiquement.
 
 ## 🔧 Reprendre la qualification
 
-Le [verrou](../gpu/kodi-mesa.lock.json) est canonique pour la version, les
+Le [verrou](../gpu/orbis-mesa.lock.json) est canonique pour la version, les
 empreintes, les options Meson et les cibles Ninja.
 Préparer le runtime et les interfaces C selon le README du kit. Les valeurs
 des variables ci-dessous sont des chemins absolus distincts :
@@ -39,7 +39,7 @@ des variables ci-dessous sont des chemins absolus distincts :
 
 Dans un WORK neuf, récupérer le tag verrouillé dans WORK/mesa-stable, vérifier
 son commit, puis appliquer dans l'ordre gpu/mesa-patches/*.patch et
-gpu/mesa-kodi-patches/*.patch (git am). Le script vérifie ensuite le rejeu
+gpu/mesa-orbis-patches/*.patch (git am). Le script vérifie ensuite le rejeu
 intégral dans un index privé et l'arbre final, indépendamment des dates de commit.
 
 Récupérer les deux paquets Ubuntu identifiés dans le verrou avec apt-get download
@@ -82,7 +82,7 @@ y compris faibles. Il ne lance jamais l'ELF cible.
 
 ## 🧪 Vérifications et suite
 
-La preuve [JSON](evidence/kodi-mesa-offscreen.json) identifie les SHA testés,
+La preuve [JSON](evidence/orbis-mesa-offscreen.json) identifie les SHA testés,
 les archives, les membres et les imports de la sonde ELF64 PIE. La validation du rendu
 sur le GPU de la console nécessite d’exécuter la sonde sur PS4.
 Pour présenter les images à l’écran, suivre le [guide EGL natif](mesa-native.md).

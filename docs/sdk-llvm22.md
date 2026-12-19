@@ -4,7 +4,7 @@
 
 ## Entrées
 
-Le [verrou du runtime](../toolchain/kodi-runtime.lock) identifie les archives LLVM 22.1.2
+Le [verrou du runtime](../toolchain/orbis-runtime.lock) identifie les archives LLVM 22.1.2
 et OpenOrbis 0.5.4. Utiliser des chemins absolus et des sorties neuves.
 Le kit conserve les licences des composants tiers.
 

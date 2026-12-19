@@ -14,7 +14,7 @@ import tarfile
 import tempfile
 
 KIT = Path(__file__).resolve().parents[1]
-LOCK_PATH = KIT / "gpu/kodi-mesa.lock.json"
+LOCK_PATH = KIT / "gpu/orbis-mesa.lock.json"
 LOCK = json.loads(LOCK_PATH.read_text())
 NATIVE = None
 spec = importlib.util.spec_from_file_location("c_link", KIT / "toolchain/link_tools.py")
@@ -31,7 +31,7 @@ def require(condition, message):
 
 def load_native():
     global NATIVE
-    path = KIT / "gpu/kodi-mesa-native.lock.json"
+    path = KIT / "gpu/orbis-mesa-native.lock.json"
     NATIVE = json.loads(path.read_text())
     require(NATIVE["offscreen_lock_sha256"] == digest(LOCK_PATH), "Offscreen lock mismatch")
     require(NATIVE["base_tree"] == LOCK["mesa"]["patched_tree"], "Native base mismatch")
@@ -44,7 +44,7 @@ def load_native():
     LOCK["mesa"]["reference_commit"] = NATIVE["reference_commit"]
     LOCK["options"] = [option for option in LOCK["options"]
                        if not option.startswith("-Dradv-build-id=")]
-    LOCK["options"] += ["-Dps4-kodi-videoout=true", "-Dradv-build-id=" + NATIVE["radv_build_id"]]
+    LOCK["options"] += ["-Dps4-orbis-videoout=true", "-Dradv-build-id=" + NATIVE["radv_build_id"]]
 
 
 def build_directory(work):
@@ -89,17 +89,17 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
     run("python3", "-B", str(KIT / "toolchain/prepare-runtime.py"),
         "verify", "--output", str(runtime))
     proof = json.loads((KIT / LOCK["runtime"]["evidence"]).read_text())["qualification"]
-    clock_lock = json.loads((KIT / "toolchain/kodi-clock-runtime.lock.json").read_text())
+    clock_lock = json.loads((KIT / "toolchain/orbis-clock-runtime.lock.json").read_text())
     require(clock_lock["previous_runtime_proof_sha256"] ==
             digest(KIT / LOCK["runtime"]["evidence"]), "Historical runtime proof differs")
     require(clock_lock["previous_archives"] == proof["runtime"]["archives"],
             "Clock correction does not match the Mesa runtime")
     require(clock_lock["prepared_runtime"] == json.loads((runtime / "prepared.json").read_text()),
             "Clock runtime source differs")
-    require(clock_lock["build_recipe_sha256"] == digest(KIT / "toolchain/build-kodi-runtime.sh"),
+    require(clock_lock["build_recipe_sha256"] == digest(KIT / "toolchain/build-orbis-runtime.sh"),
             "Clock runtime build recipe differs")
     if stat72:
-        abi = json.loads((KIT / "toolchain/kodi-stat72.lock.json").read_text())
+        abi = json.loads((KIT / "toolchain/orbis-stat72.lock.json").read_text())
         require(abi["prepare_sha256"] == digest(KIT / "toolchain/prepare-sysroot.sh"),
                 "Unqualified sysroot recipe")
         for name, sha in abi["headers"].items():
@@ -147,14 +147,14 @@ def write_exact(path, contents):
 
 
 def build(work, runtime, c_inputs, jobs):
-    cross = (KIT / "gpu/kodi-mesa.cross.ini.in").read_text()
+    cross = (KIT / "gpu/orbis-mesa.cross.ini.in").read_text()
     for key, path in (("WORKSPACE", work), ("RUNTIME", runtime),
                       ("KIT", KIT), ("C_INPUTS", c_inputs)):
         require(not any(c in str(path) for c in ("'", "\\", "\n")), "Unsupported path")
         cross = cross.replace("@" + key + "@", str(path))
     cross_path = work / ("cross-native.ini" if NATIVE else "cross.ini")
     if NATIVE:
-        include = f"'-I{KIT}/gpu/kodi-presenter', "
+        include = f"'-I{KIT}/gpu/orbis-presenter', "
         cross = cross.replace("c_args = [", "c_args = [" + include)
         cross = cross.replace("cpp_args = [", "cpp_args = [" + include)
     write_exact(cross_path, cross)
@@ -235,13 +235,13 @@ def qualify(work, runtime, c_inputs, archive, probe, output):
     probe_sha = digest(probe)
     identity = LOCK["mesa"]["patched_tree"] + probe_sha
     if NATIVE:
-        identity += digest(KIT / "gpu/kodi-mesa-native.lock.json")
+        identity += digest(KIT / "gpu/orbis-mesa-native.lock.json")
     build_id = hashlib.sha256(identity.encode()).hexdigest()
     flags = ["--target=x86_64-pc-freebsd12-elf", "-D_GNU_SOURCE", "-D__PS4__",
              "-D__ORBIS__", "-D__OPENORBIS__", "-fPIC", "-funwind-tables", "-march=btver2",
              "-fshort-wchar", "--sysroot=" + str(base), "-isystem", str(sysroot / "libc-overlay"),
              "-isystem", str(base / "include"), f"-ffile-prefix-map={work}=/ps4-kit-mesa",
-             f"-ffile-prefix-map={runtime}=/ps4-kit-kodi-runtime",
+             f"-ffile-prefix-map={runtime}=/ps4-kit-orbis-runtime",
              f"-ffile-prefix-map={KIT}=/ps4-kit", f"-ffile-prefix-map={probe.parent}=/probe"]
     def compile_source(source, name, extra_flags, standard="c11"):
         cpp = source.suffix == ".cpp"
@@ -260,7 +260,7 @@ def qualify(work, runtime, c_inputs, archive, probe, output):
     compile_source(KIT / "runtime/ps4_dlmalloc.c", "heap.o", ["-O2"], "gnu11")
     native_objects = []
     if NATIVE:
-        presenter = KIT / "gpu/kodi-presenter"
+        presenter = KIT / "gpu/orbis-presenter"
         include = ["-I" + str(mesa / "include"), "-O2", "-Wall", "-Wextra", "-Werror"]
         for source, standard in (("presenter.c", "c11"), ("videoout.cpp", "c++20"),
                                  ("mesa_bridge.c", "c11")):
@@ -311,7 +311,7 @@ def qualify(work, runtime, c_inputs, archive, probe, output):
             defined = run("llvm-nm-22", "--defined-only", "--format=posix", str(target))
             require(all(re.search(r"^" + re.escape(name) + r" [Tt] ", defined, re.M)
                         for name in ("eglCreateWindowSurface", "eglSwapBuffers",
-                                     "wsi_kodi_create_surface", "kodi_swap_buffers",
+                                     "wsi_orbis_create_surface", "orbis_swap_buffers",
                                      "kp_mesa_open", "kp_mesa_present", "kp_mesa_close")),
                     "Native EGL/presenter implementation missing from link")
         return {"sha256": digest(target), "bytes": target.stat().st_size,
@@ -331,13 +331,13 @@ def qualify(work, runtime, c_inputs, archive, probe, output):
     result = {"schema_version": 1, "status": "ELF_LINKED_NOT_EXECUTED",
             "mesa_tree": LOCK["mesa"]["patched_tree"], "patches_replayed": len(LOCK["mesa"]["patch_sha256"]),
             "kit_commit": run("git", "rev-parse", "HEAD").strip(), "probe_sha256": probe_sha,
-            "lock_sha256": digest(KIT / "gpu/kodi-mesa.lock.json"), "build_id": build_id,
+            "lock_sha256": digest(KIT / "gpu/orbis-mesa.lock.json"), "build_id": build_id,
             "archives": archives, "extra_interfaces_sha256": extra_hashes,
             "elf": pbuffer_elf,
             "hardware_execution": "NOT_PERFORMED", "native_presentation": "NOT_IMPLEMENTED"}
     if NATIVE:
         result.update(native_elf=native_elf, native_lock_sha256=digest(
-            KIT / "gpu/kodi-mesa-native.lock.json"),
+            KIT / "gpu/orbis-mesa-native.lock.json"),
             native_presentation="IMPLEMENTED_LINKED_NOT_EXECUTED",
             native_objects_sha256={name: digest(output / name) for name in native_objects})
         result["host"] = qualify_native_host(runtime, mesa, output)
@@ -345,7 +345,7 @@ def qualify(work, runtime, c_inputs, archive, probe, output):
 
 
 def qualify_native_host(runtime, mesa, output):
-    presenter = KIT / "gpu/kodi-presenter"
+    presenter = KIT / "gpu/orbis-presenter"
     module_spec = importlib.util.spec_from_file_location("presenter_qualification", presenter / "qualify.py")
     module = importlib.util.module_from_spec(module_spec)
     module_spec.loader.exec_module(module)
@@ -371,7 +371,7 @@ def qualify_native_host(runtime, mesa, output):
         trial = subprocess.run([str(exe), test], cwd=KIT, env=env, text=True,
                                capture_output=True, timeout=15, check=True)
         require(trial.stdout.strip() == f"PASS {test}" and
-                all(line.startswith("Kodi VideoOut ") for line in trial.stderr.splitlines()),
+                all(line.startswith("Orbis VideoOut ") for line in trial.stderr.splitlines()),
                 f"Unexpected host result: {test}")
         results[test] = "PASS"
     return {"compiler": run("gcc", "--version").splitlines()[0],
@@ -400,7 +400,7 @@ if __name__ == "__main__":
         build(work, runtime, c_inputs, args.jobs)
         result = qualify(work, runtime, c_inputs, archive, probe, output)
         if args.mesa_source:
-            result["stat72_lock_sha256"] = digest(KIT / "toolchain/kodi-stat72.lock.json")
+            result["stat72_lock_sha256"] = digest(KIT / "toolchain/orbis-stat72.lock.json")
         (output / "evidence.json").write_text(json.dumps(result, indent=2) + "\n")
         print(json.dumps({k: v for k, v in result["elf"].items() if k != "import_providers"}, indent=2))
         if NATIVE:
