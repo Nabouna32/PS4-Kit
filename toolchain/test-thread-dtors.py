@@ -16,6 +16,7 @@ def run(*args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host-cc", default="clang-22")
     parser.add_argument("--openorbis", type=Path)
     parser.add_argument("--overlay", type=Path)
     args = parser.parse_args()
@@ -30,7 +31,7 @@ def main():
         wrap = [f"-Wl,--wrap={name}" for name in
                 ("malloc", "free", "pthread_once", "pthread_key_create",
                  "pthread_setspecific")]
-        run("clang-22", *flags, "-pthread", source, test, *wrap, "-o", host)
+        run(args.host_cc, *flags, "-pthread", source, test, *wrap, "-o", host)
         for scenario in ("normal", "reentrant", "reentrant-set-clear", "pthread-exit",
                          "once", "key", "alloc", "set"):
             output = run(host, scenario)
