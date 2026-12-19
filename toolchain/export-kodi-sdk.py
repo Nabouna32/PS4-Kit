@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Export a local SDK candidate from verified runtime and graphics inputs."""
 import argparse
+import tempfile
 import importlib.util
 import json
 import hashlib
@@ -117,8 +118,18 @@ def compile_runtime(output, runtime):
             *extra, *flags, "-std=" + standard, "-c", str(KIT / "runtime" / source),
             "-o", str(obj))
         require(graphics.link.runtime.read_elf(obj) == 1, "Invalid runtime object")
+    # All Kodi consumers link kit-core before libc's ENOSYS stubs.
+    core = output / "lib/kit-core.o"
+    with tempfile.TemporaryDirectory(dir=output) as tmp:
+        random_obj = Path(tmp) / "random.o"
+        combined = Path(tmp) / "core.o"
+        run("clang-22", *flags, "-std=c11", "-c", str(KIT / "runtime/ps4_random.c"),
+            "-o", str(random_obj))
+        run("ld.lld-22", "-r", str(core), str(random_obj), "-o", str(combined))
+        combined.replace(core)
     defined = graphics.link.symbols(run("llvm-nm-22", "--defined-only", "--extern-only",
-                                         "--format=posix", str(output / "lib/kit-core.o")))
+                                         "--format=posix", str(core)))
+    require({"getentropy", "getrandom"}.issubset(defined), "Missing Orbis entropy providers")
     wraps = sorted(n.removeprefix("__wrap_") for n in defined if n.startswith("__wrap_"))
     (output / "link-wraps.txt").write_text(" ".join("-Wl,--wrap=" + n for n in wraps) + "\n")
 
