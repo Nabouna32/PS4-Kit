@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-19 19:22 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-19 19:58 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -80,4 +80,4 @@ En changeant de version, utiliser un nouveau répertoire de compilation
 et des bibliothèques C++ compatibles. Le choix de Clang ne remplace
 pas automatiquement libc++, libc++abi ni libunwind.
 
-[Exemple d’export LLVM 22 et tests avec Kodi](profil-llvm22.md)
+[Compiler une application avec LLVM 22](profil-llvm22.md)

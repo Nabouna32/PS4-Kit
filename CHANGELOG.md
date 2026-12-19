@@ -2,6 +2,20 @@
 
 [Accueil](README.md) · [Guide d’intégration](docs/integration.md)
 
+## Non publié
+
+### Ajouts
+
+- [Commande `./ps4-kit`](docs/sdk-llvm22.md) pour préparer le runtime, extraire les entrées OpenOrbis, qualifier Mesa, exporter et vérifier le SDK.
+- [Exemple C et C++ LLVM 22](samples/hello-llvm22) et sonde EGL hors écran compilés par `./ps4-kit check "$SDK"`.
+- En-tête public `<ps4-kit/window.h>` pour la fenêtre native. L’ancien chemin reste disponible.
+
+### Corrections et migration
+
+- L’export et la qualification Mesa fonctionnent sans dépôt Kodi. La sonde intégrée peut être remplacée avec `--probe`.
+- Les tests des sources ABI, TLS, graphiques et du fournisseur aléatoire propres à Kodi passent dans le dépôt du port.
+- Les exports existants restent vérifiables. Pour obtenir le nouvel en-tête, produire un nouvel export.
+
 ## 0.1.0-alpha.1 · 19 décembre 2026
 
 [Préversion en sources](https://github.com/Nabouna32/ps4-kit/releases/tag/v0.1.0-alpha.1) · [Différences avec la base amont](https://github.com/Nabouna32/ps4-kit/compare/9c4db0d987978a6f8220df19c1b2b7f4ca25ffb1...v0.1.0-alpha.1)

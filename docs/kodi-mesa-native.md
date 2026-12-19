@@ -1,4 +1,4 @@
-# Mesa EGL natif pour Kodi
+# Mesa EGL natif
 
 Version 1 · 2026-12-15 03:21 (Europe/Paris)
 
@@ -6,7 +6,7 @@ Version 1 · 2026-12-15 03:21 (Europe/Paris)
 
 Profil candidat distinct de la qualification hors écran, avec le presenter
 VideoOut de #16 et la base Mesa 26.0.8 de #10. Il compile et lie une sonde
-fenêtre EGL et la sonde GLES3 pbuffer existante. Pas de lancement matériel,
+fenêtre EGL et la sonde pbuffer fournie avec le kit. Pas de lancement matériel,
 de paquet, de validation fonctionnelle de Kodi ou de promotion du SDK.
 
 ## Contrat graphique
@@ -45,10 +45,10 @@ les 44 patches dans un index privé et construit 19 archives statiques
 Orbis dans `build-mesa-native` (séparé du build hors écran).
 
 ```bash
-python3 -B gpu/qualify-kodi-mesa.py --native-videoout \
+./ps4-kit mesa --native-videoout \
   --workspace "$WORK" --runtime "$RUNTIME" \
   --c-inputs "$C_INPUTS" --openorbis-archive "$OPENORBIS" \
-  --kodi "$KODI" --output "$OUTPUT" --jobs "$(nproc)"
+  --output "$OUTPUT" --jobs "$(nproc)"
 ```
 
 OUTPUT doit être neuf. Les objets et ELF sont locaux, jamais distribués par

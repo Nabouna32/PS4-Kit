@@ -13,7 +13,7 @@ import tarfile
 
 HERE = Path(__file__).resolve().parent
 KIT = HERE.parent
-spec = importlib.util.spec_from_file_location("graphics", KIT / "gpu/qualify-kodi-mesa.py")
+spec = importlib.util.spec_from_file_location("graphics", KIT / "gpu/qualify-mesa.py")
 graphics = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(graphics)
 digest, run, require = graphics.digest, graphics.run, graphics.require
@@ -124,7 +124,7 @@ def compile_runtime(output, runtime, *, installed=False):
             *extra, *flags, "-std=" + standard, "-c", str(KIT / "runtime" / source),
             "-o", str(obj))
         require(graphics.link.runtime.read_elf(obj) == 1, "Invalid runtime object")
-    # All Kodi consumers link kit-core before libc's ENOSYS stubs.
+    # Consumers link kit-core before libc's ENOSYS stubs.
     core = output / "lib/kit-core.o"
     with tempfile.TemporaryDirectory(dir=output) as tmp:
         random_obj = Path(tmp) / "random.o"
@@ -132,9 +132,7 @@ def compile_runtime(output, runtime, *, installed=False):
         run("clang-22", *flags, "-std=c11", "-c", str(KIT / "runtime/ps4_random.c"),
             "-o", str(random_obj))
         run("ld.lld-22", "-r", str(core), str(random_obj), "-o", str(combined))
-        # Kodi's OrbisRandom.cpp provides its own getrandom. Keep that
-        # definition authoritative when present. Standalone consumers
-        # resolve this fallback before consulting libc.a.
+        # An application can provide getrandom. Otherwise use the Orbis fallback before libc.
         run("llvm-objcopy-22", "--weaken-symbol=getrandom", str(combined), str(core))
     defined = graphics.link.symbols(run("llvm-nm-22", "--defined-only", "--extern-only",
                                          "--format=posix", str(core)))
@@ -164,7 +162,7 @@ def metadata(output, archives):
         ("zlib", "1.3", ["-lz"], ""),
     ):
         (pc / (package + ".pc")).write_text(prefix + "\nName: " + package +
-            "\nDescription: PS4 Kit Kodi candidate target library\nVersion: " + version +
+            "\nDescription: PS4 Kit target library\nVersion: " + version +
             "\nRequires: " + requires + "\nLibs: -L" + chr(36) + "{libdir} " +
             " ".join(libs) + "\nCflags: -I" + chr(36) + "{includedir}\n")
     cmake_dir = output / "lib/cmake/PS4Kit"
@@ -187,9 +185,9 @@ def metadata(output, archives):
     (cmake_dir / "PS4KitConfig.cmake").write_text("\n".join(lines).replace("@{", chr(36) + "{"))
 
 
-def export(work, runtime, c_inputs, archive, kodi, qualified, output, mesa_source=None):
+def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None):
     graphics.load_native()
-    graphics.verify_inputs(work, runtime, c_inputs, archive, kodi, mesa_source)
+    graphics.verify_inputs(work, runtime, c_inputs, archive, mesa_source)
     stat72 = mesa_source is not None
     evidence_path = KIT / ("docs/evidence/kodi-mesa-stat72.json" if stat72
                            else "docs/evidence/kodi-mesa-native.json")
@@ -231,7 +229,7 @@ def export(work, runtime, c_inputs, archive, kodi, qualified, output, mesa_sourc
     for name in ("mesa_bridge.h", "videoout.h", "presenter.h"):
         copy_file(presenter / name, output / "include/ps4-kit/private" / name)
     # The window token and extent are derived from the locked bridge, not
-    # independently chosen by a Kodi consumer.
+    # independently chosen by a consumer.
     definitions = [line for line in (presenter / "mesa_bridge.h").read_text().splitlines()
                    if line.split()[:2] in (["#define", "KP_MESA_WIDTH"],
                                            ["#define", "KP_MESA_HEIGHT"],
@@ -241,6 +239,7 @@ def export(work, runtime, c_inputs, archive, kodi, qualified, output, mesa_sourc
         "/* SPDX-License-Identifier: MIT; generated from mesa_bridge.h */\n"
         "#ifndef PS4KIT_KODI_WINDOW_H\n#define PS4KIT_KODI_WINDOW_H\n"
         "#include <stdint.h>\n" + "\n".join(definitions) + "\n#endif\n")
+    copy_file(output / "include/ps4-kit/kodi-window.h", output / "include/ps4-kit/window.h")
     for name in ("libc++.a", "libc++abi.a", "libunwind.a"):
         copy_file(runtime / "sysroot/lib" / name, output / "lib" / name)
     for name in runtime_proof["openorbis_inputs"]:
@@ -295,7 +294,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
     create = modes.add_parser("export")
-    for name in ("workspace", "runtime", "c-inputs", "openorbis-archive", "kodi",
+    for name in ("workspace", "runtime", "c-inputs", "openorbis-archive",
                  "qualified", "output"):
         create.add_argument("--" + name, type=Path, required=True)
     create.add_argument("--mesa-source", type=Path)
@@ -326,7 +325,7 @@ def main():
         if args.mode == "export":
             values = [getattr(args, name).resolve() for name in
                       ("workspace", "runtime", "c_inputs", "openorbis_archive",
-                       "kodi", "qualified", "output")]
+                       "qualified", "output")]
             record = export(*values, mesa_source=args.mesa_source)
         else:
             record = verify(args.output.resolve())

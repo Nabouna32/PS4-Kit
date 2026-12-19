@@ -17,7 +17,7 @@ KIT = Path(__file__).resolve().parents[1]
 LOCK_PATH = KIT / "gpu/kodi-mesa.lock.json"
 LOCK = json.loads(LOCK_PATH.read_text())
 NATIVE = None
-spec = importlib.util.spec_from_file_location("c_link", KIT / "toolchain/qualify-kodi-link.py")
+spec = importlib.util.spec_from_file_location("c_link", KIT / "toolchain/link_tools.py")
 link = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(link)
 digest = link.runtime.digest
@@ -51,7 +51,7 @@ def build_directory(work):
     return work / ("build-mesa-native" if NATIVE else "build-mesa")
 
 
-def verify_inputs(work, runtime, c_inputs, archive, kodi, mesa_source=None):
+def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
     mesa = work / "mesa-stable"
     locked = LOCK["mesa"]
     stat72 = (runtime / "sysroot/libc-overlay/bits/stat.h").exists()
@@ -86,7 +86,7 @@ def verify_inputs(work, runtime, c_inputs, archive, kodi, mesa_source=None):
             require(link.prepare.tree_digest(mesa) == link.prepare.tree_digest(prepared),
                     "Generated Mesa sources changed")
 
-    run("python3", "-B", str(KIT / "toolchain/prepare-kodi-runtime.py"),
+    run("python3", "-B", str(KIT / "toolchain/prepare-runtime.py"),
         "verify", "--output", str(runtime))
     proof = json.loads((KIT / LOCK["runtime"]["evidence"]).read_text())["qualification"]
     clock_lock = json.loads((KIT / "toolchain/kodi-clock-runtime.lock.json").read_text())
@@ -135,8 +135,6 @@ def verify_inputs(work, runtime, c_inputs, archive, kodi, mesa_source=None):
                          ("python", ["python3", "--version"])):
         require(run(*command).splitlines()[0] == LOCK["tools"][key],
                 f"Tool version differs: {key}")
-    require(not run("git", "-C", str(kodi), "status", "--porcelain", "--",
-                    "probes/graphics", "probes/common").strip(), "Kodi probe inputs modified")
     require(not run("git", "status", "--porcelain", "--", "runtime", "gpu/mesa-overlay").strip(),
             "Kit build inputs modified")
 
@@ -211,7 +209,7 @@ def archive_identity(path, build_root):
     return result
 
 
-def qualify(work, runtime, c_inputs, archive, kodi, output):
+def qualify(work, runtime, c_inputs, archive, probe, output):
     output.mkdir(exist_ok=False)
     mesa = work / "mesa-stable"
     build_root = build_directory(work)
@@ -234,8 +232,8 @@ def qualify(work, runtime, c_inputs, archive, kodi, output):
                     stream.write(source.extractfile(member).read())
                 extra_hashes[name] = digest(target)
     require(set(extra_hashes) == set(extra), "Missing graphics interface")
-    kodi_commit = run("git", "-C", str(kodi), "rev-parse", "HEAD").strip()
-    identity = LOCK["mesa"]["patched_tree"] + kodi_commit
+    probe_sha = digest(probe)
+    identity = LOCK["mesa"]["patched_tree"] + probe_sha
     if NATIVE:
         identity += digest(KIT / "gpu/kodi-mesa-native.lock.json")
     build_id = hashlib.sha256(identity.encode()).hexdigest()
@@ -244,7 +242,7 @@ def qualify(work, runtime, c_inputs, archive, kodi, output):
              "-fshort-wchar", "--sysroot=" + str(base), "-isystem", str(sysroot / "libc-overlay"),
              "-isystem", str(base / "include"), f"-ffile-prefix-map={work}=/ps4-kit-mesa",
              f"-ffile-prefix-map={runtime}=/ps4-kit-kodi-runtime",
-             f"-ffile-prefix-map={KIT}=/ps4-kit", f"-ffile-prefix-map={kodi}=/kodi-ps4"]
+             f"-ffile-prefix-map={KIT}=/ps4-kit", f"-ffile-prefix-map={probe.parent}=/probe"]
     def compile_source(source, name, extra_flags, standard="c11"):
         cpp = source.suffix == ".cpp"
         cpp_flags = ["-nostdinc++", "-isystem", str(sysroot / "include/c++/v1")] if cpp else []
@@ -252,9 +250,10 @@ def qualify(work, runtime, c_inputs, archive, kodi, output):
             *extra_flags, "-c", str(source), "-o", str(output / name))
         link.runtime.read_elf(output / name)
 
-    compile_source(kodi / "probes/graphics/main.c", "probe.o",
+    compile_source(probe, "probe.o",
                    ["-I" + str(mesa / "include"), "-D_POSIX_C_SOURCE=200809L",
                     f'-DPROBE_BUILD_ID="{build_id}"', "-Wall", "-Wextra", "-Wpedantic", "-Werror"])
+    require(digest(probe) == probe_sha, "Probe modified during compilation")
     compile_source(KIT / "runtime/ps4_runtime.cpp", "core.o",
                    ["-O2", "-DPS4_KIT_STANDARD_EXEC_MMAP=1"], "c++20")
     compile_source(KIT / "runtime/ps4_thread_dtors.c", "registry.o", ["-O2"])
@@ -331,7 +330,7 @@ def qualify(work, runtime, c_inputs, archive, kodi, output):
         native_elf = inspect(native_target)
     result = {"schema_version": 1, "status": "ELF_LINKED_NOT_EXECUTED",
             "mesa_tree": LOCK["mesa"]["patched_tree"], "patches_replayed": len(LOCK["mesa"]["patch_sha256"]),
-            "kit_commit": run("git", "rev-parse", "HEAD").strip(), "kodi_commit": kodi_commit,
+            "kit_commit": run("git", "rev-parse", "HEAD").strip(), "probe_sha256": probe_sha,
             "lock_sha256": digest(KIT / "gpu/kodi-mesa.lock.json"), "build_id": build_id,
             "archives": archives, "extra_interfaces_sha256": extra_hashes,
             "elf": pbuffer_elf,
@@ -382,22 +381,24 @@ def qualify_native_host(runtime, mesa, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("workspace", "runtime", "c-inputs", "openorbis-archive", "kodi", "output"):
+    for name in ("workspace", "runtime", "c-inputs", "openorbis-archive", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--probe", type=Path, default=KIT / "gpu/egl-probe.c")
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--mesa-source", type=Path)
     parser.add_argument("--native-videoout", action="store_true")
     args = parser.parse_args()
-    work, runtime, c_inputs, archive, kodi, output = (
+    probe = args.probe.resolve(strict=True)
+    work, runtime, c_inputs, archive, output = (
         getattr(args, name).resolve() for name in
-        ("workspace", "runtime", "c_inputs", "openorbis_archive", "kodi", "output"))
+        ("workspace", "runtime", "c_inputs", "openorbis_archive", "output"))
     try:
         require(args.jobs > 0 and not output.exists(), "Use a fresh output directory and positive job count")
         if args.native_videoout:
             load_native()
-        verify_inputs(work, runtime, c_inputs, archive, kodi, args.mesa_source)
+        verify_inputs(work, runtime, c_inputs, archive, args.mesa_source)
         build(work, runtime, c_inputs, args.jobs)
-        result = qualify(work, runtime, c_inputs, archive, kodi, output)
+        result = qualify(work, runtime, c_inputs, archive, probe, output)
         if args.mesa_source:
             result["stat72_lock_sha256"] = digest(KIT / "toolchain/kodi-stat72.lock.json")
         (output / "evidence.json").write_text(json.dumps(result, indent=2) + "\n")

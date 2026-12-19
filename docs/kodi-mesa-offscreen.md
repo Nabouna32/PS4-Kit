@@ -1,4 +1,4 @@
-# 🎨 Mesa EGL/GLES pour Kodi — qualification hors écran
+# 🎨 Mesa EGL/GLES — qualification hors écran
 
 Version 1 · 2026-12-15 00:56 (Europe/Paris)
 
@@ -31,9 +31,9 @@ empreintes, les options Meson et les cibles Ninja.
 Préparer le runtime et les interfaces C selon le README du kit. Les valeurs
 des variables ci-dessous sont des chemins absolus distincts :
 
-- KIT : clone du kit ; KODI : clone de Kodi-PS4 contenant probes/graphics ;
+- KIT : clone du kit
 - WORK : dossier candidat Mesa ; RUNTIME : résultat de build-kodi-runtime ;
-- C_INPUTS : openorbis-link-inputs issu de qualify-kodi-link ;
+- C_INPUTS : openorbis-link-inputs issu de `./ps4-kit inputs` ;
 - OPENORBIS : archive OpenOrbis 0.5.4 verrouillée ;
 - ZLIB : archive zlib-1.3.tar.xz verrouillée.
 
@@ -69,9 +69,9 @@ cross et les pc isolés, configure/compile Mesa puis compile et lie la sonde :
 
 ```bash
 cd "$KIT"
-python3 -B gpu/qualify-kodi-mesa.py \
+./ps4-kit mesa \
   --workspace "$WORK" --runtime "$RUNTIME" --c-inputs "$C_INPUTS" \
-  --openorbis-archive "$OPENORBIS" --kodi "$KODI" \
+  --openorbis-archive "$OPENORBIS" \
   --output "$WORK/qualification-fresh" --jobs 8
 ```
 

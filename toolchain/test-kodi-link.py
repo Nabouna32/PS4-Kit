@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 spec = importlib.util.spec_from_file_location(
-    "qualify_link", Path(__file__).with_name("qualify-kodi-link.py"))
+    "qualify_link", Path(__file__).with_name("link_tools.py"))
 link = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(link)
 

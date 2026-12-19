@@ -1,6 +1,6 @@
 # PS4 Kit
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-19 19:22 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-19 19:58 (Europe/Paris)
 
 SDK communautaire pour porter des applications et des jeux C et C++ sur PlayStation 4 avec
 [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
@@ -31,26 +31,25 @@ Mesa et VideoOut selon leurs besoins.
 
 ### Profil facultatif LLVM 22
 
-Kodi est l’application de référence pour [cet export](docs/kodi-sdk.md).
-Les scripts qui vérifient son intégration nécessitent ses sources.
-Le parcours général fonctionne indépendamment de Kodi.
+Le [profil LLVM 22](docs/profil-llvm22.md) est accessible aux applications C et C++.
+L’[exemple autonome](samples/hello-llvm22) montre comment créer un exécutable avec CMake.
 
 ## Tester sous Linux ou WSL
 
 Depuis la racine avec Python 3 et Clang 22, sans console ni SDK installé
 
 ```bash
-bash toolchain/check-runtime.sh
+./ps4-kit check
 ```
 
 Avec un export LLVM 22 déjà préparé, CMake et Ninja
 
 ```bash
-bash toolchain/check-runtime.sh /chemin/vers/export
+./ps4-kit check /chemin/vers/export
 ```
 
 - [x] Hôte et CI — huit scénarios de fin de thread, espace disque et erreurs.
-- [x] Avec export — sélection du compilateur et double compilation de cinq objets.
+- [x] Avec export — sélection du compilateur et double compilation de cinq objets, liaison C/C++ et EGL.
 - [ ] Sur PS4 — valider chaque application avec ses propres scénarios.
 
 Les variables `HOST_CC` et `HOST_CXX` sélectionnent les compilateurs hôtes.
