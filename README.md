@@ -1,11 +1,11 @@
 # PS4 Kit
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-19 16:55 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-19 19:18 (Europe/Paris)
 
 SDK communautaire pour porter des applications sur PlayStation 4 avec
 [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
 
-[Guide d’intégration](docs/integration.md) · [Documentation](docs/README.md) · [Licence MIT](LICENSE)
+[Changements](CHANGELOG.md) · [Guide d’intégration](docs/integration.md) · [Documentation](docs/README.md) · [Licence MIT](LICENSE)
 
 ```mermaid
 flowchart TD
