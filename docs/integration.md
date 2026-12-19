@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-19 16:55 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-19 19:22 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -70,47 +70,14 @@ ps4_kit_app(app)         # runtime, linker wraps et eboot.bin
 
 Configurer avec `-DCMAKE_TOOLCHAIN_FILE=~/ps4-kit/toolchain/ps4-kit-toolchain.cmake`, ou utiliser `ps4_cmake` depuis `toolchain/env.sh`. Les réglages du tas et des diagnostics sont documentés dans les en-têtes du runtime ; les profileurs sont désactivés par défaut.
 
-## 🧰 Sélection de LLVM pour Kodi
+## Choisir le compilateur
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-14 23:27 (Europe/Paris)
+LLVM 21 est sélectionné par défaut. Pour utiliser une autre version installée,
+définir `CLANG_VER` avant de charger `toolchain/env.sh` ou passer
+`-DCLANG_VER=22` à CMake. Les deux valeurs doivent correspondre.
 
-LLVM 21 reste le choix par défaut. Pour Kodi, sélectionner LLVM 22 déjà installé avec `CLANG_VER=22` avant de charger `env.sh` ou de configurer CMake. En invocation directe, `-DCLANG_VER=22` est également possible. Si les deux sélections sont présentes, elles doivent coïncider.
+En changeant de version, utiliser un nouveau répertoire de compilation
+et des bibliothèques C++ compatibles. Le choix de Clang ne remplace
+pas automatiquement libc++, libc++abi ni libunwind.
 
-Un changement de compilateur exige un nouveau répertoire de build et un sysroot dont l'ABI est cohérente. Ce réglage ne choisit pas à lui seul libc++, libc++abi ou libunwind : leur construction et le contrat `wchar_t` de Kodi restent à qualifier dans l'issue #1. Ne pas réutiliser un ancien sysroot sans vérifier ce contrat.
-
-Validation locale : `python3 -B toolchain/test-compiler-selection.py`, avec CMake, Ninja, Clang/Clang++/llvm-readelf 22. Les fixtures compilent des objets C et C++ Orbis et vérifient les erreurs de sélection ; elles ne contiennent ni runtime complet, ni liaison d'application, ni test console.
-
-## 🧰 Runtime LLVM 22 — candidat Kodi
-
-> Version : 1.0 | Dernière mise à jour : 2026-12-14 23:46 (Europe/Paris)
-
-Le profil candidat Kodi utilise LLVM 22.1.2, libc++/libc++abi/libunwind 22.1.2, les en-têtes OpenOrbis 0.5.4 et des caractères larges de 16 bits. Il est séparé du profil historique LLVM 21. Versions, URL de référence et empreintes des archives : `toolchain/kodi-runtime.lock`. LLVM conserve Apache-2.0 WITH LLVM-exception ; les en-têtes OpenOrbis conservent leurs notices. Ce diagnostic ne redistribue aucune bibliothèque tierce.
-
-Depuis la racine du kit, avec les archives identifiées par le verrou et un répertoire de sortie inexistant :
-
-```bash
-python3 -B toolchain/test-kodi-runtime.py
-python3 -B toolchain/prepare-kodi-runtime.py prepare \
-  --llvm-archive /chemin/llvm-project-22.1.2.src.tar.xz \
-  --openorbis-archive /chemin/openorbis-0.5.4.tar.gz \
-  --output /chemin/kit-kodi-runtime
-bash toolchain/build-kodi-runtime.sh /chemin/kit-kodi-runtime
-python3 -B toolchain/qualify-kodi-runtime.py \
-  --workspace /chemin/kit-kodi-runtime \
-  --kodi /chemin/Kodi-PS4 \
-  --output /chemin/kit-kodi-runtime/qualification
-```
-
-La préparation vérifie les empreintes, extrait les sources nécessaires et uniquement les en-têtes OpenOrbis, applique les adaptations de plateforme et enregistre l'identité des arbres. Le build vérifie cette identité, reconstruit les trois bibliothèques et les installe dans son sysroot isolé.
-## Reconstruire le runtime local
-
-Pour une application utilisant déjà un export LLVM 22 vérifié
-
-```bash
-python3 -B toolchain/export-kodi-sdk.py runtime --sdk "$SDK" --output "$OUT"
-```
-
-Choisir un nouveau répertoire extérieur au SDK. Les cinq objets et le
-fichier des wrappers deviennent disponibles ensemble. Une erreur de
-compilation laisse le chemin libre pour relancer la même commande.
-Si les wrappers changent, régénérer l’export avant de relier l’application.
+[Exemple d’export LLVM 22 et tests avec Kodi](profil-llvm22.md)

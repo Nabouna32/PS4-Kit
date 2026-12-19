@@ -1,13 +1,13 @@
 # Documentation PS4 Kit
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-19 16:55 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-19 19:22 (Europe/Paris)
 
 ## 📌 Choisir un guide
 
 | Sujet | Document | Contenu |
 |---|---|---|
 | Premiers pas | [Intégration](integration.md) | Prérequis, construction et API CMake |
-| Contrat SDK Kodi | [kodi-sdk.md](kodi-sdk.md) | Export et consommation du SDK candidat LLVM 22 |
+| Profil facultatif | [LLVM 22](profil-llvm22.md) · [Contrat](kodi-sdk.md) | Intégration de référence avec Kodi |
 | Présentation | [kodi-videoout.md](kodi-videoout.md) | Presenter VideoOut, swapchain et propriété des buffers |
 | Mesa natif | [kodi-mesa-native.md](kodi-mesa-native.md) | EGL/GLES et présentation native sur PS4 |
 | Mesa hors écran | [kodi-mesa-offscreen.md](kodi-mesa-offscreen.md) | Qualification hors écran, distincte de l'affichage natif |
