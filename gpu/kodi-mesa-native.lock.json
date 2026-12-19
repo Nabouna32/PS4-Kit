@@ -2,12 +2,15 @@
   "schema_version": 1,
   "offscreen_lock_sha256": "e13a1dd69b543059dc78186923d87a83cdf4f82bd9d77bb4e5212f46c715564d",
   "base_tree": "7ae80b096e24ab4f25bf67af65f89f146b1382b4",
-  "patched_tree": "7bba6ae0d4e03c6ee1014a4c81400484fb257537",
-  "reference_commit": "2bcc08c007e932b1cfa4e67f96cd94109940c601",
+  "patched_tree": "a8955702d7be68a2f2b5d1977115deb8f0f0a50d",
+  "reference_commit": "a2836980408bad785a2c06ccb76596f694ba1b48",
   "patch_sha256": {
     "gpu/mesa-kodi-native-patches/0001-Orbis-connect-private-native-EGL-surface-to-VideoOut.patch": "a8cfccab2751a0c0070476f4f9e83f11c5dca0a65d3b7fff85ee22d2247807de",
     "gpu/mesa-kodi-native-patches/0002-Orbis-guard-partial-swapchain-teardown-and-device-loss.patch": "52f6598a9b5fec335d37517cf3fcb8e4b67c3eddf7b523258e50e822ce19f3df",
-    "gpu/mesa-kodi-native-patches/0003-Orbis-preserve-pbuffer-on-native-default-display.patch": "fa050107c1c22493f260322bb37e79fb9ec8ab1dc0fd3fa6a0ea542a681acc14"
+    "gpu/mesa-kodi-native-patches/0003-Orbis-preserve-pbuffer-on-native-default-display.patch": "fa050107c1c22493f260322bb37e79fb9ec8ab1dc0fd3fa6a0ea542a681acc14",
+    "gpu/mesa-kodi-native-patches/0004-Orbis-native-rgba.patch": "29c1d5037c01b0a27518d9eac32fb2e37dcf9f96a8cad537e522f0966ad5e956",
+    "gpu/mesa-kodi-native-patches/0005-Orbis-radv-wsi.patch": "891612a30ef8fb3eca02e60823d03c982458545ec7bee5569bf5e9bec7315219",
+    "gpu/mesa-kodi-native-patches/0006-Orbis-close-idle-gnm-batch.patch": "66e51d19e68ec6e970e3d9c1b94d428aa9b2df4a60bbd5d425fe3b57de0164a5"
   },
   "presenter_sha256": {
     "gpu/kodi-presenter/mesa_bridge.c": "23ae13473b16422d73a443904165deeb86868218429f5e1fcdaa5f8bad83982f",

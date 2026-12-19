@@ -81,3 +81,51 @@ l'arrêt sans libération prématurée. Le choix FIFO + copie privilégie une
 référence de correction, non une performance mesurée. Le zéro-copie sera
 comparé après cette validation. Suivi : #1, Nabouna32/Kodi-PS4#237,
 Nabouna32/Kodi-PS4#274.
+
+### GFX9 — fenêtres RGBA pour le chargeur Kopper VideoOut
+
+Sans image loader, dri_loader_get_cap renvoie zéro et DRI écarte le
+RGBA8888_UNORM requis par VideoOut. Le patch 0004 autorise ce format
+uniquement pour le chargeur privé sans détourner la récupération des
+tampons dans Kopper. Les fenêtres double tampon passent avant les
+pbuffers afin de réserver leurs emplacements DRI. Les pbuffers simple
+tampon restent à vérifier sur cible avec les compteurs DRI et EGL.
+
+Les patches ont été rejoués et les deux objets recompilés pour GFX9.
+Les preuves historiques du SDK concernent encore la révision précédente.
+
+### GFX10 — RADV et présentation privée
+
+Sur GFX9, le premier appel de support de surface depuis Kopper a sauté
+à zéro. RADV initialise WSI et lie ses tables, mais les gardes des
+plateformes de bureau excluaient les extensions sur Orbis. Le patch 0005
+expose KHR_surface et KHR_swapchain pour HAVE_PS4_KODI_VIDEOOUT et active
+la liaison mémoire des images de swapchain. Il conserve le chemin privé
+wsi_kodi_create_surface et ne demande aucune extension de bureau.
+
+Kopper vérifie les extensions activées et les neuf entrées utilisées dans
+la table Zink et auprès du pilote, car un stub peut être non nul. Il trace
+support, modes, capacités, création, images, acquisition et présentation.
+Le backend exige deux images RGBA8 UNORM, FIFO, 1920 × 1080 et une copie
+vers un tampon CPU. Le pont attend la fence GPU puis la fin du flip.
+Conserver la mise en quarantaine en cas de perte du périphérique.
+
+Rejeu complet vérifié sur l'arbre a5ea623f79472ec6784468a51999c78ddda09921.
+Le relink privé et les 29 scénarios hôtes du presenter ne qualifient
+ni un export SDK complet ni le rendu matériel.
+
+### GFX11b — suspension après une rafale courte
+
+Sur GFX10, la fermeture depuis le menu PS4 a produit une faute asynchrone
+0xa0d0c00a (CPU_FAULT_SUBMITDONE_TIMEOUT_IN_SUSPEND_ASYNC). Le système
+attendait submitDone. Le presenter VideoOut soumet ses flips séparément.
+La règle du pilote (flip ou 4 ms) pouvait laisser la dernière soumission
+sans notification quand le thread se rendormait. Le patch 0006 vérifie
+aussi la fin de file sous le verrou du producteur, puis appelle submitDone
+hors verrou. La limite de 4 ms reste active sous charge. Le chemin non
+VideoOut conserve son comportement. Le test gpu/test-kodi-submit-done.py
+exerce les deux chemins avec une fonction simulée et le compteur circulaire.
+
+Contrôler sur PS4 le premier résultat GNM, le coût des appels supplémentaires,
+la suspension après inactivité, la reprise et la fermeture depuis le menu
+système. Une fermeture interne Kodi est un essai distinct.

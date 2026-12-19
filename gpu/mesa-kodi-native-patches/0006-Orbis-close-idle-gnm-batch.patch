@@ -1,0 +1,33 @@
+diff --git a/src/amd/common/ac_ps4_drm.c b/src/amd/common/ac_ps4_drm.c
+--- a/src/amd/common/ac_ps4_drm.c
++++ b/src/amd/common/ac_ps4_drm.c
+@@ -2744,8 +2744,27 @@
+       /* sceGnmSubmitDone tells the system the frame's work is in (it wants one at least every
+        * frame): after every flip, else at most every 4 ms */
+       const int64_t now = os_time_get_nano();
+-      if (job->flip || now - last_done >= 4000000) {
+-         dev->submit_done();
++      bool finish_batch = job->flip || now - last_done >= 4000000;
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++      /* VideoOut flips independently. Close even a short final burst
++       * before this sole consumer sleeps with no further GPU work. */
++      if (!finish_batch) {
++         pthread_mutex_lock(&ps4_job_lock);
++         finish_batch = ps4_job_tail == ps4_job_head + 1u;
++         pthread_mutex_unlock(&ps4_job_lock);
++      }
++#endif
++      if (finish_batch) {
++         int done_result = dev->submit_done();
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++         static unsigned reports;
++         if (reports == 0 || (done_result && reports < 8)) {
++            ++reports;
++            fprintf(stderr, "Kodi: GNM submitDone=%d\n", done_result);
++         }
++#else
++         (void)done_result;
++#endif
+          last_done = now;
+       }
+       if (r) {

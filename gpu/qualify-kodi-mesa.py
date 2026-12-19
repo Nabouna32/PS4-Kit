@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -50,17 +51,23 @@ def build_directory(work):
     return work / ("build-mesa-native" if NATIVE else "build-mesa")
 
 
-def verify_inputs(work, runtime, c_inputs, archive, kodi):
+def verify_inputs(work, runtime, c_inputs, archive, kodi, mesa_source=None):
     mesa = work / "mesa-stable"
     locked = LOCK["mesa"]
-    require(not run("git", "-C", str(mesa), "status", "--porcelain").strip(),
-            "Mesa source is modified")
-    require(run("git", "-C", str(mesa), "rev-parse", "HEAD^{tree}").strip()
-            == locked["patched_tree"], "Mesa tree differs from lock")
+    stat72 = (runtime / "sysroot/libc-overlay/bits/stat.h").exists()
+    require(stat72 == (mesa_source is not None), "Use --mesa-source only for isolated stat72")
+    if stat72:
+        require(NATIVE and not mesa.is_symlink(), "Invalid stat72 workspace")
+        require(not (work / "build-mesa").exists(), "Do not reuse legacy builds")
+    else:
+        require(not run("git", "-C", str(mesa), "status", "--porcelain").strip(),
+                "Mesa source is modified")
+        require(run("git", "-C", str(mesa), "rev-parse", "HEAD^{tree}").strip()
+                == locked["patched_tree"], "Mesa tree differs from lock")
     # Replay every patch against the pinned base in a private index.
     with tempfile.TemporaryDirectory() as temp:
         env = dict(os.environ, GIT_INDEX_FILE=str(Path(temp) / "index"))
-        git = ["git", "-C", str(mesa)]
+        git = ["git", "-C", str(mesa_source or mesa)]
         subprocess.run(git + ["read-tree", locked["base_commit"]], env=env, check=True)
         for name, sha in locked["patch_sha256"].items():
             patch = KIT / name
@@ -69,6 +76,16 @@ def verify_inputs(work, runtime, c_inputs, archive, kodi):
                            env=env, check=True)
         tree = subprocess.check_output(git + ["write-tree"], env=env, text=True).strip()
         require(tree == locked["patched_tree"], "Patch replay produced a different tree")
+        if stat72:
+            # Generated sources only. Never change the reference checkout.
+            prepared = Path(temp) / "sources"
+            subprocess.run(git + ["checkout-index", "--all", "--prefix=" + str(prepared) + "/"],
+                           env=env, check=True)
+            if not mesa.exists():
+                shutil.copytree(prepared, mesa, symlinks=True)
+            require(link.prepare.tree_digest(mesa) == link.prepare.tree_digest(prepared),
+                    "Generated Mesa sources changed")
+
     run("python3", "-B", str(KIT / "toolchain/prepare-kodi-runtime.py"),
         "verify", "--output", str(runtime))
     proof = json.loads((KIT / LOCK["runtime"]["evidence"]).read_text())["qualification"]
@@ -81,10 +98,19 @@ def verify_inputs(work, runtime, c_inputs, archive, kodi):
             "Clock runtime source differs")
     require(clock_lock["build_recipe_sha256"] == digest(KIT / "toolchain/build-kodi-runtime.sh"),
             "Clock runtime build recipe differs")
-    # Mesa uses the same headers. The final static link supplies the
-    # qualified unwinder and the corrected libc++ clock implementation.
-    for name, entry in clock_lock["archives"].items():
-        require(digest(runtime / "sysroot/lib" / name) == entry["sha256"],
+    if stat72:
+        abi = json.loads((KIT / "toolchain/kodi-stat72.lock.json").read_text())
+        require(abi["prepare_sha256"] == digest(KIT / "toolchain/prepare-sysroot.sh"),
+                "Unqualified sysroot recipe")
+        for name, sha in abi["headers"].items():
+            require(link.prepare.tree_digest(runtime / "sysroot" / name) == sha,
+                    f"Unexpected stat72 headers: {name}")
+        archives = abi["archives"]
+        require(set(archives) == set(clock_lock["archives"]), "Runtime set differs")
+    else:
+        archives = {name: entry["sha256"] for name, entry in clock_lock["archives"].items()}
+    for name, sha in archives.items():
+        require(digest(runtime / "sysroot/lib" / name) == sha,
                 f"Runtime archive differs: {name}")
     for name, sha in proof["openorbis_inputs"].items():
         require(digest(c_inputs / name) == sha, f"C input differs: {name}")
@@ -359,6 +385,7 @@ if __name__ == "__main__":
     for name in ("workspace", "runtime", "c-inputs", "openorbis-archive", "kodi", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--jobs", type=int, default=8)
+    parser.add_argument("--mesa-source", type=Path)
     parser.add_argument("--native-videoout", action="store_true")
     args = parser.parse_args()
     work, runtime, c_inputs, archive, kodi, output = (
@@ -368,9 +395,11 @@ if __name__ == "__main__":
         require(args.jobs > 0 and not output.exists(), "Use a fresh output directory and positive job count")
         if args.native_videoout:
             load_native()
-        verify_inputs(work, runtime, c_inputs, archive, kodi)
+        verify_inputs(work, runtime, c_inputs, archive, kodi, args.mesa_source)
         build(work, runtime, c_inputs, args.jobs)
         result = qualify(work, runtime, c_inputs, archive, kodi, output)
+        if args.mesa_source:
+            result["stat72_lock_sha256"] = digest(KIT / "toolchain/kodi-stat72.lock.json")
         (output / "evidence.json").write_text(json.dumps(result, indent=2) + "\n")
         print(json.dumps({k: v for k, v in result["elf"].items() if k != "import_providers"}, indent=2))
         if NATIVE:

@@ -1,0 +1,66 @@
+diff --git a/src/egl/drivers/dri2/platform_surfaceless.c b/src/egl/drivers/dri2/platform_surfaceless.c
+index 9e24323..0d2a3bd 100644
+--- a/src/egl/drivers/dri2/platform_surfaceless.c
++++ b/src/egl/drivers/dri2/platform_surfaceless.c
+@@ -262,7 +262,7 @@ kodi_surface_info(void *data, struct kopper_loader_info *info)
+    }
+ }
+ 
+-static const __DRIkopperLoaderExtension kodi_kopper_loader = {
++const __DRIkopperLoaderExtension kodi_kopper_loader = {
+    .base = {__DRI_KOPPER_LOADER, 1},
+    .GetDrawableInfo = kodi_drawable_info,
+    .SetSurfaceCreateInfo = kodi_surface_info,
+@@ -285,12 +285,21 @@ kodi_add_window_configs(_EGLDisplay *disp)
+ {
+    struct dri2_egl_display *dpy = dri2_egl_display(disp);
+    dpy->min_swap_interval = dpy->max_swap_interval = dpy->default_swap_interval = 1;
++   unsigned rgba = 0, bgra = 0, windows = 0, total = 0;
+    for (unsigned i = 0; dpy->driver_configs[i]; ++i) {
+       const struct gl_config *config =
+          (const struct gl_config *)dpy->driver_configs[i];
+-      if (config->color_format == PIPE_FORMAT_RGBA8888_UNORM)
+-         dri2_add_config(disp, dpy->driver_configs[i], EGL_WINDOW_BIT, NULL);
++      total++;
++      bgra += config->color_format == PIPE_FORMAT_BGRA8888_UNORM;
++      if (config->color_format == PIPE_FORMAT_RGBA8888_UNORM) {
++         rgba++;
++         if (config->doubleBufferMode &&
++             dri2_add_config(disp, dpy->driver_configs[i], EGL_WINDOW_BIT, NULL))
++            windows++;
++      }
+    }
++   fprintf(stderr, "Kodi: DRI total=%u rgba8=%u bgra8=%u windows=%u\n",
++           total, rgba, bgra, windows);
+ }
+ #endif
+ 
+@@ -552,8 +561,9 @@ dri2_initialize_surfaceless(_EGLDisplay *disp)
+ 
+ #ifdef HAVE_PS4_KODI_VIDEOOUT
+    if (disp->Platform == _EGL_PLATFORM_KODI_VIDEOOUT) {
+-      dri2_add_pbuffer_configs_for_visuals(disp);
++      /* Reserve double-buffered slots before adding pbuffer visuals. */
+       kodi_add_window_configs(disp);
++      dri2_add_pbuffer_configs_for_visuals(disp);
+       dri2_dpy->vtbl = &kodi_display_vtbl;
+       return EGL_TRUE;
+    }
+diff --git a/src/gallium/frontends/dri/dri_screen.c b/src/gallium/frontends/dri/dri_screen.c
+index 972d210..6bd3aa9 100644
+--- a/src/gallium/frontends/dri/dri_screen.c
++++ b/src/gallium/frontends/dri/dri_screen.c
+@@ -358,6 +358,13 @@ dri_fill_in_modes(struct dri_screen *screen)
+       zs_formats[num_zs_formats++] = PIPE_FORMAT_NONE;
+ 
+    allow_rgba_ordering = dri_loader_get_cap(screen, DRI_LOADER_CAP_RGBA_ORDERING);
++#ifdef HAVE_PS4_KODI_VIDEOOUT
++   /* Only the private VideoOut loader accepts RGBA without an image loader.
++    * Installing an image loader would redirect Kopper buffer acquisition. */
++   extern const __DRIkopperLoaderExtension kodi_kopper_loader;
++   if (screen->kopper_loader == &kodi_kopper_loader)
++      allow_rgba_ordering = true;
++#endif
+    allow_rgb10 = driQueryOptionb(&screen->dev->option_cache, "allow_rgb10_configs");
+    allow_rgb16 = driQueryOptionb(&screen->dev->option_cache, "allow_rgb16_configs");
+    allow_fp16 = dri_loader_get_cap(screen, DRI_LOADER_CAP_FP16);
