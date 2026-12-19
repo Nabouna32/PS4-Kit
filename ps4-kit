@@ -9,7 +9,7 @@ case "$action" in
         if (( $# == 1 )); then sdk=$(realpath -e -- "$1"); set -- "$sdk"; fi
         exec bash "$root/toolchain/check-runtime.sh" "$@" ;;
     prepare) exec python3 -B "$root/toolchain/prepare-runtime.py" prepare "$@" ;;
-    build-runtime) exec bash "$root/toolchain/build-kodi-runtime.sh" "$@" ;;
+    build-runtime) exec bash "$root/toolchain/build-orbis-runtime.sh" "$@" ;;
     inputs) exec python3 -B "$root/toolchain/link_tools.py" "$@" ;;
     mesa) exec python3 -B "$root/gpu/qualify-mesa.py" "$@" ;;
     export|verify|runtime) exec python3 -B "$root/toolchain/export-sdk.py" "$action" "$@" ;;

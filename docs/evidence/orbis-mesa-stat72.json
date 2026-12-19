@@ -1,0 +1,1134 @@
+{
+  "schema_version": 1,
+  "status": "ELF_LINKED_NOT_EXECUTED",
+  "mesa_tree": "43f4caec1fefa1d71dbc0ffdbbabe2225358e898",
+  "patches_replayed": 47,
+  "kit_commit": "e3afe987fc4a41acd8e07ab00919279dab9545f4",
+  "probe_sha256": "30d4cf6062c8ed86778d420536de057d8402d380d3541949e016b4b590607c6c",
+  "lock_sha256": "6f1d5a7a84e3324ba054b813b032afec1e0f9c570209628e1b62f55dc1939248",
+  "build_id": "191e9bc43854b549ed54a9100b644dd358bbf061ee7f3f38f7cf3e5429010c30",
+  "archives": {
+    "src/egl/libEGL.a": {
+      "sha256": "cc9342d3f3f892d4ff1bf5710b3eb7587af789b23778620985148c8b38849a96",
+      "bytes": 5874768,
+      "orbis_objects": 121,
+      "thin": false
+    },
+    "src/mesa/glapi/es2api/libGLESv2.a": {
+      "sha256": "9039a7253135f1a2715e1ad21d7edccac412ac5cdaa97340e22d0a7abfa89adf",
+      "bytes": 160916,
+      "orbis_objects": 3,
+      "thin": false
+    },
+    "src/gallium/targets/dri/libgallium-26.0.8.a": {
+      "sha256": "b739ed94df94747b809fc673f8c9125f520ab0c1079d54cd440046f1740a3ccd",
+      "bytes": 38738286,
+      "orbis_objects": 853,
+      "thin": false
+    },
+    "src/amd/vulkan/libvulkan_radeon.a": {
+      "sha256": "d4b2a9167f5e6b4c614ac835c298954b2acf0cb4faac9a295bde48343e617f74",
+      "bytes": 115428,
+      "orbis_objects": 182,
+      "thin": true,
+      "members_sha256": "612c2412eda6ac22537ad81fd679f417e5a305d97cfb7c4deb3c97da35598b35"
+    },
+    "src/amd/common/libamd_common.a": {
+      "sha256": "be2b03ee1035ca95b439c23ce21713695f3ad8b03187c989d5649668530fec76",
+      "bytes": 17268,
+      "orbis_objects": 58,
+      "thin": true,
+      "members_sha256": "cfb85522742a116ef1189aa3e85e75f2a5ea81acf77577d2f3548943276362fc"
+    },
+    "src/amd/compiler/libaco.a": {
+      "sha256": "9c520e99d85a4d8bb8fdfb1cf589dad588eef1bdc172c60b42133b2090f2d992",
+      "bytes": 117640,
+      "orbis_objects": 45,
+      "thin": true,
+      "members_sha256": "596b23dba6706ee754d372f283df4f38ec56bca173cff0c11205a690c9d1f0db"
+    },
+    "src/amd/addrlib/libaddrlib.a": {
+      "sha256": "47d4711b5ae46ef5e87d6cf743dce255a16e973771a228c8b426c39e7262fbd8",
+      "bytes": 72210,
+      "orbis_objects": 16,
+      "thin": true,
+      "members_sha256": "47411e17c72cb80c42853dd83949d642a00eb426569a916f9d3187e1a5997487"
+    },
+    "src/vulkan/util/libvulkan_util.a": {
+      "sha256": "463637197a17efe5761d01fb91840c22c6f3e54580acaaf7291fc60b989048fa",
+      "bytes": 14490,
+      "orbis_objects": 6,
+      "thin": true,
+      "members_sha256": "8bf5c6b058f09b17cf788c16e6525c0c4ebc0ac19853ce6fffc70bdfb9750618"
+    },
+    "src/compiler/spirv/libvtn.a": {
+      "sha256": "c7170a22179c2d638d1df5897e609c606a1750ea32f158a21dba498a93819345",
+      "bytes": 4570,
+      "orbis_objects": 14,
+      "thin": true,
+      "members_sha256": "473ea15f5a49b0fb3956b55f86f13a82786da2ccd52630b97641f446658bd01d"
+    },
+    "src/compiler/nir/libnir.a": {
+      "sha256": "af7dbec0a05b2949d43332433405375c1f4d8fcba16528aff527af50cd48652a",
+      "bytes": 40990,
+      "orbis_objects": 231,
+      "thin": true,
+      "members_sha256": "fbf76fc4907e9444297e69e9a9a63338b3952aa5a1c9a1c48a1a48ee229951eb"
+    },
+    "src/compiler/libcompiler.a": {
+      "sha256": "b450a409967c4e4273158108fb3feaafa89ef7465a3f72ca8ae3721d31093066",
+      "bytes": 13436,
+      "orbis_objects": 3,
+      "thin": true,
+      "members_sha256": "f388c4598ee0e74902d0e62e866e6c003aeaf03769d0396552d55445fa200c40"
+    },
+    "src/util/libxmlconfig.a": {
+      "sha256": "07575ca2b00d8cb28b4f09696bdfdd14dc2c8ecf8bc6e0aff805d3d21c0d94d6",
+      "bytes": 488,
+      "orbis_objects": 1,
+      "thin": true,
+      "members_sha256": "89f55170de91eca94951991e0d8f995d7e19565dbeb342161904c56d9174e9a1"
+    },
+    "src/util/libmesa_util.a": {
+      "sha256": "5a0e81e355dcffb508bcc6584c42d8b3cea4939c3c738dfe871518a808ac11d9",
+      "bytes": 98252,
+      "orbis_objects": 90,
+      "thin": true,
+      "members_sha256": "12fa7ab201dd43071740ca58b80a111c095ed81f5884adc250eacba234e4a722"
+    },
+    "src/util/libmesa_util_simd.a": {
+      "sha256": "3bb872aafbe08e131a7fc783451b788bebb15b564033ff718ea54d72341fe600",
+      "bytes": 274,
+      "orbis_objects": 1,
+      "thin": true,
+      "members_sha256": "4be1ec721d57fb5fc2bf643368bd37727ba7871801e540d08787b7e7ab19fac4"
+    },
+    "src/util/libmesa_util_clflush.a": {
+      "sha256": "652802bb8f341be660f9986f1f5092014430acd9164e8dc2994c5c42ab1345d2",
+      "bytes": 460,
+      "orbis_objects": 1,
+      "thin": true,
+      "members_sha256": "22e443fbc91eeb0508fd9a6972dd7285b38d2831aef5c92c79837dbc1becd323"
+    },
+    "src/util/libmesa_util_clflushopt.a": {
+      "sha256": "2079c05fc746d901c44d6b4c43d9fd1f26877486cc0eda863e3958c2570b4c26",
+      "bytes": 276,
+      "orbis_objects": 1,
+      "thin": true,
+      "members_sha256": "077595330c20ac9a69c9d587f1eaaf67afeaefeb8757471cdb90635876193e7a"
+    },
+    "src/util/libparson.a": {
+      "sha256": "6827576a321a0c81c515cef9d2c55645f99edbb0199a5a62c04b73a91efd12e3",
+      "bytes": 3094,
+      "orbis_objects": 1,
+      "thin": true,
+      "members_sha256": "e3c0314564f8c817b7b59a0775760d6624d974d399d03fbe4c83186a051036a5"
+    },
+    "src/util/blake3/libblake3.a": {
+      "sha256": "5246e2e597adb1ed958cd601b8b9b9930b89d0436e6fdff26c8ab406769290ea",
+      "bytes": 1962,
+      "orbis_objects": 7,
+      "thin": true,
+      "members_sha256": "d0475c7c6ae7d687d181906a7dfa2529e70ad630a73ed9015667077cb346f901"
+    },
+    "src/c11/impl/libmesa_util_c11.a": {
+      "sha256": "b249dc9439b3c57ca0a2a990e9cc08a76043eb6e46748a6c0a521f124b42f9b9",
+      "bytes": 720,
+      "orbis_objects": 2,
+      "thin": true,
+      "members_sha256": "7ef687269c01bc2e8c519db03c1a90abf54ceeb7046de98041cbe574ce001c01"
+    }
+  },
+  "extra_interfaces_sha256": {
+    "libSceGnmDriver.so": "21d38ac5e7d79ddc9ee9bc7b9a84547f43ea3144883f6ac787d16704c1b5121f",
+    "libSceVideoOut.so": "e91f61a370c784747c0a005c4d99a3db030acb72376b6987d699929fc396fe84"
+  },
+  "elf": {
+    "sha256": "7f684ab6e1c3f5decd83d48756bc26f0fc3048a14d76483fea79467eff11a845",
+    "bytes": 30422080,
+    "needed": [
+      "libkernel.so",
+      "libSceLibcInternal.so",
+      "libSceSystemService.so",
+      "libSceGnmDriver.so",
+      "libSceVideoOut.so"
+    ],
+    "dynamic_import_count": 150,
+    "strong_import_count": 150,
+    "import_providers": {
+      "__error": [
+        "libkernel.so"
+      ],
+      "__sys_socketex": [
+        "libkernel.so"
+      ],
+      "_dup2": [
+        "libkernel.so"
+      ],
+      "_execve": [
+        "libkernel.so"
+      ],
+      "_exit": [
+        "libkernel.so"
+      ],
+      "_fcntl": [
+        "libkernel.so"
+      ],
+      "_fstat": [
+        "libkernel.so"
+      ],
+      "_ioctl": [
+        "libkernel.so"
+      ],
+      "_nanosleep": [
+        "libkernel.so"
+      ],
+      "_open": [
+        "libkernel.so"
+      ],
+      "_read": [
+        "libkernel.so"
+      ],
+      "_readv": [
+        "libkernel.so"
+      ],
+      "_wait4": [
+        "libkernel.so"
+      ],
+      "_write": [
+        "libkernel.so"
+      ],
+      "_writev": [
+        "libkernel.so"
+      ],
+      "access": [
+        "libkernel.so"
+      ],
+      "chdir": [
+        "libkernel.so"
+      ],
+      "clock_gettime": [
+        "libkernel.so"
+      ],
+      "close": [
+        "libkernel.so"
+      ],
+      "connect": [
+        "libkernel.so"
+      ],
+      "cpuset_getaffinity": [
+        "libkernel.so"
+      ],
+      "dup": [
+        "libkernel.so"
+      ],
+      "flock": [
+        "libkernel.so"
+      ],
+      "ftruncate": [
+        "libkernel.so"
+      ],
+      "getdents": [
+        "libkernel.so"
+      ],
+      "getgid": [
+        "libkernel.so"
+      ],
+      "getpid": [
+        "libkernel.so"
+      ],
+      "getrlimit": [
+        "libkernel.so"
+      ],
+      "getuid": [
+        "libkernel.so"
+      ],
+      "lseek": [
+        "libkernel.so"
+      ],
+      "madvise": [
+        "libkernel.so"
+      ],
+      "mincore": [
+        "libkernel.so"
+      ],
+      "mkdir": [
+        "libkernel.so"
+      ],
+      "mmap": [
+        "libkernel.so"
+      ],
+      "mprotect": [
+        "libkernel.so"
+      ],
+      "munmap": [
+        "libkernel.so"
+      ],
+      "pipe": [
+        "libkernel.so"
+      ],
+      "poll": [
+        "libkernel.so"
+      ],
+      "pthread_attr_destroy": [
+        "libkernel.so"
+      ],
+      "pthread_attr_get_np": [
+        "libkernel.so"
+      ],
+      "pthread_attr_getdetachstate": [
+        "libkernel.so"
+      ],
+      "pthread_attr_getinheritsched": [
+        "libkernel.so"
+      ],
+      "pthread_attr_getschedparam": [
+        "libkernel.so"
+      ],
+      "pthread_attr_getschedpolicy": [
+        "libkernel.so"
+      ],
+      "pthread_attr_getstack": [
+        "libkernel.so"
+      ],
+      "pthread_attr_getstacksize": [
+        "libkernel.so"
+      ],
+      "pthread_attr_init": [
+        "libkernel.so"
+      ],
+      "pthread_attr_setdetachstate": [
+        "libkernel.so"
+      ],
+      "pthread_attr_setinheritsched": [
+        "libkernel.so"
+      ],
+      "pthread_attr_setschedparam": [
+        "libkernel.so"
+      ],
+      "pthread_attr_setschedpolicy": [
+        "libkernel.so"
+      ],
+      "pthread_attr_setstack": [
+        "libkernel.so"
+      ],
+      "pthread_attr_setstacksize": [
+        "libkernel.so"
+      ],
+      "pthread_barrier_destroy": [
+        "libkernel.so"
+      ],
+      "pthread_barrier_init": [
+        "libkernel.so"
+      ],
+      "pthread_barrier_wait": [
+        "libkernel.so"
+      ],
+      "pthread_cond_broadcast": [
+        "libkernel.so"
+      ],
+      "pthread_cond_destroy": [
+        "libkernel.so"
+      ],
+      "pthread_cond_init": [
+        "libkernel.so"
+      ],
+      "pthread_cond_signal": [
+        "libkernel.so"
+      ],
+      "pthread_cond_timedwait": [
+        "libkernel.so"
+      ],
+      "pthread_cond_wait": [
+        "libkernel.so"
+      ],
+      "pthread_condattr_destroy": [
+        "libkernel.so"
+      ],
+      "pthread_condattr_init": [
+        "libkernel.so"
+      ],
+      "pthread_condattr_setclock": [
+        "libkernel.so"
+      ],
+      "pthread_create": [
+        "libkernel.so"
+      ],
+      "pthread_detach": [
+        "libkernel.so"
+      ],
+      "pthread_exit": [
+        "libkernel.so"
+      ],
+      "pthread_getcpuclockid": [
+        "libkernel.so"
+      ],
+      "pthread_getspecific": [
+        "libkernel.so"
+      ],
+      "pthread_getthreadid_np": [
+        "libkernel.so"
+      ],
+      "pthread_join": [
+        "libkernel.so"
+      ],
+      "pthread_key_create": [
+        "libkernel.so"
+      ],
+      "pthread_key_delete": [
+        "libkernel.so"
+      ],
+      "pthread_mutex_destroy": [
+        "libkernel.so"
+      ],
+      "pthread_mutex_init": [
+        "libkernel.so"
+      ],
+      "pthread_mutex_lock": [
+        "libkernel.so"
+      ],
+      "pthread_mutex_timedlock": [
+        "libkernel.so"
+      ],
+      "pthread_mutex_trylock": [
+        "libkernel.so"
+      ],
+      "pthread_mutex_unlock": [
+        "libkernel.so"
+      ],
+      "pthread_mutexattr_destroy": [
+        "libkernel.so"
+      ],
+      "pthread_mutexattr_init": [
+        "libkernel.so"
+      ],
+      "pthread_mutexattr_settype": [
+        "libkernel.so"
+      ],
+      "pthread_rwlock_destroy": [
+        "libkernel.so"
+      ],
+      "pthread_rwlock_init": [
+        "libkernel.so"
+      ],
+      "pthread_rwlock_rdlock": [
+        "libkernel.so"
+      ],
+      "pthread_rwlock_unlock": [
+        "libkernel.so"
+      ],
+      "pthread_rwlock_wrlock": [
+        "libkernel.so"
+      ],
+      "pthread_self": [
+        "libkernel.so"
+      ],
+      "pthread_set_name_np": [
+        "libkernel.so"
+      ],
+      "pthread_setcancelstate": [
+        "libkernel.so"
+      ],
+      "pthread_setspecific": [
+        "libkernel.so"
+      ],
+      "pthread_sigmask": [
+        "libkernel.so"
+      ],
+      "pthread_testcancel": [
+        "libkernel.so"
+      ],
+      "raise": [
+        "libkernel.so"
+      ],
+      "read": [
+        "libkernel.so"
+      ],
+      "rename": [
+        "libkernel.so"
+      ],
+      "rmdir": [
+        "libkernel.so"
+      ],
+      "sceKernelAllocateDirectMemory": [
+        "libkernel.so"
+      ],
+      "sceKernelAvailableDirectMemorySize": [
+        "libkernel.so"
+      ],
+      "sceKernelAvailableFlexibleMemorySize": [
+        "libkernel.so"
+      ],
+      "sceKernelCreateEqueue": [
+        "libkernel.so"
+      ],
+      "sceKernelDebugOutText": [
+        "libkernel.so"
+      ],
+      "sceKernelDlsym": [
+        "libkernel.so"
+      ],
+      "sceKernelEnableDmemAliasing": [
+        "libkernel.so"
+      ],
+      "sceKernelGetDirectMemorySize": [
+        "libkernel.so"
+      ],
+      "sceKernelGetFsSandboxRandomWord": [
+        "libkernel.so"
+      ],
+      "sceKernelGetModuleInfo": [
+        "libkernel.so"
+      ],
+      "sceKernelGetModuleList": [
+        "libkernel.so"
+      ],
+      "sceKernelGetProcessTime": [
+        "libkernel.so"
+      ],
+      "sceKernelGetTscFrequency": [
+        "libkernel.so"
+      ],
+      "sceKernelLoadStartModule": [
+        "libkernel.so"
+      ],
+      "sceKernelMapDirectMemory": [
+        "libkernel.so"
+      ],
+      "sceKernelMapNamedFlexibleMemory": [
+        "libkernel.so"
+      ],
+      "sceKernelMapNamedSystemFlexibleMemory": [
+        "libkernel.so"
+      ],
+      "sceKernelMprotect": [
+        "libkernel.so"
+      ],
+      "sceKernelMtypeprotect": [
+        "libkernel.so"
+      ],
+      "sceKernelMunmap": [
+        "libkernel.so"
+      ],
+      "sceKernelQueryMemoryProtection": [
+        "libkernel.so"
+      ],
+      "sceKernelReadTsc": [
+        "libkernel.so"
+      ],
+      "sceKernelReleaseDirectMemory": [
+        "libkernel.so"
+      ],
+      "sceKernelReserveVirtualRange": [
+        "libkernel.so"
+      ],
+      "sceKernelUsleep": [
+        "libkernel.so"
+      ],
+      "sceKernelVirtualQuery": [
+        "libkernel.so"
+      ],
+      "sceKernelWaitEqueue": [
+        "libkernel.so"
+      ],
+      "scePthreadGetaffinity": [
+        "libkernel.so"
+      ],
+      "scePthreadGetprio": [
+        "libkernel.so"
+      ],
+      "scePthreadGetschedparam": [
+        "libkernel.so"
+      ],
+      "scePthreadSelf": [
+        "libkernel.so"
+      ],
+      "scePthreadSetaffinity": [
+        "libkernel.so"
+      ],
+      "scePthreadSetprio": [
+        "libkernel.so"
+      ],
+      "scePthreadSetschedparam": [
+        "libkernel.so"
+      ],
+      "sceSystemServiceLoadExec": [
+        "libSceSystemService.so"
+      ],
+      "sceVideoOutClose": [
+        "libSceVideoOut.so"
+      ],
+      "sceVideoOutGetFlipStatus": [
+        "libSceVideoOut.so"
+      ],
+      "sceVideoOutOpen": [
+        "libSceVideoOut.so"
+      ],
+      "sceVideoOutRegisterBuffers": [
+        "libSceVideoOut.so"
+      ],
+      "sceVideoOutSetBufferAttribute": [
+        "libSceVideoOut.so"
+      ],
+      "sceVideoOutSubmitFlip": [
+        "libSceVideoOut.so"
+      ],
+      "sceVideoOutUnregisterBuffers": [
+        "libSceVideoOut.so"
+      ],
+      "sched_yield": [
+        "libkernel.so"
+      ],
+      "sendmsg": [
+        "libkernel.so"
+      ],
+      "sendto": [
+        "libkernel.so"
+      ],
+      "setuid": [
+        "libkernel.so"
+      ],
+      "sigaction": [
+        "libkernel.so"
+      ],
+      "stat": [
+        "libkernel.so"
+      ],
+      "sync": [
+        "libkernel.so"
+      ],
+      "sysctl": [
+        "libkernel.so"
+      ],
+      "unlink": [
+        "libkernel.so"
+      ],
+      "write": [
+        "libkernel.so"
+      ]
+    },
+    "tls_program_header": "TLS            0x1a54be8 0x0000000001a50be8 0x0000000001a50be8 0x000070 0x0011f0 R   0x10"
+  },
+  "hardware_execution": "NOT_PERFORMED",
+  "native_presentation": "IMPLEMENTED_LINKED_NOT_EXECUTED",
+  "native_elf": {
+    "sha256": "8d4b1ec04254210c8d6b4a5a7a0abcb529ad8e395395b6202ee2c5c77cff1571",
+    "bytes": 30422112,
+    "needed": [
+      "libkernel.so",
+      "libSceLibcInternal.so",
+      "libSceSystemService.so",
+      "libSceGnmDriver.so",
+      "libSceVideoOut.so"
+    ],
+    "dynamic_import_count": 150,
+    "strong_import_count": 150,
+    "import_providers": {
+      "__error": [
+        "libkernel.so"
+      ],
+      "__sys_socketex": [
+        "libkernel.so"
+      ],
+      "_dup2": [
+        "libkernel.so"
+      ],
+      "_execve": [
+        "libkernel.so"
+      ],
+      "_exit": [
+        "libkernel.so"
+      ],
+      "_fcntl": [
+        "libkernel.so"
+      ],
+      "_fstat": [
+        "libkernel.so"
+      ],
+      "_ioctl": [
+        "libkernel.so"
+      ],
+      "_nanosleep": [
+        "libkernel.so"
+      ],
+      "_open": [
+        "libkernel.so"
+      ],
+      "_read": [
+        "libkernel.so"
+      ],
+      "_readv": [
+        "libkernel.so"
+      ],
+      "_wait4": [
+        "libkernel.so"
+      ],
+      "_write": [
+        "libkernel.so"
+      ],
+      "_writev": [
+        "libkernel.so"
+      ],
+      "access": [
+        "libkernel.so"
+      ],
+      "chdir": [
+        "libkernel.so"
+      ],
+      "clock_gettime": [
+        "libkernel.so"
+      ],
+      "close": [
+        "libkernel.so"
+      ],
+      "connect": [
+        "libkernel.so"
+      ],
+      "cpuset_getaffinity": [
+        "libkernel.so"
+      ],
+      "dup": [
+        "libkernel.so"
+      ],
+      "flock": [
+        "libkernel.so"
+      ],
+      "ftruncate": [
+        "libkernel.so"
+      ],
+      "getdents": [
+        "libkernel.so"
+      ],
+      "getgid": [
+        "libkernel.so"
+      ],
+      "getpid": [
+        "libkernel.so"
+      ],
+      "getrlimit": [
+        "libkernel.so"
+      ],
+      "getuid": [
+        "libkernel.so"
+      ],
+      "lseek": [
+        "libkernel.so"
+      ],
+      "madvise": [
+        "libkernel.so"
+      ],
+      "mincore": [
+        "libkernel.so"
+      ],
+      "mkdir": [
+        "libkernel.so"
+      ],
+      "mmap": [
+        "libkernel.so"
+      ],
+      "mprotect": [
+        "libkernel.so"
+      ],
+      "munmap": [
+        "libkernel.so"
+      ],
+      "pipe": [
+        "libkernel.so"
+      ],
+      "poll": [
+        "libkernel.so"
+      ],
+      "pthread_attr_destroy": [
+        "libkernel.so"
+      ],
+      "pthread_attr_get_np": [
+        "libkernel.so"
+      ],
+      "pthread_attr_getdetachstate": [
+        "libkernel.so"
+      ],
+      "pthread_attr_getinheritsched": [
+        "libkernel.so"
+      ],
+      "pthread_attr_getschedparam": [
+        "libkernel.so"
+      ],
+      "pthread_attr_getschedpolicy": [
+        "libkernel.so"
+      ],
+      "pthread_attr_getstack": [
+        "libkernel.so"
+      ],
+      "pthread_attr_getstacksize": [
+        "libkernel.so"
+      ],
+      "pthread_attr_init": [
+        "libkernel.so"
+      ],
+      "pthread_attr_setdetachstate": [
+        "libkernel.so"
+      ],
+      "pthread_attr_setinheritsched": [
+        "libkernel.so"
+      ],
+      "pthread_attr_setschedparam": [
+        "libkernel.so"
+      ],
+      "pthread_attr_setschedpolicy": [
+        "libkernel.so"
+      ],
+      "pthread_attr_setstack": [
+        "libkernel.so"
+      ],
+      "pthread_attr_setstacksize": [
+        "libkernel.so"
+      ],
+      "pthread_barrier_destroy": [
+        "libkernel.so"
+      ],
+      "pthread_barrier_init": [
+        "libkernel.so"
+      ],
+      "pthread_barrier_wait": [
+        "libkernel.so"
+      ],
+      "pthread_cond_broadcast": [
+        "libkernel.so"
+      ],
+      "pthread_cond_destroy": [
+        "libkernel.so"
+      ],
+      "pthread_cond_init": [
+        "libkernel.so"
+      ],
+      "pthread_cond_signal": [
+        "libkernel.so"
+      ],
+      "pthread_cond_timedwait": [
+        "libkernel.so"
+      ],
+      "pthread_cond_wait": [
+        "libkernel.so"
+      ],
+      "pthread_condattr_destroy": [
+        "libkernel.so"
+      ],
+      "pthread_condattr_init": [
+        "libkernel.so"
+      ],
+      "pthread_condattr_setclock": [
+        "libkernel.so"
+      ],
+      "pthread_create": [
+        "libkernel.so"
+      ],
+      "pthread_detach": [
+        "libkernel.so"
+      ],
+      "pthread_exit": [
+        "libkernel.so"
+      ],
+      "pthread_getcpuclockid": [
+        "libkernel.so"
+      ],
+      "pthread_getspecific": [
+        "libkernel.so"
+      ],
+      "pthread_getthreadid_np": [
+        "libkernel.so"
+      ],
+      "pthread_join": [
+        "libkernel.so"
+      ],
+      "pthread_key_create": [
+        "libkernel.so"
+      ],
+      "pthread_key_delete": [
+        "libkernel.so"
+      ],
+      "pthread_mutex_destroy": [
+        "libkernel.so"
+      ],
+      "pthread_mutex_init": [
+        "libkernel.so"
+      ],
+      "pthread_mutex_lock": [
+        "libkernel.so"
+      ],
+      "pthread_mutex_timedlock": [
+        "libkernel.so"
+      ],
+      "pthread_mutex_trylock": [
+        "libkernel.so"
+      ],
+      "pthread_mutex_unlock": [
+        "libkernel.so"
+      ],
+      "pthread_mutexattr_destroy": [
+        "libkernel.so"
+      ],
+      "pthread_mutexattr_init": [
+        "libkernel.so"
+      ],
+      "pthread_mutexattr_settype": [
+        "libkernel.so"
+      ],
+      "pthread_rwlock_destroy": [
+        "libkernel.so"
+      ],
+      "pthread_rwlock_init": [
+        "libkernel.so"
+      ],
+      "pthread_rwlock_rdlock": [
+        "libkernel.so"
+      ],
+      "pthread_rwlock_unlock": [
+        "libkernel.so"
+      ],
+      "pthread_rwlock_wrlock": [
+        "libkernel.so"
+      ],
+      "pthread_self": [
+        "libkernel.so"
+      ],
+      "pthread_set_name_np": [
+        "libkernel.so"
+      ],
+      "pthread_setcancelstate": [
+        "libkernel.so"
+      ],
+      "pthread_setspecific": [
+        "libkernel.so"
+      ],
+      "pthread_sigmask": [
+        "libkernel.so"
+      ],
+      "pthread_testcancel": [
+        "libkernel.so"
+      ],
+      "raise": [
+        "libkernel.so"
+      ],
+      "read": [
+        "libkernel.so"
+      ],
+      "rename": [
+        "libkernel.so"
+      ],
+      "rmdir": [
+        "libkernel.so"
+      ],
+      "sceKernelAllocateDirectMemory": [
+        "libkernel.so"
+      ],
+      "sceKernelAvailableDirectMemorySize": [
+        "libkernel.so"
+      ],
+      "sceKernelAvailableFlexibleMemorySize": [
+        "libkernel.so"
+      ],
+      "sceKernelCreateEqueue": [
+        "libkernel.so"
+      ],
+      "sceKernelDebugOutText": [
+        "libkernel.so"
+      ],
+      "sceKernelDlsym": [
+        "libkernel.so"
+      ],
+      "sceKernelEnableDmemAliasing": [
+        "libkernel.so"
+      ],
+      "sceKernelGetDirectMemorySize": [
+        "libkernel.so"
+      ],
+      "sceKernelGetFsSandboxRandomWord": [
+        "libkernel.so"
+      ],
+      "sceKernelGetModuleInfo": [
+        "libkernel.so"
+      ],
+      "sceKernelGetModuleList": [
+        "libkernel.so"
+      ],
+      "sceKernelGetProcessTime": [
+        "libkernel.so"
+      ],
+      "sceKernelGetTscFrequency": [
+        "libkernel.so"
+      ],
+      "sceKernelLoadStartModule": [
+        "libkernel.so"
+      ],
+      "sceKernelMapDirectMemory": [
+        "libkernel.so"
+      ],
+      "sceKernelMapNamedFlexibleMemory": [
+        "libkernel.so"
+      ],
+      "sceKernelMapNamedSystemFlexibleMemory": [
+        "libkernel.so"
+      ],
+      "sceKernelMprotect": [
+        "libkernel.so"
+      ],
+      "sceKernelMtypeprotect": [
+        "libkernel.so"
+      ],
+      "sceKernelMunmap": [
+        "libkernel.so"
+      ],
+      "sceKernelQueryMemoryProtection": [
+        "libkernel.so"
+      ],
+      "sceKernelReadTsc": [
+        "libkernel.so"
+      ],
+      "sceKernelReleaseDirectMemory": [
+        "libkernel.so"
+      ],
+      "sceKernelReserveVirtualRange": [
+        "libkernel.so"
+      ],
+      "sceKernelUsleep": [
+        "libkernel.so"
+      ],
+      "sceKernelVirtualQuery": [
+        "libkernel.so"
+      ],
+      "sceKernelWaitEqueue": [
+        "libkernel.so"
+      ],
+      "scePthreadGetaffinity": [
+        "libkernel.so"
+      ],
+      "scePthreadGetprio": [
+        "libkernel.so"
+      ],
+      "scePthreadGetschedparam": [
+        "libkernel.so"
+      ],
+      "scePthreadSelf": [
+        "libkernel.so"
+      ],
+      "scePthreadSetaffinity": [
+        "libkernel.so"
+      ],
+      "scePthreadSetprio": [
+        "libkernel.so"
+      ],
+      "scePthreadSetschedparam": [
+        "libkernel.so"
+      ],
+      "sceSystemServiceLoadExec": [
+        "libSceSystemService.so"
+      ],
+      "sceVideoOutClose": [
+        "libSceVideoOut.so"
+      ],
+      "sceVideoOutGetFlipStatus": [
+        "libSceVideoOut.so"
+      ],
+      "sceVideoOutOpen": [
+        "libSceVideoOut.so"
+      ],
+      "sceVideoOutRegisterBuffers": [
+        "libSceVideoOut.so"
+      ],
+      "sceVideoOutSetBufferAttribute": [
+        "libSceVideoOut.so"
+      ],
+      "sceVideoOutSubmitFlip": [
+        "libSceVideoOut.so"
+      ],
+      "sceVideoOutUnregisterBuffers": [
+        "libSceVideoOut.so"
+      ],
+      "sched_yield": [
+        "libkernel.so"
+      ],
+      "sendmsg": [
+        "libkernel.so"
+      ],
+      "sendto": [
+        "libkernel.so"
+      ],
+      "setuid": [
+        "libkernel.so"
+      ],
+      "sigaction": [
+        "libkernel.so"
+      ],
+      "stat": [
+        "libkernel.so"
+      ],
+      "sync": [
+        "libkernel.so"
+      ],
+      "sysctl": [
+        "libkernel.so"
+      ],
+      "unlink": [
+        "libkernel.so"
+      ],
+      "write": [
+        "libkernel.so"
+      ]
+    },
+    "tls_program_header": "TLS            0x1a54be8 0x0000000001a50be8 0x0000000001a50be8 0x000070 0x0011f0 R   0x10"
+  },
+  "native_lock_sha256": "b795ebdf41296c762877c535d4390101d14e92fef18cb3f5134d46d048e0ce6a",
+  "native_objects_sha256": {
+    "presenter-native.o": "ffa3b5a8ed902229cfdb4fa10900265e37e95d6f4ecc8376f05b19abbd0492eb",
+    "videoout-native.o": "c8152ec8b3655d0cb4490f825f387cc13338e9aad0123adb4e2ca41b47d0577f",
+    "mesa_bridge-native.o": "58c9a629bda5dfcde1a503d51a9f08ee247ce549b0b0cdc4410179e1ca301f58"
+  },
+  "host": {
+    "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "scenarios": {
+      "fifo": "PASS",
+      "display-timeout": "PASS",
+      "display-complete": "PASS",
+      "sleep-error": "PASS",
+      "gpu-error": "PASS",
+      "gpu-timeout": "PASS",
+      "status-error": "PASS",
+      "status-after-gpu": "PASS",
+      "foreign-flip": "PASS",
+      "wrong-index": "PASS",
+      "wrong-serial": "PASS",
+      "count-gap": "PASS",
+      "submit-error": "PASS",
+      "drain": "PASS",
+      "close-error": "PASS",
+      "unmap-error": "PASS",
+      "release-error": "PASS",
+      "open-error": "PASS",
+      "allocate-error": "PASS",
+      "map-error": "PASS",
+      "map-uncertain": "PASS",
+      "register-error": "PASS",
+      "initial-owner": "PASS",
+      "initial-other-owner": "PASS",
+      "initial-pending": "PASS",
+      "owner-race": "PASS",
+      "invalid-source": "PASS",
+      "status-during-stop": "PASS",
+      "serial-limit": "PASS",
+      "mesa-success": "PASS",
+      "mesa-gpu-timeout": "PASS",
+      "mesa-device-lost": "PASS",
+      "mesa-status-error": "PASS",
+      "mesa-submit-error": "PASS",
+      "mesa-display-timeout": "PASS",
+      "mesa-close-error": "PASS",
+      "mesa-quarantine": "PASS"
+    },
+    "execution": "HOST_SIMULATED_VIDEOOUT_AND_GPU_FENCE"
+  },
+  "stat72_lock_sha256": "ab9df085e56a155542eeaf94ffddc2e0ac8a4aaeb54fcef8694cc8ab233824ee"
+}

@@ -1,0 +1,312 @@
+From c138e9ae2f0858c18979399b1a9b4d26e880c76d Mon Sep 17 00:00:00 2001
+From: ps4-kit <ps4-kit@localhost>
+Date: Tue, 15 Dec 2026 00:40:43 +0100
+Subject: [PATCH] Orbis: add isolated static GLES/EGL pbuffer build profile
+
+---
+ meson.build                         | 21 +++++++-
+ meson.options                       |  3 ++
+ src/egl/meson.build                 | 60 +++++++++++++--------
+ src/gallium/targets/dri/meson.build | 82 +++++++++++++++++++----------
+ src/mesa/glapi/es2api/meson.build   | 60 +++++++++++++--------
+ 5 files changed, 153 insertions(+), 73 deletions(-)
+
+diff --git a/meson.build b/meson.build
+index 2a78cf3..2718919 100644
+--- a/meson.build
++++ b/meson.build
+@@ -145,6 +145,25 @@ pre_args += '-DHAVE_OPENGL_ES_2=@0@'.format(with_gles2.to_int())
+ with_any_opengl = with_opengl or with_gles1 or with_gles2
+ 
+ system_has_kms_drm = ['openbsd', 'netbsd', 'freebsd', 'gnu/kfreebsd', 'dragonfly', 'linux', 'sunos', 'android', 'managarm'].contains(host_machine.system())
++# Explicit candidate profile: no Linux DRM device on Orbis.
++with_orbis_offscreen = get_option('ps4-orbis-offscreen')
++if with_orbis_offscreen
++  if cc.get_define('__ORBIS__') == '' or get_option('default_library') != 'static'
++    error('ps4-orbis-offscreen requires the static Orbis target')
++  endif
++  if get_option('platforms').length() != 0 or get_option('egl-native-platform') != 'surfaceless'
++    error('ps4-orbis-offscreen requires only the surfaceless EGL platform')
++  endif
++  if get_option('gallium-drivers') != ['zink'] or get_option('vulkan-drivers') != ['amd']
++    error('ps4-orbis-offscreen requires Zink and RADV exclusively')
++  endif
++  if not get_option('egl').enabled() or not get_option('gles2').enabled() or with_opengl or with_gles1
++    error('ps4-orbis-offscreen requires EGL and GLES2/3 only')
++  endif
++  system_has_kms_drm = false
++  pre_args += '-DHAVE_PS4_ORBIS_OFFSCREEN'
++endif
++
+ 
+ gallium_drivers = get_option('gallium-drivers')
+ if gallium_drivers.contains('auto')
+@@ -334,7 +353,7 @@ with_vdrm = [
+ ].contains(true)
+ 
+ with_dri = false
+-if with_gallium and system_has_kms_drm
++if with_gallium and (system_has_kms_drm or with_orbis_offscreen)
+   _glx = get_option('glx')
+   _egl = get_option('egl')
+   if _glx == 'dri' or _egl.enabled() or (_glx == 'disabled' and _egl.allowed())
+diff --git a/meson.options b/meson.options
+index 9a132f8..076b248 100644
+--- a/meson.options
++++ b/meson.options
+@@ -865,3 +865,6 @@ option(
+   type : 'feature',
+   description : 'Use SPIRV-Tools for dumping SPIR-V for debugging purposes (required by CLC)'
+ )
++
++option('ps4-orbis-offscreen', type : 'boolean', value : false,
++       description : 'Static Orbis EGL/GLES Zink pbuffer candidate; no native presentation')
+diff --git a/src/egl/meson.build b/src/egl/meson.build
+index f9b0e34..9aba56d 100644
+--- a/src/egl/meson.build
++++ b/src/egl/meson.build
+@@ -200,27 +200,43 @@ egl_def = custom_target(
+   command : gen_vs_module_defs_normal_command,
+ )
+ 
+-libegl = shared_library(
+-  egl_lib_name,
+-  files_egl,
+-  c_args : [
+-    c_args_for_egl,
+-    '-D_EGL_NATIVE_PLATFORM=_EGL_PLATFORM_@0@'.format(egl_native_platform.to_upper()),
+-  ],
+-  cpp_args : [cpp_args_for_egl],
+-  gnu_symbol_visibility : 'hidden',
+-  include_directories : incs_for_egl,
+-  link_with : [link_for_egl],
+-  link_args : [ld_args_bsymbolic, ld_args_gc_sections, link_args_for_egl],
+-  link_depends : [link_deps_for_egl],
+-  dependencies : [deps_for_egl, dep_dl, dep_libdrm, dep_clock, dep_thread, idep_mesautil],
+-  install : true,
+-  version : egl_lib_version,
+-  soversion : egl_lib_soversion,
+-  name_prefix : host_machine.system() == 'windows' ? 'lib' : [],  # always use lib, but avoid warnings on !windows
+-  vs_module_defs : egl_def
+-)
+-
++if with_orbis_offscreen
++  libegl = static_library(
++    egl_lib_name,
++    files_egl,
++    c_args : [
++      c_args_for_egl,
++      '-D_EGL_NATIVE_PLATFORM=_EGL_PLATFORM_@0@'.format(egl_native_platform.to_upper()),
++    ],
++    cpp_args : [cpp_args_for_egl],
++    gnu_symbol_visibility : 'hidden',
++    include_directories : incs_for_egl,
++    link_with : [link_for_egl],
++    dependencies : [deps_for_egl, dep_dl, dep_libdrm, dep_clock, dep_thread, idep_mesautil],
++    install : true,
++  )
++else
++  libegl = shared_library(
++    egl_lib_name,
++    files_egl,
++    c_args : [
++      c_args_for_egl,
++      '-D_EGL_NATIVE_PLATFORM=_EGL_PLATFORM_@0@'.format(egl_native_platform.to_upper()),
++    ],
++    cpp_args : [cpp_args_for_egl],
++    gnu_symbol_visibility : 'hidden',
++    include_directories : incs_for_egl,
++    link_with : [link_for_egl],
++    link_args : [ld_args_bsymbolic, ld_args_gc_sections, link_args_for_egl],
++    link_depends : [link_deps_for_egl],
++    dependencies : [deps_for_egl, dep_dl, dep_libdrm, dep_clock, dep_thread, idep_mesautil],
++    install : true,
++    version : egl_lib_version,
++    soversion : egl_lib_soversion,
++    name_prefix : host_machine.system() == 'windows' ? 'lib' : [],  # always use lib, but avoid warnings on !windows
++    vs_module_defs : egl_def
++  )
++endif
+ if with_glvnd
+   configure_file(
+     configuration: {'library_path' : 'libEGL_@0@.so.0'.format(glvnd_vendor_name)},
+@@ -249,7 +265,7 @@ else
+   )
+ endif
+ 
+-if with_symbols_check
++if with_symbols_check and not with_orbis_offscreen
+   if with_glvnd
+     egl_symbols = files('egl-glvnd-symbols.txt')
+   else
+diff --git a/src/gallium/targets/dri/meson.build b/src/gallium/targets/dri/meson.build
+index 412239f..76d0bbf 100644
+--- a/src/gallium/targets/dri/meson.build
++++ b/src/gallium/targets/dri/meson.build
+@@ -37,34 +37,60 @@ else
+   libgallium_name = 'gallium-@0@'.format(meson.project_version())
+ endif
+ 
+-libgallium_dri = shared_library(
+-  libgallium_name,
+-  files('dri_target.c'),
+-  include_directories : [
+-    inc_include, inc_src, inc_mesa, inc_gallium, inc_gallium_aux, inc_util, inc_gallium_drivers,
+-    inc_gallium_winsys, include_directories('../../frontends/dri'),
+-  ],
+-  gnu_symbol_visibility : 'hidden',
+-  link_args : [ld_args_build_id, ld_args_gc_sections, gallium_dri_ld_args],
+-  link_depends : gallium_dri_link_depends,
+-  link_with : [
+-    libmesa, libgalliumvl,
+-    libgallium, libglapi, libpipe_loader_static, libws_null, libwsw, libswdri,
+-    libswkmsdri, gallium_dri_link_with
+-  ],
+-  link_whole : [libdri, gallium_dri_link_whole],
+-  dependencies : [
+-    dep_libdrm, dep_llvm, dep_thread, idep_xmlconfig, idep_mesautil,
+-    driver_swrast, driver_r300, driver_r600, driver_radeonsi, driver_nouveau,
+-    driver_kmsro, driver_v3d, driver_vc4, driver_freedreno, driver_etnaviv,
+-    driver_tegra, driver_i915, driver_svga, driver_virgl,
+-    driver_panfrost, driver_iris, driver_lima, driver_zink, driver_d3d12,
+-    driver_asahi, driver_crocus, driver_rocket, driver_ethosu
+-  ],
+-  install : true,
+-  name_suffix : libname_suffix,
+-)
+-
++if with_orbis_offscreen
++  libgallium_dri = static_library(
++    libgallium_name,
++    files('dri_target.c'),
++    include_directories : [
++      inc_include, inc_src, inc_mesa, inc_gallium, inc_gallium_aux, inc_util, inc_gallium_drivers,
++      inc_gallium_winsys, include_directories('../../frontends/dri'),
++    ],
++    gnu_symbol_visibility : 'hidden',
++    link_with : [
++      libmesa, libgalliumvl,
++      libgallium, libglapi, libpipe_loader_static, libws_null, libwsw, libswdri,
++      libswkmsdri, gallium_dri_link_with
++    ],
++    link_whole : [libdri, gallium_dri_link_whole],
++    dependencies : [
++      dep_libdrm, dep_llvm, dep_thread, idep_xmlconfig, idep_mesautil,
++      driver_swrast, driver_r300, driver_r600, driver_radeonsi, driver_nouveau,
++      driver_kmsro, driver_v3d, driver_vc4, driver_freedreno, driver_etnaviv,
++      driver_tegra, driver_i915, driver_svga, driver_virgl,
++      driver_panfrost, driver_iris, driver_lima, driver_zink, driver_d3d12,
++      driver_asahi, driver_crocus, driver_rocket, driver_ethosu
++    ],
++    install : true,
++  )
++else
++  libgallium_dri = shared_library(
++    libgallium_name,
++    files('dri_target.c'),
++    include_directories : [
++      inc_include, inc_src, inc_mesa, inc_gallium, inc_gallium_aux, inc_util, inc_gallium_drivers,
++      inc_gallium_winsys, include_directories('../../frontends/dri'),
++    ],
++    gnu_symbol_visibility : 'hidden',
++    link_args : [ld_args_build_id, ld_args_gc_sections, gallium_dri_ld_args],
++    link_depends : gallium_dri_link_depends,
++    link_with : [
++      libmesa, libgalliumvl,
++      libgallium, libglapi, libpipe_loader_static, libws_null, libwsw, libswdri,
++      libswkmsdri, gallium_dri_link_with
++    ],
++    link_whole : [libdri, gallium_dri_link_whole],
++    dependencies : [
++      dep_libdrm, dep_llvm, dep_thread, idep_xmlconfig, idep_mesautil,
++      driver_swrast, driver_r300, driver_r600, driver_radeonsi, driver_nouveau,
++      driver_kmsro, driver_v3d, driver_vc4, driver_freedreno, driver_etnaviv,
++      driver_tegra, driver_i915, driver_svga, driver_virgl,
++      driver_panfrost, driver_iris, driver_lima, driver_zink, driver_d3d12,
++      driver_asahi, driver_crocus, driver_rocket, driver_ethosu
++    ],
++    install : true,
++    name_suffix : libname_suffix,
++  )
++endif
+ shared_glapi_lib = libgallium_dri
+ 
+ if with_gallium_va
+diff --git a/src/mesa/glapi/es2api/meson.build b/src/mesa/glapi/es2api/meson.build
+index be999c1..30f995a 100644
+--- a/src/mesa/glapi/es2api/meson.build
++++ b/src/mesa/glapi/es2api/meson.build
+@@ -22,27 +22,43 @@ gles2_def = custom_target(
+   command : gen_vs_module_defs_normal_command,
+ )
+ 
+-libgles2 = shared_library(
+-  'GLESv2' + get_option('gles-lib-suffix'),
+-  ['libgles2_public.c', es2_glapi_mapi_tmp_h],
+-  vs_module_defs : gles2_def,
+-  c_args : [
+-    c_msvc_compat_args,
+-    _es2_c_args,
+-    gcc_lto_quirk,
+-  ],
+-  gnu_symbol_visibility : 'hidden',
+-  link_args : [ld_args_gc_sections],
+-  include_directories : [inc_mesa, inc_src, inc_include],
+-  link_with : shared_glapi_lib,
+-  dependencies : [dep_thread, dep_libdrm, dep_m, dep_dl, idep_mesautilc11],
+-  soversion : host_machine.system() == 'windows' ? '' : '2',
+-  version : '2.0.0',
+-  darwin_versions : '3.0.0',
+-  name_prefix : host_machine.system() == 'windows' ? 'lib' : [],  # always use lib, but avoid warnings on !windows
+-  install : true,
+-)
+-
++if with_orbis_offscreen
++  libgles2 = static_library(
++    'GLESv2' + get_option('gles-lib-suffix'),
++    ['libgles2_public.c', es2_glapi_mapi_tmp_h],
++    c_args : [
++      c_msvc_compat_args,
++      _es2_c_args,
++      gcc_lto_quirk,
++    ],
++    gnu_symbol_visibility : 'hidden',
++    include_directories : [inc_mesa, inc_src, inc_include],
++    link_with : shared_glapi_lib,
++    dependencies : [dep_thread, dep_libdrm, dep_m, dep_dl, idep_mesautilc11],
++    install : true,
++  )
++else
++  libgles2 = shared_library(
++    'GLESv2' + get_option('gles-lib-suffix'),
++    ['libgles2_public.c', es2_glapi_mapi_tmp_h],
++    vs_module_defs : gles2_def,
++    c_args : [
++      c_msvc_compat_args,
++      _es2_c_args,
++      gcc_lto_quirk,
++    ],
++    gnu_symbol_visibility : 'hidden',
++    link_args : [ld_args_gc_sections],
++    include_directories : [inc_mesa, inc_src, inc_include],
++    link_with : shared_glapi_lib,
++    dependencies : [dep_thread, dep_libdrm, dep_m, dep_dl, idep_mesautilc11],
++    soversion : host_machine.system() == 'windows' ? '' : '2',
++    version : '2.0.0',
++    darwin_versions : '3.0.0',
++    name_prefix : host_machine.system() == 'windows' ? 'lib' : [],  # always use lib, but avoid warnings on !windows
++    install : true,
++  )
++endif
+ pkg.generate(
+   name : 'glesv2',
+   filebase : 'glesv2',
+@@ -52,7 +68,7 @@ pkg.generate(
+   libraries_private : gl_priv_libs,
+ )
+ 
+-if with_symbols_check
++if with_symbols_check and not with_orbis_offscreen
+   test(
+     'es2-ABI-check',
+     symbols_check,

@@ -4,7 +4,7 @@
 
 ## 📌 Résumé
 
-Le [module VideoOut](../gpu/kodi-presenter/) copie les images RGBA dans
+Le [module VideoOut](../gpu/orbis-presenter/) copie les images RGBA dans
 deux buffers et les présente dans leur ordre d’arrivée. Un pilote simulé
 permet de tester la gestion des délais et des erreurs sur hôte.
 
@@ -63,7 +63,7 @@ Depuis le checkout du kit, utiliser le runtime LLVM 22 et les interfaces C
 préparés selon le README, ainsi que l'archive OpenOrbis 0.5.4 verrouillée.
 
 ```bash
-python3 -B gpu/kodi-presenter/qualify.py \
+python3 -B gpu/orbis-presenter/qualify.py \
   --runtime "$RUNTIME" --c-inputs "$C_INPUTS" \
   --openorbis-archive "$OPENORBIS" --output "$OUTPUT"
 ```
@@ -81,7 +81,7 @@ ligne et la fermeture. La compilation cible utilise Clang/LLVM 22.1.2
 avec wchar_t 16 bits. Le lien diagnostic contient les fonctions du presenter,
 mais son main ne les appelle pas ; aucun ELF cible n'est exécuté.
 
-Consulter [la preuve JSON](evidence/kodi-videoout.json) pour les résultats
+Consulter [la preuve JSON](evidence/orbis-videoout.json) pour les résultats
 exacts, empreintes, SHA testé et fournisseurs des imports.
 
 ## ⏭️ Suite et limites

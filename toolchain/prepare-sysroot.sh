@@ -442,8 +442,8 @@ cp -r "$HERE/libc-overlay/." "$OVERLAY/"
 # The PS4 signal context layout and machine/fpu.h, checked by the compiler.
 bash "$HERE/ucontext-overlay.sh"
 
-# Experimental Kodi profile only. Do not mix objects compiled with different stat layouts.
-if [[ "${KODI_ORBIS_STAT72:-0}" == 1 ]]; then
+# Experimental Orbis profile only. Do not mix objects compiled with different stat layouts.
+if [[ "${PS4_KIT_ORBIS_STAT72:-0}" == 1 ]]; then
     [[ "$CLANG_VER" == 22 ]] || { echo "stat72 requires LLVM 22" >&2; exit 1; }
     src="$OPENORBIS/include/bits/stat.h"
     [[ $(grep -c 'mode_t st_mode;' "$src") == 1 ]]

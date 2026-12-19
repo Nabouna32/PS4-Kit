@@ -102,7 +102,7 @@ def check_wide_functions(base, output):
         objects.append(renamed)
     host = output / "wide-host-test"
     runtime.run("clang-22", "-std=c11", "-Wall", "-Wextra", "-Werror",
-                str(HERE / "test-kodi-wide.c"), *map(str, objects), "-o", str(host))
+                str(HERE / "test-orbis-wide.c"), *map(str, objects), "-o", str(host))
     runtime.run(str(host))
     return {"status": "HOST_PURE_FUNCTION_TEST_PASSED", "object_sha256": results}
 
