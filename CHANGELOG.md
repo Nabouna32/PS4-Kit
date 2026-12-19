@@ -1,5 +1,11 @@
 # PS4 Kit — Journal des changements
 
+## Non publié
+
+- Le profil LLVM 22 utilise le nom `orbis-llvm22-native`, le vérificateur `bin/verify-orbis-sdk.py` et l’en-tête unique `<ps4-kit/window.h>`.
+- Les options Mesa sont `ps4-orbis-offscreen` et `ps4-orbis-videoout`. La plateforme EGL se nomme `orbis-videoout`.
+- Recréer les répertoires de compilation et les exports avant de relier les applications.
+
 ## 0.1.0-alpha.2 · 19 décembre 2026
 
 **Préversion en sources pour les développeurs C et C++ sur PS4.** Le profil LLVM 22 permet de compiler une application indépendante avec CMake. LLVM 21 reste le choix par défaut.
@@ -11,7 +17,7 @@
 - Une commande unique, `./ps4-kit`, regroupe la préparation, la construction du runtime, l’extraction des fichiers OpenOrbis, la qualification Mesa, l’export et les vérifications.
 - La commande `./ps4-kit export` construit un SDK autonome à partir du runtime, des fichiers OpenOrbis et des bibliothèques Mesa qualifiées.
 - Un [exemple C/C++](https://github.com/Nabouna32/ps4-kit/tree/v0.1.0-alpha.2/samples/hello-llvm22) et une sonde EGL hors écran permettent de vérifier la compilation et la liaison. L’option `--probe` accepte une autre sonde.
-- Les nouveaux exports fournissent `<ps4-kit/window.h>`. Les anciens chemins et identifiants restent compatibles.
+- Les nouveaux exports fournissent `<ps4-kit/window.h>`.
 
 ### Bilan du fork depuis iHaiDeeZ/ps4-kit
 
