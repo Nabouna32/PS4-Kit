@@ -166,10 +166,12 @@ def metadata(output, archives):
     (cmake_dir / "PS4KitConfig.cmake").write_text("\n".join(lines).replace("@{", chr(36) + "{"))
 
 
-def export(work, runtime, c_inputs, archive, kodi, qualified, output):
+def export(work, runtime, c_inputs, archive, kodi, qualified, output, mesa_source=None):
     graphics.load_native()
-    graphics.verify_inputs(work, runtime, c_inputs, archive, kodi)
-    evidence_path = KIT / "docs/evidence/kodi-mesa-native.json"
+    graphics.verify_inputs(work, runtime, c_inputs, archive, kodi, mesa_source)
+    stat72 = mesa_source is not None
+    evidence_path = KIT / ("docs/evidence/kodi-mesa-stat72.json" if stat72
+                           else "docs/evidence/kodi-mesa-native.json")
     evidence = json.loads(evidence_path.read_text())
     require(evidence["native_lock_sha256"] == digest(KIT / "gpu/kodi-mesa-native.lock.json")
             and evidence["mesa_tree"] == graphics.LOCK["mesa"]["patched_tree"],
@@ -178,7 +180,13 @@ def export(work, runtime, c_inputs, archive, kodi, qualified, output):
     header_lock = json.loads((HERE / "kodi-sdk-headers.lock.json").read_text())
     require(header_lock["runtime_lock_sha256"] == digest(HERE / "kodi-runtime.lock"),
             "Header lock runtime mismatch")
-    for name, sha in header_lock["independent_runtime_header_trees_sha256"].items():
+    headers = header_lock["independent_runtime_header_trees_sha256"]
+    if stat72:
+        abi_path = HERE / "kodi-stat72.lock.json"
+        require(evidence["stat72_lock_sha256"] == digest(abi_path),
+                "Native proof does not match the stat72 ABI")
+        headers = json.loads(abi_path.read_text())["headers"]
+    for name, sha in headers.items():
         require(graphics.link.prepare.tree_digest(runtime / "sysroot" / name) == sha,
                 f"Runtime header tree changed: {name}")
     require(not run("git", "status", "--porcelain").strip(), "Commit SDK recipe before export")
@@ -192,6 +200,10 @@ def export(work, runtime, c_inputs, archive, kodi, qualified, output):
                     "SDL2", "freetype", "ft2build.h", "stb"))
     copy_tree(runtime / "sysroot/include/c++", output / "include/c++")
     copy_tree(runtime / "sysroot/libc-overlay", output / "libc-overlay")
+    if stat72:
+        # A consumer may put include/ before libc-overlay/ (e.g. -I vs -isystem).
+        # Export the same verified declaration through both search paths.
+        shutil.copyfile(output / "libc-overlay/bits/stat.h", output / "include/bits/stat.h")
     for name in ("EGL", "GLES2", "GLES3", "KHR", "vulkan", "vk_video"):
         copy_tree(work / "mesa-stable/include" / name, output / "include" / name)
     presenter = KIT / "gpu/kodi-presenter"
@@ -251,6 +263,9 @@ def export(work, runtime, c_inputs, archive, kodi, qualified, output):
               "clock_runtime_lock_sha256": digest(HERE / "kodi-clock-runtime.lock.json"),
               "exported_archives": archives, "files": inventory(output),
               "status": "LOCAL_CANDIDATE_NOT_DISTRIBUTED"}
+    if stat72:
+        record["stat72_lock_sha256"] = digest(abi_path)
+        record["stat_abi"] = "orbis-stat72"
     (output / "sdk-manifest.json").write_text(json.dumps(record, indent=2) + "\n")
     return verify(output)
 
@@ -262,6 +277,7 @@ def main():
     for name in ("workspace", "runtime", "c-inputs", "openorbis-archive", "kodi",
                  "qualified", "output"):
         create.add_argument("--" + name, type=Path, required=True)
+    create.add_argument("--mesa-source", type=Path)
     check = modes.add_parser("verify")
     check.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -270,7 +286,7 @@ def main():
             values = [getattr(args, name).resolve() for name in
                       ("workspace", "runtime", "c_inputs", "openorbis_archive",
                        "kodi", "qualified", "output")]
-            record = export(*values)
+            record = export(*values, mesa_source=args.mesa_source)
         else:
             record = verify(args.output.resolve())
         print(f"SDK verified: {len(record['files'])} files; {len(record['exported_archives'])} Mesa archives")

@@ -1,6 +1,6 @@
 # 🧰 Profil SDK Kodi LLVM 22
 
-Version 1.7 · 2026-12-18 20:20 (Europe/Paris)
+Version 1.8 · 2026-12-19 02:51 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -218,3 +218,25 @@ taille et le nombre de blocs. Le type des arguments mode_t reste inchangé.
 Le profil par défaut conserve son ABI. Reconstruire tous les consommateurs
 avant qualification. Ne pas mélanger les deux dispositions dans un SDK.
 La mesure matérielle de la taille seule ne qualifie pas les autres champs.
+
+### 🧪 Qualification isolée de stat72
+
+Le candidat GFX20 valide la lecture de taille dans Kodi. Pour étendre
+cette ABI au runtime, préparer deux arbres LLVM 22 propres avec les
+archives verrouillées et construire chacun avec
+`KODI_ORBIS_STAT72=1 bash toolchain/build-kodi-runtime.sh "$RUNTIME"`.
+Comparer les sysroots et le verrou `toolchain/kodi-stat72.lock.json`.
+Seuls les objets libc++ directory_entry et operations changent dans
+les trois archives du runtime par rapport à la référence unwind24.
+
+Créer un espace graphique neuf avec les entrées hôtes qualifiées sous
+`host-inputs`. Préparer zlib avec
+`bash gpu/prepare-kodi-stat72.sh "$WORK" "$RUNTIME" "$ZLIB_ARCHIVE"`.
+Ajouter `--mesa-source "$MESA_REFERENCE"` aux commandes de qualification
+native et d’export. Le dépôt Mesa de référence fournit les objets Git.
+Les patches sont rejoués dans un index privé et la copie générée est
+vérifiée avant compilation. La preuve stat72 reste distincte de la
+qualification graphique historique. Exécuter ensuite
+`python3 -B toolchain/test-kodi-stat72.py "$SDK"` et les tests SDK.
+Les deux chemins d’inclusion exposent la même déclaration de stat.
+Le test C et C++ ne prouve pas les valeurs des champs sur console.
