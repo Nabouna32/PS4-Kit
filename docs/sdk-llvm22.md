@@ -30,3 +30,4 @@ args=(--workspace "$WORK" --runtime "$RUNTIME" --c-inputs "$C_INPUTS" --openorbi
 - Pour un sysroot avec `st_size` à l’octet 72 de `struct stat`, ajouter `--mesa-source "$MESA_SOURCE"` aux deux commandes qui utilisent `args`.
 - Pour remplacer la sonde EGL intégrée, passer `--probe /chemin/main.c` à `mesa`. La preuve enregistre l’empreinte du fichier.
 - Pour reconstruire les objets du runtime séparément, utiliser `./ps4-kit runtime --sdk "$SDK" --output "$OUT"`. Une modification des wrappers exige un nouvel export complet.
+- Le fichier `link.x` de l’export aligne le segment TLS sur 32 octets. Avec un runtime reconstruit séparément, utiliser `$OUT/link.x` avec les objets de ce même dossier.

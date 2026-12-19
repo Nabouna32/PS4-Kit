@@ -5,6 +5,7 @@ import argparse
 import os
 from pathlib import Path
 import subprocess
+import struct
 import sys
 import tempfile
 
@@ -32,6 +33,25 @@ with tempfile.TemporaryDirectory() as tmp:
     for obj in ("kit-core.o", "kit-heap.o", "kit-registry.o", "ps4_net.o", "ps4_statvfs.o"):
         if (root / "a/lib" / obj).read_bytes() != (root / "b/lib" / obj).read_bytes():
             sys.exit(f"Non-reproducible runtime object: {obj}")
+    script = root / "a/link.x"
+    if script.read_bytes() != (root / "b/link.x").read_bytes():
+        sys.exit("Non-reproducible linker script")
+    subprocess.run(["clang-22", "--target=x86_64-pc-freebsd12-elf", "-fdata-sections",
+                    "-x", "c", "-", "-c", "-o", root / "tls.o"], check=True,
+                   input=b"_Thread_local char ready = 1; _Thread_local char buffer[43];")
+    elf = root / "tls.elf"
+    subprocess.run(["ld.lld-22", "-pie", "-e", "0", "-T", script, root / "tls.o",
+                    "-o", elf], check=True)
+    data = elf.read_bytes()
+    start, = struct.unpack_from("<Q", data, 32)
+    size, count = struct.unpack_from("<HH", data, 54)
+    headers = [struct.unpack_from("<IIQQQQQQ", data, start + size * i) for i in range(count)]
+    tls, = [h for h in headers if h[0] == 7]
+    _, _, offset, address, _, filesz, memsz, alignment = tls
+    if (alignment != 32 or memsz < 44 or filesz < 1 or filesz > memsz
+            or any(value % 32 for value in (offset, address, memsz)) or data[offset] != 1):
+        sys.exit(f"Invalid Orbis PT_TLS: {tls}")
+    print("PASS PT_TLS")
     symbols = subprocess.check_output(["llvm-nm-22", "--defined-only", "--extern-only",
                                        root / "a/lib/ps4_statvfs.o"], text=True)
     if {line.split()[-1] for line in symbols.splitlines()} != {"__wrap_statvfs", "__wrap_fstatvfs"}:

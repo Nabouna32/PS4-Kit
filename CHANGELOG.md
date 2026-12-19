@@ -1,5 +1,9 @@
 # PS4 Kit — Journal des changements
 
+## En développement
+
+- Le profil LLVM 22 aligne le segment TLS sur 32 octets et rassemble les sections par variable. L’export SDK et la commande `runtime` fournissent le même script `link.x`.
+
 ## 0.1.0-alpha.3 · 19 décembre 2026
 
 **Préversion en sources pour les développeurs C et C++ sur PS4.** Le profil LLVM 22 permet de compiler une application indépendante avec CMake. LLVM 21 reste le choix par défaut.
