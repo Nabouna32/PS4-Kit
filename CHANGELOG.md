@@ -4,27 +4,27 @@
 
 ## 0.1.0-alpha.1 · 19 décembre 2026
 
-[Préversion publique en sources](https://github.com/Nabouna32/ps4-kit/releases/tag/v0.1.0-alpha.1) · [Révision a543259](https://github.com/Nabouna32/ps4-kit/tree/a543259baa0968f8d4b6426d1c3920efc747089e)
+[Préversion en sources](https://github.com/Nabouna32/ps4-kit/releases/tag/v0.1.0-alpha.1) · [Différences avec la base amont](https://github.com/Nabouna32/ps4-kit/compare/9c4db0d987978a6f8220df19c1b2b7f4ca25ffb1...v0.1.0-alpha.1)
 
-### Intégration dans une application
+### Kit commun
 
-| Changement | Effet |
+| Changement | Portée |
 |---|---|
-| [Export LLVM 22](https://github.com/Nabouna32/ps4-kit/pull/21) | Le port Kodi dispose d’un export dédié. Les autres portages conservent le profil général LLVM 21. |
-| [Runtime local](https://github.com/Nabouna32/ps4-kit/pull/41) | Les développeurs peuvent reconstruire cinq objets à partir d’un export existant. Les appels statvfs sont isolés des autres fonctions de fichiers. |
-| [Reprise après échec](https://github.com/Nabouna32/ps4-kit/pull/47) | Le répertoire final apparaît après validation des wrappers. Après une erreur de compilation, la même commande peut être relancée. |
-| [Affichage](https://github.com/Nabouna32/ps4-kit/pull/19) | EGL et Mesa sont raccordés à la présentation VideoOut pour Kodi. |
+| [Sélection de Clang](https://github.com/Nabouna32/ps4-kit/pull/3) | CMake et le shell utilisent le même `CLANG_VER`. Les versions contradictoires sont refusées. LLVM 21 reste le choix par défaut. |
+| [Erreurs de fin de thread](https://github.com/Nabouna32/ps4-kit/pull/5) | Le runtime signale les échecs d’enregistrement des destructeurs C++. |
+| [Nettoyage des objets locaux au thread](https://github.com/Nabouna32/ps4-kit/pull/30) | Les objets créés pendant la destruction d’autres objets sont traités avant les plus anciens. |
+| [Espace disque](https://github.com/Nabouna32/ps4-kit/pull/41) | Les fonctions existantes `statvfs` et `fstatvfs` peuvent être intégrées séparément des adaptations de chemins. |
+| [Tests sur hôte](https://github.com/Nabouna32/ps4-kit/pull/45) | `bash toolchain/check-runtime.sh` vérifie les fins de thread et les mesures de stockage sans console. |
 
-### Correctifs du runtime
+### Profil facultatif LLVM 22
 
-- [Destructeurs de threads](https://github.com/Nabouna32/ps4-kit/pull/30) — gestion des destructeurs qui enregistrent de nouvelles opérations pendant la fermeture.
-- [Exceptions C++](https://github.com/Nabouna32/ps4-kit/pull/25) — utilisation des tables DWARF pour le déroulement de pile du profil statique LLVM 22.
-- [Compatibilité système](https://github.com/Nabouna32/ps4-kit/pull/39) — vérification conjointe de la disposition de `stat`, de libunwind et des fonctions [getrandom et getentropy](https://github.com/Nabouna32/ps4-kit/pull/35).
+Ce profil a été testé avec Kodi. Les autres applications peuvent garder leur configuration actuelle.
 
-### Tests et limites
+- [Export dédié](https://github.com/Nabouna32/ps4-kit/pull/21) avec [contrôles de compatibilité](https://github.com/Nabouna32/ps4-kit/pull/39) de la structure `stat`, de libunwind et des fonctions de génération aléatoire.
+- [Exceptions C++](https://github.com/Nabouna32/ps4-kit/pull/25) avec les tables DWARF du profil statique LLVM 22.
+- [Reconstruction de cinq objets](https://github.com/Nabouna32/ps4-kit/pull/41) et [reprise après échec](https://github.com/Nabouna32/ps4-kit/pull/47) sans laisser une sortie partielle.
+- [Intégration graphique](https://github.com/Nabouna32/ps4-kit/pull/19) reliant EGL et Mesa à VideoOut dans le parcours de référence.
 
-- [x] [Commande commune avec la CI](https://github.com/Nabouna32/ps4-kit/pull/45) pour vérifier les fins de thread et les mesures d’espace disque sur hôte.
-- [x] Double compilation locale des cinq objets avec un export LLVM 22 et test de reprise après échec.
-- [x] Archive téléchargée depuis GitHub, empreinte vérifiée et tests hôtes exécutés après extraction.
+### Validation
 
-Le [contrôle Videodec](https://github.com/Nabouna32/ps4-kit/pull/37) vérifie hors ligne les signatures et la disposition des structures. Il ne décode aucune vidéo sur console. L’archive ne fournit ni sysroot, ni bibliothèques externes précompilées, ni paquet PS4.
+Les tests hôtes ont été exécutés depuis l’archive publiée. Avec un export LLVM 22 préparé, deux compilations locales ont produit les mêmes cinq objets. Le [contrôle Videodec](https://github.com/Nabouna32/ps4-kit/pull/37) vérifie uniquement les signatures et la disposition des structures hors ligne. La lecture accélérée sur PS4 reste à développer et à tester.
