@@ -126,10 +126,14 @@ def compile_runtime(output, runtime):
         run("clang-22", *flags, "-std=c11", "-c", str(KIT / "runtime/ps4_random.c"),
             "-o", str(random_obj))
         run("ld.lld-22", "-r", str(core), str(random_obj), "-o", str(combined))
-        combined.replace(core)
+        # Kodi's OrbisRandom.cpp provides its own getrandom. Keep that
+        # definition authoritative when present. Standalone consumers
+        # resolve this fallback before consulting libc.a.
+        run("llvm-objcopy-22", "--weaken-symbol=getrandom", str(combined), str(core))
     defined = graphics.link.symbols(run("llvm-nm-22", "--defined-only", "--extern-only",
                                          "--format=posix", str(core)))
-    require({"getentropy", "getrandom"}.issubset(defined), "Missing Orbis entropy providers")
+    require(defined.get("getrandom") == "W" and defined.get("getentropy") == "T",
+            "Incorrect Orbis entropy provider bindings")
     wraps = sorted(n.removeprefix("__wrap_") for n in defined if n.startswith("__wrap_"))
     (output / "link-wraps.txt").write_text(" ".join("-Wl,--wrap=" + n for n in wraps) + "\n")
 
