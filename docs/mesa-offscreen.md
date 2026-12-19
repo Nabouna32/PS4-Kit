@@ -1,13 +1,13 @@
 # 🎨 Mesa EGL/GLES — qualification hors écran
 
-Version 1 · 2026-12-15 00:56 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-19 21:55 (Europe/Paris)
 
 ## 📌 Résumé
 
-Mesa 26.0.8, 35 patches RADV existants et 6 adaptations du profil Kodi.
-Clang 22.1.2, runtime LLVM 22 wchar_t 16 bits, zlib 1.3 reconstruite.
-Le profil historique du kit reste inchangé. Le profil Kodi est hors écran :
-EGL surfaceless/pbuffer, GLES2/3, Zink et RADV statiques, sans DRM.
+Le profil hors écran associe Mesa 26.0.8, EGL, GLES 2 et 3, Zink et RADV.
+La [sonde EGL](../gpu/egl-probe.c) crée un pbuffer de 1 × 1 pixel,
+le remplit de rouge et vérifie la couleur lue lors de son exécution.
+La commande `./ps4-kit mesa` compile et lie cette sonde.
 
 ## 🧭 Choix et limites
 
@@ -32,7 +32,7 @@ Préparer le runtime et les interfaces C selon le README du kit. Les valeurs
 des variables ci-dessous sont des chemins absolus distincts :
 
 - KIT : clone du kit
-- WORK : dossier candidat Mesa ; RUNTIME : résultat de build-kodi-runtime ;
+- WORK : dossier candidat Mesa ; RUNTIME : résultat de `./ps4-kit build-runtime` ;
 - C_INPUTS : openorbis-link-inputs issu de `./ps4-kit inputs` ;
 - OPENORBIS : archive OpenOrbis 0.5.4 verrouillée ;
 - ZLIB : archive zlib-1.3.tar.xz verrouillée.
@@ -83,13 +83,6 @@ y compris faibles. Il ne lance jamais l'ELF cible.
 ## 🧪 Vérifications et suite
 
 La preuve [JSON](evidence/kodi-mesa-offscreen.json) identifie les SHA testés,
-les archives, les membres et les imports de la sonde ELF64 PIE. Les tests hôte
-de probes/graphics utilisent Mesa hôte, pas le GPU PS4. La compilation initiale
-a été suivie de corrections et reconstructions incrémentales ; la répétition
-du lien ne constitue pas un second build indépendant depuis zéro.
-
-Pas de fenêtre native, présentation VideoOut, paquet, exécution PS4 ou build
-complet de Kodi qualifié par cette étape. La consommation CMake par Kodi,
-le WSI natif et la qualification sur console restent à traiter dans #1 et
-Nabouna32/Kodi-PS4#274, #237. Aucune régression historique à déduire de cette
-seule qualification isolée.
+les archives, les membres et les imports de la sonde ELF64 PIE. La validation du rendu
+sur le GPU de la console nécessite d’exécuter la sonde sur PS4.
+Pour présenter les images à l’écran, suivre le [guide EGL natif](mesa-native.md).

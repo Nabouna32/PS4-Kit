@@ -9,7 +9,7 @@
 ### Nouveautés de cette version
 
 - Une commande unique, `./ps4-kit`, regroupe la préparation, la construction du runtime, l’extraction des fichiers OpenOrbis, la qualification Mesa, l’export et les vérifications.
-- L’export et les tests graphiques fonctionnent sans les sources de Kodi. Les tests spécifiques au port sont désormais maintenus dans son dépôt.
+- La commande `./ps4-kit export` construit un SDK autonome à partir du runtime, des fichiers OpenOrbis et des bibliothèques Mesa qualifiées.
 - Un [exemple C/C++](https://github.com/Nabouna32/ps4-kit/tree/v0.1.0-alpha.2/samples/hello-llvm22) et une sonde EGL hors écran permettent de vérifier la compilation et la liaison. L’option `--probe` accepte une autre sonde.
 - Les nouveaux exports fournissent `<ps4-kit/window.h>`. Les anciens chemins et identifiants restent compatibles.
 

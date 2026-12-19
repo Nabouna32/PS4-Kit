@@ -1,13 +1,12 @@
 # Mesa EGL natif
 
-Version 1 · 2026-12-15 03:21 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-19 21:55 (Europe/Paris)
 
 ## Résumé
 
-Profil candidat distinct de la qualification hors écran, avec le presenter
-VideoOut de #16 et la base Mesa 26.0.8 de #10. Il compile et lie une sonde
-fenêtre EGL et la sonde pbuffer fournie avec le kit. Pas de lancement matériel,
-de paquet, de validation fonctionnelle de Kodi ou de promotion du SDK.
+Ce profil relie EGL à VideoOut via Mesa 26.0.8. La qualification produit
+deux exécutables Orbis, une sonde de fenêtre native et une sonde hors écran.
+Le pilote simulé permet de vérifier les erreurs de présentation sur hôte.
 
 ## Contrat graphique
 
@@ -36,7 +35,7 @@ de paquet, de validation fonctionnelle de Kodi ou de promotion du SDK.
 
 ## Qualification reproductible
 
-Suivre la [préparation Mesa hors écran](kodi-mesa-offscreen.md), puis
+Suivre la [préparation Mesa hors écran](mesa-offscreen.md), puis
 appliquer les trois patches de `gpu/mesa-kodi-native-patches/` dans
 l'ordre du [verrou natif](../gpu/kodi-mesa-native.lock.json). Réutiliser
 les entrées verrouillées et le cache existant. Ne pas modifier le checkout
@@ -72,15 +71,11 @@ empreintes, imports et résultats. Le témoin
 et alterne neuf clear rouge/vert/bleu avec contrôle de retour de
 `eglSwapBuffers`. Ne pas lancer ces ELF dans WSL.
 
-## Étapes suivantes
+## Vérifications sur PS4
 
-Intégrer le candidat dans la consommation CMake de Kodi Piers RC2 et
-préparer le témoin natif pour une session de laboratoire autorisée.
-Sur PS4 réelle, vérifier l'ordre des couleurs, les flips, les fences et
-l'arrêt sans libération prématurée. Le choix FIFO + copie privilégie une
-référence de correction, non une performance mesurée. Le zéro-copie sera
-comparé après cette validation. Suivi : #1, Nabouna32/Kodi-PS4#237,
-Nabouna32/Kodi-PS4#274.
+- [ ] Vérifier les couleurs et la succession des images à l’écran.
+- [ ] Attendre la fin des opérations GPU avant de réutiliser les buffers.
+- [ ] Contrôler la libération des ressources lors de la fermeture.
 
 ### GFX9 — fenêtres RGBA pour le chargeur Kopper VideoOut
 
@@ -128,4 +123,4 @@ exerce les deux chemins avec une fonction simulée et le compteur circulaire.
 
 Contrôler sur PS4 le premier résultat GNM, le coût des appels supplémentaires,
 la suspension après inactivité, la reprise et la fermeture depuis le menu
-système. Une fermeture interne Kodi est un essai distinct.
+système. Tester aussi la fermeture depuis l’application.

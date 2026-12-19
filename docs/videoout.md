@@ -1,23 +1,22 @@
-# 🎨 Présentation VideoOut — candidat Kodi
+# Présentation des images avec VideoOut
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-15 02:58 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-19 21:55 (Europe/Paris)
 
 ## 📌 Résumé
 
-Le presenter [gpu/kodi-presenter](../gpu/kodi-presenter/) est une première
-implémentation indépendante du contrat de scanout de Kodi. Il ne remplace
-pas encore le WSI de Mesa : il est compilé et lié, et le même adaptateur
-est testé sur l'hôte contre un pilote simulé.
+Le [module VideoOut](../gpu/kodi-presenter/) copie les images RGBA dans
+deux buffers et les présente dans leur ordre d’arrivée. Un pilote simulé
+permet de tester la gestion des délais et des erreurs sur hôte.
 
 ## 🧭 Architecture retenue
 
 | Alternative | Décision |
 |---|---|
-| Réutilisation du WSI historique du kit | Écartée pour Kodi : timeouts suivis de réutilisation, échec GPU ignoré, provenance à clarifier. |
+| Réutilisation du WSI historique du kit | Écartée en raison du risque de réutilisation d’un buffer après expiration du délai GPU. |
 | Présentation FIFO par copie RGBA | Retenue comme référence de qualification, avec une seule soumission en attente et deux buffers indépendants des images GPU. |
 | Zéro-copie / flip asynchrone GPU | À comparer après preuve matérielle de la synchronisation, de la propriété et du retrait des images. |
 
-La référence de rendu demeure [Mesa EGL/GLES hors écran](kodi-mesa-offscreen.md).
+La référence de rendu demeure [Mesa EGL/GLES hors écran](mesa-offscreen.md).
 Le futur WSI Mesa devra appeler ce presenter, sans charger simultanément
 le WSI historique. Aucune modification du WSI ni de Mesa existants dans ce lot.
 Code nouveau MIT ; seules les déclarations publiques OpenOrbis de l'archive
@@ -87,14 +86,11 @@ exacts, empreintes, SHA testé et fournisseurs des imports.
 
 ## ⏭️ Suite et limites
 
-Le [raccordement EGL/Kopper et WSI Mesa](kodi-mesa-native.md) est compilé
+Le [raccordement EGL/Kopper et WSI Mesa](mesa-native.md) est compilé
 et lié pour Orbis, avec tests du pont sur pilote simulé. La propagation
 des erreurs jusque dans eglSwapBuffers reste à exécuter sur cible.
 Vérifier la résolution,
 le format et la cohérence mémoire, le statut initial, l'arrêt propre et la
 libération matérielle (notamment si UnregisterBuffers refuse un buffer
 encore affiché). Ne pas supposer que Close suffit ni inventer un flip blank.
-Tester le rendu hors écran et la présentation séparément. La sonde native
-sur console personnelle reste conditionnée au scénario et au déploiement
-autorisés du laboratoire Kodi (#237, #274, #272). Pas de validation TV,
-de packaging ni de promotion du SDK par cette seule PR.
+Tester le rendu hors écran et la présentation séparément. Consigner le résultat de chaque essai sur console.

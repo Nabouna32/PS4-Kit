@@ -1,6 +1,6 @@
 # Produire un export LLVM 22
 
-[Compiler une application](profil-llvm22.md) · [Préparer Mesa](kodi-mesa-offscreen.md) · [VideoOut](kodi-mesa-native.md)
+[Compiler une application](profil-llvm22.md) · [Préparer Mesa](mesa-offscreen.md) · [VideoOut](mesa-native.md)
 
 ## Entrées
 
@@ -30,9 +30,3 @@ args=(--workspace "$WORK" --runtime "$RUNTIME" --c-inputs "$C_INPUTS" --openorbi
 - Pour un sysroot avec `st_size` à l’octet 72 de `struct stat`, ajouter `--mesa-source "$MESA_SOURCE"` aux deux commandes qui utilisent `args`.
 - Pour remplacer la sonde EGL intégrée, passer `--probe /chemin/main.c` à `mesa`. La preuve enregistre l’empreinte du fichier.
 - Pour reconstruire les objets du runtime séparément, utiliser `./ps4-kit runtime --sdk "$SDK" --output "$OUT"`. Une modification des wrappers exige un nouvel export complet.
-
-## Compatibilité
-
-Le nom de profil `kodi-llvm22-native`, les anciens en-têtes et certains noms de fichiers
-restent présents pour les manifestes et preuves existants. Aucune source d’application
-n’est requise. Chaque port maintient ses propres scénarios d’intégration.
