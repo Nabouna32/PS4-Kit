@@ -1,44 +1,38 @@
 # PS4 Kit — Journal des changements
 
-[Accueil](README.md) · [Guide d’intégration](docs/integration.md)
+## 0.1.0-alpha.2 · 19 décembre 2026
 
-## Non publié
+**Préversion en sources pour les développeurs C et C++ sur PS4.** Le profil LLVM 22 permet de compiler une application indépendante avec CMake. LLVM 21 reste le choix par défaut.
 
-### Ajouts
+[Différences depuis le fork](https://github.com/Nabouna32/ps4-kit/compare/9c4db0d987978a6f8220df19c1b2b7f4ca25ffb1...v0.1.0-alpha.2) · [Guide LLVM 22](https://github.com/Nabouna32/ps4-kit/blob/v0.1.0-alpha.2/docs/profil-llvm22.md) · [Licence](https://github.com/Nabouna32/ps4-kit/blob/v0.1.0-alpha.2/LICENSE)
 
-- [Commande `./ps4-kit`](docs/sdk-llvm22.md) pour préparer le runtime, extraire les entrées OpenOrbis, qualifier Mesa, exporter et vérifier le SDK.
-- [Exemple C et C++ LLVM 22](samples/hello-llvm22) et sonde EGL hors écran compilés par `./ps4-kit check "$SDK"`.
-- En-tête public `<ps4-kit/window.h>` pour la fenêtre native. L’ancien chemin reste disponible.
+### Nouveautés depuis l’alpha.1
 
-### Corrections et migration
+- Une commande unique, `./ps4-kit`, regroupe la préparation, la construction du runtime, l’extraction des fichiers OpenOrbis, la qualification Mesa, l’export et les vérifications.
+- L’export et les tests graphiques fonctionnent sans les sources de Kodi. Les tests spécifiques au port sont désormais maintenus dans son dépôt.
+- Un [exemple C/C++](https://github.com/Nabouna32/ps4-kit/tree/v0.1.0-alpha.2/samples/hello-llvm22) et une sonde EGL hors écran permettent de vérifier la compilation et la liaison. L’option `--probe` accepte une autre sonde.
+- Les nouveaux exports fournissent `<ps4-kit/window.h>`. Les anciens chemins et identifiants restent compatibles.
 
-- L’export et la qualification Mesa fonctionnent sans dépôt Kodi. La sonde intégrée peut être remplacée avec `--probe`.
-- Les tests des sources ABI, TLS, graphiques et du fournisseur aléatoire propres à Kodi passent dans le dépôt du port.
-- Les exports existants restent vérifiables. Pour obtenir le nouvel en-tête, produire un nouvel export.
+### Bilan du fork depuis iHaiDeeZ/ps4-kit
+
+La comparaison part de [9c4db0d](https://github.com/iHaiDeeZ/ps4-kit/commit/9c4db0d987978a6f8220df19c1b2b7f4ca25ffb1). Le runtime de base, le réseau, les fonctions de stockage et le générateur aléatoire existaient déjà en amont.
+
+| Domaine | Ajouts et corrections du fork |
+|---|---|
+| Compilation | [Sélection cohérente de Clang](https://github.com/Nabouna32/ps4-kit/pull/3) entre CMake et l’environnement. Profil LLVM 22.1.2 avec libc++, libc++abi, libunwind et `wchar_t` sur 16 bits. |
+| Distribution du SDK | [Export déplaçable](https://github.com/Nabouna32/ps4-kit/pull/21) avec configuration CMake, métadonnées pkg-config, manifeste et vérification des empreintes. Correction du contrôle des chemins après déplacement. |
+| C++ | Correction de la liaison de [std::chrono](https://github.com/Nabouna32/ps4-kit/pull/23) sans dépendance à librt. Utilisation des [tables DWARF](https://github.com/Nabouna32/ps4-kit/pull/25) pour les exceptions avec les bibliothèques statiques. |
+| Fin de thread | Les erreurs d’enregistrement des destructeurs sont remontées. Les [destructeurs enregistrés pendant le nettoyage](https://github.com/Nabouna32/ps4-kit/pull/30) passent avant les plus anciens. |
+| Stockage | [Séparation de statvfs et fstatvfs](https://github.com/Nabouna32/ps4-kit/pull/41) des adaptations de chemins. Contrôle en C et C++ de la structure Orbis `stat` de 120 octets avec `st_size` à l’octet 72. |
+| Fonctions aléatoires | [Intégration de getentropy et getrandom](https://github.com/Nabouna32/ps4-kit/pull/35) au cœur de l’export LLVM 22. Une application peut fournir sa propre fonction `getrandom`. |
+| Graphismes | [EGL et OpenGL ES hors écran via Mesa et Zink](https://github.com/Nabouna32/ps4-kit/pull/11), puis [présentation FIFO sur VideoOut](https://github.com/Nabouna32/ps4-kit/pull/19). Tests simulés des délais, des erreurs et de la fermeture. |
+| Reconstruction | Cinq objets du runtime peuvent être recompilés séparément. [Une compilation interrompue](https://github.com/Nabouna32/ps4-kit/pull/47) ne laisse plus de sortie partielle à réutiliser. |
+| Vérifications | Tests sur hôte et en CI pour les fins de thread et l’espace disque. Contrôles de liaison du démarrage, de la sortie du processus et des imports ELF. |
+
+### Limites de cette préversion
+
+L’archive contient les sources du kit. Les bibliothèques tierces précompilées, le sysroot et les paquets PS4 sont à fournir ou à construire séparément. Les tests graphiques sur hôte ne valident pas le rendu sur console. Le [contrôle Videodec AVC](https://github.com/Nabouna32/ps4-kit/pull/37) vérifie les structures et signatures hors ligne. Le décodage matériel reste à implémenter.
 
 ## 0.1.0-alpha.1 · 19 décembre 2026
 
-[Préversion en sources](https://github.com/Nabouna32/ps4-kit/releases/tag/v0.1.0-alpha.1) · [Différences avec la base amont](https://github.com/Nabouna32/ps4-kit/compare/9c4db0d987978a6f8220df19c1b2b7f4ca25ffb1...v0.1.0-alpha.1)
-
-### Kit commun
-
-| Changement | Portée |
-|---|---|
-| [Sélection de Clang](https://github.com/Nabouna32/ps4-kit/pull/3) | CMake et le shell utilisent le même `CLANG_VER`. Les versions contradictoires sont refusées. LLVM 21 reste le choix par défaut. |
-| [Erreurs de fin de thread](https://github.com/Nabouna32/ps4-kit/pull/5) | Le runtime signale les échecs d’enregistrement des destructeurs C++. |
-| [Nettoyage des objets locaux au thread](https://github.com/Nabouna32/ps4-kit/pull/30) | Les objets créés pendant la destruction d’autres objets sont traités avant les plus anciens. |
-| [Espace disque](https://github.com/Nabouna32/ps4-kit/pull/41) | Les fonctions existantes `statvfs` et `fstatvfs` peuvent être intégrées séparément des adaptations de chemins. |
-| [Tests sur hôte](https://github.com/Nabouna32/ps4-kit/pull/45) | `bash toolchain/check-runtime.sh` vérifie les fins de thread et les mesures de stockage sans console. |
-
-### Profil facultatif LLVM 22
-
-Ce profil a été testé avec Kodi. Les autres applications peuvent garder leur configuration actuelle.
-
-- [Export dédié](https://github.com/Nabouna32/ps4-kit/pull/21) avec [contrôles de compatibilité](https://github.com/Nabouna32/ps4-kit/pull/39) de la structure `stat`, de libunwind et des fonctions de génération aléatoire.
-- [Exceptions C++](https://github.com/Nabouna32/ps4-kit/pull/25) avec les tables DWARF du profil statique LLVM 22.
-- [Reconstruction de cinq objets](https://github.com/Nabouna32/ps4-kit/pull/41) et [reprise après échec](https://github.com/Nabouna32/ps4-kit/pull/47) sans laisser une sortie partielle.
-- [Intégration graphique](https://github.com/Nabouna32/ps4-kit/pull/19) reliant EGL et Mesa à VideoOut dans le parcours de référence.
-
-### Validation
-
-Les tests hôtes ont été exécutés depuis l’archive publiée. Avec un export LLVM 22 préparé, deux compilations locales ont produit les mêmes cinq objets. Le [contrôle Videodec](https://github.com/Nabouna32/ps4-kit/pull/37) vérifie uniquement les signatures et la disposition des structures hors ligne. La lecture accélérée sur PS4 reste à développer et à tester.
+Première archive source du fork, remplacée par l’alpha.2. Le [tag historique](https://github.com/Nabouna32/ps4-kit/tree/v0.1.0-alpha.1) conserve les sources de cette version.
