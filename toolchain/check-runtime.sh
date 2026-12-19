@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if (( $# > 1 )); then echo 'Usage: check-runtime.sh [SDK]' >&2; exit 2; fi
+for action in prepare mesa export verify runtime; do ./ps4-kit "$action" --help >/dev/null; done
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 python3 -B toolchain/test-thread-dtors.py --host-cc "${HOST_CC:-clang-22}"
@@ -13,4 +14,5 @@ echo "PASS statvfs"
 if (( $# )); then
     python3 -B toolchain/test-compiler-selection.py
     python3 -B toolchain/test-local-runtime.py --sdk "$1"
+    bash toolchain/test-llvm22-app.sh "$1"
 fi

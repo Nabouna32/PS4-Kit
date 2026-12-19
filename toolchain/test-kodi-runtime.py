@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
-spec = importlib.util.spec_from_file_location("prepare_runtime", HERE / "prepare-kodi-runtime.py")
+spec = importlib.util.spec_from_file_location("prepare_runtime", HERE / "prepare-runtime.py")
 prepare = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(prepare)
 spec = importlib.util.spec_from_file_location("patch_runtime", HERE / "patch-kodi-llvm22.py")

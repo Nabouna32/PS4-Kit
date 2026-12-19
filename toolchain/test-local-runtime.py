@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-tool = Path(__file__).with_name("export-kodi-sdk.py")
+tool = Path(__file__).with_name("export-sdk.py")
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--sdk", type=Path, required=True)
 sdk = parser.parse_args().sdk.resolve(strict=True)

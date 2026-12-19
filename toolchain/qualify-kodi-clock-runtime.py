@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-spec = importlib.util.spec_from_file_location("prepare", HERE / "prepare-kodi-runtime.py")
+spec = importlib.util.spec_from_file_location("prepare", HERE / "prepare-runtime.py")
 prepare = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(prepare)
 EXPECTED = {"chrono.cpp.o", "operations.cpp.o"}
