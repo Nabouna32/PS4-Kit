@@ -240,3 +240,25 @@ qualification graphique historique. Exécuter ensuite
 `python3 -B toolchain/test-kodi-stat72.py "$SDK"` et les tests SDK.
 Les deux chemins d’inclusion exposent la même déclaration de stat.
 Le test C et C++ ne prouve pas les valeurs des champs sur console.
+
+### Aléa Orbis pour le profil Kodi
+
+Le cœur contient `ps4_random.c` pour que les consommateurs autonomes
+résolvent `getrandom` avant la libc cible qui renvoie ENOSYS. Le symbole
+faible de l'export laisse la priorité à la définition de Kodi dans
+`OrbisRandom.cpp`. Le profil générique du kit reste inchangé.
+
+Après la qualification habituelle, vérifier les deux résolutions avec
+la source Piers préparée. Ce test effectue les deux liens et vérifie les
+symboles des ELF sans les exécuter.
+
+```bash
+python3 -B toolchain/test-kodi-entropy.py --sdk "$SDK" \
+  --provider "$KODI/build/piers-rc2/strict/xbmc/platform/orbis/OrbisRandom.cpp"
+```
+
+Qualification locale du code d'export `6f9eca1` avec le profil stat72.
+Les sept consommateurs CMake et les quatre contrôles négatifs passent.
+Le contrôle supplémentaire retrouve `W` pour le consommateur autonome et
+`T` pour celui qui inclut la source Kodi. La sonde matérielle NABO00016
+utilisait le cœur antérieur à la modification de liaison du symbole.
