@@ -6,7 +6,7 @@
 
 [Différences depuis le fork](https://github.com/Nabouna32/ps4-kit/compare/9c4db0d987978a6f8220df19c1b2b7f4ca25ffb1...v0.1.0-alpha.2) · [Guide LLVM 22](https://github.com/Nabouna32/ps4-kit/blob/v0.1.0-alpha.2/docs/profil-llvm22.md) · [Licence](https://github.com/Nabouna32/ps4-kit/blob/v0.1.0-alpha.2/LICENSE)
 
-### Nouveautés depuis l’alpha.1
+### Nouveautés de cette version
 
 - Une commande unique, `./ps4-kit`, regroupe la préparation, la construction du runtime, l’extraction des fichiers OpenOrbis, la qualification Mesa, l’export et les vérifications.
 - L’export et les tests graphiques fonctionnent sans les sources de Kodi. Les tests spécifiques au port sont désormais maintenus dans son dépôt.
@@ -32,7 +32,3 @@ La comparaison part de [9c4db0d](https://github.com/iHaiDeeZ/ps4-kit/commit/9c4d
 ### Limites de cette préversion
 
 L’archive contient les sources du kit. Les bibliothèques tierces précompilées, le sysroot et les paquets PS4 sont à fournir ou à construire séparément. Les tests graphiques sur hôte ne valident pas le rendu sur console. Le [contrôle Videodec AVC](https://github.com/Nabouna32/ps4-kit/pull/37) vérifie les structures et signatures hors ligne. Le décodage matériel reste à implémenter.
-
-## 0.1.0-alpha.1 · 19 décembre 2026
-
-Première archive source du fork, remplacée par l’alpha.2. Le [tag historique](https://github.com/Nabouna32/ps4-kit/tree/v0.1.0-alpha.1) conserve les sources de cette version.
