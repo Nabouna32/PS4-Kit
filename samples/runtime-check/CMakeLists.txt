@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+cmake_minimum_required(VERSION 3.24)
+project(runtime_check LANGUAGES C CXX)
+find_package(PS4Kit CONFIG REQUIRED)
+add_executable(runtime-check main.cpp)
+target_compile_features(runtime-check PRIVATE cxx_std_17)
+target_compile_options(runtime-check PRIVATE -Wall -Wextra -Werror -fexceptions)
+if(NOT BUILD_ID MATCHES "^[a-f0-9]+$")
+  message(FATAL_ERROR "Pass -DBUILD_ID=<source digest>")
+endif()
+target_compile_definitions(runtime-check PRIVATE BUILD_ID="${BUILD_ID}")
