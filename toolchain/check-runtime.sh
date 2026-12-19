@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if (( $# > 1 )); then echo 'Usage: check-runtime.sh [SDK]' >&2; exit 2; fi
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp"' EXIT
+python3 -B toolchain/test-thread-dtors.py --host-cc "${HOST_CC:-clang-22}"
+"${HOST_CXX:-clang++-22}" -std=c++20 -Wall -Wextra -Werror \
+    runtime/ps4_statvfs.cpp toolchain/test-statvfs.cpp -o "$tmp/statvfs"
+"$tmp/statvfs"
+echo "PASS statvfs"
+if (( $# )); then
+    python3 -B toolchain/test-compiler-selection.py
+    python3 -B toolchain/test-local-runtime.py --sdk "$1"
+fi

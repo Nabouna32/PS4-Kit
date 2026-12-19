@@ -6,6 +6,7 @@
 
 | Sujet | Document | Contenu |
 |---|---|---|
+| Premiers pas | [Intégration](integration.md) | Prérequis, construction et API CMake |
 | Contrat SDK Kodi | [kodi-sdk.md](kodi-sdk.md) | Export et consommation du SDK candidat LLVM 22 |
 | Présentation | [kodi-videoout.md](kodi-videoout.md) | Presenter VideoOut, swapchain et propriété des buffers |
 | Mesa natif | [kodi-mesa-native.md](kodi-mesa-native.md) | EGL/GLES et présentation native sur PS4 |
