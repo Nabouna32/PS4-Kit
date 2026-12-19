@@ -17,4 +17,4 @@ Le programme écrit dans `/data/ps4-kit/runtime-check.log` et dans le journal sy
 | `#24 BEFORE_THROW` | Début du test de déroulement de pile |
 | `#24 PASS caught=24 destroyed=1` | Exception interceptée et destructeur appelé une fois |
 
-Le fichier temporaire est créé en mode exclusif. Si le nom est occupé, le test échoue sans écraser le fichier existant. En cas d’échec, examiner les valeurs brutes et l’horloge de la console. Une fin de rapport absente ne permet pas de conclure à une réussite.
+Le fichier temporaire est créé en mode exclusif. Si le nom est occupé, le test échoue sans écraser le fichier existant. Chaque ligne `#33` identifie le contrôle effectué, notamment les identifiants de périphérique et d’inode. En cas d’échec, examiner les valeurs brutes et l’horloge de la console. Une fin de rapport absente ne permet pas de conclure à une réussite.

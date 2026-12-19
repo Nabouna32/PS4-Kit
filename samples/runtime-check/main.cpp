@@ -77,14 +77,29 @@ static bool checkFile()
                 (unsigned)z.st_mode, (long long)z.st_mtime, (long long)z.st_ctime,
                 (long long)z.st_atime, intact(*s));
     }
-    return written == 4096 && end == 4096 && !first && !second && !closed && !removed &&
-           intact(a) && intact(b) && x.st_size == end && y.st_size == end &&
-           x.st_blocks == y.st_blocks && x.st_blocks > 0 && x.st_mode == y.st_mode &&
-           S_ISREG(x.st_mode) && (x.st_mode & 0600) == 0600 &&
-           x.st_ino == y.st_ino && x.st_dev == y.st_dev && x.st_mtime == y.st_mtime &&
-           x.st_ctime == y.st_ctime && x.st_atime == y.st_atime && before > 0 &&
-           x.st_mtime >= before - 2 && x.st_mtime <= after + 2 &&
-           x.st_ctime >= before - 2 && x.st_ctime <= after + 2;
+    logline("clock before=%lld after=%lld\n", (long long)before, (long long)after);
+    logline("fstat dev=%llu ino=%llu stat dev=%llu ino=%llu\n",
+            (unsigned long long)x.st_dev, (unsigned long long)x.st_ino,
+            (unsigned long long)y.st_dev, (unsigned long long)y.st_ino);
+    bool ok = true;
+    auto check = [&](const char* name, bool pass) {
+        logline("#33 %s %s\n", name, pass ? "PASS" : "FAIL");
+        ok &= pass;
+    };
+    check("io", written == 4096 && end == 4096 && !first && !second && !closed && !removed);
+    check("guards", intact(a) && intact(b));
+    check("size", x.st_size == end && y.st_size == end && end == 4096);
+    check("blocks", x.st_blocks == y.st_blocks && x.st_blocks > 0);
+    check("mode", x.st_mode == y.st_mode && S_ISREG(x.st_mode) && (x.st_mode & 0600) == 0600);
+    check("inode", x.st_ino == y.st_ino);
+    check("device", x.st_dev == y.st_dev);
+    check("mtime", x.st_mtime == y.st_mtime);
+    check("ctime", x.st_ctime == y.st_ctime);
+    check("atime", x.st_atime == y.st_atime);
+    check("clock", before > 0 && after >= before);
+    check("mtime_window", x.st_mtime >= before - 2 && x.st_mtime <= after + 2);
+    check("ctime_window", x.st_ctime >= before - 2 && x.st_ctime <= after + 2);
+    return ok;
 }
 
 static volatile int destroyed;
