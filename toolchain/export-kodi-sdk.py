@@ -309,12 +309,18 @@ def main():
         if args.mode == "runtime":
             sdk = args.sdk.resolve(strict=True)
             out = args.output.resolve()
+            require(not args.output.is_symlink() and not out.exists() and not out.is_relative_to(sdk),
+                    "Use a fresh external output")
             verify(sdk)
-            require(not out.exists() and not out.is_relative_to(sdk), "Use a fresh external output")
-            (out / "lib").mkdir(parents=True)
-            compile_runtime(out, sdk, installed=True)
-            require((out / "link-wraps.txt").read_bytes() == (sdk / "link-wraps.txt").read_bytes(),
-                    "Wrapper set changed: regenerate the complete SDK and reconfigure consumers")
+            out.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=out.parent, prefix=".kit-runtime-") as tmp:
+                stage = Path(tmp) / "runtime"
+                (stage / "lib").mkdir(parents=True)
+                compile_runtime(stage, sdk, installed=True)
+                require((stage / "link-wraps.txt").read_bytes() == (sdk / "link-wraps.txt").read_bytes(),
+                        "Wrapper set changed: regenerate the complete SDK and reconfigure consumers")
+                require(not out.exists() and not out.is_symlink(), "Output already exists")
+                stage.rename(out)
             print("Local runtime built, SDK wrapper set unchanged")
             return
         if args.mode == "export":

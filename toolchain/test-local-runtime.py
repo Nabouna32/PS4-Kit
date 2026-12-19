@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Compile the local SDK objects twice and check the isolated filesystem entry points."""
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -13,6 +14,18 @@ parser.add_argument("--sdk", type=Path, required=True)
 sdk = parser.parse_args().sdk.resolve(strict=True)
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
+    # Force a compiler failure before retrying the exact same destination.
+    compiler = root / "clang++-22"
+    compiler.write_text('#!/bin/sh\ntouch "$FAIL_MARKER"\nexit 1\n')
+    compiler.chmod(0o700)
+    failure = subprocess.run([sys.executable, "-B", tool, "runtime", "--sdk", sdk,
+                              "--output", root / "a"], capture_output=True,
+                             env=dict(os.environ, FAIL_MARKER=str(root / "failed"),
+                                      PATH=str(root) + os.pathsep + os.environ["PATH"]))
+    if not failure.returncode or not (root / "failed").exists():
+        sys.exit("Compiler failure not exercised")
+    if (root / "a").exists() or list(root.glob(".kit-runtime-*")):
+        sys.exit("Partial runtime output after compilation failure")
     for name in ("a", "b"):
         subprocess.run([sys.executable, "-B", tool, "runtime", "--sdk", sdk,
                         "--output", root / name], check=True)

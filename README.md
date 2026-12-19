@@ -1,5 +1,7 @@
 # PS4 Kit
 
+> Version : 1.2 | Dernière mise à jour : 2026-12-19 16:55 (Europe/Paris)
+
 SDK communautaire pour porter des applications sur PlayStation 4 avec
 [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
 
