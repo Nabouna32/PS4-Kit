@@ -105,3 +105,12 @@ def check_wide_functions(base, output):
                 str(HERE / "test-kodi-wide.c"), *map(str, objects), "-o", str(host))
     runtime.run(str(host))
     return {"status": "HOST_PURE_FUNCTION_TEST_PASSED", "object_sha256": results}
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description="Extract pinned OpenOrbis link inputs")
+    parser.add_argument("--openorbis-archive", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    extract_inputs(args.openorbis_archive, args.output, prepare.lock_fields()["OPENORBIS_SHA256"])

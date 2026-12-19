@@ -124,7 +124,7 @@ def compile_runtime(output, runtime, *, installed=False):
             *extra, *flags, "-std=" + standard, "-c", str(KIT / "runtime" / source),
             "-o", str(obj))
         require(graphics.link.runtime.read_elf(obj) == 1, "Invalid runtime object")
-    # All Kodi consumers link kit-core before libc's ENOSYS stubs.
+    # Consumers link kit-core before libc's ENOSYS stubs.
     core = output / "lib/kit-core.o"
     with tempfile.TemporaryDirectory(dir=output) as tmp:
         random_obj = Path(tmp) / "random.o"
@@ -162,7 +162,7 @@ def metadata(output, archives):
         ("zlib", "1.3", ["-lz"], ""),
     ):
         (pc / (package + ".pc")).write_text(prefix + "\nName: " + package +
-            "\nDescription: PS4 Kit Kodi candidate target library\nVersion: " + version +
+            "\nDescription: PS4 Kit target library\nVersion: " + version +
             "\nRequires: " + requires + "\nLibs: -L" + chr(36) + "{libdir} " +
             " ".join(libs) + "\nCflags: -I" + chr(36) + "{includedir}\n")
     cmake_dir = output / "lib/cmake/PS4Kit"
@@ -239,6 +239,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
         "/* SPDX-License-Identifier: MIT; generated from mesa_bridge.h */\n"
         "#ifndef PS4KIT_KODI_WINDOW_H\n#define PS4KIT_KODI_WINDOW_H\n"
         "#include <stdint.h>\n" + "\n".join(definitions) + "\n#endif\n")
+    copy_file(output / "include/ps4-kit/kodi-window.h", output / "include/ps4-kit/window.h")
     for name in ("libc++.a", "libc++abi.a", "libunwind.a"):
         copy_file(runtime / "sysroot/lib" / name, output / "lib" / name)
     for name in runtime_proof["openorbis_inputs"]:

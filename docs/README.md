@@ -1,13 +1,13 @@
 # Documentation PS4 Kit
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-19 19:22 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-19 19:58 (Europe/Paris)
 
 ## 📌 Choisir un guide
 
 | Sujet | Document | Contenu |
 |---|---|---|
 | Premiers pas | [Intégration](integration.md) | Prérequis, construction et API CMake |
-| Profil facultatif | [LLVM 22](profil-llvm22.md) · [Contrat](kodi-sdk.md) | Intégration de référence avec Kodi |
+| Profil facultatif | [LLVM 22](profil-llvm22.md) · [Contrat](sdk-llvm22.md) | Compilation C/C++, export et vérification |
 | Présentation | [kodi-videoout.md](kodi-videoout.md) | Presenter VideoOut, swapchain et propriété des buffers |
 | Mesa natif | [kodi-mesa-native.md](kodi-mesa-native.md) | EGL/GLES et présentation native sur PS4 |
 | Mesa hors écran | [kodi-mesa-offscreen.md](kodi-mesa-offscreen.md) | Qualification hors écran, distincte de l'affichage natif |
@@ -18,6 +18,6 @@
 
 ## 🧭 Règle de lecture
 
-Les documents `kodi-*` décrivent les contrats et qualifications utiles à l'intégration Kodi. Les mesures de performance et retours ReXGlue sont des références générales, pas des garanties de performance pour Kodi. Les notes de fusion sont historiques : elles expliquent les choix et la provenance, mais ne remplacent pas les guides canoniques actuels.
+Les noms historiques des fichiers de preuves et des interfaces sont conservés pour permettre la vérification des exports existants.
 
 Les fichiers JSON de `evidence/` sont des données de preuve. Ne pas les traduire ni les modifier à la main. Distinguer une compilation réussie, une liaison, un rendu hors écran, une présentation sur VideoOut et une validation sur console réelle.

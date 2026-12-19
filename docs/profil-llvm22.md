@@ -1,36 +1,31 @@
-# Profil LLVM 22 — intégration de référence
+# Compiler une application avec LLVM 22
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-19 19:22 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-19 19:58 (Europe/Paris)
 
-[Kit commun](integration.md) · [Contrat de l’export](kodi-sdk.md)
+[Kit commun](integration.md) · [Produire un export](sdk-llvm22.md)
 
-Le profil candidat Kodi utilise LLVM 22.1.2, libc++/libc++abi/libunwind 22.1.2, les en-têtes OpenOrbis 0.5.4 et des caractères larges de 16 bits. Il est séparé du profil historique LLVM 21. Versions, URL de référence et empreintes des archives : `toolchain/kodi-runtime.lock`. LLVM conserve Apache-2.0 WITH LLVM-exception ; les en-têtes OpenOrbis conservent leurs notices. Ce diagnostic ne redistribue aucune bibliothèque tierce.
+Un export contient les bibliothèques et en-têtes cibles. Installer sur Linux ou WSL
+Clang, LLD et les outils LLVM 22, Python 3.11+, CMake 3.24+, Ninja et pkg-config.
 
-Depuis la racine du kit, avec les archives identifiées par le verrou et un répertoire de sortie inexistant :
+## Premier exécutable
 
-```bash
-python3 -B toolchain/test-kodi-runtime.py
-python3 -B toolchain/prepare-kodi-runtime.py prepare \
-  --llvm-archive /chemin/llvm-project-22.1.2.src.tar.xz \
-  --openorbis-archive /chemin/openorbis-0.5.4.tar.gz \
-  --output /chemin/kit-kodi-runtime
-bash toolchain/build-kodi-runtime.sh /chemin/kit-kodi-runtime
-python3 -B toolchain/qualify-kodi-runtime.py \
-  --workspace /chemin/kit-kodi-runtime \
-  --kodi /chemin/Kodi-PS4 \
-  --output /chemin/kit-kodi-runtime/qualification
-```
-
-La préparation vérifie les empreintes, extrait les sources nécessaires et uniquement les en-têtes OpenOrbis, applique les adaptations de plateforme et enregistre l'identité des arbres. Le build vérifie cette identité, reconstruit les trois bibliothèques et les installe dans son sysroot isolé.
-## Reconstruire le runtime local
-
-Pour une application utilisant déjà un export LLVM 22 vérifié
+Depuis la racine du kit, indiquer le chemin absolu de l’export.
 
 ```bash
-python3 -B toolchain/export-kodi-sdk.py runtime --sdk "$SDK" --output "$OUT"
+SDK=/chemin/export
+./ps4-kit verify --output "$SDK"
+cmake -G Ninja -S samples/hello-llvm22 -B build/hello \
+  -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" -DCMAKE_BUILD_TYPE=Release
+cmake --build build/hello
+llvm-readelf-22 -h build/hello/hello
 ```
 
-Choisir un nouveau répertoire extérieur au SDK. Les cinq objets et le
-fichier des wrappers deviennent disponibles ensemble. Une erreur de
-compilation laisse le chemin libre pour relancer la même commande.
-Si les wrappers changent, régénérer l’export avant de relier l’application.
+| Besoin | Intégration |
+|---|---|
+| C et C++ | Reprendre le [CMakeLists.txt](../samples/hello-llvm22/CMakeLists.txt) et remplacer les sources |
+| EGL et GLES | Lier la cible `PS4Kit::Graphics` et inclure `<ps4-kit/window.h>` pour le contrat de fenêtre native |
+| Vérifier le kit | `./ps4-kit check "$SDK"` compile aussi la [sonde EGL](../gpu/egl-probe.c) |
+
+Le résultat est un ELF Orbis. Son édition de liens ne vérifie ni le rendu ni le démarrage sur console.
+Utiliser un dossier de compilation neuf en changeant de profil. Le profil LLVM 22 emploie
+un `wchar_t` de 16 bits et requiert des dépendances compatibles avec cette ABI.
