@@ -27,7 +27,7 @@ args=(--workspace "$WORK" --runtime "$RUNTIME" --c-inputs "$C_INPUTS" --openorbi
 ./ps4-kit check "$SDK"
 ```
 
-- Pour un sysroot avec `stat` de 72 octets, ajouter `--mesa-source "$MESA_SOURCE"` aux deux commandes qui utilisent `args`.
+- Pour un sysroot avec `st_size` à l’octet 72 de `struct stat`, ajouter `--mesa-source "$MESA_SOURCE"` aux deux commandes qui utilisent `args`.
 - Pour remplacer la sonde EGL intégrée, passer `--probe /chemin/main.c` à `mesa`. La preuve enregistre l’empreinte du fichier.
 - Pour reconstruire les objets du runtime séparément, utiliser `./ps4-kit runtime --sdk "$SDK" --output "$OUT"`. Une modification des wrappers exige un nouvel export complet.
 
