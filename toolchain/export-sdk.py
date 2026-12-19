@@ -25,6 +25,19 @@ EXTRA = ("libSceNet.so", "libSceNetCtl.so", "libSceAudioOut.so", "libScePad.so",
          "libSceUserService.so", "libSceSysmodule.so", "libSceGnmDriver.so", "libSceVideoOut.so")
 
 
+def write_link_script(source, target):
+    """Match the 32-byte TLS layout used by the Orbis packaging tools."""
+    original = "\t.tls : {\n\t\t*(.tdata);\n\t\t*(.tbss);\n\t}"
+    aligned = """    .tls ALIGN(32) : ALIGN(32) {
+        *(.tdata .tdata.*);
+        *(.tbss .tbss.*);
+        . = ALIGN(32);
+    }"""
+    script = source.read_text()
+    require(script.count(original) + script.count(aligned) == 1, "Unexpected Orbis TLS layout")
+    target.write_text(script.replace(original, aligned))
+
+
 def copy_file(source, dest):
     require(source.is_file() and not source.is_symlink(), f"Invalid input: {source}")
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -242,7 +255,10 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     for name in ("libc++.a", "libc++abi.a", "libunwind.a"):
         copy_file(runtime / "sysroot/lib" / name, output / "lib" / name)
     for name in runtime_proof["openorbis_inputs"]:
-        copy_file(c_inputs / name, output / name)
+        if name == "link.x":
+            write_link_script(c_inputs / name, output / name)
+        else:
+            copy_file(c_inputs / name, output / name)
     extract_extra(archive, output, evidence)
     for name in graphics.LOCK["zlib"]["outputs_sha256"]:
         copy_file(work / "target-zlib" / name, output / name)
@@ -314,6 +330,7 @@ def main():
             with tempfile.TemporaryDirectory(dir=out.parent, prefix=".kit-runtime-") as tmp:
                 stage = Path(tmp) / "runtime"
                 (stage / "lib").mkdir(parents=True)
+                write_link_script(sdk / "link.x", stage / "link.x")
                 compile_runtime(stage, sdk, installed=True)
                 require((stage / "link-wraps.txt").read_bytes() == (sdk / "link-wraps.txt").read_bytes(),
                         "Wrapper set changed: regenerate the complete SDK and reconfigure consumers")
