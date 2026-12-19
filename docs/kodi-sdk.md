@@ -281,3 +281,18 @@ Le champ `stat72_checks` de `evidence.json` contient les résultats et
 l’empreinte du fournisseur. Tous les contrôles complémentaires utilisent
 le même SDK relocalisé. Aucun ELF cible n’est exécuté. Sans cette option,
 la qualification historique reste disponible pour les autres profils.
+
+### Développement du runtime
+
+`python3 -B toolchain/export-kodi-sdk.py runtime --sdk "$SDK" --output "$OUT"`
+compile le cœur, le registre des destructeurs, le tas, le réseau et les
+fonctions de capacité disque à partir des sources locales. Le répertoire
+de sortie doit être neuf et extérieur au SDK installé. Le compilateur
+utilise les en-têtes de cet export vérifié. Un changement des symboles
+à intercepter impose de régénérer le SDK et de reconfigurer le consommateur.
+
+Les programmes qui possèdent leur propre gestion des chemins peuvent lier
+`lib/ps4_statvfs.o` séparément avec les deux options de lien
+`--wrap=statvfs` et `--wrap=fstatvfs`. Le profil CMake complet continue
+de compiler les deux unités. Pour vérifier les cinq objets, exécuter
+`python3 -B toolchain/test-local-runtime.py --sdk "$SDK"`.

@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Compile the local SDK objects twice and check the isolated filesystem entry points."""
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+tool = Path(__file__).with_name("export-kodi-sdk.py")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--sdk", type=Path, required=True)
+sdk = parser.parse_args().sdk.resolve(strict=True)
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    for name in ("a", "b"):
+        subprocess.run([sys.executable, "-B", tool, "runtime", "--sdk", sdk,
+                        "--output", root / name], check=True)
+    for obj in ("kit-core.o", "kit-heap.o", "kit-registry.o", "ps4_net.o", "ps4_statvfs.o"):
+        if (root / "a/lib" / obj).read_bytes() != (root / "b/lib" / obj).read_bytes():
+            sys.exit(f"Non-reproducible runtime object: {obj}")
+    symbols = subprocess.check_output(["llvm-nm-22", "--defined-only", "--extern-only",
+                                       root / "a/lib/ps4_statvfs.o"], text=True)
+    if {line.split()[-1] for line in symbols.splitlines()} != {"__wrap_statvfs", "__wrap_fstatvfs"}:
+        sys.exit("Unexpected filesystem exports")
+    if subprocess.run([sys.executable, "-B", tool, "runtime", "--sdk", sdk,
+                       "--output", root / "a"], capture_output=True).returncode == 0:
+        sys.exit("Overwrote previous output")
+print("Local runtime: five stable objects and two isolated statvfs exports")

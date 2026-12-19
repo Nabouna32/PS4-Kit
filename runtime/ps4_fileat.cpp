@@ -1,5 +1,5 @@
 // The *at file functions (fstatat, openat, unlinkat, mkdirat, renameat, faccessat, readlinkat,
-// fchmodat, utimensat) on top of the path ones, and realpath, readlink, statvfs and fstatvfs.
+// fchmodat, utimensat) on top of the path ones, and realpath, readlink. See ps4_statvfs.cpp for volume capacity.
 // The OpenOrbis C library's fstatat, unlinkat, mkdirat, renameat, faccessat, readlinkat, fchmodat
 // and utimensat only fail with ENOSYS (the PS4 has no such system calls for apps), and the
 // sysroot's Boost.Filesystem (built with the POSIX *at APIs) and libc++'s std::filesystem go
@@ -301,40 +301,6 @@ const char* kernelPath(const char* path, std::string& keep) {
         return path;
     resolve(AT_FDCWD, path, keep);  // (can't fail for AT_FDCWD)
     return keep.c_str();
-}
-
-// statvfs: the C library's asks the kernel (fstatfs) and then fills nothing in, so Boost's space()
-// (games asking how much room there is) got whatever was on the stack.
-extern "C" int _fstatfs(int fd, void* buf);  // libkernel
-
-int statfsInto(int fd, struct statvfs* out) {
-    // The kernel's struct statfs (FreeBSD's): the counts come after version, type and flags. The
-    // rest is as long as FreeBSD 12's, whichever size the kernel writes.
-    struct KernelStatfs {
-        uint32_t version;
-        uint32_t type;
-        uint64_t flags;
-        uint64_t bsize;  // the unit of the block counts
-        uint64_t iosize;
-        uint64_t blocks;
-        uint64_t bfree;
-        int64_t bavail;
-        uint64_t files;
-        int64_t ffree;
-        uint8_t rest[2344 - 72];
-    };
-    KernelStatfs fs{};
-    if (_fstatfs(fd, &fs) != 0)
-        return -1;
-    memset(out, 0, sizeof(*out));
-    out->f_bsize = out->f_frsize = fs.bsize;
-    out->f_blocks = fs.blocks;
-    out->f_bfree = fs.bfree;
-    out->f_bavail = fs.bavail > 0 ? fs.bavail : 0;
-    out->f_files = fs.files;
-    out->f_ffree = out->f_favail = fs.ffree > 0 ? fs.ffree : 0;
-    out->f_namemax = 255;
-    return 0;
 }
 
 }  // namespace
@@ -707,21 +673,6 @@ extern "C" ssize_t __wrap_readlinkat(int dirfd, const char* path, char* buf, siz
     (void)buf;
     (void)size;
     return notALink(dirfd, path);
-}
-
-extern "C" int __wrap_statvfs(const char* path, struct statvfs* out) {
-    const int fd = open(path, O_RDONLY);
-    if (fd < 0)
-        return -1;
-    const int result = statfsInto(fd, out);
-    const int saved = errno;
-    close(fd);
-    errno = saved;
-    return result;
-}
-
-extern "C" int __wrap_fstatvfs(int fd, struct statvfs* out) {
-    return statfsInto(fd, out);
 }
 
 // From __wrap_close (ps4_crashlog.cpp), before the descriptor goes: it no longer names a directory.

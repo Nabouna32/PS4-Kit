@@ -31,6 +31,7 @@ set(PS4_KIT_RUNTIME_SOURCES
     ${PS4_KIT_DIR}/runtime/ps4_random.c
     ${PS4_KIT_DIR}/runtime/ps4_net.cpp
     ${PS4_KIT_DIR}/runtime/ps4_fileat.cpp
+    ${PS4_KIT_DIR}/runtime/ps4_statvfs.cpp
     ${PS4_KIT_DIR}/runtime/ps4_stdio.cpp
     ${PS4_KIT_DIR}/runtime/ps4_bsd.c)
 if (PS4_KIT_NETFS)
@@ -120,7 +121,7 @@ endforeach ()
 #    segments (a stray call there killed the app with no crash log), and the heap tracks what it maps.
 #  exit: the shell closes the app (ps4_kit_exit) - the process teardown crashed with the GPU live.
 #  getaddrinfo: the C library has no DNS on the PS4; ps4_net.cpp asks the PS4's resolver.
-#  Paths (ps4_fileat.cpp): the *at functions, getcwd/chdir/fchdir, realpath, readlink and statvfs are
+#  Paths (ps4_fileat.cpp, ps4_statvfs.cpp): the *at functions, getcwd/chdir/fchdir, realpath, readlink and statvfs are
 #    ENOSYS stubs or broken in the C library (Boost.Filesystem and libc++'s std::filesystem use them);
 #    every path is made absolute with ".." removed by name (a ".." in SSBU's save path lost saves).
 #  The reads: /net SMB/NFS shares (ps4_netfs.cpp).

@@ -96,9 +96,9 @@ def extract_extra(archive, output, evidence):
     require(seen == set(wanted.values()), "Missing required archive members")
 
 
-def compile_runtime(output, runtime):
-    base = runtime / "base"
-    sysroot = runtime / "sysroot"
+def compile_runtime(output, runtime, *, installed=False):
+    base = runtime if installed else runtime / "base"
+    sysroot = runtime if installed else runtime / "sysroot"
     flags = ["--target=x86_64-pc-freebsd12-elf", "-D_GNU_SOURCE",
              "-D__PS4__", "-D__ORBIS__", "-D__OPENORBIS__", "-fPIC",
              "-funwind-tables", "-march=btver2", "-fshort-wchar",
@@ -106,6 +106,12 @@ def compile_runtime(output, runtime):
              "-isystem", str(base / "include"), "-O2",
              f"-ffile-prefix-map={KIT}=/ps4-kit",
              f"-ffile-prefix-map={runtime}=/ps4-kit-kodi-runtime"]
+    if installed:
+        for unit in ("ps4_net", "ps4_statvfs"):
+            run("clang++-22", "-nostdinc++", "-isystem", str(sysroot / "include/c++/v1"),
+                *flags, "-std=c++20", "-ffunction-sections", "-fdata-sections",
+                "-c", str(KIT / "runtime" / (unit + ".cpp")),
+                "-o", str(output / "lib" / (unit + ".o")))
     for source, name, standard, extra in (
         ("ps4_runtime.cpp", "kit-core.o", "c++20",
          ["-nostdinc++", "-isystem", str(sysroot / "include/c++/v1"),
@@ -293,10 +299,24 @@ def main():
                  "qualified", "output"):
         create.add_argument("--" + name, type=Path, required=True)
     create.add_argument("--mesa-source", type=Path)
+    local = modes.add_parser("runtime", help="Build local runtime objects for an installed SDK")
+    local.add_argument("--sdk", type=Path, required=True)
+    local.add_argument("--output", type=Path, required=True)
     check = modes.add_parser("verify")
     check.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
+        if args.mode == "runtime":
+            sdk = args.sdk.resolve(strict=True)
+            out = args.output.resolve()
+            verify(sdk)
+            require(not out.exists() and not out.is_relative_to(sdk), "Use a fresh external output")
+            (out / "lib").mkdir(parents=True)
+            compile_runtime(out, sdk, installed=True)
+            require((out / "link-wraps.txt").read_bytes() == (sdk / "link-wraps.txt").read_bytes(),
+                    "Wrapper set changed: regenerate the complete SDK and reconfigure consumers")
+            print("Local runtime built, SDK wrapper set unchanged")
+            return
         if args.mode == "export":
             values = [getattr(args, name).resolve() for name in
                       ("workspace", "runtime", "c_inputs", "openorbis_archive",
