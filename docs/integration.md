@@ -1,5 +1,7 @@
 # Intégrer PS4 Kit
 
+> Version : 1.2 | Dernière mise à jour : 2026-12-19 16:55 (Europe/Paris)
+
 [Accueil](../README.md) · [Guides](README.md)
 
 ## 🧩 Fonctionnalités
@@ -100,3 +102,15 @@ python3 -B toolchain/qualify-kodi-runtime.py \
 ```
 
 La préparation vérifie les empreintes, extrait les sources nécessaires et uniquement les en-têtes OpenOrbis, applique les adaptations de plateforme et enregistre l'identité des arbres. Le build vérifie cette identité, reconstruit les trois bibliothèques et les installe dans son sysroot isolé.
+## Reconstruire le runtime local
+
+Pour une application utilisant déjà un export LLVM 22 vérifié
+
+```bash
+python3 -B toolchain/export-kodi-sdk.py runtime --sdk "$SDK" --output "$OUT"
+```
+
+Choisir un nouveau répertoire extérieur au SDK. Les cinq objets et le
+fichier des wrappers deviennent disponibles ensemble. Une erreur de
+compilation laisse le chemin libre pour relancer la même commande.
+Si les wrappers changent, régénérer l’export avant de relier l’application.
