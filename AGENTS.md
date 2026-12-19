@@ -4,7 +4,7 @@
 
 ## 📌 Résumé
 
-Lire ce fichier intégralement. Le socle général est autonome ; la partie spécifique fixe le mandat du fork PS4 Kit au service du portage Orbis PS4. La source commune est le socle 1.3 adopté par le propriétaire ; aucune consultation distante du modèle n'est requise pour travailler.
+Lire ce fichier intégralement. Le socle général est autonome ; la partie spécifique fixe le mandat du fork PS4 Kit pour les applications Orbis. La source commune est le socle 1.3 adopté par le propriétaire ; aucune consultation distante du modèle n'est requise pour travailler.
 
 ---
 
@@ -138,7 +138,7 @@ Lire ce fichier intégralement. Le socle général est autonome ; la partie spé
 
 ### 🧭 Mandat et coordination
 
-- Propriétaire du fork : Nabouna32. Branche de référence : `main`. Référence amont : [iHaiDeeZ/ps4-kit](https://github.com/iHaiDeeZ/ps4-kit). Préserver le caractère indépendant du port Orbis, les crédits et l'historique du kit. Ne rien pousser vers l'amont ni soumettre de contribution à un tiers sans mandat distinct ; ne pas synchroniser en écrasant les adaptations du fork.
+- Propriétaire du fork : Nabouna32. Branche de référence : `main`. Référence amont : [iHaiDeeZ/ps4-kit](https://github.com/iHaiDeeZ/ps4-kit). Préserver le caractère indépendant du kit, les crédits et l'historique du kit. Ne rien pousser vers l'amont ni soumettre de contribution à un tiers sans mandat distinct ; ne pas synchroniser en écrasant les adaptations du fork.
 - Décomposer les travaux indépendants en issues et PR vérifiables.
 - Maintenir les interfaces communes aux applications Orbis. Les intégrations propres à chaque application relèvent de ses mainteneurs.
 

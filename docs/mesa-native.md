@@ -36,11 +36,11 @@ Le pilote simulé permet de vérifier les erreurs de présentation sur hôte.
 ## Qualification reproductible
 
 Suivre la [préparation Mesa hors écran](mesa-offscreen.md), puis
-appliquer les trois patches de `gpu/mesa-orbis-native-patches/` dans
+appliquer les six patches de `gpu/mesa-orbis-native-patches/` dans
 l'ordre du [verrou natif](../gpu/orbis-mesa-native.lock.json). Réutiliser
 les entrées verrouillées et le cache existant. Ne pas modifier le checkout
 Mesa utilisé par un autre build. Le script vérifie les empreintes, rejoue
-les 44 patches dans un index privé et construit 19 archives statiques
+les 47 patches dans un index privé et construit 19 archives statiques
 Orbis dans `build-mesa-native` (séparé du build hors écran).
 
 ```bash
@@ -52,15 +52,12 @@ Orbis dans `build-mesa-native` (séparé du build hors écran).
 
 OUTPUT doit être neuf. Les objets et ELF sont locaux, jamais distribués par
 cette commande. Les deux ELF ont 150 imports forts chacun, tous associés
-aux interfaces vérifiées. Deux liens réalisés dans des dossiers neufs à
-partir des mêmes archives ont donné des ELF identiques octet pour octet.
-Ce n'est pas une preuve de deux reconstructions indépendantes de Mesa.
+aux interfaces vérifiées. Les deux variantes du profil sont qualifiées séparément.
 
 37 scénarios de tests hôte (ASan/UBSan) exercent le coeur, l'adaptateur et
 le pont avec pilote/fence simulés : 29 régressions et huit nouveaux cas
 de présentation réussie, refus d'un second propriétaire, erreurs GPU,
 status et submit, timeout d'affichage, fermeture et quarantaine.
-17 tests complémentaires de préparation runtime, lien et TLS passent.
 Les tests hôte n'exécutent pas l'implémentation EGL/Zink/RADV complète ;
 la propagation dans cette chaîne est vérifiée par revue de code et lien,
 pas par exécution.
