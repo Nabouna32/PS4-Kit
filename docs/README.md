@@ -1,6 +1,6 @@
 # Documentation PS4 Kit
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-19 19:58 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-19 21:55 (Europe/Paris)
 
 ## 📌 Choisir un guide
 
@@ -8,9 +8,9 @@
 |---|---|---|
 | Premiers pas | [Intégration](integration.md) | Prérequis, construction et API CMake |
 | Profil facultatif | [LLVM 22](profil-llvm22.md) · [Contrat](sdk-llvm22.md) | Compilation C/C++, export et vérification |
-| Présentation | [kodi-videoout.md](kodi-videoout.md) | Presenter VideoOut, swapchain et propriété des buffers |
-| Mesa natif | [kodi-mesa-native.md](kodi-mesa-native.md) | EGL/GLES et présentation native sur PS4 |
-| Mesa hors écran | [kodi-mesa-offscreen.md](kodi-mesa-offscreen.md) | Qualification hors écran, distincte de l'affichage natif |
+| Présentation | [VideoOut](videoout.md) | Presenter VideoOut, swapchain et propriété des buffers |
+| Mesa natif | [EGL natif](mesa-native.md) | EGL/GLES et présentation native sur PS4 |
+| Mesa hors écran | [Rendu hors écran](mesa-offscreen.md) | Qualification hors écran, distincte de l'affichage natif |
 | Performances GPU | [gpu-thread-performance.md](gpu-thread-performance.md) | Coût CPU du thread de rendu, mesures et pistes non mesurées |
 | Portages ReXGlue | [rexglue-ports.md](rexglue-ports.md) | Retours d'expérience de portages de jeux Xbox 360 |
 | Historique des fusions | [archive/merge-notes/](archive/merge-notes/) | Provenance, arbitrages, paramètres et limites des intégrations historiques |
@@ -18,6 +18,5 @@
 
 ## 🧭 Règle de lecture
 
-Les noms historiques des fichiers de preuves et des interfaces sont conservés pour permettre la vérification des exports existants.
 
 Les fichiers JSON de `evidence/` sont des données de preuve. Ne pas les traduire ni les modifier à la main. Distinguer une compilation réussie, une liaison, un rendu hors écran, une présentation sur VideoOut et une validation sur console réelle.
