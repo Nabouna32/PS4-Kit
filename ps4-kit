@@ -4,9 +4,24 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")" && pwd -P)
 action=${1:---help}
 if (( $# )); then shift; fi
+check_usage() {
+    printf '%s\n' 'Usage : ./ps4-kit check [DOSSIER_SDK]' \
+        'Sans argument : vérifier le runtime sur le PC hôte.' \
+        'Avec DOSSIER_SDK : vérifier aussi la compilation et la liaison avec un export LLVM 22.'
+}
 case "$action" in
     check)
-        if (( $# == 1 )); then sdk=$(realpath -e -- "$1"); set -- "$sdk"; fi
+        if (( $# > 1 )); then check_usage >&2; exit 2; fi
+        if (( $# == 1 )); then
+            case "$1" in
+                -h|--help) check_usage; exit 0 ;;
+            esac
+            if ! sdk=$(realpath -e -- "$1" 2>/dev/null) || [[ ! -d "$sdk" ]]; then
+                printf 'Dossier SDK inaccessible ou invalide : %s\n' "$1" >&2
+                exit 2
+            fi
+            set -- "$sdk"
+        fi
         exec bash "$root/toolchain/check-runtime.sh" "$@" ;;
     prepare) exec python3 -B "$root/toolchain/prepare-runtime.py" prepare "$@" ;;
     build-runtime)
