@@ -343,6 +343,7 @@ def main():
     local.add_argument("--output", type=Path, required=True)
     check = modes.add_parser("verify")
     check.add_argument("--output", type=Path, required=True)
+    verifier.add_pin_options(check)
     args = parser.parse_args()
     try:
         if args.mode == "runtime":
@@ -369,7 +370,7 @@ def main():
                        "qualified", "output")]
             record = export(*values, mesa_source=args.mesa_source)
         else:
-            record = verify(args.output.resolve())
+            record = verify(args.output.resolve(), **verifier.pin_options(args))
         print(f"SDK verified: {len(record['files'])} files; {len(record['exported_archives'])} Mesa archives")
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         if isinstance(error, subprocess.CalledProcessError) and error.output:

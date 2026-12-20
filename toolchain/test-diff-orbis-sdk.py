@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
+import hashlib
 import json
 from pathlib import Path
 import runpy
@@ -8,7 +9,9 @@ import unittest
 
 here = Path(__file__).resolve().parent
 compare = runpy.run_path(str(here / "diff-orbis-sdk.py"))["compare"]
-inventory = runpy.run_path(str(here / "verify-orbis-sdk.py"))["inventory"]
+verifier = runpy.run_path(str(here / "verify-orbis-sdk.py"))
+inventory = verifier["inventory"]
+verify = verifier["verify"]
 
 
 class ExportComparison(unittest.TestCase):
@@ -57,6 +60,26 @@ class ExportComparison(unittest.TestCase):
         data["optional"] = None
         manifest.write_text(json.dumps(data))
         self.assertEqual(compare(self.old, self.new)["metadata_changed"], ["optional"])
+
+    def test_expected_pins_and_bad_inventory(self):
+        commit = "b" * 40
+        self.make(self.old, {"include/a.h": (b"decl", 0o644)}, commit)
+        manifest = self.old / "sdk-manifest.json"
+        sha = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        self.assertEqual(verify(self.old, expect_manifest_sha256=sha, expect_kit_commit=commit,
+                                expect_stat_abi="native")["kit_commit"], commit)
+        for option, msg in (
+            (dict(expect_manifest_sha256="0" * 64), "Unexpected SDK manifest"),
+            (dict(expect_kit_commit="a" * 40), "Unexpected kit commit"),
+            (dict(expect_kit_commit="abcd"), "Invalid expected kit commit"),
+            (dict(expect_stat_abi="orbis-stat72"), "Unexpected stat ABI"),
+        ):
+            with self.subTest(option=option), self.assertRaisesRegex(ValueError, msg):
+                verify(self.old, **option)
+        (self.old / "include/a.h").write_bytes(b"tampered")
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            verify(self.old, expect_manifest_sha256=sha, expect_kit_commit=commit,
+                   expect_stat_abi="native")
 
     def test_refuses_inventory_tampering(self):
         for root in (self.old, self.new):

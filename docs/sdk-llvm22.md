@@ -83,6 +83,15 @@ et ne prépare ni paquet ni déploiement. Elle refuse les bibliothèques
 partagées, les liens relogeables et les fichiers de réponse plutôt que de
 créer un artefact factice.
 
+## Vérifier un export contre un verrou consommateur
+
+La commande `./ps4-kit verify --output /chemin/vers/export` accepte
+les options `--expect-manifest-sha256`, `--expect-kit-commit` et
+`--expect-stat-abi native|orbis-stat72`. Les valeurs attendues
+proviennent du verrou d’une application, pas de l’export qu’on veut
+contrôler. Sans ces options, la vérification d’inventaire habituelle
+reste inchangée. Un contrôle d’intégrité ne remplace pas une signature.
+
 ## Comparer deux exports vérifiés
 
 ```bash
