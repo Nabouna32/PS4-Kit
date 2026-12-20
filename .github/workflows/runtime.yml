@@ -21,7 +21,9 @@ jobs:
         env:
           HOST_CC: clang-18
           HOST_CXX: clang++-18
-        run: bash toolchain/check-runtime.sh
+        run: ./ps4-kit check
+      - name: Vérifier les arguments de la commande check
+        run: bash toolchain/test-check-command.sh
       - name: Comparer les preuves Mesa aux verrous
         run: python3 -B gpu/check-mesa-proof-locks.py
       - name: Vérifier les capacités du sous-ensemble Direct3D 9

@@ -1,6 +1,6 @@
 # PS4 Kit
 
-> Version : 1.9 | Dernière mise à jour : 2026-12-20 23:13 (Europe/Paris)
+> Version : 1.10 | Dernière mise à jour : 2026-12-20 23:23 (Europe/Paris)
 
 SDK communautaire C/C++ pour PlayStation 4, basé sur
 [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
@@ -39,6 +39,8 @@ Sous Linux ou WSL2, installe Python 3, Clang 22 et Clang++ 22. Aucun SDK Orbis n
 ```
 
 La commande vérifie la fin de vie des objets de thread et les informations d’espace disque. Elle se termine avec le code 0 en cas de succès.
+
+L’aide des deux modes est accessible avec `./ps4-kit check --help`.
 
 Avec un export LLVM 22 déjà préparé :
 
