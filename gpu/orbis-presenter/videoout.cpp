@@ -213,3 +213,13 @@ extern "C" struct kp_error kp_videoout_error(void)
 {
     return presenter.error;
 }
+
+extern "C" void kp_videoout_timing_arm(void)
+{
+    kp_timing_arm(&presenter);
+}
+
+extern "C" bool kp_videoout_timing_take(struct kp_timing *out)
+{
+    return kp_timing_take(&presenter, out);
+}

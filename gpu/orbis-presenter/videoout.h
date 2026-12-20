@@ -18,6 +18,9 @@ enum kp_result kp_videoout_present(const void *rgba, size_t bytes, size_t pitch,
                                    uint64_t timeout_ns);
 enum kp_result kp_videoout_stop(void);
 struct kp_error kp_videoout_error(void);
+void kp_videoout_timing_arm(void);
+bool kp_videoout_timing_take(struct kp_timing *out);
+
 
 #ifdef __cplusplus
 }
