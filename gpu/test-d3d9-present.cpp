@@ -171,9 +171,11 @@ static void VKAPI_CALL texture_unmap_mock(VkDevice, VkDeviceMemory)
     texture_calls += 'u';
 }
 static VkResult VKAPI_CALL texture_view_fail(VkDevice, const VkImageViewCreateInfo*,
-                                             const VkAllocationCallbacks*, VkImageView*)
+                                             const VkAllocationCallbacks*, VkImageView* out)
 {
     texture_calls += 'v';
+    // No output handle may become owned on a failing allocation.
+    *out = reinterpret_cast<VkImageView>(&texture_image);
     return VK_ERROR_OUT_OF_DEVICE_MEMORY;
 }
 static void VKAPI_CALL texture_destroy_mock(VkDevice, VkImage, const VkAllocationCallbacks*)

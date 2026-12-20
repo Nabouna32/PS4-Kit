@@ -12,6 +12,7 @@
 #define VK_NO_PROTOTYPES
 #include <vulkan/vulkan.h>
 
+#include <algorithm>
 #include <cstring>
 #include <memory>
 #include <new>
@@ -924,7 +925,9 @@ HRESULT D3D9_CreateTexture(IDirect3DDevice9* dev, uint32_t width, uint32_t heigh
     ici.tiling = VK_IMAGE_TILING_LINEAR;
     ici.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     ici.initialLayout = VK_IMAGE_LAYOUT_PREINITIALIZED;
-    VK_CHECK(p_vkCreateImage(device, &ici, nullptr, &tex->image));
+    VkImage image = VK_NULL_HANDLE;
+    VK_CHECK(p_vkCreateImage(device, &ici, nullptr, &image));
+    tex->image = image;
 
     VkMemoryRequirements req;
     p_vkGetImageMemoryRequirements(device, tex->image, &req);
@@ -936,7 +939,9 @@ HRESULT D3D9_CreateTexture(IDirect3DDevice9* dev, uint32_t width, uint32_t heigh
     VkMemoryAllocateInfo mai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
     mai.allocationSize = req.size;
     mai.memoryTypeIndex = mem_type;
-    VK_CHECK(p_vkAllocateMemory(device, &mai, nullptr, &tex->memory));
+    VkDeviceMemory memory = VK_NULL_HANDLE;
+    VK_CHECK(p_vkAllocateMemory(device, &mai, nullptr, &memory));
+    tex->memory = memory;
     VK_CHECK(p_vkBindImageMemory(device, tex->image, tex->memory, 0));
 
     // Copy the bits honouring the linear layout's row pitch.
@@ -964,7 +969,9 @@ HRESULT D3D9_CreateTexture(IDirect3DDevice9* dev, uint32_t width, uint32_t heigh
     vci.viewType = VK_IMAGE_VIEW_TYPE_2D;
     vci.format = ici.format;
     vci.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-    VK_CHECK(p_vkCreateImageView(device, &vci, nullptr, &tex->view));
+    VkImageView view = VK_NULL_HANDLE;
+    VK_CHECK(p_vkCreateImageView(device, &vci, nullptr, &view));
+    tex->view = view;
     VkSamplerCreateInfo sci{VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};
     sci.magFilter = VK_FILTER_LINEAR;
     sci.minFilter = VK_FILTER_LINEAR;
@@ -973,13 +980,17 @@ HRESULT D3D9_CreateTexture(IDirect3DDevice9* dev, uint32_t width, uint32_t heigh
     sci.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
     sci.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
     sci.maxLod = 1.0f;
-    VK_CHECK(p_vkCreateSampler(device, &sci, nullptr, &tex->sampler));
+    VkSampler sampler = VK_NULL_HANDLE;
+    VK_CHECK(p_vkCreateSampler(device, &sci, nullptr, &sampler));
+    tex->sampler = sampler;
 
     VkDescriptorSetAllocateInfo dai{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
     dai.descriptorPool = texture_pool;
     dai.descriptorSetCount = 1;
     dai.pSetLayouts = &texture_set_layout;
-    VK_CHECK(p_vkAllocateDescriptorSets(device, &dai, &tex->set));
+    VkDescriptorSet set = VK_NULL_HANDLE;
+    VK_CHECK(p_vkAllocateDescriptorSets(device, &dai, &set));
+    tex->set = set;
     VkDescriptorImageInfo dii{tex->sampler, tex->view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
     VkWriteDescriptorSet write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
     write.dstSet = tex->set;
