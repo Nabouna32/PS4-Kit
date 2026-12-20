@@ -36,6 +36,7 @@ enum kp_timing_point {
 struct kp_timing {
     uint64_t ns[KP_T_COUNT];
     int64_t serial;
+    bool compact_rgba;
 };
 
 struct kp_error {

@@ -356,7 +356,7 @@ def qualify_native_host(runtime, mesa, output):
     scenarios = (*module.SCENARIOS, "mesa-success", "mesa-gpu-timeout", "mesa-device-lost",
                  "mesa-status-error", "mesa-submit-error", "mesa-display-timeout",
                  "mesa-close-error", "mesa-quarantine", "mesa-deferred-success",
-                 "mesa-deferred-timeout", "mesa-deferred-close-timeout")
+                 "mesa-deferred-timeout", "mesa-deferred-close-timeout", "mesa-copy-timing")
     common = ["-g", "-O1", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined",
               "-fno-sanitize-recover=all"]
     objects = []
@@ -378,6 +378,11 @@ def qualify_native_host(runtime, mesa, output):
         require(trial.stdout.strip() == f"PASS {test}" and
                 all(line.startswith("Orbis VideoOut ") for line in trial.stderr.splitlines()),
                 f"Unexpected host result: {test}")
+        if test == "mesa-copy-timing":
+            lines = trial.stderr.splitlines()
+            require(len(lines) == 1 and
+                    re.search(r" compact_frames=42 padded_frames=18 compact_max_us=[0-9]+ padded_max_us=[0-9]+$", lines[0]),
+                    "Expected one window with both confirmed copy modes")
         results[test] = "PASS"
     return {"compiler": run("gcc", "--version").splitlines()[0],
             "sanitizers": ["address", "undefined"], "scenarios": results,

@@ -256,9 +256,9 @@ static VKAPI_ATTR VkResult VKAPI_CALL mesa_wait(VkDevice device, uint32_t count,
     return VK_SUCCESS;
 }
 
-static VkResult mesa_present()
+static VkResult mesa_present(size_t stride = pitch)
 {
-    return kp_mesa_present(d.source.data(), d.source.size(), pitch, mesa_wait,
+    return kp_mesa_present(d.source.data(), d.source.size(), stride, mesa_wait,
                             (VkDevice)(uintptr_t)1, (VkFence)(uintptr_t)1);
 }
 
@@ -271,11 +271,18 @@ static bool test_mesa(std::string_view test)
         assert(setenv("PS4_KIT_PRESENT_DEFER_CONFIRM", "1", 1) == 0);
     else
         assert(unsetenv("PS4_KIT_PRESENT_DEFER_CONFIRM") == 0);
+    if (test == "mesa-copy-timing")
+        assert(setenv("PS4_KIT_PRESENT_TIMING", "1", 1) == 0);
+    else
+        assert(unsetenv("PS4_KIT_PRESENT_TIMING") == 0);
     assert(kp_mesa_open() == VK_SUCCESS);
     assert(kp_mesa_open() == VK_ERROR_NATIVE_WINDOW_IN_USE_KHR);
     assert(d.opens == 1);
     d.complete_on_sleep = true;
-    if (test == "mesa-deferred-success") {
+    if (test == "mesa-copy-timing") {
+        for (unsigned i = 0; i < 60; ++i)
+            assert(mesa_present(i < 42 ? row : pitch) == VK_SUCCESS);
+    } else if (test == "mesa-deferred-success") {
         assert(mesa_present() == VK_SUCCESS);
         assert(d.sleeps == 0 && d.submits == 1 && d.waits == 1);
         assert(d.status.currentBuffer == -1 && d.status.numFlipPending == 1);
