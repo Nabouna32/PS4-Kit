@@ -51,6 +51,12 @@ L’export refuse un conflit avec un chemin déjà fourni par le runtime et
 enregistre les nouveaux fichiers dans le manifeste. Le lien ne constitue
 pas une preuve d’exécution sur console.
 
+## Manipuler des plans NV12 linéaires
+
+L’export LLVM 22 contient les [en-têtes NV12](nv12.md) pour mesurer et
+copier des plans déjà accessibles au CPU. Ils ne nécessitent aucune API
+graphique supplémentaire et ne chargent aucun décodeur.
+
 ## Compiler avec Autoconf
 
 L’export LLVM 22 fournit `ps4-kit-cc` et `ps4-kit-c++` pour les
