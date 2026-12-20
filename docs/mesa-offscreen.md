@@ -9,6 +9,12 @@ La [sonde EGL](../gpu/egl-probe.c) crée un pbuffer de 1 × 1 pixel,
 le remplit de rouge et vérifie la couleur lue lors de son exécution.
 La commande `./ps4-kit mesa` compile et lie cette sonde.
 
+Le candidat LLVM 22 utilise le contrat de fichiers du runtime Orbis, sans
+dépendre du mode graphique. La qualification conserve un dossier propre
+à chaque route : ne pas réutiliser un dossier VideoOut pour la sonde
+hors écran. Les preuves de construction et de lien ne valident pas
+l’affichage sur console.
+
 ## 🧭 Choix et limites
 
 Le bundle v1 (Mesa 26.3.0-devel) est une référence de comparaison, pas une

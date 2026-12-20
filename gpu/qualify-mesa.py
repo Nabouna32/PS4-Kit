@@ -58,8 +58,8 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
     # The runtime selects the ABI. --mesa-source only selects how to
     # reproduce the locked Mesa source tree.
     if stat72:
-        require(NATIVE, "Orbis stat ABI has only been qualified with native VideoOut")
-        require(not (work / "build-mesa").exists(), "Do not reuse legacy builds")
+        other_build = "build-mesa" if NATIVE else "build-mesa-native"
+        require(not (work / other_build).exists(), "Use a fresh graphics workspace for this route")
     if mesa_source is not None:
         require(not mesa.is_symlink(), "Generated Mesa workspace must not be a symlink")
     else:
