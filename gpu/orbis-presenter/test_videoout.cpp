@@ -36,7 +36,8 @@ struct Driver {
     int closes = 0, unmaps = 0, releases = 0, waits = 0;
     void *mapping = nullptr;
     void *buffers[2]{};
-    unsigned pending_index = 0;
+    int pending_index = 0;
+    bool stall_blank = false;
     int64_t pending_serial = 0;
     uint64_t timeout = 0;
     std::vector<unsigned char> source;
@@ -177,7 +178,7 @@ extern "C" int32_t sceVideoOutGetFlipStatus(int32_t h, OrbisVideoOutFlipStatus *
 extern "C" int32_t sceVideoOutSubmitFlip(int32_t h, int32_t index, uint32_t mode, int64_t serial)
 {
     assert(h == handle && d.registered && mode == ORBIS_VIDEO_OUT_FLIP_VSYNC);
-    assert(index >= 0 && index < 2 && index != d.status.currentBuffer);
+    assert(index >= -1 && index < 2 && index != d.status.currentBuffer);
     assert(!d.status.numFlipPending && !d.status.numGpuFlipPending);
     ++d.submits;
     d.pending_index = index;
@@ -226,6 +227,10 @@ extern "C" int32_t sceKernelReleaseDirectMemory(off_t phys, size_t bytes)
 extern "C" int32_t sceKernelUsleep(uint32_t us)
 {
     assert(us > 0 && us <= 1000);
+    if (d.pending_index == -1 && !d.stall_blank) {
+        shown();
+        return 0;
+    }
     ++d.sleeps;
     if (d.sleep_rc)
         return d.sleep_rc;
@@ -316,6 +321,8 @@ static bool test_mesa(std::string_view test)
         return false;
     }
     assert(kp_mesa_close() == VK_SUCCESS);
+    if (test == "mesa-success")
+        assert(d.status.currentBuffer == -1 && d.status.flipArg == 3);
     assert(!d.opened && !d.registered && !d.allocated);
     return true;
 }
@@ -331,7 +338,20 @@ int main(int argc, char **argv)
         return 0;
     }
 #endif
-    if (test == "fifo") {
+    if (test == "blank-timeout" || test == "blank-error") {
+        start();
+        assert(present() == KP_OK);
+        shown();
+        d.stall_blank = true;
+        if (test == "blank-error")
+            d.submit_rc = -77;
+        assert(kp_videoout_stop() == (d.submit_rc ? KP_BACKEND : KP_TIMEOUT));
+        assert(d.pending_index == -1 && d.pending_serial == 2);
+        assert(d.unregisters == 0 && d.closes == 0 && d.allocated);
+        shown();
+        finish();
+        assert(d.submits == 2);
+    } else if (test == "fifo") {
         start();
         assert(present() == KP_OK && d.submits == 1 && d.waits == 1);
         assert(d.timeout == 1234567 && d.pending_index == 0 && d.pending_serial == 1);

@@ -41,7 +41,9 @@ recopié, aucun binaire SDK n'est publié.
 - Un résultat OK de present signifie soumis, jamais affiché. poll confirme
   l'affichage ; wait applique un délai fini sans modifier la propriété sur
   timeout. Les erreurs natives sont accessibles via kp_videoout_error.
-- stop interdit les nouvelles images et n'autorise la libération qu'après
+- À l’arrêt, le dernier buffer affiché est remplacé par une image vide.
+  Le pilote doit confirmer son indice, son numéro et son compteur sous 250 ms.
+  Le SDK libère la mémoire uniquement après
   désenregistrement puis fermeture réussis. Une erreur de mapping ou
   d'enregistrement ambiguë peut retenir l'allocation unique ; pas de
   réinitialisation forcée ni d'accumulation de propriétaires.

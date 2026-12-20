@@ -111,12 +111,13 @@ enum kp_result kp_poll(struct kp_presenter *p)
     if (result != KP_OK)
         return result;
 
-    if (p->pending >= 0) {
+    if (p->pending >= 0 || p->blank_pending) {
         if (s.serial == p->pending_serial && s.current == p->pending &&
             p->observed.count != UINT64_MAX && s.count == p->observed.count + 1u) {
             if (!idle(&s))
                 return KP_BUSY;
             p->current = p->pending;
+            p->blank_pending = false;
             p->pending = -1;
             p->observed = s;
         } else if (same_flip(&s, &p->observed)) {
@@ -260,6 +261,23 @@ enum kp_result kp_stop(struct kp_presenter *p)
             return KP_BUSY;
         if (!p->poisoned) {
             result = kp_poll(p);
+            if (result != KP_OK)
+                return result;
+        }
+        /* An empty queue can still scan out the last registered buffer.
+         * Submit the Orbis blank index once and verify it like any flip.
+         * Never submit new work on a poisoned stream. */
+        if (!p->poisoned && p->current >= 0) {
+            if (p->observed.serial == INT64_MAX || p->observed.count == UINT64_MAX)
+                return invalid_status(p);
+            p->blank_pending = true;
+            p->pending_serial = p->observed.serial + 1;
+            const int blank = p->ops->submit(p->user, -1, p->pending_serial);
+            if (blank < 0) {
+                p->poisoned = true;
+                return backend_error(p, KP_OP_SUBMIT, blank);
+            }
+            result = kp_wait_display(p, UINT64_C(250000000));
             if (result != KP_OK)
                 return result;
         }

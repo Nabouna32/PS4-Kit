@@ -42,7 +42,7 @@ struct kp_backend {
                             void *const buffers[KP_BUFFER_COUNT]);
     int (*status)(void *, struct kp_status *);
     int (*publish)(void *);
-    int (*submit)(void *, unsigned index, int64_t serial);
+    int (*submit)(void *, int index, int64_t serial);
     int (*unregister_buffers)(void *);
     int (*close)(void *);
     int (*release)(void *);
@@ -63,7 +63,7 @@ struct kp_presenter {
     size_t row_bytes, frame_bytes;
     void *buffers[KP_BUFFER_COUNT];
     bool opened, allocation_attempted, registered, registration_uncertain;
-    bool poisoned, stopping;
+    bool poisoned, stopping, blank_pending;
     struct kp_status observed;
     int current, pending;
     int64_t pending_serial;
