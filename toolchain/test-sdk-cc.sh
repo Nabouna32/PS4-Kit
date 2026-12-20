@@ -29,6 +29,19 @@ grep -Fxq -- "--ld-path=$tmp/tool/ld.lld-22" "$tmp/link"
 grep -Fxq -- '-Wl,--wrap=exit' "$tmp/link"
 grep -Fxq -- '-Wl,--wrap=mmap' "$tmp/link"
 grep -Fxq -- '-Wl,-m,elf_x86_64,--no-undefined,--no-dynamic-linker,--eh-frame-hdr' "$tmp/link"
+# The caller controls the language of their inputs, not the SDK start objects.
+"$sdk/bin/ps4-kit-c++" -x c++ source.raw -o explicit.elf > "$tmp/explicit"
+awk -v crt="$sdk/lib/crt1.o" '
+  prev == "-x" && $0 == "c++" { source = NR }
+  $0 == "source.raw" { file = NR }
+  prev == "-x" && $0 == "none" { reset = NR }
+  $0 == crt { start = NR }
+  { prev = $0 }
+  END { if (!(source && source < file && file < reset && reset + 1 == start)) exit 1 }
+' "$tmp/explicit"
+"$sdk/bin/ps4-kit-cc" -c -x c source.raw -o explicit.o > "$tmp/explicit-compile"
+grep -Fxq -- 'source.raw' "$tmp/explicit-compile"
+if grep -Fxq -- 'none' "$tmp/explicit-compile"; then exit 1; fi
 for invalid in -shared -r -fno-short-wchar --target=x86_64-linux-gnu; do
   if "$sdk/bin/ps4-kit-cc" "$invalid" main.c -o "$tmp/rejected" > "$tmp/stdout" 2> "$tmp/stderr"; then
     echo "Unexpected acceptance: $invalid" >&2; exit 1
