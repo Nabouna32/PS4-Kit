@@ -110,7 +110,7 @@ int publish_video(void *)
     return 0;
 }
 
-int submit_video(void *opaque, unsigned index, int64_t serial)
+int submit_video(void *opaque, int index, int64_t serial)
 {
     auto &v = *static_cast<VideoOut *>(opaque);
     return sceVideoOutSubmitFlip(v.handle, static_cast<int32_t>(index),
