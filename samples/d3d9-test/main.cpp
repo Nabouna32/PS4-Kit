@@ -1,6 +1,6 @@
 // d3d9-test: the sample client of the kit's D3D9-on-Vulkan layer (gpu/ps4_d3d9.h).
-// Creates the device the way a D3D9 program does, then draws a textured quad over a cycling clear
-// colour every frame; the left stick moves the quad, Cross puts it back.
+// Draws two different textures in a single frame, then unbinds before Present. The fixed
+// black-and-white checker witnesses descriptor isolation from the movable cyan/magenta checker.
 // Logs: /data/ps4-kit/d3d9-test/boot-trace.log (+ crash.log on crash), stdout -> GoldHEN printf.
 
 #include <chrono>
@@ -93,7 +93,17 @@ int main()
         trace("[E] CreateTexture failed");
         return 1;
     }
-    trace("renderer up: entering the frame loop (textured quad demo)");
+    constexpr uint32_t patch_size = 16;
+    static uint32_t contrast[patch_size * patch_size];
+    for (uint32_t y = 0; y < patch_size; ++y)
+        for (uint32_t x = 0; x < patch_size; ++x)
+            contrast[y * patch_size + x] = ((x / 8) ^ (y / 8)) ? 0xFFFFFFFFu : 0xFF000000u;
+    IDirect3DTexture9* contrast_tex = nullptr;
+    if (D3D9_CreateTexture(dev, patch_size, patch_size, D3DFMT_A8R8G8B8, contrast, &contrast_tex) != D3D_OK) {
+        trace("[E] CreateTexture failed for the second texture");
+        return 1;
+    }
+    trace("renderer up: two textures, including a fixed black-and-white checker");
 
     // --- the frame loop: D3D9 calls only -------------------------------------------------
     double hue = 0.0;
@@ -148,9 +158,25 @@ int main()
             {quad_x + 288.0f, quad_y + 288.0f, 0.5f, 1.0f, fg, 1.0f, 1.0f},
             {quad_x,          quad_y + 288.0f, 0.5f, 1.0f, fg, 0.0f, 1.0f},
         };
-        D3D9_SetFVF(dev, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
-        D3D9_SetTexture(dev, 0, checker_tex);
-        D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 6, verts, sizeof(Vert));
+        constexpr float left = 32.f, top = 32.f, edge = 160.f;
+        constexpr uint32_t white = 0xFFFFFFFFu;
+        const Vert fixed[6] = {
+            {left,        top,        0.5f, 1.0f, white, 0.0f, 0.0f},
+            {left + edge, top,        0.5f, 1.0f, white, 1.0f, 0.0f},
+            {left,        top + edge, 0.5f, 1.0f, white, 0.0f, 1.0f},
+            {left + edge, top,        0.5f, 1.0f, white, 1.0f, 0.0f},
+            {left + edge, top + edge, 0.5f, 1.0f, white, 1.0f, 1.0f},
+            {left,        top + edge, 0.5f, 1.0f, white, 0.0f, 1.0f},
+        };
+        if (D3D9_SetFVF(dev, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1) != D3D_OK ||
+            D3D9_SetTexture(dev, 0, checker_tex) != D3D_OK ||
+            D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 6, verts, sizeof(Vert)) != D3D_OK ||
+            D3D9_SetTexture(dev, 0, contrast_tex) != D3D_OK ||
+            D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 6, fixed, sizeof(Vert)) != D3D_OK ||
+            D3D9_SetTexture(dev, 0, nullptr) != D3D_OK) {
+            trace("[E] Could not queue the two-texture witness");
+            return 1;
+        }
         D3D9_EndScene(dev);
         if (D3D9_Present(dev) != D3D_OK)
             return 1;
