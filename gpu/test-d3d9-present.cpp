@@ -12,6 +12,27 @@ static unsigned char vertex_storage[2 * kVertexSlot];
 static VkSemaphore signal_to_present;
 static std::vector<VkDescriptorSet> drawn_textures;
 static VkDescriptorSet current_texture;
+static std::vector<VkImage> transitioned_images;
+static void VKAPI_CALL barrier_mock(VkCommandBuffer, VkPipelineStageFlags src, VkPipelineStageFlags dst,
+                                    VkDependencyFlags, uint32_t memory_count, const VkMemoryBarrier*,
+                                    uint32_t buffer_count, const VkBufferMemoryBarrier*,
+                                    uint32_t count, const VkImageMemoryBarrier* barriers)
+{
+    assert(src == VK_PIPELINE_STAGE_HOST_BIT && dst == VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+    assert(!memory_count && !buffer_count && count == 1);
+    const auto& b = barriers[0];
+    assert(b.srcAccessMask == VK_ACCESS_HOST_WRITE_BIT && b.dstAccessMask == VK_ACCESS_SHADER_READ_BIT);
+    assert(b.oldLayout == VK_IMAGE_LAYOUT_PREINITIALIZED);
+    assert(b.newLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    assert(b.srcQueueFamilyIndex == VK_QUEUE_FAMILY_IGNORED && b.dstQueueFamilyIndex == VK_QUEUE_FAMILY_IGNORED);
+    assert(b.subresourceRange.aspectMask == VK_IMAGE_ASPECT_COLOR_BIT);
+    assert(b.subresourceRange.baseMipLevel == 0 && b.subresourceRange.levelCount == 1);
+    assert(b.subresourceRange.baseArrayLayer == 0 && b.subresourceRange.layerCount == 1);
+    assert(!calls.empty() && (calls.back() == 'b' || calls.back() == 't'));
+    calls += 't';
+    transitioned_images.push_back(b.image);
+}
+
 static void VKAPI_CALL bind_pipeline_mock(VkCommandBuffer, VkPipelineBindPoint, VkPipeline) {}
 static void VKAPI_CALL push_mock(VkCommandBuffer, VkPipelineLayout, VkShaderStageFlags, uint32_t,
                                 uint32_t, const void*) {}
@@ -85,6 +106,7 @@ static void reset_test()
 {
     calls.clear();
     drawn_textures.clear();
+    transitioned_images.clear();
     current_texture = VK_NULL_HANDLE;
     acquire_result = begin_result = submit_result = present_result = VK_SUCCESS;
     presentation_ready = true;
@@ -116,6 +138,7 @@ int main()
     p_vkCmdSetScissor = scissor_mock;
     p_vkCmdBindVertexBuffers = buffers_mock;
     p_vkCmdDraw = draw_mock;
+    p_vkCmdPipelineBarrier = barrier_mock;
 
     framebuffers.resize(3);
     int image_keys[3]{};
@@ -165,6 +188,9 @@ int main()
     int pipeline_key{};
     pipeline_tex = reinterpret_cast<VkPipeline>(&pipeline_key);
     D3D9Texture textures[2]{};
+    int images[2]{};
+    textures[0].image = reinterpret_cast<VkImage>(&images[0]);
+    textures[1].image = reinterpret_cast<VkImage>(&images[1]);
     textures[0].set = reinterpret_cast<VkDescriptorSet>(&descriptors[0]);
     textures[1].set = reinterpret_cast<VkDescriptorSet>(&descriptors[1]);
     const RhwTexVertex tex_tri[3]{};
@@ -173,9 +199,26 @@ int main()
         assert(D3D9_SetTexture(dev, 0, &tex) == D3D_OK);
         assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tex_tri, sizeof(*tex_tri)) == D3D_OK);
     }
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tex_tri, sizeof(*tex_tri)) == D3D_OK);
     assert(D3D9_SetTexture(dev, 0, nullptr) == D3D_OK);
     assert(D3D9_Present(dev) == D3D_OK);
-    assert((drawn_textures == std::vector<VkDescriptorSet>{textures[0].set, textures[1].set}));
+    assert((drawn_textures == std::vector<VkDescriptorSet>{textures[0].set, textures[1].set, textures[1].set}));
+    assert((transitioned_images == std::vector<VkImage>{textures[0].image, textures[1].image}));
+    assert(textures[0].shader_read_ready && textures[1].shader_read_ready);
+    assert(D3D9_SetTexture(dev, 0, &textures[0]) == D3D_OK);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tex_tri, sizeof(*tex_tri)) == D3D_OK);
+    assert(D3D9_Present(dev) == D3D_OK && transitioned_images.size() == 2);
+
+    reset_test();
+    D3D9Texture failed_texture{};
+    failed_texture.image = textures[0].image;
+    failed_texture.set = textures[0].set;
+    assert(D3D9_SetTexture(dev, 0, &failed_texture) == D3D_OK);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tex_tri, sizeof(*tex_tri)) == D3D_OK);
+    submit_result = VK_ERROR_DEVICE_LOST;
+    assert(D3D9_Present(dev) == D3DERR_DEVICELOST);
+    assert(transitioned_images.size() == 1 && !failed_texture.shader_read_ready);
+    assert(D3D9_SetTexture(dev, 0, nullptr) == D3D_OK);
 
     reset_test();
     acquire_result = VK_ERROR_OUT_OF_DATE_KHR;
