@@ -25,6 +25,7 @@ if grep -Fq -- "/lib/crt1.o" "$tmp/compile"; then exit 1; fi
 grep -Fxq -- 'clang++-22' "$tmp/link"
 grep -Fxq -- "$sdk/include/c++/v1" "$tmp/link"
 grep -Fxq -- "$sdk/lib/crt1.o" "$tmp/link"
+grep -Fxq -- "--ld-path=$tmp/tool/ld.lld-22" "$tmp/link"
 grep -Fxq -- '-Wl,--wrap=exit' "$tmp/link"
 grep -Fxq -- '-Wl,--wrap=mmap' "$tmp/link"
 grep -Fxq -- '-Wl,-m,elf_x86_64,--no-undefined,--no-dynamic-linker,--eh-frame-hdr' "$tmp/link"

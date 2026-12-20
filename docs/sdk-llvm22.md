@@ -49,7 +49,8 @@ pas une preuve d’exécution sur console.
 L’export LLVM 22 fournit `ps4-kit-cc` et `ps4-kit-c++` pour les
 consommateurs qui ne passent pas par le fichier CMake. Les deux commandes
 utilisent les en-têtes et le runtime de leur propre SDK, avec
-`wchar_t` de 16 bits. Le chemin CMake existant ne change pas.
+`wchar_t` de 16 bits. CMake conserve le même profil. Les deux points d’entrée acceptent un lien
+avec `-Werror` sans masquer les avertissements de Clang.
 
 ```bash
 "$SDK/bin/ps4-kit-cc" --verify-sdk
