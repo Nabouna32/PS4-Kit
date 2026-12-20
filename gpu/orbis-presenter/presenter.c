@@ -176,6 +176,41 @@ enum kp_result kp_wait_display(struct kp_presenter *p, uint64_t timeout_ns)
     }
 }
 
+void kp_timing_arm(struct kp_presenter *p)
+{
+    if (!p)
+        return;
+    p->timing = (struct kp_timing){0};
+    p->timing_armed = p->registered;
+}
+
+static void timing_sample(struct kp_presenter *p, enum kp_timing_point point)
+{
+    if (!p->timing_armed)
+        return;
+    uint64_t now;
+    if (p->ops->monotonic_ns(p->user, &now) < 0 ||
+        (point > KP_T_GPU_BEGIN && now < p->timing.ns[point - 1])) {
+        p->timing_armed = false;
+        return;
+    }
+    p->timing.ns[point] = now;
+}
+
+bool kp_timing_take(struct kp_presenter *p, struct kp_timing *out)
+{
+    if (!p || !out || !p->registered || !p->timing_armed || p->poisoned ||
+        p->pending >= 0 || p->timing.serial <= 0 ||
+        p->observed.serial != p->timing.serial)
+        return false;
+    timing_sample(p, KP_T_CONFIRMED);
+    if (!p->timing_armed)
+        return false;
+    *out = p->timing;
+    p->timing_armed = false;
+    return true;
+}
+
 enum kp_result kp_present(struct kp_presenter *p, const void *rgba,
                           size_t source_bytes, size_t source_pitch,
                           kp_wait_gpu wait_gpu, void *gpu_user, uint64_t timeout_ns)
@@ -205,7 +240,9 @@ enum kp_result kp_present(struct kp_presenter *p, const void *rgba,
     if (previous == INT64_MAX || p->observed.count == UINT64_MAX)
         return invalid_status(p);
 
+    timing_sample(p, KP_T_GPU_BEGIN);
     const int rc = wait_gpu(gpu_user, timeout_ns);
+    timing_sample(p, KP_T_GPU_END);
     if (rc != 0) {
         p->error = (struct kp_error){KP_OP_GPU_WAIT, rc};
         return rc > 0 ? KP_TIMEOUT : KP_GPU;
@@ -219,10 +256,12 @@ enum kp_result kp_present(struct kp_presenter *p, const void *rgba,
     const unsigned index = p->current == 0 ? 1u : 0u;
     const unsigned char *src = rgba;
     unsigned char *dst = p->buffers[index];
+    timing_sample(p, KP_T_COPY_BEGIN);
     for (uint32_t y = 0; y < p->height; ++y)
         memcpy(dst + (size_t)y * p->row_bytes,
                src + (size_t)y * source_pitch, p->row_bytes);
 
+    timing_sample(p, KP_T_COPY_END);
     int native = p->ops->publish(p->user);
     if (native < 0)
         return backend_error(p, KP_OP_PUBLISH, native);
@@ -237,6 +276,9 @@ enum kp_result kp_present(struct kp_presenter *p, const void *rgba,
         return backend_error(p, KP_OP_SUBMIT, native);
     }
     p->error = (struct kp_error){KP_OP_NONE, 0};
+    timing_sample(p, KP_T_SUBMITTED);
+    if (p->timing_armed)
+        p->timing.serial = p->pending_serial;
     return KP_OK; /* Submitted, not displayed. */
 }
 

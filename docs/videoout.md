@@ -97,3 +97,21 @@ libération matérielle (notamment si UnregisterBuffers refuse un buffer
 encore affiché). Le dernier buffer est retiré après confirmation de l’image
 vide et désenregistrement. La réussite de Close seule ne prouve pas ce retrait.
 Tester le rendu hors écran et la présentation séparément. Consigner le résultat de chaque essai sur console.
+
+## ⏱️ Mesurer les étapes sans modifier la présentation
+
+Avec un runtime qui inclut ce diagnostic, définir
+`PS4_KIT_PRESENT_TIMING=1` avant d’ouvrir VideoOut. Sans cette variable,
+aucun échantillon ni journal ne sont produits. Une ligne au plus toutes
+les 60 images confirmées indique les pics d’attente GPU, de copie,
+de publication/soumission et d’attente de confirmation. Les champs
+`interval_…` donnent les phases de l’image qui termine le plus long
+intervalle de confirmation dans la fenêtre. `end_us` appartient à
+`CLOCK_MONOTONIC` et permet la comparaison avec le temps de rendu externe.
+
+Ce sont des durées observées par le programme, pas des timestamps du
+GPU ni de la dalle. Un intervalle peut inclure une période où le
+consommateur n’avait aucune image à envoyer. Comparer des séquences
+actives de même durée et de même cadence ; ne pas assimiler un pic
+de confirmation à du calcul GPU. Si le relevé d’horloge est invalide,
+le diagnostic laisse tomber l’échantillon sans changer la présentation.

@@ -27,6 +27,17 @@ struct kp_status {
     int32_t current, pending, gpu_pending;
 };
 
+enum kp_timing_point {
+    KP_T_GPU_BEGIN, KP_T_GPU_END, KP_T_COPY_BEGIN, KP_T_COPY_END,
+    KP_T_SUBMITTED, KP_T_CONFIRMED, KP_T_COUNT
+};
+
+/* Host-observed boundaries, not hardware timestamps. */
+struct kp_timing {
+    uint64_t ns[KP_T_COUNT];
+    int64_t serial;
+};
+
 struct kp_error {
     enum kp_operation operation;
     int code;
@@ -68,6 +79,8 @@ struct kp_presenter {
     int current, pending;
     int64_t pending_serial;
     struct kp_error error;
+    struct kp_timing timing;
+    bool timing_armed;
 };
 
 enum kp_result kp_start(struct kp_presenter *, const struct kp_backend *,
@@ -81,6 +94,10 @@ enum kp_result kp_present(struct kp_presenter *, const void *rgba,
 /* Nonblocking drain. KP_BUSY means retry after a confirmed display event.
  * Never closes or frees a registered buffer when unregistration fails. */
 enum kp_result kp_stop(struct kp_presenter *);
+/* Optional: no effect on swapchain state or return codes. */
+void kp_timing_arm(struct kp_presenter *);
+bool kp_timing_take(struct kp_presenter *, struct kp_timing *);
+
 
 #ifdef __cplusplus
 }

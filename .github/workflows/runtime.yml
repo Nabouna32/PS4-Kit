@@ -26,6 +26,13 @@ jobs:
         run: python3 -B gpu/check-mesa-proof-locks.py
       - name: Vérifier les capacités du sous-ensemble Direct3D 9
         run: clang++-18 -std=c++17 -Wall -Wextra -Werror -fsyntax-only gpu/test-d3d9-caps.cpp
+      - name: Vérifier les mesures de présentation Orbis sur hôte
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          clang-18 -std=c11 -Wall -Wextra -Werror -fsanitize=undefined \
+            gpu/orbis-presenter/presenter.c gpu/orbis-presenter/test_timing.c -o "$scratch/timing"
+          "$scratch/timing"
       - name: Vérifier les plans vidéo NV12
         run: bash gpu/test-nv12.sh
       - name: Vérifier les en-têtes libc ajoutés par l’export

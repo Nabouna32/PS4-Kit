@@ -3,10 +3,10 @@
   "status": "ELF_LINKED_NOT_EXECUTED",
   "mesa_tree": "43f4caec1fefa1d71dbc0ffdbbabe2225358e898",
   "patches_replayed": 47,
-  "kit_commit": "0c2fbc60070a772a3cced1d3bcac9c63227240d6",
+  "kit_commit": "40b7548400b00fce7457bc6f26649a9d9e77cf24",
   "probe_sha256": "30d4cf6062c8ed86778d420536de057d8402d380d3541949e016b4b590607c6c",
   "lock_sha256": "6f1d5a7a84e3324ba054b813b032afec1e0f9c570209628e1b62f55dc1939248",
-  "build_id": "e740a963939e3c1873b977606914b5d30b793743dd9c7c3dead9742bc9ca63c2",
+  "build_id": "f53245fb500285693f9733ba78b66370adde78eb0db37180ba29b77339c28c6c",
   "archives": {
     "src/egl/libEGL.a": {
       "sha256": "cc9342d3f3f892d4ff1bf5710b3eb7587af789b23778620985148c8b38849a96",
@@ -144,8 +144,8 @@
     "libSceVideoOut.so": "e91f61a370c784747c0a005c4d99a3db030acb72376b6987d699929fc396fe84"
   },
   "elf": {
-    "sha256": "2ca342f9a4cfa0d532d4a3262a642f77551b6203b97d19b20425fdb2dcbc7079",
-    "bytes": 30422080,
+    "sha256": "2d1f54953fde90a93d2eb6bfc481ad88007f4b97939c5c3fefc6c84725b8d4b0",
+    "bytes": 30422736,
     "needed": [
       "libkernel.so",
       "libSceLibcInternal.so",
@@ -612,8 +612,8 @@
   "hardware_execution": "NOT_PERFORMED",
   "native_presentation": "IMPLEMENTED_LINKED_NOT_EXECUTED",
   "native_elf": {
-    "sha256": "83eb16adf9e37cb7651fc6bc667adf7496729c5132e6503e44a930aa588b775b",
-    "bytes": 30422112,
+    "sha256": "6dc3240c201666dc0054083aef31d503a38dddb9c7ad194ff77e922a0eda699c",
+    "bytes": 30439152,
     "needed": [
       "libkernel.so",
       "libSceLibcInternal.so",
@@ -1075,13 +1075,13 @@
         "libkernel.so"
       ]
     },
-    "tls_program_header": "TLS            0x1a54be8 0x0000000001a50be8 0x0000000001a50be8 0x000070 0x0011f0 R   0x10"
+    "tls_program_header": "TLS            0x1a58be8 0x0000000001a54be8 0x0000000001a54be8 0x000070 0x0011f0 R   0x10"
   },
-  "native_lock_sha256": "ad2d2a5583aa507e1b5d9fca33217e97a19000426031ad0c87ba81a89a3e2adb",
+  "native_lock_sha256": "5d44b0d91aeb19e8116ab281812e34b28e7c282bac10edc2dc4ab6a985f48e1f",
   "native_objects_sha256": {
-    "presenter-native.o": "38f4b9266aba383e54ec214e5cfa27a4377229427fe5fe25ff1164965c221d81",
-    "videoout-native.o": "b95585bf628887c2ea414a4356264b2056573ec40b6ea2fd8f0d40b8284fb6b6",
-    "mesa_bridge-native.o": "58c9a629bda5dfcde1a503d51a9f08ee247ce549b0b0cdc4410179e1ca301f58"
+    "presenter-native.o": "ff30146266adc5dd8f795d983f6066568c11000004ffd65248512080549f597e",
+    "videoout-native.o": "dfc5158c45c9203809c86dcc5d1e782063a21975ed3788d38fdf6f8b5035a303",
+    "mesa_bridge-native.o": "ee86d6f0c5ae7b294bd0a872f10d07b91ade2500cd3cf54feaed8da62effe98f"
   },
   "host": {
     "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
@@ -1132,13 +1132,5 @@
     },
     "execution": "HOST_SIMULATED_VIDEOOUT_AND_GPU_FENCE"
   },
-  "stat72_lock_sha256": "a271228b9a6ba9a8c4f8ac35e9d7d9aec66fd04ed1b1e9d3658110bbc23255f4",
-  "qualification_method": {
-    "scope": "LOCKED_GRAPHICS_ARCHIVES_REUSED_TARGETS_RELINKED",
-    "runtime_headers": "IDENTICAL_TO_PREVIOUS_LOCKED_INPUTS",
-    "input_checks": "BOTH_RUNTIMES_VERIFIED_AGAINST_RESPECTIVE_LOCKS",
-    "graphics_objects": "MATCHED_VERSIONED_ARCHIVE_IDENTITIES",
-    "runtime_lock_change": "CXXABI_AND_UNWIND_GENERIC_DIAGNOSTIC_PATHS",
-    "full_graphics_rebuild": false
-  }
+  "stat72_lock_sha256": "a271228b9a6ba9a8c4f8ac35e9d7d9aec66fd04ed1b1e9d3658110bbc23255f4"
 }
