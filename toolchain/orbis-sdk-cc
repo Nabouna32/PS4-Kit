@@ -44,6 +44,6 @@ read -r -a wraps <<< "$(tr '\n' ' ' < "$root/link-wraps.txt")"
 exec "$cc" "${cxx_flags[@]}" "${base[@]}" "$@" \
   -nostdlib --ld-path="$ld" -pie -Wl,-m,elf_x86_64,--no-undefined,--no-dynamic-linker,--eh-frame-hdr \
   -Wl,--script,"$root/link.x" -L"$root/lib" "${wraps[@]}" \
-  "$root/lib/crt1.o" "$root/lib/kit-core.o" "$root/lib/kit-registry.o" "$root/lib/kit-heap.o" \
+  -x none "$root/lib/crt1.o" "$root/lib/kit-core.o" "$root/lib/kit-registry.o" "$root/lib/kit-heap.o" \
   -Wl,--start-group -lc++ -lc++abi -lunwind -lc -lm -lpthread -ldl \
   -lclang_rt.builtins-x86_64 -lkernel -lSceLibcInternal -lSceSystemService -Wl,--end-group

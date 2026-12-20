@@ -73,6 +73,10 @@ CC="$SDK/bin/ps4-kit-cc" CXX="$SDK/bin/ps4-kit-c++" \
   --disable-shared --enable-static
 ```
 
+Pour un fichier source sans extension standard, `-x c` ou `-x c++`
+s’applique aux entrées fournies par l’application. Le pilote rétablit
+ensuite la détection automatique pour ses propres objets de démarrage.
+
 Selon le projet, ajouter ses options propres et lier explicitement ses
 bibliothèques. La commande lie un exécutable Orbis ; elle ne le lance pas
 et ne prépare ni paquet ni déploiement. Elle refuse les bibliothèques
