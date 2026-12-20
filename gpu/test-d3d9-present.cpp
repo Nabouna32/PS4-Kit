@@ -10,6 +10,27 @@ static VkResult acquire_result, begin_result, submit_result, present_result;
 static uint32_t image_to_acquire;
 static unsigned char vertex_storage[2 * kVertexSlot];
 static VkSemaphore signal_to_present;
+static std::vector<VkDescriptorSet> drawn_textures;
+static VkDescriptorSet current_texture;
+static void VKAPI_CALL bind_pipeline_mock(VkCommandBuffer, VkPipelineBindPoint, VkPipeline) {}
+static void VKAPI_CALL push_mock(VkCommandBuffer, VkPipelineLayout, VkShaderStageFlags, uint32_t,
+                                uint32_t, const void*) {}
+static void VKAPI_CALL bind_descriptor_mock(VkCommandBuffer, VkPipelineBindPoint, VkPipelineLayout,
+                                             uint32_t, uint32_t count, const VkDescriptorSet* sets,
+                                             uint32_t, const uint32_t*)
+{
+    assert(count == 1);
+    current_texture = sets[0];
+}
+static void VKAPI_CALL viewport_mock(VkCommandBuffer, uint32_t, uint32_t, const VkViewport*) {}
+static void VKAPI_CALL scissor_mock(VkCommandBuffer, uint32_t, uint32_t, const VkRect2D*) {}
+static void VKAPI_CALL buffers_mock(VkCommandBuffer, uint32_t, uint32_t, const VkBuffer*,
+                                   const VkDeviceSize*) {}
+static void VKAPI_CALL draw_mock(VkCommandBuffer, uint32_t, uint32_t, uint32_t, uint32_t)
+{
+    drawn_textures.push_back(current_texture);
+}
+
 
 static VkResult VKAPI_CALL wait_mock(VkDevice, uint32_t, const VkFence*, VkBool32, uint64_t)
 {
@@ -86,6 +107,14 @@ int main()
     p_vkResetFences = reset_mock;
     p_vkQueueSubmit = submit_mock;
     p_vkQueuePresentKHR = present_mock;
+    p_vkCmdBindPipeline = bind_pipeline_mock;
+    p_vkCmdPushConstants = push_mock;
+    p_vkCmdBindDescriptorSets = bind_descriptor_mock;
+    p_vkCmdSetViewport = viewport_mock;
+    p_vkCmdSetScissor = scissor_mock;
+    p_vkCmdBindVertexBuffers = buffers_mock;
+    p_vkCmdDraw = draw_mock;
+
     framebuffers.resize(3);
     int image_keys[3]{};
     for (auto& key : image_keys)
@@ -111,6 +140,24 @@ int main()
     const RhwVertex tri[3]{};
     assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tri, sizeof(*tri)) == D3D_OK);
     assert(calls == "w" && !frames[0].submitted && draw_count == 1);
+
+    reset_test();
+    // Textures can change after a draw is queued or be unbound before Present.
+    int descriptors[2]{};
+    int pipeline_key{};
+    pipeline_tex = reinterpret_cast<VkPipeline>(&pipeline_key);
+    D3D9Texture textures[2]{};
+    textures[0].set = reinterpret_cast<VkDescriptorSet>(&descriptors[0]);
+    textures[1].set = reinterpret_cast<VkDescriptorSet>(&descriptors[1]);
+    const RhwTexVertex tex_tri[3]{};
+    assert(D3D9_SetFVF(dev, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1) == D3D_OK);
+    for (auto& tex : textures) {
+        assert(D3D9_SetTexture(dev, 0, &tex) == D3D_OK);
+        assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tex_tri, sizeof(*tex_tri)) == D3D_OK);
+    }
+    assert(D3D9_SetTexture(dev, 0, nullptr) == D3D_OK);
+    assert(D3D9_Present(dev) == D3D_OK);
+    assert((drawn_textures == std::vector<VkDescriptorSet>{textures[0].set, textures[1].set}));
 
     reset_test();
     acquire_result = VK_ERROR_OUT_OF_DATE_KHR;

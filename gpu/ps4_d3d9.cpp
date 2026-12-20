@@ -509,7 +509,7 @@ struct D3D9Texture : IDirect3DTexture9 {
     uint32_t width = 0, height = 0;
 };
 
-struct DrawRecord { VkDeviceSize offset; uint32_t count; bool textured; };
+struct DrawRecord { VkDeviceSize offset; uint32_t count; VkDescriptorSet texture; };
 static DrawRecord draw_list[256];
 static uint32_t draw_count = 0;
 static VkDeviceSize draw_cursor = 0;
@@ -561,7 +561,10 @@ static HRESULT d3d_draw_prim_up(void* self, uint32_t prim, uint32_t count, const
         d3d9_log("d3d9: DrawPrimitiveUP stride %u, expected %u (FVF 0x%x)", stride, expected, current_fvf);
         return D3DERR_INVALIDCALL;
     }
-    if (textured && !bound_texture) {
+    const VkDescriptorSet texture = textured && bound_texture
+        ? static_cast<D3D9Texture*>(bound_texture)->set
+        : VK_NULL_HANDLE;
+    if (textured && texture == VK_NULL_HANDLE) {
         d3d9_log("d3d9: textured draw with no texture bound (stage 0)");
         return D3DERR_INVALIDCALL;
     }
@@ -575,7 +578,7 @@ static HRESULT d3d_draw_prim_up(void* self, uint32_t prim, uint32_t count, const
     if (ready != D3D_OK)
         return ready;
     memcpy(vertex_map + base + draw_cursor, data, size_t(bytes));
-    draw_list[draw_count++] = {base + draw_cursor, count, textured};
+    draw_list[draw_count++] = {base + draw_cursor, count, texture};
     draw_cursor += bytes;
     return D3D_OK;
 }
@@ -648,23 +651,22 @@ HRESULT d3d_present_impl(void* self) {
         struct Push { float width, height; } push{kWidth, kHeight};
         VkBuffer vbs[1] = {vertex_buffer};
         VkPipeline bound_pipe = VK_NULL_HANDLE;
-        VkPipelineLayout bound_layout = VK_NULL_HANDLE;
+        VkDescriptorSet last_texture = VK_NULL_HANDLE;
         for (uint32_t d = 0; d < draw_count; d++) {
             const DrawRecord& rec = draw_list[d];
-            if (rec.textured && bound_pipe != pipeline_tex) {
-                p_vkCmdBindPipeline(f.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_tex);
-                p_vkCmdPushConstants(f.cmd, pipeline_layout_tex, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof push, &push);
-                p_vkCmdBindDescriptorSets(f.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_layout_tex, 0, 1,
-                                          &reinterpret_cast<struct D3D9Texture*>(bound_texture)->set, 0, nullptr);
-                bound_pipe = pipeline_tex;
-                bound_layout = pipeline_layout_tex;
-            } else if (!rec.textured && bound_pipe != pipeline) {
-                p_vkCmdBindPipeline(f.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-                p_vkCmdPushConstants(f.cmd, pipeline_layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof push, &push);
-                bound_pipe = pipeline;
-                bound_layout = pipeline_layout;
+            const VkPipeline wanted = rec.texture ? pipeline_tex : pipeline;
+            const VkPipelineLayout layout = rec.texture ? pipeline_layout_tex : pipeline_layout;
+            if (wanted != bound_pipe) {
+                p_vkCmdBindPipeline(f.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, wanted);
+                p_vkCmdPushConstants(f.cmd, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof push, &push);
+                bound_pipe = wanted;
+                last_texture = VK_NULL_HANDLE;
             }
-            (void)bound_layout;
+            if (rec.texture && rec.texture != last_texture) {
+                p_vkCmdBindDescriptorSets(f.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1,
+                                          &rec.texture, 0, nullptr);
+                last_texture = rec.texture;
+            }
             VkDeviceSize offsets[1] = {rec.offset};
             p_vkCmdBindVertexBuffers(f.cmd, 0, 1, vbs, offsets);
             p_vkCmdDraw(f.cmd, rec.count, 1, 0, 0);

@@ -27,6 +27,7 @@ facultatif**. Il expose un rendu 2D en coordonnées écran, pas toute l’API.
 | `SetRenderState` | Accepte seulement les valeurs réellement appliquées : profondeur et mélange alpha désactivés, pas de culling. |
 | `SetTransform` | Renvoie `D3DERR_INVALIDCALL` ; les sommets sont déjà exprimés en coordonnées écran. |
 | `SetFVF` | Exige `XYZRHW\|DIFFUSE`, avec ou sans `TEX1`. |
+| `SetTexture` | Étage 0 uniquement ; chaque dessin utilise la texture sélectionnée lors de son enregistrement, pas celle active au moment de `Present`. |
 
 `Present` peut être réessayé après `D3DERR_WASSTILLDRAWING` : aucune image n’a
 été acquise. Une autre erreur Vulkan renvoie `D3DERR_DEVICELOST` et arrête
