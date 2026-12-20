@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# C/C++ driver for executables and objects from a local LLVM 22 SDK export.
+set -euo pipefail
+root=$(cd -P -- "$(dirname -- "$0")/.." && pwd)
+[[ -r "$root/sdk-manifest.json" ]] || { echo "PS4 Kit SDK manifest missing." >&2; exit 1; }
+
+case "${0##*/}" in
+  ps4-kit-cc) cc=clang-22; cxx_flags=() ;;
+  ps4-kit-c++) cc=clang++-22; cxx_flags=(-nostdinc++ -isystem "$root/include/c++/v1") ;;
+  *) echo "Use ps4-kit-cc or ps4-kit-c++ from the SDK export." >&2; exit 64 ;;
+esac
+if [[ $# == 1 && "$1" == --verify-sdk ]]; then
+  version=$("$cc" --version)
+  [[ "$version" == *"clang version 22.1.2 "* ]] || {
+    echo "PS4 Kit requires LLVM 22.1.2." >&2; exit 1;
+  }
+  exec python3 -B "$root/bin/verify-orbis-sdk.py" --output "$root"
+fi
+
+plain=false
+for arg in "$@"; do
+  case "$arg" in
+    -c|-S|-E|-M|-MM|-fsyntax-only|--version|--help|-dumpversion|-dumpmachine|-print-*|--print-*) plain=true ;;
+    -shared|-dynamiclib|-r|-Wl,*-shared*|-Wl,-r|@*)
+      echo "Unsupported link mode or response file for the exported PS4 Kit driver: $arg" >&2
+      exit 64 ;;
+    --target|--target=*|-target|-target=*|--sysroot|--sysroot=*|-isysroot*|-m32|-fno-short-wchar)
+      echo "The target, sysroot and 16-bit wchar_t are fixed by PS4 Kit: $arg" >&2
+      exit 64 ;;
+  esac
+done
+if [[ $# == 0 || ( $# == 1 && "$1" == -v ) ]]; then plain=true; fi
+base=(--target=x86_64-pc-freebsd12-elf --sysroot="$root"
+  -D_GNU_SOURCE -D__PS4__ -D__ORBIS__ -D__OPENORBIS__ -DPS4
+  -D__BSD_VISIBLE -D_BSD_SOURCE -fPIC -funwind-tables -march=btver2
+  -fshort-wchar -isystem "$root/libc-overlay" -isystem "$root/include")
+if [[ "$plain" == true ]]; then
+  exec "$cc" "${cxx_flags[@]}" "${base[@]}" "$@"
+fi
+ld=$(command -v ld.lld-22)
+wraps=()
+read -r -a wraps <<< "$(tr '\n' ' ' < "$root/link-wraps.txt")"
+exec "$cc" "${cxx_flags[@]}" "${base[@]}" "$@" \
+  -nostdlib -fuse-ld="$ld" -pie -Wl,-m,elf_x86_64,--no-undefined,--no-dynamic-linker,--eh-frame-hdr \
+  -Wl,--script,"$root/link.x" -L"$root/lib" "${wraps[@]}" \
+  "$root/lib/crt1.o" "$root/lib/kit-core.o" "$root/lib/kit-registry.o" "$root/lib/kit-heap.o" \
+  -Wl,--start-group -lc++ -lc++abi -lunwind -lc -lm -lpthread -ldl \
+  -lclang_rt.builtins-x86_64 -lkernel -lSceLibcInternal -lSceSystemService -Wl,--end-group
