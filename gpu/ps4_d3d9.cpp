@@ -13,6 +13,8 @@
 #include <vulkan/vulkan.h>
 
 #include <cstring>
+#include <memory>
+#include <new>
 #include <vector>
 
 #include "ps4_d3d9.h"
@@ -525,7 +527,7 @@ static uint32_t host_memory_type(uint32_t required_bits, bool coherent) {
         if (ok)
             return t;
     }
-    return memprops.memoryTypeCount;  // caller fails visibly
+    return UINT32_MAX;  // No compatible memory type.
 }
 
 static HRESULT lose_presentation(const char* operation, VkResult result)
@@ -881,15 +883,34 @@ HRESULT D3D9_SetTexture(IDirect3DDevice9* dev, uint32_t stage, IDirect3DTexture9
     return D3D_OK;
 }
 
+// Only owns resources not yet published to a client. A successful descriptor allocation
+// is the last operation that can fail; the descriptor pool owns published descriptors.
+static void discard_unpublished_texture(D3D9Texture* tex)
+{
+    if (tex->sampler) p_vkDestroySampler(device, tex->sampler, nullptr);
+    if (tex->view) p_vkDestroyImageView(device, tex->view, nullptr);
+    if (tex->image) p_vkDestroyImage(device, tex->image, nullptr);
+    if (tex->memory) p_vkFreeMemory(device, tex->memory, nullptr);
+    delete tex;
+}
+
 // The texture object: linear-tiled, host-visible image (unified memory - no staging pass needed).
 HRESULT D3D9_CreateTexture(IDirect3DDevice9* dev, uint32_t width, uint32_t height, D3DFORMAT format,
                            const void* bits, IDirect3DTexture9** out) {
     (void)dev;
-    if (!out || (format != D3DFMT_A8R8G8B8 && format != D3DFMT_X8R8G8B8)) {
-        d3d9_log("d3d9: CreateTexture: format %d TODO", (int)format);
+    if (!out)
         return D3DERR_INVALIDCALL;
-    }
-    D3D9Texture* tex = new D3D9Texture();
+    *out = nullptr;
+    if (presentation_lost)
+        return D3DERR_DEVICELOST;
+    const VkDeviceSize row_size = VkDeviceSize(width) * 4;
+    if (!presentation_ready || !bits || !row_size || !height || height > SIZE_MAX / row_size ||
+        (format != D3DFMT_A8R8G8B8 && format != D3DFMT_X8R8G8B8))
+        return D3DERR_INVALIDCALL;
+    std::unique_ptr<D3D9Texture, decltype(&discard_unpublished_texture)>
+        tex(new (std::nothrow) D3D9Texture{}, discard_unpublished_texture);
+    if (!tex)
+        return D3DERR_INVALIDCALL;
     tex->width = width;
     tex->height = height;
 
@@ -922,11 +943,20 @@ HRESULT D3D9_CreateTexture(IDirect3DDevice9* dev, uint32_t width, uint32_t heigh
     VkImageSubresource sub{VK_IMAGE_ASPECT_COLOR_BIT, 0, 0};
     VkSubresourceLayout layout;
     p_vkGetImageSubresourceLayout(device, tex->image, &sub, &layout);
+    if (layout.offset > req.size || layout.rowPitch < row_size)
+        return D3DERR_INVALIDCALL;
+    const VkDeviceSize available = std::min(layout.size, req.size - layout.offset);
+    if (available < row_size || height - 1 > (available - row_size) / layout.rowPitch)
+        return D3DERR_INVALIDCALL;
     uint8_t* map = nullptr;
     VK_CHECK(p_vkMapMemory(device, tex->memory, 0, VK_WHOLE_SIZE, 0, (void**)&map));
-    const uint8_t* src = (const uint8_t*)bits;
+    if (!map) {
+        p_vkUnmapMemory(device, tex->memory);
+        return D3DERR_INVALIDCALL;
+    }
+    const auto* src = static_cast<const uint8_t*>(bits);
     for (uint32_t row = 0; row < height; row++)
-        memcpy(map + layout.offset + VkDeviceSize(row) * layout.rowPitch, src + VkDeviceSize(row) * width * 4, size_t(width) * 4);
+        memcpy(map + layout.offset + VkDeviceSize(row) * layout.rowPitch, src + VkDeviceSize(row) * row_size, size_t(row_size));
     p_vkUnmapMemory(device, tex->memory);
 
     VkImageViewCreateInfo vci{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
@@ -959,7 +989,7 @@ HRESULT D3D9_CreateTexture(IDirect3DDevice9* dev, uint32_t width, uint32_t heigh
     p_vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
 
     d3d9_log("d3d9: texture %ux%u created (linear, host-visible)", width, height);
-    *out = tex;
+    *out = tex.release();
     return D3D_OK;
 }
 
