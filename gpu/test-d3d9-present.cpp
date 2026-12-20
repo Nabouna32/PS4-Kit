@@ -175,6 +175,7 @@ static std::string texture_calls;
 static unsigned char texture_pixels[64];
 static int texture_image, texture_memory;
 static bool coherent_memory, valid_pitch;
+static VkComponentMapping texture_view_components;
 static VkResult VKAPI_CALL create_image_mock(VkDevice, const VkImageCreateInfo* info,
                                              const VkAllocationCallbacks*, VkImage* image)
 {
@@ -222,10 +223,11 @@ static void VKAPI_CALL texture_unmap_mock(VkDevice, VkDeviceMemory)
 {
     texture_calls += 'u';
 }
-static VkResult VKAPI_CALL texture_view_fail(VkDevice, const VkImageViewCreateInfo*,
+static VkResult VKAPI_CALL texture_view_fail(VkDevice, const VkImageViewCreateInfo* info,
                                              const VkAllocationCallbacks*, VkImageView* out)
 {
     texture_calls += 'v';
+    texture_view_components = info->components;
     // No output handle may become owned on a failing allocation.
     *out = reinterpret_cast<VkImageView>(&texture_image);
     return VK_ERROR_OUT_OF_DEVICE_MEMORY;
@@ -273,6 +275,15 @@ static void test_texture_errors(IDirect3DDevice9* dev)
     assert(result == nullptr && texture_calls == "iabmuvdf");
     assert(memcmp(texture_pixels + 4, pixels, 8) == 0 && memcmp(texture_pixels + 16, pixels + 8, 8) == 0);
     assert(texture_pixels[12] == 0 && texture_pixels[24] == 0);
+    assert(texture_view_components.a == VK_COMPONENT_SWIZZLE_IDENTITY);
+    texture_calls.clear();
+    assert(D3D9_CreateTexture(dev, 2, 2, D3DFMT_X8R8G8B8, pixels, &result) == D3DERR_INVALIDCALL);
+    assert(result == nullptr && texture_calls == "iabmuvdf");
+    assert(texture_view_components.r == VK_COMPONENT_SWIZZLE_IDENTITY &&
+           texture_view_components.g == VK_COMPONENT_SWIZZLE_IDENTITY &&
+           texture_view_components.b == VK_COMPONENT_SWIZZLE_IDENTITY &&
+           texture_view_components.a == VK_COMPONENT_SWIZZLE_ONE);
+    assert(memcmp(texture_pixels + 4, pixels, 8) == 0 && memcmp(texture_pixels + 16, pixels + 8, 8) == 0);
 }
 
 int main()

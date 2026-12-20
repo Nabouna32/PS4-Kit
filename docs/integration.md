@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-20 20:47 (Europe/Paris)
+> Version : 1.8 | Dernière mise à jour : 2026-12-20 22:17 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -51,6 +51,12 @@ l’activation en vigueur. L’opération additive applique les mêmes facteurs
 de capacité Vulkan, l’activation est refusée.
 Voir [Alpha Direct3D 9](https://learn.microsoft.com/en-us/windows/win32/direct3d9/render-target-alpha)
 et [mélange Vulkan](https://docs.vulkan.org/refpages/latest/refpages/source/VkPipelineColorBlendAttachmentState.html).
+
+Une texture `X8R8G8B8` est échantillonnée avec un alpha de 1, même si
+son octet X vaut zéro. Une texture `A8R8G8B8` conserve celui fourni
+par le client. Le réglage est fait dans la vue Vulkan, sans conversion
+des pixels ([formats Direct3D](https://learn.microsoft.com/en-us/windows/desktop/direct3d9/d3dformat),
+[composantes des vues Vulkan](https://docs.vulkan.org/refpages/latest/refpages/source/VkComponentSwizzle.html)).
 
 Un lien réussi ne démontre ni l’affichage ni la compatibilité complète.
 Suivre la validation de la présentation dans [#91](https://github.com/Nabouna32/ps4-kit/issues/91).

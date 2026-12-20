@@ -97,9 +97,9 @@ int main()
     static uint32_t contrast[patch_size * patch_size];
     for (uint32_t y = 0; y < patch_size; ++y)
         for (uint32_t x = 0; x < patch_size; ++x)
-            contrast[y * patch_size + x] = ((x / 8) ^ (y / 8)) ? 0xFFFFFFFFu : 0xFF000000u;
+            contrast[y * patch_size + x] = ((x / 8) ^ (y / 8)) ? 0x00FFFFFFu : 0x00000000u;
     IDirect3DTexture9* contrast_tex = nullptr;
-    if (D3D9_CreateTexture(dev, patch_size, patch_size, D3DFMT_A8R8G8B8, contrast, &contrast_tex) != D3D_OK) {
+    if (D3D9_CreateTexture(dev, patch_size, patch_size, D3DFMT_X8R8G8B8, contrast, &contrast_tex) != D3D_OK) {
         trace("[E] CreateTexture failed for the second texture");
         return 1;
     }
@@ -196,7 +196,6 @@ int main()
             D3D9_SetTexture(dev, 0, checker_tex) != D3D_OK ||
             D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 6, verts, sizeof(Vert)) != D3D_OK ||
             D3D9_SetRenderState(dev, D3DRS_SCISSORTESTENABLE, 0) != D3D_OK ||
-            D3D9_SetRenderState(dev, D3DRS_ALPHABLENDENABLE, 0) != D3D_OK ||
             D3D9_SetTexture(dev, 0, contrast_tex) != D3D_OK ||
             D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 6, fixed, sizeof(Vert)) != D3D_OK ||
             D3D9_SetTexture(dev, 0, nullptr) != D3D_OK) {

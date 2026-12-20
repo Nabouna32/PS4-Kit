@@ -1,6 +1,6 @@
 # 🎮 Démonstration Direct3D 9 à deux textures
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-20 20:47 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-20 22:17 (Europe/Paris)
 
 Un seul affichage contient deux dessins, chacun avec sa propre texture. La
 texture est désélectionnée avant `Present` : c’est un témoin du contrat de
@@ -35,8 +35,9 @@ Le scénario reste à valider sur matériel dans [#91](https://github.com/Naboun
 ## 🌓 Essayer la transparence
 
 1. Appuyer sur Triangle. Si le format de présentation le permet, le fond
-   doit apparaître à travers le damier coloré, sans affecter l’opacité du
-   damier noir et blanc.
+   doit apparaître à travers le damier coloré. Le mélange est actif pour
+   les deux dessins : le damier noir et blanc reste opaque car sa
+   texture X8 ignore l’octet X, mis à zéro dans le témoin.
 2. Appuyer de nouveau sur Triangle : le damier coloré doit redevenir opaque.
 3. Si le journal annonce que le format ne prend pas le mélange alpha en
    charge, noter « indisponible » plutôt que conclure à une régression.
