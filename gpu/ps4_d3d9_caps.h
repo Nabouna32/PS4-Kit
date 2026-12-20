@@ -10,7 +10,7 @@ constexpr bool clear_flags(uint32_t flags)
     return flags == D3DCLEAR_TARGET;
 }
 
-// Both Vulkan pipelines are currently screen-space, opaque and double-sided.
+// Fixed states shared by the screen-space pipelines.
 constexpr bool render_state(uint32_t state, uint32_t value)
 {
     switch (state) {
