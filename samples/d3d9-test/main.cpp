@@ -109,6 +109,11 @@ int main()
     double hue = 0.0;
     float quad_x = 0.42f * kWidth, quad_y = 0.42f * kHeight;
     bool stick_seen = false;
+    bool clip_enabled = false;
+    bool square_was_down = false;
+    const D3D9_RECT right_half{int32_t(kWidth / 2), 0, int32_t(kWidth), int32_t(kHeight)};
+    if (D3D9_SetScissorRect(dev, &right_half) != D3D_OK)
+        return 1;
     auto t_start = std::chrono::steady_clock::now();
     for (;;) {
         // pad
@@ -124,6 +129,10 @@ int main()
             float ly = (pd.leftStick.y - 128) / 127.0f;
             if (fabsf(lx) < 0.16f) lx = 0.0f;
             if (fabsf(ly) < 0.16f) ly = 0.0f;
+            const bool square_down = (pd.buttons & ORBIS_PAD_BUTTON_SQUARE) != 0;
+            if (square_down && !square_was_down)
+                clip_enabled = !clip_enabled;
+            square_was_down = square_down;
             if (pd.buttons & ORBIS_PAD_BUTTON_CROSS) {
                 quad_x = 0.42f * kWidth;
                 quad_y = 0.42f * kHeight;
@@ -169,8 +178,10 @@ int main()
             {left,        top + edge, 0.5f, 1.0f, white, 0.0f, 1.0f},
         };
         if (D3D9_SetFVF(dev, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1) != D3D_OK ||
+            D3D9_SetRenderState(dev, D3DRS_SCISSORTESTENABLE, clip_enabled) != D3D_OK ||
             D3D9_SetTexture(dev, 0, checker_tex) != D3D_OK ||
             D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 6, verts, sizeof(Vert)) != D3D_OK ||
+            D3D9_SetRenderState(dev, D3DRS_SCISSORTESTENABLE, 0) != D3D_OK ||
             D3D9_SetTexture(dev, 0, contrast_tex) != D3D_OK ||
             D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 6, fixed, sizeof(Vert)) != D3D_OK ||
             D3D9_SetTexture(dev, 0, nullptr) != D3D_OK) {
