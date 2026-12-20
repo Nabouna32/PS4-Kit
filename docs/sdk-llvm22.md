@@ -31,3 +31,15 @@ args=(--workspace "$WORK" --runtime "$RUNTIME" --c-inputs "$C_INPUTS" --openorbi
 - Pour remplacer la sonde EGL intégrée, passer `--probe /chemin/main.c` à `mesa`. La preuve enregistre l’empreinte du fichier.
 - Pour reconstruire les objets du runtime séparément, utiliser `./ps4-kit runtime --sdk "$SDK" --output "$OUT"`. Lier ensuite `$OUT/lib/libps4kit-presenter.a` à la place de l’archive de l’export pour utiliser les modifications VideoOut. Une modification des wrappers exige un nouvel export complet.
 - Le fichier `link.x` de l’export aligne le segment TLS sur 32 octets. Avec un runtime reconstruit séparément, utiliser `$OUT/link.x` avec les objets de ce même dossier.
+
+## Déclarations libc pour les consommateurs
+
+L’export ajoute les déclarations BSD de `getprogname` et `strnstr` aux
+en-têtes C du SDK. Elles désignent des symboles existants du fournisseur
+libc Orbis : aucun runtime ni mécanisme de chargement ne change. Les
+déclarations propres à l’export sont versionnées dans
+[`toolchain/sdk-libc-overlay`](../toolchain/sdk-libc-overlay), sans modifier
+les arbres d’en-têtes verrouillés qui ont servi aux preuves historiques.
+L’export refuse un conflit avec un chemin déjà fourni par le runtime et
+enregistre les nouveaux fichiers dans le manifeste. Le lien ne constitue
+pas une preuve d’exécution sur console.

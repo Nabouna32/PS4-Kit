@@ -58,6 +58,13 @@ def copy_tree(source, dest, omit=()):
             copy_file(child, target)
 
 
+def copy_libc_headers(runtime, output):
+    """Keep declarations for SDK consumers separate from runtime proof inputs."""
+    target = output / "libc-overlay"
+    copy_tree(runtime / "sysroot/libc-overlay", target)
+    copy_tree(HERE / "sdk-libc-overlay", target)
+
+
 def payload_digest(path):
     # llvm-ar p emits member payloads in archive order, including duplicates.
     sha = hashlib.sha256()
@@ -243,7 +250,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
                     "vulkan", "vk_video", "zlib.h", "zconf.h",
                     "SDL2", "freetype", "ft2build.h", "stb"))
     copy_tree(runtime / "sysroot/include/c++", output / "include/c++")
-    copy_tree(runtime / "sysroot/libc-overlay", output / "libc-overlay")
+    copy_libc_headers(runtime, output)
     if stat72:
         # A consumer may put include/ before libc-overlay/ (e.g. -I vs -isystem).
         # Export the same verified declaration through both search paths.
