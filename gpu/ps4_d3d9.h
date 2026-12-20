@@ -4,7 +4,7 @@
 // client's usage shows what to implement next.
 //
 // Implemented: Direct3DCreate9, CreateDevice (1920x1080 swapchain on VideoOut, FIFO), Clear (TARGET),
-// BeginScene/EndScene, Present, DrawPrimitiveUP (TRIANGLELIST; FVF XYZRHW|DIFFUSE and
+// BeginScene/EndScene, Present, DrawPrimitiveUP (TRIANGLELIST/TRIANGLESTRIP; FVF XYZRHW|DIFFUSE and
 // XYZRHW|DIFFUSE|TEX1), SetFVF, SetTexture (stage 0), fixed render states
 // (depth and alpha blending off, culling off),
 // CreateTexture (A8R8G8B8/X8R8G8B8, initial bits only), TestCooperativeLevel.
@@ -46,6 +46,7 @@ typedef int HRESULT;
 #define D3DBLEND_INVSRCALPHA 6
 #define D3DCULL_NONE 1
 #define D3DPT_TRIANGLELIST 4
+#define D3DPT_TRIANGLESTRIP 5
 #define D3DSWAPEFFECT_DISCARD 1
 
 typedef enum {
@@ -119,7 +120,8 @@ HRESULT D3D9_Clear(IDirect3DDevice9*, uint32_t flags, uint32_t color, float z, u
 HRESULT D3D9_BeginScene(IDirect3DDevice9*);
 HRESULT D3D9_EndScene(IDirect3DDevice9*);
 HRESULT D3D9_Present(IDirect3DDevice9*);
-HRESULT D3D9_DrawPrimitiveUP(IDirect3DDevice9*, uint32_t prim, uint32_t count, const void* data, uint32_t stride);
+// The SDK wrapper takes a vertex count (not the COM method’s primitive count).
+HRESULT D3D9_DrawPrimitiveUP(IDirect3DDevice9*, uint32_t prim, uint32_t vertex_count, const void* data, uint32_t stride);
 HRESULT D3D9_SetRenderState(IDirect3DDevice9*, uint32_t state, uint32_t value);
 HRESULT D3D9_SetTransform(IDirect3DDevice9*, uint32_t which, const D3DMATRIX* m);
 HRESULT D3D9_SetFVF(IDirect3DDevice9*, uint32_t fvf);

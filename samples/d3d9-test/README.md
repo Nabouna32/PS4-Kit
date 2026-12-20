@@ -18,3 +18,12 @@ rendu différé, pas un test de performances.
 Relever la révision, le profil SDK et l’aspect des deux carrés :
 [suivi #105](https://github.com/Nabouna32/ps4-kit/issues/105).
 Un objet Orbis compilé ne remplace pas l’essai sur cible.
+
+## Topologies prises en charge
+
+Le wrapper DrawPrimitiveUP reçoit un **nombre de sommets**, pour
+les listes et les bandes de triangles. La liste requiert un multiple
+de trois, la bande au moins trois sommets. La bande est convertie
+dans le tampon borné du pipeline actuel et conserve le sens des faces.
+Les pointeurs nuls et listes incomplètes sont refusés avant copie.
+Le test hôte couvre l’ordre des sommets ; le rendu matériel reste à vérifier.
