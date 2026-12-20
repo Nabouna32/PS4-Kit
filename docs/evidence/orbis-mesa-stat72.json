@@ -3,10 +3,10 @@
   "status": "ELF_LINKED_NOT_EXECUTED",
   "mesa_tree": "43f4caec1fefa1d71dbc0ffdbbabe2225358e898",
   "patches_replayed": 47,
-  "kit_commit": "e3afe987fc4a41acd8e07ab00919279dab9545f4",
+  "kit_commit": "2934efede797f861b60c02013dd127fb6175ceaf",
   "probe_sha256": "30d4cf6062c8ed86778d420536de057d8402d380d3541949e016b4b590607c6c",
   "lock_sha256": "6f1d5a7a84e3324ba054b813b032afec1e0f9c570209628e1b62f55dc1939248",
-  "build_id": "191e9bc43854b549ed54a9100b644dd358bbf061ee7f3f38f7cf3e5429010c30",
+  "build_id": "e740a963939e3c1873b977606914b5d30b793743dd9c7c3dead9742bc9ca63c2",
   "archives": {
     "src/egl/libEGL.a": {
       "sha256": "cc9342d3f3f892d4ff1bf5710b3eb7587af789b23778620985148c8b38849a96",
@@ -144,7 +144,7 @@
     "libSceVideoOut.so": "e91f61a370c784747c0a005c4d99a3db030acb72376b6987d699929fc396fe84"
   },
   "elf": {
-    "sha256": "7f684ab6e1c3f5decd83d48756bc26f0fc3048a14d76483fea79467eff11a845",
+    "sha256": "01aa6ed392f6fed29e66147cdb80542d23a28c70228fc63fac5edfcc7195966d",
     "bytes": 30422080,
     "needed": [
       "libkernel.so",
@@ -612,7 +612,7 @@
   "hardware_execution": "NOT_PERFORMED",
   "native_presentation": "IMPLEMENTED_LINKED_NOT_EXECUTED",
   "native_elf": {
-    "sha256": "8d4b1ec04254210c8d6b4a5a7a0abcb529ad8e395395b6202ee2c5c77cff1571",
+    "sha256": "2ef90ff89602e1388cab26cc9232359ef2e157183f79d7b370d08b900f85e964",
     "bytes": 30422112,
     "needed": [
       "libkernel.so",
@@ -1077,10 +1077,10 @@
     },
     "tls_program_header": "TLS            0x1a54be8 0x0000000001a50be8 0x0000000001a50be8 0x000070 0x0011f0 R   0x10"
   },
-  "native_lock_sha256": "b795ebdf41296c762877c535d4390101d14e92fef18cb3f5134d46d048e0ce6a",
+  "native_lock_sha256": "ad2d2a5583aa507e1b5d9fca33217e97a19000426031ad0c87ba81a89a3e2adb",
   "native_objects_sha256": {
-    "presenter-native.o": "ffa3b5a8ed902229cfdb4fa10900265e37e95d6f4ecc8376f05b19abbd0492eb",
-    "videoout-native.o": "c8152ec8b3655d0cb4490f825f387cc13338e9aad0123adb4e2ca41b47d0577f",
+    "presenter-native.o": "38f4b9266aba383e54ec214e5cfa27a4377229427fe5fe25ff1164965c221d81",
+    "videoout-native.o": "b95585bf628887c2ea414a4356264b2056573ec40b6ea2fd8f0d40b8284fb6b6",
     "mesa_bridge-native.o": "58c9a629bda5dfcde1a503d51a9f08ee247ce549b0b0cdc4410179e1ca301f58"
   },
   "host": {
@@ -1091,6 +1091,8 @@
     ],
     "scenarios": {
       "fifo": "PASS",
+      "blank-timeout": "PASS",
+      "blank-error": "PASS",
       "display-timeout": "PASS",
       "display-complete": "PASS",
       "sleep-error": "PASS",
