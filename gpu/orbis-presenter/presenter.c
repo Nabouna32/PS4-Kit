@@ -256,8 +256,11 @@ enum kp_result kp_present(struct kp_presenter *p, const void *rgba,
     const unsigned index = p->current == 0 ? 1u : 0u;
     const unsigned char *src = rgba;
     unsigned char *dst = p->buffers[index];
+    const bool compact_rgba = source_pitch == p->row_bytes;
     timing_sample(p, KP_T_COPY_BEGIN);
-    if (source_pitch == p->row_bytes) {
+    if (p->timing_armed)
+        p->timing.compact_rgba = compact_rgba;
+    if (compact_rgba) {
         memcpy(dst, src, p->frame_bytes);
     } else {
         for (uint32_t y = 0; y < p->height; ++y)

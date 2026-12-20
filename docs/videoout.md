@@ -115,7 +115,11 @@ intervalle de confirmation dans la fenêtre. `end_us` appartient à
 `CLOCK_MONOTONIC` et permet la comparaison avec le temps de rendu externe.
 
 Ce sont des durées observées par le programme, pas des timestamps du
-GPU ni de la dalle. Un intervalle peut inclure une période où le
+GPU ni de la dalle. Les champs « compact » et « padded » comptent les
+copies confirmées par chemin et indiquent leur maximum sur la fenêtre.
+Un maximum à zéro quand aucun échantillon ne correspond indique
+une absence de mesure. La phase de copie se termine avant la
+publication du tampon ; ne pas la confondre avec le délai de flip. Un intervalle peut inclure une période où le
 consommateur n’avait aucune image à envoyer. Comparer des séquences
 actives de même durée et de même cadence ; ne pas assimiler un pic
 de confirmation à du calcul GPU. Si le relevé d’horloge est invalide,
