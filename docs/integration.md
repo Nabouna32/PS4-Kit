@@ -28,9 +28,14 @@ facultatif**. Il expose un rendu 2D en coordonnées écran, pas toute l’API.
 | `SetTransform` | Renvoie `D3DERR_INVALIDCALL` ; les sommets sont déjà exprimés en coordonnées écran. |
 | `SetFVF` | Exige `XYZRHW\|DIFFUSE`, avec ou sans `TEX1`. |
 
-Un lien réussi ne démontre ni l’affichage ni la compatibilité complète
-d’une application Direct3D 9. La reprise après une erreur de présentation
-reste suivie dans [#91](https://github.com/Nabouna32/ps4-kit/issues/91).
+`Present` peut être réessayé après `D3DERR_WASSTILLDRAWING` : aucune image n’a
+été acquise. Une autre erreur Vulkan renvoie `D3DERR_DEVICELOST` et arrête
+la présentation de cette instance ; la couche ne recrée pas le swapchain.
+Les sémaphores de présentation sont associés aux images, pas aux slots CPU,
+et le slot ne peut être réécrit qu’après la fin du travail GPU correspondant.
+
+Un lien réussi ne démontre ni l’affichage ni la compatibilité complète.
+Suivre la validation de la présentation dans [#91](https://github.com/Nabouna32/ps4-kit/issues/91).
 
 ## 🗂️ Organisation
 
