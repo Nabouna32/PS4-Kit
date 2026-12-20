@@ -1,13 +1,13 @@
 # PS4 Kit
 
-> Version : 1.8 | Dernière mise à jour : 2026-12-20 10:12 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-20 23:13 (Europe/Paris)
 
 SDK communautaire C/C++ pour PlayStation 4, basé sur
 [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
 Le kit est indépendant des applications : il fournit la chaîne de compilation
 et le runtime Orbis. Chaque application garde son propre code et ses intégrations.
 
-[Démarrer](docs/integration.md) · [Documentation](docs/README.md) · [Changements](CHANGELOG.md) · [Licence MIT](LICENSE)
+[Tester sur PC](#tester-sur-pc) · [Porter une application](docs/integration.md) · [Documentation](docs/README.md) · [Changements](CHANGELOG.md) · [Licence MIT](LICENSE)
 
 ```mermaid
 flowchart TD
@@ -32,11 +32,13 @@ Le choix de la couche graphique ne doit pas changer le contrat des fichiers du r
 
 ## Tester sur PC
 
-Sous Linux ou WSL, à la racine du dépôt :
+Sous Linux ou WSL2, installe Python 3, Clang 22 et Clang++ 22. Aucun SDK Orbis ni aucune console ne sont nécessaires pour ce premier contrôle. À la racine du dépôt :
 
 ```bash
 ./ps4-kit check
 ```
+
+La commande vérifie la fin de vie des objets de thread et les informations d’espace disque. Elle se termine avec le code 0 en cas de succès.
 
 Avec un export LLVM 22 déjà préparé :
 
