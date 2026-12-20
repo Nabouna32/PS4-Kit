@@ -53,6 +53,11 @@ callbacks (non réentrants). Aucun délai illimité n'est accepté. Le
 pont Mesa traduit les échecs en erreurs Vulkan puis EGL et utilise une
 attente bornée de la fence GPU. Ne pas ignorer un échec de swap.
 
+Si le pas source égale la largeur utile RGBA, la copie utilise un
+seul bloc de la taille de l’image. Avec remplissage, elle ne copie
+que les octets utiles de chaque ligne. Les deux chemins conservent
+la même attente GPU, la même barrière et les mêmes règles FIFO.
+
 La copie CPU et la barrière sfence sur mémoire write-combining sont un
 témoin fonctionnel à qualifier matériellement. Elles ne démontrent ni la
 cohérence de cache sur PS4, ni l'ordre de couleurs réel, ni un débit de

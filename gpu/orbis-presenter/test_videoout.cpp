@@ -385,6 +385,23 @@ int main(int argc, char **argv)
         shown();
         finish();
         assert(d.submits == 2);
+    } else if (test == "compact-rgba") {
+        start();
+        d.source.resize(frame);
+        for (size_t i = 0; i < frame; ++i)
+            d.source[i] = static_cast<unsigned char>(i % 251);
+        assert(kp_videoout_present(d.source.data(), frame - 1, row, wait_gpu,
+                                   nullptr, 1234567) == KP_INVALID);
+        assert(d.waits == 0 && d.submits == 0);
+        assert_untouched(0);
+        assert(kp_videoout_present(d.source.data(), frame, row, wait_gpu,
+                                   nullptr, 1234567) == KP_OK);
+        auto *dst = static_cast<unsigned char *>(d.buffers[0]);
+        assert(d.waits == 1 && d.submits == 1 && dst[0] == 0x5E);
+        assert(std::memcmp(dst, d.source.data(), frame) == 0 && dst[frame] == 0xCC);
+        assert_untouched(1);
+        shown();
+        finish();
     } else if (test == "fifo") {
         start();
         assert(present() == KP_OK && d.submits == 1 && d.waits == 1);
