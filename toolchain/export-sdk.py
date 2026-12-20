@@ -219,8 +219,7 @@ def metadata(output, archives):
 
 def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None):
     graphics.load_native()
-    graphics.verify_inputs(work, runtime, c_inputs, archive, mesa_source)
-    stat72 = mesa_source is not None
+    stat72 = graphics.verify_inputs(work, runtime, c_inputs, archive, mesa_source)
     evidence_path = KIT / ("docs/evidence/orbis-mesa-stat72.json" if stat72
                            else "docs/evidence/orbis-mesa-native.json")
     evidence = json.loads(evidence_path.read_text())
