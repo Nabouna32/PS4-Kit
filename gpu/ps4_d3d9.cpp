@@ -109,13 +109,18 @@ static VkSwapchainKHR swapchain;
 static VkRenderPass render_pass;
 static std::vector<VkImageView> views;
 static std::vector<VkFramebuffer> framebuffers;
+// Presentation consumes these semaphores independently of the graphics fence.
+// Reacquiring an image orders its next signal after that image's previous present.
+static std::vector<VkSemaphore> rendered_by_image;
+static bool presentation_ready = false;
+static bool presentation_lost = false;
 
 struct Frame {
     VkCommandPool pool;
     VkCommandBuffer cmd;
     VkSemaphore acquired;
-    VkSemaphore rendered;
     VkFence fence;
+    bool submitted;
 };
 static Frame frames[2];
 static uint64_t frame_index = 0;
@@ -179,9 +184,18 @@ static HRESULT make_swapchain() {
     sci.clipped = VK_TRUE;
     VK_CHECK(p_vkCreateSwapchainKHR(device, &sci, nullptr, &swapchain));
     uint32_t nimages = 0;
-    p_vkGetSwapchainImagesKHR(device, swapchain, &nimages, nullptr);
+    VK_CHECK(p_vkGetSwapchainImagesKHR(device, swapchain, &nimages, nullptr));
+    if (nimages == 0)
+        return D3DERR_INVALIDCALL;
     std::vector<VkImage> images(nimages);
-    p_vkGetSwapchainImagesKHR(device, swapchain, &nimages, images.data());
+    VK_CHECK(p_vkGetSwapchainImagesKHR(device, swapchain, &nimages, images.data()));
+    if (nimages == 0)
+        return D3DERR_INVALIDCALL;
+    images.resize(nimages);
+    rendered_by_image.resize(nimages);
+    VkSemaphoreCreateInfo si{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
+    for (auto& rendered : rendered_by_image)
+        VK_CHECK(p_vkCreateSemaphore(device, &si, nullptr, &rendered));
 
     VkAttachmentDescription color{};
     color.format = format;
@@ -236,7 +250,6 @@ static HRESULT make_swapchain() {
         VK_CHECK(p_vkAllocateCommandBuffers(device, &cai, &f.cmd));
         VkSemaphoreCreateInfo sci2{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
         VK_CHECK(p_vkCreateSemaphore(device, &sci2, nullptr, &f.acquired));
-        VK_CHECK(p_vkCreateSemaphore(device, &sci2, nullptr, &f.rendered));
         VkFenceCreateInfo fci2{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
         fci2.flags = VK_FENCE_CREATE_SIGNALED_BIT;
         VK_CHECK(p_vkCreateFence(device, &fci2, nullptr, &f.fence));
@@ -514,6 +527,28 @@ static uint32_t host_memory_type(uint32_t required_bits, bool coherent) {
     return memprops.memoryTypeCount;  // caller fails visibly
 }
 
+static HRESULT lose_presentation(const char* operation, VkResult result)
+{
+    presentation_lost = true;
+    d3d9_log("[E] d3d9: %s failed: %d; swapchain recovery is not available", operation, (int)result);
+    return D3DERR_DEVICELOST;
+}
+
+static HRESULT prepare_frame(Frame& frame)
+{
+    if (presentation_lost)
+        return D3DERR_DEVICELOST;
+    if (!presentation_ready)
+        return D3DERR_INVALIDCALL;
+    if (frame.submitted) {
+        const VkResult result = p_vkWaitForFences(device, 1, &frame.fence, VK_TRUE, UINT64_MAX);
+        if (result != VK_SUCCESS)
+            return lose_presentation("vkWaitForFences", result);
+        frame.submitted = false;
+    }
+    return D3D_OK;
+}
+
 static HRESULT d3d_draw_prim_up(void* self, uint32_t prim, uint32_t count, const void* data, uint32_t stride) {
     (void)self;
     if (prim != D3DPT_TRIANGLELIST) {
@@ -536,6 +571,9 @@ static HRESULT d3d_draw_prim_up(void* self, uint32_t prim, uint32_t count, const
         d3d9_log("[E] d3d9: DrawPrimitiveUP: frame's vertex slot/draw list full (%u draws)", draw_count);
         return D3DERR_INVALIDCALL;
     }
+    const HRESULT ready = prepare_frame(frames[frame_index & 1]);
+    if (ready != D3D_OK)
+        return ready;
     memcpy(vertex_map + base + draw_cursor, data, size_t(bytes));
     draw_list[draw_count++] = {base + draw_cursor, count, textured};
     draw_cursor += bytes;
@@ -558,26 +596,38 @@ static HRESULT d3d_set_transform(void* self, uint32_t which, const D3DMATRIX* m)
 
 static HRESULT d3d_test_coop(void* self) {
     (void)self;
-    return S_OK;
+    if (presentation_lost)
+        return D3DERR_DEVICELOST;
+    return presentation_ready ? D3D_OK : D3DERR_INVALIDCALL;
 }
 
 HRESULT d3d_present_impl(void* self) {
     (void)self;
     Frame& f = frames[frame_index & 1];
-    p_vkWaitForFences(device, 1, &f.fence, VK_TRUE, UINT64_MAX);
-    p_vkResetFences(device, 1, &f.fence);
+    const HRESULT ready = prepare_frame(f);
+    if (ready != D3D_OK)
+        return ready;
+    VkResult result = p_vkResetCommandPool(device, f.pool, 0);
+    if (result != VK_SUCCESS)
+        return lose_presentation("vkResetCommandPool", result);
 
     uint32_t image = 0;
-    VkResult acq = p_vkAcquireNextImageKHR(device, swapchain, UINT64_MAX, f.acquired, VK_NULL_HANDLE, &image);
-    if (acq != VK_SUCCESS && acq != VK_SUBOPTIMAL_KHR) {
-        d3d9_log("[E] d3d9: vkAcquireNextImageKHR: %d", (int)acq);
-        return D3DERR_INVALIDCALL;
+    result = p_vkAcquireNextImageKHR(device, swapchain, UINT64_MAX, f.acquired, VK_NULL_HANDLE, &image);
+    if (result == VK_TIMEOUT || result == VK_NOT_READY) {
+        d3d9_log("d3d9: temporarily unable to acquire an image: %d", (int)result);
+        return D3DERR_WASSTILLDRAWING;
     }
+    if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
+        return lose_presentation("vkAcquireNextImageKHR", result);
+    if (image >= framebuffers.size())
+        return lose_presentation("vkAcquireNextImageKHR returned an invalid image", VK_ERROR_UNKNOWN);
+    const VkSemaphore rendered = rendered_by_image[image];
 
-    p_vkResetCommandPool(device, f.pool, 0);
     VkCommandBufferBeginInfo bi{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    VK_CHECK(p_vkBeginCommandBuffer(f.cmd, &bi));
+    result = p_vkBeginCommandBuffer(f.cmd, &bi);
+    if (result != VK_SUCCESS)
+        return lose_presentation("vkBeginCommandBuffer", result);
 
     VkClearValue clear{};
     clear.color = clear_color;
@@ -619,11 +669,11 @@ HRESULT d3d_present_impl(void* self) {
             p_vkCmdBindVertexBuffers(f.cmd, 0, 1, vbs, offsets);
             p_vkCmdDraw(f.cmd, rec.count, 1, 0, 0);
         }
-        draw_count = 0;
-        draw_cursor = 0;
     }
     p_vkCmdEndRenderPass(f.cmd);
-    VK_CHECK(p_vkEndCommandBuffer(f.cmd));
+    result = p_vkEndCommandBuffer(f.cmd);
+    if (result != VK_SUCCESS)
+        return lose_presentation("vkEndCommandBuffer", result);
 
     VkPipelineStageFlags wait_stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     VkSubmitInfo si{VK_STRUCTURE_TYPE_SUBMIT_INFO};
@@ -633,19 +683,26 @@ HRESULT d3d_present_impl(void* self) {
     si.commandBufferCount = 1;
     si.pCommandBuffers = &f.cmd;
     si.signalSemaphoreCount = 1;
-    si.pSignalSemaphores = &f.rendered;
-    VK_CHECK(p_vkQueueSubmit(queue, 1, &si, f.fence));
+    si.pSignalSemaphores = &rendered;
+    // Do not reset a fence unless we have a command buffer ready to submit.
+    result = p_vkResetFences(device, 1, &f.fence);
+    if (result != VK_SUCCESS)
+        return lose_presentation("vkResetFences", result);
+    result = p_vkQueueSubmit(queue, 1, &si, f.fence);
+    if (result != VK_SUCCESS)
+        return lose_presentation("vkQueueSubmit", result);
+    f.submitted = true;
+    draw_count = 0;
+    draw_cursor = 0;
     VkPresentInfoKHR pi{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
     pi.waitSemaphoreCount = 1;
-    pi.pWaitSemaphores = &f.rendered;
+    pi.pWaitSemaphores = &rendered;
     pi.swapchainCount = 1;
     pi.pSwapchains = &swapchain;
     pi.pImageIndices = &image;
     VkResult pr = p_vkQueuePresentKHR(queue, &pi);
-    if (pr != VK_SUCCESS && pr != VK_SUBOPTIMAL_KHR) {
-        d3d9_log("[E] d3d9: vkQueuePresentKHR: %d", (int)pr);
-        return D3DERR_INVALIDCALL;
-    }
+    if (pr != VK_SUCCESS && pr != VK_SUBOPTIMAL_KHR)
+        return lose_presentation("vkQueuePresentKHR", pr);
     frame_index++;
     return D3D_OK;
 }
@@ -747,6 +804,7 @@ HRESULT D3D9_CreateDevice(IDirect3D9* self, uint32_t adapter, uint32_t device_ty
     hr = make_tex_pipeline();
     if (hr != D3D_OK) return hr;
 
+    presentation_ready = true;
     *out = &s_device;
     d3d9_log("d3d9: device created (%ux%u, D3D9-on-RADV)", kWidth, kHeight);
     return D3D_OK;
