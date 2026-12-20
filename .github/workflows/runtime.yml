@@ -35,6 +35,13 @@ jobs:
           "$scratch/timing"
       - name: Vérifier les plans vidéo NV12
         run: bash gpu/test-nv12.sh
+      - name: Vérifier la copie des plans P010LE
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          clang-18 -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            gpu/test-p010.c -o "$scratch/p010"
+          "$scratch/p010"
       - name: Vérifier les en-têtes libc ajoutés par l’export
         run: python3 -B toolchain/test-sdk-libc-headers.py
       - name: Vérifier la sélection de l’ABI du runtime Orbis

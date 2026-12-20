@@ -260,7 +260,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     for name in ("mesa_bridge.h", "videoout.h", "presenter.h"):
         copy_file(presenter / name, output / "include/ps4-kit/private" / name)
     # Public, header-only helpers for already mapped CPU buffers. No decoder or driver ABI.
-    for name in ("nv12.h", "nv12-copy.h"):
+    for name in ("nv12.h", "nv12-copy.h", "p010.h"):
         copy_file(KIT / "gpu" / name, output / "include/ps4-kit" / name)
     # The window token and extent are derived from the locked bridge, not
     # independently chosen by a consumer.

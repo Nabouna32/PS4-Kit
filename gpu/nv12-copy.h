@@ -33,26 +33,18 @@ static inline bool ps4kit_nv12_range_for(const void *data, size_t capacity,
     return true;
 }
 
-/* Source and destination each contain two linear CPU-accessible planes, Y
- * then UV. Their allocations and synchronization are the caller's
- * responsibility. The touched spans must be disjoint, including their
- * inter-row padding. Rejected calls leave both destination planes unchanged. */
-static inline bool ps4kit_nv12_copy(size_t width, size_t height,
-                                   const struct ps4kit_nv12_input source[2],
-                                   const struct ps4kit_nv12_output dest[2])
+/* Internal common copy for the two byte-addressed planes of a measured 4:2:0
+ * image. Validate every span before writing, even if only one plane is padded. */
+static inline bool ps4kit_yuv420_copy_measured(const struct ps4kit_nv12_input in[2],
+                                              const struct ps4kit_nv12_output out[2],
+                                              const struct ps4kit_nv12_layout *src_layout,
+                                              const struct ps4kit_nv12_layout *dst_layout)
 {
-    if (!source || !dest)
-        return false;
-    const struct ps4kit_nv12_input in[2] = {source[0], source[1]};
-    const struct ps4kit_nv12_output out[2] = {dest[0], dest[1]};
-    struct ps4kit_nv12_layout src_layout, dst_layout;
     struct ps4kit_nv12_range ranges[4];
-    if (!ps4kit_nv12_measure(width, height, in[0].pitch, in[1].pitch, &src_layout) ||
-        !ps4kit_nv12_measure(width, height, out[0].pitch, out[1].pitch, &dst_layout) ||
-        !ps4kit_nv12_range_for(in[0].data, in[0].bytes, src_layout.y.min_bytes, &ranges[0]) ||
-        !ps4kit_nv12_range_for(in[1].data, in[1].bytes, src_layout.uv.min_bytes, &ranges[1]) ||
-        !ps4kit_nv12_range_for(out[0].data, out[0].bytes, dst_layout.y.min_bytes, &ranges[2]) ||
-        !ps4kit_nv12_range_for(out[1].data, out[1].bytes, dst_layout.uv.min_bytes, &ranges[3]))
+    if (!ps4kit_nv12_range_for(in[0].data, in[0].bytes, src_layout->y.min_bytes, &ranges[0]) ||
+        !ps4kit_nv12_range_for(in[1].data, in[1].bytes, src_layout->uv.min_bytes, &ranges[1]) ||
+        !ps4kit_nv12_range_for(out[0].data, out[0].bytes, dst_layout->y.min_bytes, &ranges[2]) ||
+        !ps4kit_nv12_range_for(out[1].data, out[1].bytes, dst_layout->uv.min_bytes, &ranges[3]))
         return false;
 
     for (size_t i = 0; i < 4; ++i) {
@@ -62,7 +54,7 @@ static inline bool ps4kit_nv12_copy(size_t width, size_t height,
         }
     }
 
-    const struct ps4kit_nv12_plane planes[2] = {src_layout.y, src_layout.uv};
+    const struct ps4kit_nv12_plane planes[2] = {src_layout->y, src_layout->uv};
     for (size_t i = 0; i < 2; ++i) {
         /* With equal visible pitches the validated span has no padding. */
         if (in[i].pitch == planes[i].row_bytes && out[i].pitch == planes[i].row_bytes) {
@@ -74,6 +66,23 @@ static inline bool ps4kit_nv12_copy(size_t width, size_t height,
                    planes[i].row_bytes);
     }
     return true;
+}
+
+/* CPU-accessible planes Y then UV. Allocations and synchronization remain
+ * the caller's responsibility. The touched spans must be disjoint;
+ * rejected calls do not modify either destination plane. */
+static inline bool ps4kit_nv12_copy(size_t width, size_t height,
+                                   const struct ps4kit_nv12_input source[2],
+                                   const struct ps4kit_nv12_output dest[2])
+{
+    if (!source || !dest)
+        return false;
+    const struct ps4kit_nv12_input in[2] = {source[0], source[1]};
+    const struct ps4kit_nv12_output out[2] = {dest[0], dest[1]};
+    struct ps4kit_nv12_layout src_layout, dst_layout;
+    return ps4kit_nv12_measure(width, height, in[0].pitch, in[1].pitch, &src_layout) &&
+           ps4kit_nv12_measure(width, height, out[0].pitch, out[1].pitch, &dst_layout) &&
+           ps4kit_yuv420_copy_measured(in, out, &src_layout, &dst_layout);
 }
 
 #endif
