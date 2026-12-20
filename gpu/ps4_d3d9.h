@@ -5,9 +5,10 @@
 //
 // Implemented: Direct3DCreate9, CreateDevice (1920x1080 swapchain on VideoOut, FIFO), Clear (TARGET),
 // BeginScene/EndScene, Present, DrawPrimitiveUP (TRIANGLELIST; FVF XYZRHW|DIFFUSE and
-// XYZRHW|DIFFUSE|TEX1), SetFVF, SetRenderState, SetTransform, SetTexture (stage 0),
+// XYZRHW|DIFFUSE|TEX1), SetFVF, SetTexture (stage 0), fixed render states
+// (depth and alpha blending off, culling off),
 // CreateTexture (A8R8G8B8/X8R8G8B8, initial bits only), TestCooperativeLevel.
-// Not yet: depth buffers, index/vertex buffers, shaders, LockRect, more texture stages.
+// Not yet: transforms, depth buffers, index/vertex buffers, shaders, LockRect, more texture stages.
 // Sample client: samples/d3d9-test.
 #ifndef PS4_D3D9_H
 #define PS4_D3D9_H

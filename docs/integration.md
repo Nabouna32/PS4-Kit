@@ -19,11 +19,18 @@
 ## Limites de Direct3D 9
 
 Le sous-ensemble [Direct3D 9](../gpu/ps4_d3d9.h) est **expérimental et
-facultatif**. Il n’implémente pas toute l’API ; certains états ou
-transformations ne sont pas appliqués même si l’appel indique un succès.
-Ne pas assimiler un lien réussi à la compatibilité d’une application
-Direct3D 9. La gestion des erreurs et de la reprise à l’affichage
-est suivie dans [#91](https://github.com/Nabouna32/ps4-kit/issues/91).
+facultatif**. Il expose un rendu 2D en coordonnées écran, pas toute l’API.
+
+| Appel | Contrat actuel |
+| --- | --- |
+| `Clear` | `D3DCLEAR_TARGET` uniquement ; un effacement combiné avec la profondeur est refusé sans modifier la couleur. |
+| `SetRenderState` | Accepte seulement les valeurs réellement appliquées : profondeur et mélange alpha désactivés, pas de culling. |
+| `SetTransform` | Renvoie `D3DERR_INVALIDCALL` ; les sommets sont déjà exprimés en coordonnées écran. |
+| `SetFVF` | Exige `XYZRHW\|DIFFUSE`, avec ou sans `TEX1`. |
+
+Un lien réussi ne démontre ni l’affichage ni la compatibilité complète
+d’une application Direct3D 9. La reprise après une erreur de présentation
+reste suivie dans [#91](https://github.com/Nabouna32/ps4-kit/issues/91).
 
 ## 🗂️ Organisation
 

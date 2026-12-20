@@ -6,7 +6,7 @@
 // becomes the coverage list as the layer grows.
 //
 // Mapped now: Clear (TARGET), BeginScene/EndScene, Present (kit swapchain, vsync),
-// DrawPrimitiveUP (FVF XYZRHW|DIFFUSE - the UI/2D path), SetRenderState, SetTransform,
+// DrawPrimitiveUP (FVF XYZRHW|DIFFUSE - the UI/2D path), fixed render states,
 // TestCooperativeLevel. Grown next: textures, index draws, real transforms, depth, blending.
 
 #define VK_NO_PROTOTYPES
@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "ps4_d3d9.h"
+#include "ps4_d3d9_caps.h"
 #include <cstdarg>
 #include <cstdio>
 
@@ -134,9 +135,6 @@ constexpr VkDeviceSize kVertexSlot = kVertexBufferSize / 4;  // per-frame slot, 
 // The D3D9 device state the layer holds.
 static VkClearColorValue clear_color{};
 static bool in_scene = false;
-static D3DMATRIX world_mat{}, view_mat{}, proj_mat{};
-static uint32_t render_state[256] = {};
-static D3DVIEWPORT9 viewport{0, 0, kWidth, kHeight, 0.0f, 1.0f};
 static uint32_t current_fvf = D3DFVF_XYZRHW | D3DFVF_DIFFUSE;
 static IDirect3DTexture9* bound_texture = nullptr;   // stage 0 only, until a client needs more
 
@@ -462,16 +460,14 @@ enum DeviceSlots {
 
 static HRESULT d3d_clear(void* self, uint32_t flags, uint32_t color, float z, uint32_t stencil) {
     (void)self; (void)z; (void)stencil;  // z/stencil: no depth attachment yet
-    if (flags & D3DCLEAR_TARGET) {
-        clear_color.float32[0] = d3d_color_r(color);
-        clear_color.float32[1] = d3d_color_g(color);
-        clear_color.float32[2] = d3d_color_b(color);
-        clear_color.float32[3] = d3d_color_a(color);
-        if (flags & ~D3DCLEAR_TARGET)
-            d3d9_log("d3d9: Clear with extra flags 0x%x (no depth buffer yet)", flags & ~D3DCLEAR_TARGET);
-    } else {
-        d3d9_log("d3d9: Clear flags 0x%x without TARGET (depth path TODO)", flags);
+    if (!ps4kit::d3d9_caps::clear_flags(flags)) {
+        d3d9_log("d3d9: Clear flags 0x%x: only TARGET is supported", flags);
+        return D3DERR_INVALIDCALL;
     }
+    clear_color.float32[0] = d3d_color_r(color);
+    clear_color.float32[1] = d3d_color_g(color);
+    clear_color.float32[2] = d3d_color_b(color);
+    clear_color.float32[3] = d3d_color_a(color);
     return D3D_OK;
 }
 
@@ -548,20 +544,16 @@ static HRESULT d3d_draw_prim_up(void* self, uint32_t prim, uint32_t count, const
 
 static HRESULT d3d_set_rs(void* self, uint32_t state, uint32_t value) {
     (void)self;
-    if (state < 256)
-        render_state[state] = value;
-    if (state != D3DRS_ZENABLE)   // the noisy default-change ones stay quiet
-        d3d9_log("d3d9: SetRenderState(%u, 0x%x)", state, value);
-    return D3D_OK;
+    if (ps4kit::d3d9_caps::render_state(state, value))
+        return D3D_OK;
+    d3d9_log("d3d9: SetRenderState(%u, 0x%x) not supported", state, value);
+    return D3DERR_INVALIDCALL;
 }
 
 static HRESULT d3d_set_transform(void* self, uint32_t which, const D3DMATRIX* m) {
-    (void)self;
-    D3DMATRIX* slot = which == D3DTS_WORLD ? &world_mat : which == D3DTS_VIEW ? &view_mat : which == D3DTS_PROJECTION ? &proj_mat : nullptr;
-    if (slot && m)
-        *slot = *m;
-    d3d9_log("d3d9: SetTransform(%u)%s", which, slot ? "" : " (slot TODO)");
-    return D3D_OK;
+    (void)self; (void)m;
+    d3d9_log("d3d9: SetTransform(%u) not supported by the screen-space pipelines", which);
+    return D3DERR_INVALIDCALL;
 }
 
 static HRESULT d3d_test_coop(void* self) {
@@ -764,9 +756,8 @@ HRESULT D3D9_CreateDevice(IDirect3D9* self, uint32_t adapter, uint32_t device_ty
 // client that makes them (the wrappers stay as the layer's internal surface).
 HRESULT D3D9_SetFVF(IDirect3DDevice9* dev, uint32_t fvf) {
     (void)dev;
-    static const uint32_t known = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1;
-    if (fvf & ~known) {
-        d3d9_log("d3d9: SetFVF(0x%x): unhandled bits 0x%x (TODO list grows)", fvf, fvf & ~known);
+    if (!ps4kit::d3d9_caps::vertex_format(fvf)) {
+        d3d9_log("d3d9: SetFVF(0x%x) not supported", fvf);
         return D3DERR_INVALIDCALL;
     }
     current_fvf = fvf;
