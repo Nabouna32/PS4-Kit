@@ -1,12 +1,29 @@
 # Présentation des images avec VideoOut
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-20 22:07 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-20 23:49 (Europe/Paris)
 
 ## 📌 Résumé
 
 Le [module VideoOut](../gpu/orbis-presenter/) copie les images RGBA dans
 deux buffers et les présente dans leur ordre d’arrivée. Un pilote simulé
 permet de tester la gestion des délais et des erreurs sur hôte.
+
+## 🧠 Mémoire de relecture
+
+Sur la surface Orbis native, Mesa demande une mémoire cohérente et en cache
+pour la destination de la copie GPU vers le tampon relu par le CPU.
+Si le masque Vulkan exclut les types en cache, le sélecteur conserve son
+repli cohérent. Les surfaces hors écran et les buffers enregistrés auprès
+de VideoOut conservent leurs règles. Les applications doivent être reliées
+avec la nouvelle bibliothèque statique pour bénéficier du changement.
+
+Après préparation des sources, exécuter
+`python3 gpu/test-orbis-readback.py /chemin/vers/mesa-stable`.
+Ce test hôte exerce le sélecteur Mesa, le masque et les conditions
+d’activation. Sur console, comparer les durées de copie à résolution
+identique et surveiller les images périmées, les couleurs et les transitions.
+Le type effectivement alloué dépend des propriétés offertes par le pilote.
+Voir [le suivi de la relecture](https://github.com/Nabouna32/PS4-Kit/issues/147).
 
 ## 🧭 Architecture retenue
 

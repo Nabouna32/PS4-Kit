@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "status": "ELF_LINKED_NOT_EXECUTED",
-  "mesa_tree": "43f4caec1fefa1d71dbc0ffdbbabe2225358e898",
-  "patches_replayed": 47,
-  "kit_commit": "216f868c2395780027ed9700219ec8ec236d0e06",
+  "mesa_tree": "06a591d2fa9bed376c738d8455a70dab1b903e71",
+  "patches_replayed": 48,
+  "kit_commit": "89f9642760ec2bf1261aa132e5fce38534519ffe",
   "probe_sha256": "30d4cf6062c8ed86778d420536de057d8402d380d3541949e016b4b590607c6c",
   "lock_sha256": "6f1d5a7a84e3324ba054b813b032afec1e0f9c570209628e1b62f55dc1939248",
-  "build_id": "cebd5ce8b1689ab1b7d9ef15ad79206dde9cead834c8dfc17259e9fa5b37184d",
+  "build_id": "ca1efb5a0d795795c9a57d3ea1e28cba8b83e4dbe1a837d1762fd0f4b1e048ad",
   "archives": {
     "src/egl/libEGL.a": {
       "sha256": "cc9342d3f3f892d4ff1bf5710b3eb7587af789b23778620985148c8b38849a96",
@@ -27,11 +27,11 @@
       "thin": false
     },
     "src/amd/vulkan/libvulkan_radeon.a": {
-      "sha256": "d4b2a9167f5e6b4c614ac835c298954b2acf0cb4faac9a295bde48343e617f74",
+      "sha256": "5c39d07988c6454fa251eda54d963c6e5e61aa6a884321a72589502c81e6701d",
       "bytes": 115428,
       "orbis_objects": 182,
       "thin": true,
-      "members_sha256": "612c2412eda6ac22537ad81fd679f417e5a305d97cfb7c4deb3c97da35598b35"
+      "members_sha256": "a83f5e43d39331431670895a718d1ba46ef1d3d9eec1e2faa4b1402e1b64e3d7"
     },
     "src/amd/common/libamd_common.a": {
       "sha256": "be2b03ee1035ca95b439c23ce21713695f3ad8b03187c989d5649668530fec76",
@@ -144,8 +144,8 @@
     "libSceVideoOut.so": "e91f61a370c784747c0a005c4d99a3db030acb72376b6987d699929fc396fe84"
   },
   "elf": {
-    "sha256": "19bd166661e42f08a51c1d65f6d1ddd774695171cb3c4a36fdad3b385c88d3ad",
-    "bytes": 30439360,
+    "sha256": "d59d04774b2719ee18a83f6d8a3924e322084528779c8b4f5d845a37ff1f73b6",
+    "bytes": 30439408,
     "needed": [
       "libkernel.so",
       "libSceLibcInternal.so",
@@ -612,8 +612,8 @@
   "hardware_execution": "NOT_PERFORMED",
   "native_presentation": "IMPLEMENTED_LINKED_NOT_EXECUTED",
   "native_elf": {
-    "sha256": "c2119f8c34f6b2cfe6dd1a62e077d43d747ef0e1f6b9f4aa76cfe43efff1445d",
-    "bytes": 30439392,
+    "sha256": "23f6a684f3bd221012e827296b3344f533497446cb1d310cfc2213eb4e8440a0",
+    "bytes": 30439440,
     "needed": [
       "libkernel.so",
       "libSceLibcInternal.so",
@@ -1077,7 +1077,7 @@
     },
     "tls_program_header": "TLS            0x1a58be8 0x0000000001a54be8 0x0000000001a54be8 0x000070 0x0011f0 R   0x10"
   },
-  "native_lock_sha256": "dd5cd01669b6b6dac1efdb21be7287c88cfa665a4f1751729120e048c5264128",
+  "native_lock_sha256": "91cfd984ecf45649d4c5211151993b8dc550324f19116ac7c70c3b43535a6b29",
   "native_objects_sha256": {
     "presenter-native.o": "892e6be9616757ce5eb37bc6bda22ac89a436462ad355d370878fd490ab85cea",
     "videoout-native.o": "2af591ed3bd540a399cb69f9cfa908b290f9cbd5d2acab3f9bbccab7fa2be98c",
