@@ -45,7 +45,9 @@ int statfsInto(int fd, struct statvfs* out) {
 }  // namespace
 
 extern "C" int __wrap_statvfs(const char* path, struct statvfs* out) {
-    const int fd = open(path, O_RDONLY);
+    // Aucune donnée n’est lue : ne pas attendre un écrivain si le chemin est un tube nommé.
+    // Les wrappers du kit transmettent un mode explicite même sans O_CREAT.
+    const int fd = open(path, O_RDONLY | O_NONBLOCK, 0);
     if (fd < 0)
         return -1;
     const int result = statfsInto(fd, out);
