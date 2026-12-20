@@ -14,6 +14,9 @@ dépendre du mode graphique. La qualification conserve un dossier propre
 à chaque route : ne pas réutiliser un dossier VideoOut pour la sonde
 hors écran. Les preuves de construction et de lien ne valident pas
 l’affichage sur console.
+Le [rapport du runtime commun](evidence/orbis-mesa-offscreen-runtime.json)
+verrouille le lien de la sonde, les 19 archives et les 143 imports attribués.
+Il complète la preuve historique sans la remplacer.
 
 ## 🧭 Choix et limites
 
