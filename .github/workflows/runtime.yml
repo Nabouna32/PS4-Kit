@@ -22,3 +22,5 @@ jobs:
           HOST_CC: clang-18
           HOST_CXX: clang++-18
         run: bash toolchain/check-runtime.sh
+      - name: Vérifier les plans vidéo NV12
+        run: bash gpu/test-nv12.sh
