@@ -52,7 +52,7 @@ set(CMAKE_ASM_FLAGS_INIT "${_kit_flags}")
 set(CMAKE_CXX_FLAGS_INIT "-nostdinc++ -isystem \"${_kit_root}/include/c++/v1\" ${_kit_flags}")
 file(READ "${_kit_root}/link-wraps.txt" _wraps)
 string(STRIP "${_wraps}" _wraps)
-set(_kit_link_flags "-nostdlib -fuse-ld=${_kit_ld} -pie -Wl,-m,elf_x86_64,--no-undefined,--no-dynamic-linker,--eh-frame-hdr -Wl,--script,\"${_kit_root}/link.x\" -L\"${_kit_root}/lib\" ${_wraps}")
+set(_kit_link_flags "-nostdlib --ld-path=${_kit_ld} -pie -Wl,-m,elf_x86_64,--no-undefined,--no-dynamic-linker,--eh-frame-hdr -Wl,--script,\"${_kit_root}/link.x\" -L\"${_kit_root}/lib\" ${_wraps}")
 set(CMAKE_EXE_LINKER_FLAGS_INIT "${_kit_link_flags}")
 # CMake's *_INIT is ignored when the consumer defines a cache flag explicitly.
 # Preserve consumer tuning while retaining this profile's mandatory flags.
