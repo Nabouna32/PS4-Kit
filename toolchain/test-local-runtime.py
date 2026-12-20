@@ -30,7 +30,8 @@ with tempfile.TemporaryDirectory() as tmp:
     for name in ("a", "b"):
         subprocess.run([sys.executable, "-B", tool, "runtime", "--sdk", sdk,
                         "--output", root / name], check=True)
-    for obj in ("kit-core.o", "kit-heap.o", "kit-registry.o", "ps4_net.o", "ps4_statvfs.o"):
+    for obj in ("kit-core.o", "kit-heap.o", "kit-registry.o", "ps4_net.o", "ps4_statvfs.o",
+                "libps4kit-presenter.a"):
         if (root / "a/lib" / obj).read_bytes() != (root / "b/lib" / obj).read_bytes():
             sys.exit(f"Non-reproducible runtime object: {obj}")
     script = root / "a/link.x"
@@ -59,4 +60,4 @@ with tempfile.TemporaryDirectory() as tmp:
     if subprocess.run([sys.executable, "-B", tool, "runtime", "--sdk", sdk,
                        "--output", root / "a"], capture_output=True).returncode == 0:
         sys.exit("Overwrote previous output")
-print("Local runtime: five stable objects and two isolated statvfs exports")
+print("Local runtime: five stable objects, VideoOut archive and two isolated statvfs exports")

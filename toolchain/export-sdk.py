@@ -120,6 +120,18 @@ def compile_runtime(output, runtime, *, installed=False):
              f"-ffile-prefix-map={KIT}=/ps4-kit",
              f"-ffile-prefix-map={runtime}=/ps4-kit-orbis-runtime"]
     if installed:
+        presenter = KIT / "gpu/orbis-presenter"
+        objects = []
+        for source in ("presenter.c", "videoout.cpp", "mesa_bridge.c"):
+            obj = output / "lib" / (Path(source).stem + "-native.o")
+            cpp = source.endswith(".cpp")
+            run("clang++-22" if cpp else "clang-22", *flags,
+                "-std=c++20" if cpp else "-std=c11", "-Wall", "-Wextra", "-Werror",
+                "-c", str(presenter / source), "-o", str(obj))
+            objects.append(str(obj))
+        run("llvm-ar-22", "rcsD", str(output / "lib/libps4kit-presenter.a"), *objects)
+        for obj in objects:
+            Path(obj).unlink()
         for unit in ("ps4_net", "ps4_statvfs"):
             run("clang++-22", "-nostdinc++", "-isystem", str(sysroot / "include/c++/v1"),
                 *flags, "-std=c++20", "-ffunction-sections", "-fdata-sections",
