@@ -39,5 +39,7 @@ jobs:
         run: python3 -B toolchain/test-sdk-libc-headers.py
       - name: Vérifier la sélection de l’ABI du runtime Orbis
         run: bash toolchain/test-runtime-abi-command.sh
+      - name: Vérifier la comparaison de deux exports du SDK
+        run: python3 -B toolchain/test-diff-orbis-sdk.py
       - name: Tester les pilotes de compilation du SDK exporté
         run: bash toolchain/test-sdk-cc.sh

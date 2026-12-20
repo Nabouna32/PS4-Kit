@@ -49,6 +49,15 @@ class ExportComparison(unittest.TestCase):
         self.assertEqual(result["changed"], {"bin/cc": ["executable"], "lib/a.a": ["sha256"]})
         self.assertEqual(result["metadata_changed"], ["kit_commit"])
 
+    def test_absence_is_not_null_metadata(self):
+        for root in (self.old, self.new):
+            self.make(root, {})
+        manifest = self.new / "sdk-manifest.json"
+        data = json.loads(manifest.read_text())
+        data["optional"] = None
+        manifest.write_text(json.dumps(data))
+        self.assertEqual(compare(self.old, self.new)["metadata_changed"], ["optional"])
+
     def test_refuses_inventory_tampering(self):
         for root in (self.old, self.new):
             self.make(root, {"include/a.h": (b"decl", 0o644)})

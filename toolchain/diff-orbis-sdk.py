@@ -33,6 +33,7 @@ def compare(reference, candidate):
                         if old_files[path].get(k) != new_files[path].get(k))
         if fields:
             changes[path] = fields
+    missing = object()
     return {
         "reference_manifest_sha256": old_sha,
         "candidate_manifest_sha256": new_sha,
@@ -42,7 +43,7 @@ def compare(reference, candidate):
         "removed": sorted(old_files.keys() - new_files.keys()),
         "changed": changes,
         "metadata_changed": sorted(key for key in old.keys() | new.keys()
-                                   if key != "files" and old.get(key) != new.get(key)),
+                                   if key != "files" and old.get(key, missing) != new.get(key, missing)),
         "unchanged_files": len(shared) - len(changes),
     }
 
