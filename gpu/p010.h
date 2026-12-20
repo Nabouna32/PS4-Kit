@@ -26,6 +26,28 @@ static inline bool ps4kit_p010_measure(size_t width, size_t height,
     return true;
 }
 
+/* Views into one CPU allocation, with explicit chroma offset in bytes.
+ * Leave both output views unchanged on failure. Return only the bytes
+ * needed for the touched rows, not unrelated padding at the end of the allocation. */
+static inline bool ps4kit_p010_view(size_t width, size_t height,
+                                    const uint8_t *buffer, size_t bytes,
+                                    size_t y_pitch, size_t uv_offset, size_t uv_pitch,
+                                    struct ps4kit_nv12_input out[2])
+{
+    struct ps4kit_nv12_layout layout;
+    struct ps4kit_nv12_range range;
+    if (!out || !ps4kit_p010_measure(width, height, y_pitch, uv_pitch, &layout) ||
+        uv_offset % 2 || uv_offset < layout.y.min_bytes || uv_offset > bytes ||
+        layout.uv.min_bytes > bytes - uv_offset ||
+        !ps4kit_nv12_range_for(buffer, bytes, uv_offset + layout.uv.min_bytes, &range))
+        return false;
+    const struct ps4kit_nv12_input y = {buffer, layout.y.min_bytes, y_pitch};
+    const struct ps4kit_nv12_input uv = {buffer + uv_offset, layout.uv.min_bytes, uv_pitch};
+    out[0] = y;
+    out[1] = uv;
+    return true;
+}
+
 /* Reuses the same byte-view structures as NV12; data is P010LE, not NV12. */
 static inline bool ps4kit_p010_copy(size_t width, size_t height,
                                    const struct ps4kit_nv12_input source[2],
