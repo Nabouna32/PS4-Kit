@@ -13,13 +13,13 @@
     "gpu/mesa-orbis-native-patches/0006-Orbis-close-idle-gnm-batch.patch": "05592065a955c49b4cdc11a26af1abe96d1e242dbcb48a2839ea99afda83ec01"
   },
   "presenter_sha256": {
-    "gpu/orbis-presenter/mesa_bridge.c": "f4a9f1d83130a262c5602e031809add39802b14b903c604c3551d1058bd5f08c",
+    "gpu/orbis-presenter/mesa_bridge.c": "24fdec470e9366278257f56bfea33aa554d9a94ad1dd0e13755b4084183977f1",
     "gpu/orbis-presenter/mesa_bridge.h": "4e89e4d81f0ffaa2f2d203fe8079c62e03ff132c89871393ee9a36506cbae48a",
     "gpu/orbis-presenter/native_probe.c": "65a7703259d3d81174e19c2aa1e821a263cb47d4f6ac56a74de43f9861f6e99c",
     "gpu/orbis-presenter/presenter.c": "e4db114604ac5ac3130536fb38b6e7b335ac7c36e39791a1ea1f96dc983c417a",
     "gpu/orbis-presenter/presenter.h": "851f72733cd0bb984e0cd3334610596f53806d86518bcd2004aa368ebc1c3635",
     "gpu/orbis-presenter/qualify.py": "51d4803224d992a1e267abe3672901c0d053e0341a296d9ce8e44d1d0f4325b1",
-    "gpu/orbis-presenter/test_videoout.cpp": "2f3452a417565fc92bac153640b78b6c78d994918d1dd4d328ccaad042c32749",
+    "gpu/orbis-presenter/test_videoout.cpp": "77b8bf8749fc9fcd181f10190abba9c4a2bd227d5427389ba56e33c6188d3d74",
     "gpu/orbis-presenter/videoout.cpp": "f99a53db4d68e7149cb906c47eb3123373f6982a53200fe9e94a14c360bf96fe",
     "gpu/orbis-presenter/videoout.h": "e573ea94ea25520d38ca2c3e73a8c1c67b4aa3dd525a08e7f09fd1d7c9660224",
     "gpu/orbis-presenter/test_timing.c": "79514f8429687073ed0ee0385005692def621e77907caed7d4941cdff4c57c31"

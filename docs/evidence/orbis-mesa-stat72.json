@@ -3,10 +3,10 @@
   "status": "ELF_LINKED_NOT_EXECUTED",
   "mesa_tree": "43f4caec1fefa1d71dbc0ffdbbabe2225358e898",
   "patches_replayed": 47,
-  "kit_commit": "40b7548400b00fce7457bc6f26649a9d9e77cf24",
+  "kit_commit": "bc57f0b6569596abe51f9412a403fa67608fd626",
   "probe_sha256": "30d4cf6062c8ed86778d420536de057d8402d380d3541949e016b4b590607c6c",
   "lock_sha256": "6f1d5a7a84e3324ba054b813b032afec1e0f9c570209628e1b62f55dc1939248",
-  "build_id": "f53245fb500285693f9733ba78b66370adde78eb0db37180ba29b77339c28c6c",
+  "build_id": "61d192626ee10a92e11afd8fb438fa18d207c9db9dc37f5e732dbc7add22b710",
   "archives": {
     "src/egl/libEGL.a": {
       "sha256": "cc9342d3f3f892d4ff1bf5710b3eb7587af789b23778620985148c8b38849a96",
@@ -144,8 +144,8 @@
     "libSceVideoOut.so": "e91f61a370c784747c0a005c4d99a3db030acb72376b6987d699929fc396fe84"
   },
   "elf": {
-    "sha256": "2d1f54953fde90a93d2eb6bfc481ad88007f4b97939c5c3fefc6c84725b8d4b0",
-    "bytes": 30422736,
+    "sha256": "61ecb548976ee2d675073f66087e4a3fe9b36b062ad1675fa60d28e0938104f8",
+    "bytes": 30422856,
     "needed": [
       "libkernel.so",
       "libSceLibcInternal.so",
@@ -612,8 +612,8 @@
   "hardware_execution": "NOT_PERFORMED",
   "native_presentation": "IMPLEMENTED_LINKED_NOT_EXECUTED",
   "native_elf": {
-    "sha256": "6dc3240c201666dc0054083aef31d503a38dddb9c7ad194ff77e922a0eda699c",
-    "bytes": 30439152,
+    "sha256": "4cbeb9309c94f14aac3e32bb2edc07a3ae01669bb15b48b5564c52d3b1a7f95c",
+    "bytes": 30439272,
     "needed": [
       "libkernel.so",
       "libSceLibcInternal.so",
@@ -1077,11 +1077,11 @@
     },
     "tls_program_header": "TLS            0x1a58be8 0x0000000001a54be8 0x0000000001a54be8 0x000070 0x0011f0 R   0x10"
   },
-  "native_lock_sha256": "5d44b0d91aeb19e8116ab281812e34b28e7c282bac10edc2dc4ab6a985f48e1f",
+  "native_lock_sha256": "d0975cc90ef568e3619e56b5701f375284e1e40f9a49127053e71b36791d24a6",
   "native_objects_sha256": {
     "presenter-native.o": "ff30146266adc5dd8f795d983f6066568c11000004ffd65248512080549f597e",
     "videoout-native.o": "dfc5158c45c9203809c86dcc5d1e782063a21975ed3788d38fdf6f8b5035a303",
-    "mesa_bridge-native.o": "ee86d6f0c5ae7b294bd0a872f10d07b91ade2500cd3cf54feaed8da62effe98f"
+    "mesa_bridge-native.o": "1e58013a6bbc64eea132d4638e2112ea370ffbcf2df558ab81d25fda3e9f93f1"
   },
   "host": {
     "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
@@ -1128,7 +1128,10 @@
       "mesa-submit-error": "PASS",
       "mesa-display-timeout": "PASS",
       "mesa-close-error": "PASS",
-      "mesa-quarantine": "PASS"
+      "mesa-quarantine": "PASS",
+      "mesa-deferred-success": "PASS",
+      "mesa-deferred-timeout": "PASS",
+      "mesa-deferred-close-timeout": "PASS"
     },
     "execution": "HOST_SIMULATED_VIDEOOUT_AND_GPU_FENCE"
   },
