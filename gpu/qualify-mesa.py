@@ -55,10 +55,13 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
     mesa = work / "mesa-stable"
     locked = LOCK["mesa"]
     stat72 = (runtime / "sysroot/libc-overlay/bits/stat.h").exists()
-    require(stat72 == (mesa_source is not None), "Use --mesa-source only for isolated stat72")
+    # The runtime selects the ABI. --mesa-source only selects how to
+    # reproduce the locked Mesa source tree.
     if stat72:
-        require(NATIVE and not mesa.is_symlink(), "Invalid stat72 workspace")
+        require(NATIVE, "Orbis stat ABI has only been qualified with native VideoOut")
         require(not (work / "build-mesa").exists(), "Do not reuse legacy builds")
+    if mesa_source is not None:
+        require(not mesa.is_symlink(), "Generated Mesa workspace must not be a symlink")
     else:
         require(not run("git", "-C", str(mesa), "status", "--porcelain").strip(),
                 "Mesa source is modified")
@@ -76,7 +79,7 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
                            env=env, check=True)
         tree = subprocess.check_output(git + ["write-tree"], env=env, text=True).strip()
         require(tree == locked["patched_tree"], "Patch replay produced a different tree")
-        if stat72:
+        if mesa_source is not None:
             # Generated sources only. Never change the reference checkout.
             prepared = Path(temp) / "sources"
             subprocess.run(git + ["checkout-index", "--all", "--prefix=" + str(prepared) + "/"],
@@ -137,6 +140,7 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
                 f"Tool version differs: {key}")
     require(not run("git", "status", "--porcelain", "--", "runtime", "gpu/mesa-overlay").strip(),
             "Kit build inputs modified")
+    return stat72
 
 
 def write_exact(path, contents):
@@ -396,10 +400,10 @@ if __name__ == "__main__":
         require(args.jobs > 0 and not output.exists(), "Use a fresh output directory and positive job count")
         if args.native_videoout:
             load_native()
-        verify_inputs(work, runtime, c_inputs, archive, args.mesa_source)
+        stat72 = verify_inputs(work, runtime, c_inputs, archive, args.mesa_source)
         build(work, runtime, c_inputs, args.jobs)
         result = qualify(work, runtime, c_inputs, archive, probe, output)
-        if args.mesa_source:
+        if stat72:
             result["stat72_lock_sha256"] = digest(KIT / "toolchain/orbis-stat72.lock.json")
         (output / "evidence.json").write_text(json.dumps(result, indent=2) + "\n")
         print(json.dumps({k: v for k, v in result["elf"].items() if k != "import_providers"}, indent=2))

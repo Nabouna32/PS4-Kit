@@ -27,7 +27,8 @@ args=(--workspace "$WORK" --runtime "$RUNTIME" --c-inputs "$C_INPUTS" --openorbi
 ./ps4-kit check "$SDK"
 ```
 
-- Pour un sysroot avec `st_size` à l’octet 72 de `struct stat`, ajouter `--mesa-source "$MESA_SOURCE"` aux deux commandes qui utilisent `args`.
+- Le contrat de `struct stat` provient du runtime/sysroot verrouillé, pas de Mesa ni d’une option d’application. Le manifeste garde l’empreinte de compatibilité. Le contrôle [C/C++](../toolchain/test-orbis-stat72.py) vérifie la taille, l’alignement et les champs publics du candidat Orbis ; il ne remplace pas un test sur console.
+- Si l’arbre Mesa doit être reproduit dans un dossier de travail distinct, ajouter `--mesa-source "$MESA_SOURCE"` aux deux commandes. Sans cette option, utiliser un arbre Mesa déjà préparé et propre à la révision verrouillée. Ce choix ne modifie pas l’ABI du runtime.
 - Pour remplacer la sonde EGL intégrée, passer `--probe /chemin/main.c` à `mesa`. La preuve enregistre l’empreinte du fichier.
 - Pour reconstruire les objets du runtime séparément, utiliser `./ps4-kit runtime --sdk "$SDK" --output "$OUT"`. Lier ensuite `$OUT/lib/libps4kit-presenter.a` à la place de l’archive de l’export pour utiliser les modifications VideoOut. Une modification des wrappers exige un nouvel export complet.
 - Le fichier `link.x` de l’export aligne le segment TLS sur 32 octets. Avec un runtime reconstruit séparément, utiliser `$OUT/link.x` avec les objets de ce même dossier.

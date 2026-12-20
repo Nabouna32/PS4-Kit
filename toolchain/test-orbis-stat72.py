@@ -13,11 +13,28 @@ SOURCE = """
 #ifndef __cplusplus
 #define static_assert _Static_assert
 #endif
-static_assert(sizeof(struct stat) == 120, "stat");
-static_assert(sizeof(((struct stat*)0)->st_mode) == 2, "st_mode");
-static_assert(sizeof(((struct stat*)0)->st_size) == 8, "st_size");
-static_assert(__builtin_offsetof(struct stat, st_size) == 72, "size");
-static_assert(__builtin_offsetof(struct stat, st_blocks) == 80, "blocks");
+static_assert(sizeof(struct stat) == 120, "stat size");
+static_assert(__alignof__(struct stat) == 8, "stat alignment");
+#define CHECK_FIELD(field, offset, width)                                     \
+    static_assert(offsetof(struct stat, field) == offset, #field " offset");  \
+    static_assert(sizeof(((struct stat*)0)->field) == width, #field " width")
+CHECK_FIELD(st_dev, 0, 4);
+CHECK_FIELD(st_ino, 4, 4);
+CHECK_FIELD(st_mode, 8, 2);
+CHECK_FIELD(st_nlink, 10, 2);
+CHECK_FIELD(st_uid, 12, 4);
+CHECK_FIELD(st_gid, 16, 4);
+CHECK_FIELD(st_rdev, 20, 4);
+CHECK_FIELD(st_atim, 24, 16);
+CHECK_FIELD(st_mtim, 40, 16);
+CHECK_FIELD(st_ctim, 56, 16);
+CHECK_FIELD(st_size, 72, 8);
+CHECK_FIELD(st_blocks, 80, 8);
+CHECK_FIELD(st_blksize, 88, 4);
+CHECK_FIELD(st_flags, 92, 4);
+CHECK_FIELD(st_gen, 96, 4);
+CHECK_FIELD(st_birthtim, 104, 16);
+#undef CHECK_FIELD
 static_assert(sizeof(mode_t) == 4, "mode_t argument");
 static_assert(sizeof(wchar_t) == 2, "wchar_t");
 """
