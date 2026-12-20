@@ -257,9 +257,13 @@ enum kp_result kp_present(struct kp_presenter *p, const void *rgba,
     const unsigned char *src = rgba;
     unsigned char *dst = p->buffers[index];
     timing_sample(p, KP_T_COPY_BEGIN);
-    for (uint32_t y = 0; y < p->height; ++y)
-        memcpy(dst + (size_t)y * p->row_bytes,
-               src + (size_t)y * source_pitch, p->row_bytes);
+    if (source_pitch == p->row_bytes) {
+        memcpy(dst, src, p->frame_bytes);
+    } else {
+        for (uint32_t y = 0; y < p->height; ++y)
+            memcpy(dst + (size_t)y * p->row_bytes,
+                   src + (size_t)y * source_pitch, p->row_bytes);
+    }
 
     timing_sample(p, KP_T_COPY_END);
     int native = p->ops->publish(p->user);

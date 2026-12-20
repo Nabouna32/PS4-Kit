@@ -22,6 +22,7 @@ run = link.runtime.run
 digest = link.runtime.digest
 
 SCENARIOS = (
+    "compact-rgba",
     "fifo", "blank-timeout", "blank-error", "display-timeout", "display-complete", "sleep-error",
     "gpu-error", "gpu-timeout", "status-error", "status-after-gpu",
     "foreign-flip", "wrong-index", "wrong-serial", "count-gap", "submit-error", "drain",
