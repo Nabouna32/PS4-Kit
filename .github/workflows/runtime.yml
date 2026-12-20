@@ -24,3 +24,5 @@ jobs:
         run: bash toolchain/check-runtime.sh
       - name: Vérifier les plans vidéo NV12
         run: bash gpu/test-nv12.sh
+      - name: Vérifier les en-têtes libc ajoutés par l’export
+        run: python3 -B toolchain/test-sdk-libc-headers.py
