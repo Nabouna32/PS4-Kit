@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-20 10:33 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-20 19:27 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
