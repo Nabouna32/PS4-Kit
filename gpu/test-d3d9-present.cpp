@@ -84,6 +84,8 @@ static VkResult VKAPI_CALL present_mock(VkQueue, const VkPresentInfoKHR* info)
 static void reset_test()
 {
     calls.clear();
+    drawn_textures.clear();
+    current_texture = VK_NULL_HANDLE;
     acquire_result = begin_result = submit_result = present_result = VK_SUCCESS;
     presentation_ready = true;
     presentation_lost = false;
@@ -140,6 +142,22 @@ int main()
     const RhwVertex tri[3]{};
     assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tri, sizeof(*tri)) == D3D_OK);
     assert(calls == "w" && !frames[0].submitted && draw_count == 1);
+
+    reset_test();
+    RhwVertex strip[5]{};
+    for (unsigned i = 0; i < 5; ++i)
+        strip[i].x = float(i + 1);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 4, strip, sizeof(*strip)) == D3DERR_INVALIDCALL);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 2, strip, sizeof(*strip)) == D3DERR_INVALIDCALL);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 3, nullptr, sizeof(*strip)) == D3DERR_INVALIDCALL);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, UINT32_MAX, strip, sizeof(*strip)) == D3DERR_INVALIDCALL);
+    assert(calls.empty() && draw_count == 0 && draw_cursor == 0);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLESTRIP, 5, strip, sizeof(*strip)) == D3D_OK);
+    assert(draw_count == 1 && draw_list[0].count == 9 && draw_cursor == sizeof(RhwVertex) * 9);
+    const unsigned order[9]{0, 1, 2, 1, 3, 2, 2, 3, 4};
+    for (unsigned i = 0; i < 9; ++i)
+        assert(memcmp(vertex_storage + sizeof(RhwVertex) * i, &strip[order[i]], sizeof(RhwVertex)) == 0);
+    assert(D3D9_Present(dev) == D3D_OK);
 
     reset_test();
     // Textures can change after a draw is queued or be unbound before Present.

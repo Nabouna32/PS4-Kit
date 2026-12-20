@@ -551,8 +551,10 @@ static HRESULT prepare_frame(Frame& frame)
 
 static HRESULT d3d_draw_prim_up(void* self, uint32_t prim, uint32_t count, const void* data, uint32_t stride) {
     (void)self;
-    if (prim != D3DPT_TRIANGLELIST) {
-        d3d9_log("d3d9: DrawPrimitiveUP prim %u (TODO: only TRIANGLELIST)", prim);
+    const bool strip = prim == D3DPT_TRIANGLESTRIP;
+    if ((!strip && prim != D3DPT_TRIANGLELIST) || !data || count < 3 ||
+        (!strip && count % 3 != 0)) {
+        d3d9_log("d3d9: DrawPrimitiveUP invalid primitive or vertex data (%u, %u)", prim, count);
         return D3DERR_INVALIDCALL;
     }
     const bool textured = (current_fvf & D3DFVF_TEX1) != 0;
@@ -568,17 +570,32 @@ static HRESULT d3d_draw_prim_up(void* self, uint32_t prim, uint32_t count, const
         d3d9_log("d3d9: textured draw with no texture bound (stage 0)");
         return D3DERR_INVALIDCALL;
     }
-    const VkDeviceSize bytes = VkDeviceSize(count) * stride;
+    const VkDeviceSize vertices = strip ? VkDeviceSize(count - 2) * 3 : count;
+    const VkDeviceSize bytes = vertices * stride;
     const VkDeviceSize base = (frame_index & 1) * kVertexSlot;
-    if (draw_cursor + bytes > kVertexSlot || draw_count >= 256) {
+    if (draw_cursor > kVertexSlot || bytes > kVertexSlot - draw_cursor || draw_count >= 256) {
         d3d9_log("[E] d3d9: DrawPrimitiveUP: frame's vertex slot/draw list full (%u draws)", draw_count);
         return D3DERR_INVALIDCALL;
     }
     const HRESULT ready = prepare_frame(frames[frame_index & 1]);
     if (ready != D3D_OK)
         return ready;
-    memcpy(vertex_map + base + draw_cursor, data, size_t(bytes));
-    draw_list[draw_count++] = {base + draw_cursor, count, texture};
+    auto* out = static_cast<unsigned char*>(vertex_map) + base + draw_cursor;
+    if (!strip) {
+        memcpy(out, data, size_t(bytes));
+    } else {
+        const auto* in = static_cast<const unsigned char*>(data);
+        for (uint32_t i = 0; i < count - 2; ++i) {
+            // Preserve the strip's alternating winding, including degenerate connectors.
+            const uint32_t second = i + (i % 2 ? 2 : 1);
+            const uint32_t third = i + (i % 2 ? 1 : 2);
+            memcpy(out, in + size_t(i) * stride, stride);
+            memcpy(out + stride, in + size_t(second) * stride, stride);
+            memcpy(out + 2 * stride, in + size_t(third) * stride, stride);
+            out += 3 * stride;
+        }
+    }
+    draw_list[draw_count++] = {base + draw_cursor, uint32_t(vertices), texture};
     draw_cursor += bytes;
     return D3D_OK;
 }
