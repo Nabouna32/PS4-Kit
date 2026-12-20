@@ -48,6 +48,33 @@ static int test_copy(void)
     return EXIT_SUCCESS;
 }
 
+static int test_view(void)
+{
+    uint8_t allocation[64] = {0};
+    struct ps4kit_nv12_input view[2] = {{NULL, 1, 2}, {NULL, 3, 4}};
+    CHECK(!ps4kit_nv12_view(5, 3, allocation, 40, 8, 23, 12, view));
+    CHECK(!ps4kit_nv12_view(5, 3, allocation, 64, 8, 20, 12, view));
+    CHECK(!ps4kit_nv12_view(5, 3, allocation, 64, 8, 65, 12, view));
+    CHECK(!ps4kit_nv12_view(5, 3, allocation, 64, 8, 23, 5, view));
+    CHECK(!ps4kit_nv12_view(5, 3, NULL, 64, 8, 23, 12, view));
+    CHECK(!ps4kit_nv12_view(5, 3, allocation, 64, 8, 23, 12, NULL));
+    CHECK(!ps4kit_nv12_view(5, 3, allocation, SIZE_MAX, 8, SIZE_MAX - 17, 12, view));
+    CHECK(!ps4kit_nv12_view(5, 3, allocation, SIZE_MAX, 8, SIZE_MAX - 18, 12, view));
+    CHECK(view[0].data == NULL && view[0].bytes == 1 && view[0].pitch == 2);
+    CHECK(view[1].data == NULL && view[1].bytes == 3 && view[1].pitch == 4);
+
+    CHECK(ps4kit_nv12_view(5, 3, allocation, 41, 8, 23, 12, view));
+    CHECK(view[0].data == allocation && view[0].bytes == 21 && view[0].pitch == 8);
+    CHECK(view[1].data == allocation + 23 && view[1].bytes == 18 && view[1].pitch == 12);
+    allocation[40] = 77;
+    CHECK(view[1].data[view[1].bytes - 1] == 77);
+    CHECK(ps4kit_nv12_view(5, 3, allocation, 39, 8, 21, 12, view));
+    CHECK(view[1].data == allocation + 21 && view[1].bytes == 18);
+    CHECK(ps4kit_nv12_view(1, 1, allocation, 3, 1, 1, 2, view));
+    CHECK(view[0].bytes == 1 && view[1].bytes == 2);
+    return EXIT_SUCCESS;
+}
+
 static int test_copy_matrix(void)
 {
     size_t accepted = 0, rejected = 0;
@@ -132,6 +159,7 @@ int main(void)
     CHECK(!ps4kit_nv12_measure_plane(1, 1, 1, NULL));
     uint8_t byte = 0;
     CHECK(!ps4kit_nv12_range_for(&byte, 1, 1, NULL));
+    CHECK(test_view() == EXIT_SUCCESS);
     CHECK(test_copy() == EXIT_SUCCESS);
     CHECK(test_copy_matrix() == EXIT_SUCCESS);
     puts("NV12 linear layouts and copy PASS");

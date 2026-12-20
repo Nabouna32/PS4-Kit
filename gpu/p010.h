@@ -35,17 +35,8 @@ static inline bool ps4kit_p010_view(size_t width, size_t height,
                                     struct ps4kit_nv12_input out[2])
 {
     struct ps4kit_nv12_layout layout;
-    struct ps4kit_nv12_range range;
-    if (!out || !ps4kit_p010_measure(width, height, y_pitch, uv_pitch, &layout) ||
-        uv_offset % 2 || uv_offset < layout.y.min_bytes || uv_offset > bytes ||
-        layout.uv.min_bytes > bytes - uv_offset ||
-        !ps4kit_nv12_range_for(buffer, bytes, uv_offset + layout.uv.min_bytes, &range))
-        return false;
-    const struct ps4kit_nv12_input y = {buffer, layout.y.min_bytes, y_pitch};
-    const struct ps4kit_nv12_input uv = {buffer + uv_offset, layout.uv.min_bytes, uv_pitch};
-    out[0] = y;
-    out[1] = uv;
-    return true;
+    return !(uv_offset % 2) && ps4kit_p010_measure(width, height, y_pitch, uv_pitch, &layout) &&
+           ps4kit_yuv420_view_measured(buffer, bytes, y_pitch, uv_offset, uv_pitch, &layout, out);
 }
 
 /* Reuses the same byte-view structures as NV12; data is P010LE, not NV12. */
