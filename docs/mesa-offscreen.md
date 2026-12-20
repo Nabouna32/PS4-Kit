@@ -1,6 +1,6 @@
 # 🎨 Mesa EGL/GLES — qualification hors écran
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-19 21:55 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-21 00:54 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -15,8 +15,7 @@ dépendre du mode graphique. La qualification conserve un dossier propre
 hors écran. Les preuves de construction et de lien ne valident pas
 l’affichage sur console.
 Le [rapport du runtime commun](evidence/orbis-mesa-offscreen-runtime.json)
-verrouille le lien de la sonde, les 19 archives et les 143 imports attribués.
-Il complète la preuve historique sans la remplacer.
+identifie les archives, les imports et la révision associés à la sonde.
 
 ## 🧭 Choix et limites
 

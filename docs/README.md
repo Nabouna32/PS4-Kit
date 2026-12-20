@@ -1,14 +1,12 @@
-# Documentation PS4 Kit
+# 📚 Documentation PS4 Kit
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-20 10:12 (Europe/Paris)
+> Version : 1.8 | Dernière mise à jour : 2026-12-21 00:54 (Europe/Paris)
 
-[Accueil](../README.md) · [Changements](../CHANGELOG.md)
+[Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149)
 
-PS4 Kit fournit un contrat commun aux applications Orbis. Un correctif
-qui ne concerne qu’une application reste dans son dépôt ; le SDK documente
-les interfaces réellement partagées.
+Commencez par le profil de compilation de votre application. Ajoutez la couche graphique uniquement si vous avez besoin de rendu.
 
-## Choisir le bon guide
+## 🧭 Guides par usage
 
 | Je veux… | Lire |
 |---|---|
@@ -19,15 +17,13 @@ les interfaces réellement partagées.
 | Travailler sur les surfaces ou les performances | [Plans NV12](nv12.md) · [Mesures GPU](gpu-thread-performance.md) |
 | Retrouver l’origine d’une décision | [Retours ReXGlue](rexglue-ports.md) · [Notes historiques](archive/merge-notes/) |
 
-## Vérifier la portée d’un résultat
+## 🔍 Que vérifie chaque étape ?
 
-| Preuve | Portée |
+| Étape | Résultat attendu |
 |---|---|
-| Test hôte | Ce que le PC a exécuté : il ne valide pas le firmware. |
-| Compilation et lien Orbis | Un objet, une archive ou un ELF a été produit et contrôlé. |
-| Sonde graphique liée | Le chemin hors écran ou VideoOut est présent dans l’ELF, pas nécessairement exécuté. |
-| Test ciblé sur PS4 | Seulement le scénario et l’artefact identifiés. |
+| `./ps4-kit check` | Tests du runtime sur PC. |
+| `./ps4-kit check /chemin/vers/export` | Contrôle supplémentaire de compilation et de lien avec cet export. |
+| Sonde EGL hors écran | Vérification du chemin de rendu sans présentation à l’écran. |
+| Essai sur console | Observation limitée au matériel, à la révision et au scénario exécutés. |
 
-Les [preuves machine](evidence/) conservent les résultats exacts. Ne pas
-modifier leurs valeurs à la main. Le fait qu’une application lie une
-bibliothèque ne suffit pas à en faire une dépendance de PS4 Kit.
+Les [rapports techniques](evidence/) identifient les révisions contrôlées. La création d’une sonde ne démontre pas son exécution.

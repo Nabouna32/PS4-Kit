@@ -1,14 +1,14 @@
 # Mesa EGL natif
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-19 21:55 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-21 00:54 (Europe/Paris)
 
-## Résumé
+## 📌 Résumé
 
 Ce profil relie EGL à VideoOut via Mesa 26.0.8. La qualification produit
 deux exécutables Orbis, une sonde de fenêtre native et une sonde hors écran.
 Le pilote simulé permet de vérifier les erreurs de présentation sur hôte.
 
-## Contrat graphique
+## 🎨 Contrat graphique
 
 - Activer le profil Meson `ps4-orbis-offscreen=true` et
   `ps4-orbis-videoout=true`. Le profil précédent reste disponible sans
@@ -33,15 +33,12 @@ Le pilote simulé permet de vérifier les erreurs de présentation sur hôte.
   autres chemins internes de Mesa/RADV, notamment la destruction du
   périphérique après perte GPU, ne sont pas qualifiés sur matériel.
 
-## Qualification reproductible
+## 🛠️ Qualification reproductible
 
 Suivre la [préparation Mesa hors écran](mesa-offscreen.md), puis
-appliquer les six patches de `gpu/mesa-orbis-native-patches/` dans
-l'ordre du [verrou natif](../gpu/orbis-mesa-native.lock.json). Réutiliser
-les entrées verrouillées et le cache existant. Ne pas modifier le checkout
-Mesa utilisé par un autre build. Le script vérifie les empreintes, rejoue
-les 47 patches dans un index privé et construit 19 archives statiques
-Orbis dans `build-mesa-native` (séparé du build hors écran).
+utiliser la commande ci-dessous. Elle rejoue les correctifs dans l’ordre du
+[verrou natif](../gpu/orbis-mesa-native.lock.json) dans un index privé.
+Réutiliser le cache et séparer les sorties du profil hors écran.
 
 ```bash
 ./ps4-kit mesa --native-videoout \
@@ -50,17 +47,9 @@ Orbis dans `build-mesa-native` (séparé du build hors écran).
   --output "$OUTPUT" --jobs "$(nproc)"
 ```
 
-OUTPUT doit être neuf. Les objets et ELF sont locaux, jamais distribués par
-cette commande. Les deux ELF ont 150 imports forts chacun, tous associés
-aux interfaces vérifiées. Les deux variantes du profil sont qualifiées séparément.
-
-37 scénarios de tests hôte (ASan/UBSan) exercent le coeur, l'adaptateur et
-le pont avec pilote/fence simulés : 29 régressions et huit nouveaux cas
-de présentation réussie, refus d'un second propriétaire, erreurs GPU,
-status et submit, timeout d'affichage, fermeture et quarantaine.
-Les tests hôte n'exécutent pas l'implémentation EGL/Zink/RADV complète ;
-la propagation dans cette chaîne est vérifiée par revue de code et lien,
-pas par exécution.
+`OUTPUT` doit être neuf. Les objets et ELF restent locaux. Le pilote simulé
+exerce la propriété des images, les erreurs GPU, les délais de confirmation
+et la fermeture. Ces tests hôte ne font pas tourner la pile graphique complète.
 
 Voir [les preuves](evidence/orbis-mesa-native.json) pour les SHA exacts,
 empreintes, imports et résultats. Le témoin
@@ -68,61 +57,23 @@ empreintes, imports et résultats. Le témoin
 et alterne neuf clear rouge/vert/bleu avec contrôle de retour de
 `eglSwapBuffers`. Ne pas lancer ces ELF dans WSL.
 
-## Vérifications sur PS4
+## 🧩 Rôle des correctifs natifs
 
-- [ ] Vérifier les couleurs et la succession des images à l’écran.
-- [ ] Attendre la fin des opérations GPU avant de réutiliser les buffers.
-- [ ] Contrôler la libération des ressources lors de la fermeture.
+| Composant | Garantie recherchée |
+|---|---|
+| Kopper | Réserver le format RGBA8 à la fenêtre native et préserver les pbuffers. |
+| RADV | Exposer les extensions de surface et de swapchain du chemin privé sans dépendance de bureau. |
+| File GPU | Signaler la fin d’une rafale même si le producteur se rendort. |
+| [VideoOut](videoout.md) | Privilégier la mémoire en cache pour la relecture et attendre la fin d’utilisation avant recyclage. |
 
-### GFX9 — fenêtres RGBA pour le chargeur Kopper VideoOut
+## 🎮 Vérifications sur PS4
 
-Sans image loader, dri_loader_get_cap renvoie zéro et DRI écarte le
-RGBA8888_UNORM requis par VideoOut. Le patch 0004 autorise ce format
-uniquement pour le chargeur privé sans détourner la récupération des
-tampons dans Kopper. Les fenêtres double tampon passent avant les
-pbuffers afin de réserver leurs emplacements DRI. Les pbuffers simple
-tampon restent à vérifier sur cible avec les compteurs DRI et EGL.
+- [ ] Contrôler les couleurs, la succession des images et le retour de `eglSwapBuffers`.
+- [ ] Vérifier séparément les pbuffers et la fenêtre native.
+- [ ] Mesurer la fin de soumission GPU et contrôler la libération des tampons en cas d’erreur.
+- [ ] Tester suspension après inactivité, reprise et fermeture depuis le menu système puis depuis l’application.
 
-Les patches ont été rejoués et les deux objets recompilés pour GFX9.
-Les preuves historiques du SDK concernent encore la révision précédente.
-
-### GFX10 — RADV et présentation privée
-
-Sur GFX9, le premier appel de support de surface depuis Kopper a sauté
-à zéro. RADV initialise WSI et lie ses tables, mais les gardes des
-plateformes de bureau excluaient les extensions sur Orbis. Le patch 0005
-expose KHR_surface et KHR_swapchain pour HAVE_PS4_ORBIS_VIDEOOUT et active
-la liaison mémoire des images de swapchain. Il conserve le chemin privé
-wsi_orbis_create_surface et ne demande aucune extension de bureau.
-
-Kopper vérifie les extensions activées et les neuf entrées utilisées dans
-la table Zink et auprès du pilote, car un stub peut être non nul. Il trace
-support, modes, capacités, création, images, acquisition et présentation.
-Le backend exige deux images RGBA8 UNORM, FIFO, 1920 × 1080 et une copie
-vers un tampon CPU. Le pont attend la fence GPU puis la fin du flip.
-Conserver la mise en quarantaine en cas de perte du périphérique.
-
-Rejeu complet vérifié sur l'arbre a5ea623f79472ec6784468a51999c78ddda09921.
-Le relink privé et les 29 scénarios hôtes du presenter ne qualifient
-ni un export SDK complet ni le rendu matériel.
-
-### GFX11b — suspension après une rafale courte
-
-Sur GFX10, la fermeture depuis le menu PS4 a produit une faute asynchrone
-0xa0d0c00a (CPU_FAULT_SUBMITDONE_TIMEOUT_IN_SUSPEND_ASYNC). Le système
-attendait submitDone. Le presenter VideoOut soumet ses flips séparément.
-La règle du pilote (flip ou 4 ms) pouvait laisser la dernière soumission
-sans notification quand le thread se rendormait. Le patch 0006 vérifie
-aussi la fin de file sous le verrou du producteur, puis appelle submitDone
-hors verrou. La limite de 4 ms reste active sous charge. Le chemin non
-VideoOut conserve son comportement. Le test gpu/test-orbis-submit-done.py
-exerce les deux chemins avec une fonction simulée et le compteur circulaire.
-
-Contrôler sur PS4 le premier résultat GNM, le coût des appels supplémentaires,
-la suspension après inactivité, la reprise et la fermeture depuis le menu
-système. Tester aussi la fermeture depuis l’application.
-
-## Cohérence des preuves
+## 🔍 Cohérence des preuves
 
 La CI vérifie que les preuves versionnées du profil natif et de stat72
 correspondent aux verrous consommés par l’export. Si le présentateur ou
