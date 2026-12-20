@@ -12,6 +12,12 @@ static unsigned char vertex_storage[2 * kVertexSlot];
 static VkSemaphore signal_to_present;
 static std::vector<VkDescriptorSet> drawn_textures;
 static VkDescriptorSet current_texture;
+static VkPipeline current_pipeline;
+static std::vector<VkPipeline> drawn_pipelines;
+static unsigned actual_variants;
+static int pipeline_keys[BlendCount];
+static bool fail_pipeline_creation;
+static unsigned destroyed_pipelines;
 static VkRect2D current_scissor;
 static unsigned scissor_calls;
 static std::vector<VkRect2D> drawn_scissors;
@@ -36,7 +42,35 @@ static void VKAPI_CALL barrier_mock(VkCommandBuffer, VkPipelineStageFlags src, V
     transitioned_images.push_back(b.image);
 }
 
-static void VKAPI_CALL bind_pipeline_mock(VkCommandBuffer, VkPipelineBindPoint, VkPipeline) {}
+static void VKAPI_CALL bind_pipeline_mock(VkCommandBuffer, VkPipelineBindPoint, VkPipeline pipeline) {
+    current_pipeline = pipeline;
+}
+
+static VkResult VKAPI_CALL create_pipelines_mock(VkDevice, VkPipelineCache, uint32_t count,
+                                                const VkGraphicsPipelineCreateInfo* infos,
+                                                const VkAllocationCallbacks*, VkPipeline* output) {
+    actual_variants = count;
+    for (unsigned i = 0; i < count; ++i) {
+        const auto* colors = infos[i].pColorBlendState;
+        assert(colors->attachmentCount == 1);
+        const auto& state = colors->pAttachments[0];
+        assert(bool(state.blendEnable) == (i != Replace));
+        assert(state.srcColorBlendFactor == (i & SourceAlpha ? VK_BLEND_FACTOR_SRC_ALPHA : VK_BLEND_FACTOR_ONE));
+        assert(state.dstColorBlendFactor == (i & DestInverseAlpha ? VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA : VK_BLEND_FACTOR_ZERO));
+        assert(state.colorBlendOp == VK_BLEND_OP_ADD);
+        assert(state.srcAlphaBlendFactor == state.srcColorBlendFactor &&
+               state.dstAlphaBlendFactor == state.dstColorBlendFactor && state.alphaBlendOp == state.colorBlendOp);
+        output[i] = reinterpret_cast<VkPipeline>(&pipeline_keys[i]);
+        if (fail_pipeline_creation)
+            return VK_ERROR_OUT_OF_HOST_MEMORY;
+    }
+    return VK_SUCCESS;
+}
+
+static void VKAPI_CALL destroy_pipeline_mock(VkDevice, VkPipeline p, const VkAllocationCallbacks*) {
+    assert(p == reinterpret_cast<VkPipeline>(&pipeline_keys[0]));
+    ++destroyed_pipelines;
+}
 static void VKAPI_CALL push_mock(VkCommandBuffer, VkPipelineLayout, VkShaderStageFlags, uint32_t,
                                 uint32_t, const void*) {}
 static void VKAPI_CALL bind_descriptor_mock(VkCommandBuffer, VkPipelineBindPoint, VkPipelineLayout,
@@ -58,6 +92,7 @@ static void VKAPI_CALL buffers_mock(VkCommandBuffer, uint32_t, uint32_t, const V
 static void VKAPI_CALL draw_mock(VkCommandBuffer, uint32_t, uint32_t, uint32_t, uint32_t)
 {
     drawn_textures.push_back(current_texture);
+    drawn_pipelines.push_back(current_pipeline);
     drawn_scissors.push_back(current_scissor);
 }
 
@@ -115,6 +150,10 @@ static void reset_test()
 {
     calls.clear();
     drawn_textures.clear();
+    drawn_pipelines.clear();
+    current_pipeline = VK_NULL_HANDLE;
+    blend_enabled = false;
+    blend_factors = Replace;
     drawn_scissors.clear();
     scissor_calls = 0;
     scissor_enabled = false;
@@ -249,6 +288,8 @@ int main()
     p_vkQueueSubmit = submit_mock;
     p_vkQueuePresentKHR = present_mock;
     p_vkCmdBindPipeline = bind_pipeline_mock;
+    p_vkCreateGraphicsPipelines = create_pipelines_mock;
+    p_vkDestroyPipeline = destroy_pipeline_mock;
     p_vkCmdPushConstants = push_mock;
     p_vkCmdBindDescriptorSets = bind_descriptor_mock;
     p_vkCmdSetViewport = viewport_mock;
@@ -331,10 +372,36 @@ int main()
         assert(same_scissor(drawn_scissors[i], expected[i]));
 
     reset_test();
+    const VkGraphicsPipelineCreateInfo base{VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO};
+    blend_formats_supported = false;
+    assert(create_blend_pipelines(base, pipelines) == VK_SUCCESS && actual_variants == 1);
+    assert(D3D9_SetRenderState(dev, D3DRS_ALPHABLENDENABLE, 1) == D3DERR_INVALIDCALL);
+    blend_formats_supported = true;
+    fail_pipeline_creation = true;
+    assert(create_blend_pipelines(base, pipelines) == VK_ERROR_OUT_OF_HOST_MEMORY);
+    assert(destroyed_pipelines == 1 && pipelines[SourceAlpha] == VK_NULL_HANDLE);
+    fail_pipeline_creation = false;
+    assert(create_blend_pipelines(base, pipelines) == VK_SUCCESS && actual_variants == BlendCount);
+    assert(create_blend_pipelines(base, textured_pipelines) == VK_SUCCESS);
+    assert(D3D9_SetRenderState(dev, D3DRS_ALPHABLENDENABLE, 1) == D3D_OK);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tri, sizeof(*tri)) == D3D_OK);
+    assert(D3D9_SetRenderState(dev, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA) == D3D_OK);
+    assert(D3D9_SetRenderState(dev, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA) == D3D_OK);
+    assert(D3D9_SetRenderState(dev, D3DRS_SRCBLEND, 99) == D3DERR_INVALIDCALL);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tri, sizeof(*tri)) == D3D_OK);
+    assert(D3D9_SetRenderState(dev, D3DRS_SRCBLEND, D3DBLEND_ONE) == D3D_OK);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tri, sizeof(*tri)) == D3D_OK);
+    assert(D3D9_SetRenderState(dev, D3DRS_ALPHABLENDENABLE, 0) == D3D_OK);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tri, sizeof(*tri)) == D3D_OK);
+    assert(D3D9_Present(dev) == D3D_OK);
+    assert((drawn_pipelines == std::vector<VkPipeline>{pipelines[Replace],
+            pipelines[SourceAlpha | DestInverseAlpha], pipelines[DestInverseAlpha], pipelines[Replace]}));
+
+    reset_test();
     // Textures can change after a draw is queued or be unbound before Present.
     int descriptors[2]{};
     int pipeline_key{};
-    pipeline_tex = reinterpret_cast<VkPipeline>(&pipeline_key);
+    textured_pipelines[Replace] = reinterpret_cast<VkPipeline>(&pipeline_key);
     D3D9Texture textures[2]{};
     int images[2]{};
     textures[0].image = reinterpret_cast<VkImage>(&images[0]);

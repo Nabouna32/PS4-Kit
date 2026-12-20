@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.6 | Dernière mise à jour : 2026-12-20 19:27 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2026-12-20 20:47 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -24,7 +24,7 @@ facultatif**. Il expose un rendu 2D en coordonnées écran, pas toute l’API.
 | Appel | Contrat actuel |
 | --- | --- |
 | `Clear` | `D3DCLEAR_TARGET` uniquement ; un effacement combiné avec la profondeur est refusé sans modifier la couleur. |
-| `SetRenderState` | Profondeur et mélange alpha désactivés, pas de culling. Le découpage rectangle peut être activé ou désactivé. |
+| `SetRenderState` | Profondeur désactivée et pas de culling. Découpage rectangle et mélange alpha disponibles selon le contrat ci-dessous. |
 | `SetTransform` | Renvoie `D3DERR_INVALIDCALL` ; les sommets sont déjà exprimés en coordonnées écran. |
 | `SetFVF` | Exige `XYZRHW\|DIFFUSE`, avec ou sans `TEX1`. |
 | `SetTexture` | Étage 0 uniquement ; chaque dessin utilise la texture sélectionnée lors de son enregistrement, pas celle active au moment de `Present`. |
@@ -42,6 +42,15 @@ Un rectangle invalide ne modifie pas le dernier réglage. Le module refuse
 explicitement `Clear` si le découpage actif ne couvre pas toute la cible.
 Voir le [contrat Direct3D 9](https://learn.microsoft.com/en-us/windows/win32/direct3d9/scissor-test)
 et la [commande Vulkan](https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdSetScissor.html).
+
+Le mélange est désactivé par défaut. Si le format linéaire de présentation
+le permet, le client peut choisir ONE ou SRCALPHA en source, ZERO ou
+INVSRCALPHA en destination. Chaque dessin conserve les facteurs et
+l’activation en vigueur. L’opération additive applique les mêmes facteurs
+à la couleur et à l’alpha ; pas de mélange alpha séparé. En l’absence
+de capacité Vulkan, l’activation est refusée.
+Voir [Alpha Direct3D 9](https://learn.microsoft.com/en-us/windows/win32/direct3d9/render-target-alpha)
+et [mélange Vulkan](https://docs.vulkan.org/refpages/latest/refpages/source/VkPipelineColorBlendAttachmentState.html).
 
 Un lien réussi ne démontre ni l’affichage ni la compatibilité complète.
 Suivre la validation de la présentation dans [#91](https://github.com/Nabouna32/ps4-kit/issues/91).

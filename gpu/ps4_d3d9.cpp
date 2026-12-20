@@ -16,6 +16,7 @@
 #include <cstring>
 #include <memory>
 #include <new>
+#include <array>
 #include <vector>
 
 #include "ps4_d3d9.h"
@@ -90,6 +91,7 @@ static uint32_t queue_family;
 // startup - an unloaded one is traced by name instead of crashing on a NULL pointer later.
 #define DEV_FNS(X) \
     X(vkGetPhysicalDeviceMemoryProperties) X(vkGetPhysicalDeviceQueueFamilyProperties) X(vkGetPhysicalDeviceProperties) \
+    X(vkGetPhysicalDeviceFormatProperties) \
     X(vkEnumeratePhysicalDevices) X(vkCreateDevice) X(vkGetDeviceProcAddr) \
     X(vkCmdPushConstants) X(vkCreateSwapchainKHR) X(vkGetSwapchainImagesKHR) \
     X(vkAcquireNextImageKHR) X(vkQueuePresentKHR) X(vkCreateImageView) \
@@ -98,7 +100,7 @@ static uint32_t queue_family;
     X(vkEndCommandBuffer) X(vkCmdBeginRenderPass) X(vkCmdEndRenderPass) \
     X(vkQueueSubmit) X(vkCreateSemaphore) X(vkCreateFence) \
     X(vkWaitForFences) X(vkResetFences) X(vkCreateShaderModule) \
-    X(vkDestroyShaderModule) X(vkCreatePipelineLayout) X(vkCreateGraphicsPipelines) \
+    X(vkDestroyShaderModule) X(vkCreatePipelineLayout) X(vkCreateGraphicsPipelines) X(vkDestroyPipeline) \
     X(vkCreateBuffer) X(vkGetBufferMemoryRequirements) X(vkAllocateMemory) \
     X(vkBindBufferMemory) X(vkMapMemory) X(vkUnmapMemory) \
     X(vkDestroyBuffer) X(vkFreeMemory) X(vkGetDeviceQueue) \
@@ -135,9 +137,13 @@ static Frame frames[2];
 static uint64_t frame_index = 0;
 
 static VkPipelineLayout pipeline_layout;
-static VkPipeline pipeline;
 static VkPipelineLayout pipeline_layout_tex;
-static VkPipeline pipeline_tex;
+enum BlendSlot : unsigned { Replace = 0, SourceAlpha = 1, DestInverseAlpha = 2, BlendCount = 4 };
+static std::array<VkPipeline, BlendCount> pipelines{};
+static std::array<VkPipeline, BlendCount> textured_pipelines{};
+static bool blend_formats_supported = false;
+static bool blend_enabled = false;
+static unsigned blend_factors = Replace;
 static VkDescriptorSetLayout texture_set_layout;
 static VkDescriptorPool texture_pool;
 static VkBuffer vertex_buffer = VK_NULL_HANDLE;
@@ -180,6 +186,11 @@ static HRESULT make_swapchain() {
     std::vector<VkSurfaceFormatKHR> formats(nformats);
     p_vkGetPhysicalDeviceSurfaceFormatsKHR(physical, surface, &nformats, formats.data());
     VkFormat format = nformats ? formats[0].format : VK_FORMAT_R8G8B8A8_UNORM;
+    VkFormatProperties format_props{};
+    p_vkGetPhysicalDeviceFormatProperties(physical, format, &format_props);
+    // The local VideoOut WSI allocates linearly tiled swapchain images.
+    blend_formats_supported =
+        (format_props.linearTilingFeatures & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT) != 0;
 
     VkSwapchainCreateInfoKHR sci{VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR};
     sci.surface = surface;
@@ -269,6 +280,49 @@ static HRESULT make_swapchain() {
     return D3D_OK;
 }
 
+static VkPipelineColorBlendAttachmentState blend_attachment(unsigned factors) {
+    VkPipelineColorBlendAttachmentState blend{};
+    blend.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
+                           VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+    blend.blendEnable = factors != Replace;
+    blend.srcColorBlendFactor =
+        factors & SourceAlpha ? VK_BLEND_FACTOR_SRC_ALPHA : VK_BLEND_FACTOR_ONE;
+    blend.dstColorBlendFactor =
+        factors & DestInverseAlpha ? VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA : VK_BLEND_FACTOR_ZERO;
+    blend.colorBlendOp = VK_BLEND_OP_ADD;
+    blend.srcAlphaBlendFactor = blend.srcColorBlendFactor;
+    blend.dstAlphaBlendFactor = blend.dstColorBlendFactor;
+    blend.alphaBlendOp = blend.colorBlendOp;
+    return blend;
+}
+
+static VkResult create_blend_pipelines(const VkGraphicsPipelineCreateInfo& base,
+                                       std::array<VkPipeline, BlendCount>& result) {
+    std::array<VkGraphicsPipelineCreateInfo, BlendCount> infos{};
+    std::array<VkPipelineColorBlendStateCreateInfo, BlendCount> color_states{};
+    std::array<VkPipelineColorBlendAttachmentState, BlendCount> attachments{};
+    std::array<VkPipeline, BlendCount> created{};
+    const unsigned count = blend_formats_supported ? unsigned(BlendCount) : 1u;
+    for (unsigned i = 0; i < count; ++i) {
+        attachments[i] = blend_attachment(i);
+        color_states[i] = {VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO};
+        color_states[i].attachmentCount = 1;
+        color_states[i].pAttachments = &attachments[i];
+        infos[i] = base;
+        infos[i].pColorBlendState = &color_states[i];
+    }
+    const VkResult rc =
+        p_vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, count, infos.data(), nullptr, created.data());
+    if (rc != VK_SUCCESS) {
+        for (auto handle : created)
+            if (handle != VK_NULL_HANDLE)
+                p_vkDestroyPipeline(device, handle, nullptr);
+        return rc;
+    }
+    result = created;
+    return rc;
+}
+
 static HRESULT make_rhw_pipeline() {
     VkShaderModule vs, fs;
     VkShaderModuleCreateInfo mci{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO};
@@ -312,11 +366,6 @@ static HRESULT make_rhw_pipeline() {
     ms.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
     VkPipelineDepthStencilStateCreateInfo depth{VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO};
     depth.depthTestEnable = VK_FALSE;   // no depth attachment yet; SetRenderState(D3DRS_ZENABLE) traces
-    VkPipelineColorBlendAttachmentState blend{};
-    blend.colorWriteMask = 0xf;
-    VkPipelineColorBlendStateCreateInfo cb{VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO};
-    cb.attachmentCount = 1;
-    cb.pAttachments = &blend;
     VkDynamicState dyn[] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
     VkPipelineDynamicStateCreateInfo ds{VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO};
     ds.dynamicStateCount = 2;
@@ -330,13 +379,13 @@ static HRESULT make_rhw_pipeline() {
     pci.pRasterizationState = &rs;
     pci.pMultisampleState = &ms;
     pci.pDepthStencilState = &depth;
-    pci.pColorBlendState = &cb;
     pci.pDynamicState = &ds;
     pci.layout = pipeline_layout;
     pci.renderPass = render_pass;
-    VK_CHECK(p_vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &pci, nullptr, &pipeline));
+    const VkResult built = create_blend_pipelines(pci, pipelines);
     p_vkDestroyShaderModule(device, vs, nullptr);
     p_vkDestroyShaderModule(device, fs, nullptr);
+    VK_CHECK(built);
 
     // The mapped vertex buffer DrawPrimitiveUP fills.
     VkBufferCreateInfo bci{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
@@ -431,11 +480,6 @@ static HRESULT make_tex_pipeline() {
     ms.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
     VkPipelineDepthStencilStateCreateInfo depth{VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO};
     depth.depthTestEnable = VK_FALSE;
-    VkPipelineColorBlendAttachmentState blend{};
-    blend.colorWriteMask = 0xf;
-    VkPipelineColorBlendStateCreateInfo cb{VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO};
-    cb.attachmentCount = 1;
-    cb.pAttachments = &blend;
     VkDynamicState dyn[] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
     VkPipelineDynamicStateCreateInfo ds{VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO};
     ds.dynamicStateCount = 2;
@@ -449,13 +493,13 @@ static HRESULT make_tex_pipeline() {
     gpi.pRasterizationState = &rs;
     gpi.pMultisampleState = &ms;
     gpi.pDepthStencilState = &depth;
-    gpi.pColorBlendState = &cb;
     gpi.pDynamicState = &ds;
     gpi.layout = pipeline_layout_tex;
     gpi.renderPass = render_pass;
-    VK_CHECK(p_vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &gpi, nullptr, &pipeline_tex));
+    const VkResult built = create_blend_pipelines(gpi, textured_pipelines);
     p_vkDestroyShaderModule(device, vs, nullptr);
     p_vkDestroyShaderModule(device, fs, nullptr);
+    VK_CHECK(built);
     d3d9_log("d3d9: textured pipeline ready");
     return D3D_OK;
 }
@@ -530,6 +574,7 @@ struct DrawRecord {
     uint32_t count;
     D3D9Texture* texture;
     VkRect2D scissor;
+    unsigned blend;
 };
 static DrawRecord draw_list[256];
 static uint32_t draw_count = 0;
@@ -615,7 +660,8 @@ static HRESULT d3d_draw_prim_up(void* self, uint32_t prim, uint32_t count, const
         }
     }
     draw_list[draw_count++] = {base + draw_cursor, uint32_t(vertices), texture,
-                               scissor_enabled ? scissor_rect : kFullScissor};
+                               scissor_enabled ? scissor_rect : kFullScissor,
+                               blend_enabled ? blend_factors : Replace};
     draw_cursor += bytes;
     return D3D_OK;
 }
@@ -624,6 +670,20 @@ static HRESULT d3d_set_rs(void* self, uint32_t state, uint32_t value) {
     (void)self;
     if (state == D3DRS_SCISSORTESTENABLE && value <= 1) {
         scissor_enabled = value != 0;
+        return D3D_OK;
+    }
+    if (state == D3DRS_ALPHABLENDENABLE && (value == 0 || (value == 1 && blend_formats_supported))) {
+        blend_enabled = value != 0;
+        return D3D_OK;
+    }
+    if (state == D3DRS_SRCBLEND && (value == D3DBLEND_ONE || value == D3DBLEND_SRCALPHA)) {
+        blend_factors = (blend_factors & ~SourceAlpha) |
+                        (value == D3DBLEND_SRCALPHA ? SourceAlpha : Replace);
+        return D3D_OK;
+    }
+    if (state == D3DRS_DESTBLEND && (value == D3DBLEND_ZERO || value == D3DBLEND_INVSRCALPHA)) {
+        blend_factors = (blend_factors & ~DestInverseAlpha) |
+                        (value == D3DBLEND_INVSRCALPHA ? DestInverseAlpha : Replace);
         return D3D_OK;
     }
     if (ps4kit::d3d9_caps::render_state(state, value))
@@ -725,7 +785,7 @@ HRESULT d3d_present_impl(void* self) {
                 p_vkCmdSetScissor(f.cmd, 0, 1, &rec.scissor);
                 last_scissor = &rec.scissor;
             }
-            const VkPipeline wanted = rec.texture ? pipeline_tex : pipeline;
+            const VkPipeline wanted = rec.texture ? textured_pipelines[rec.blend] : pipelines[rec.blend];
             const VkPipelineLayout layout = rec.texture ? pipeline_layout_tex : pipeline_layout;
             if (wanted != bound_pipe) {
                 p_vkCmdBindPipeline(f.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, wanted);
@@ -813,6 +873,7 @@ HRESULT D3D9_CreateDevice(IDirect3D9* self, uint32_t adapter, uint32_t device_ty
     LOAD(vkCreateHeadlessSurfaceEXT);
     LOAD(vkGetPhysicalDeviceSurfaceFormatsKHR);
     LOAD(vkGetPhysicalDeviceMemoryProperties);
+    LOAD(vkGetPhysicalDeviceFormatProperties);
     LOAD(vkGetPhysicalDeviceQueueFamilyProperties);
 #undef LOAD
 
@@ -851,7 +912,7 @@ HRESULT D3D9_CreateDevice(IDirect3D9* self, uint32_t adapter, uint32_t device_ty
     LOAD_DEV(vkCmdBeginRenderPass); LOAD_DEV(vkCmdEndRenderPass); LOAD_DEV(vkQueueSubmit);
     LOAD_DEV(vkCreateSemaphore); LOAD_DEV(vkCreateFence); LOAD_DEV(vkWaitForFences); LOAD_DEV(vkResetFences);
     LOAD_DEV(vkCreateShaderModule); LOAD_DEV(vkDestroyShaderModule); LOAD_DEV(vkCreatePipelineLayout);
-    LOAD_DEV(vkCreateGraphicsPipelines); LOAD_DEV(vkCreateBuffer); LOAD_DEV(vkGetBufferMemoryRequirements);
+    LOAD_DEV(vkCreateGraphicsPipelines); LOAD_DEV(vkDestroyPipeline); LOAD_DEV(vkCreateBuffer); LOAD_DEV(vkGetBufferMemoryRequirements);
     LOAD_DEV(vkAllocateMemory); LOAD_DEV(vkBindBufferMemory); LOAD_DEV(vkMapMemory); LOAD_DEV(vkUnmapMemory);
     LOAD_DEV(vkDestroyBuffer); LOAD_DEV(vkFreeMemory); LOAD_DEV(vkGetDeviceQueue);
     LOAD_DEV(vkCmdBindPipeline); LOAD_DEV(vkCmdSetViewport); LOAD_DEV(vkCmdSetScissor);
@@ -883,6 +944,8 @@ HRESULT D3D9_CreateDevice(IDirect3D9* self, uint32_t adapter, uint32_t device_ty
 
     scissor_rect = kFullScissor;
     scissor_enabled = false;
+    blend_enabled = false;
+    blend_factors = Replace;
     presentation_ready = true;
     *out = &s_device;
     d3d9_log("d3d9: device created (%ux%u, D3D9-on-RADV)", kWidth, kHeight);
