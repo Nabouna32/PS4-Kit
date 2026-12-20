@@ -1,63 +1,56 @@
 # PS4 Kit
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-20 05:51 (Europe/Paris)
+> Version : 1.8 | Dernière mise à jour : 2026-12-20 10:12 (Europe/Paris)
 
-SDK communautaire pour porter des applications et des jeux C et C++ sur PlayStation 4 avec
+SDK communautaire C/C++ pour PlayStation 4, basé sur
 [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
+Le kit est indépendant des applications : il fournit la chaîne de compilation
+et le runtime Orbis. Chaque application garde son propre code et ses intégrations.
 
-[Changements](CHANGELOG.md) · [Guide d’intégration](docs/integration.md) · [Documentation](docs/README.md) · [Licence MIT](LICENSE)
+[Démarrer](docs/integration.md) · [Documentation](docs/README.md) · [Changements](CHANGELOG.md) · [Licence MIT](LICENSE)
 
 ```mermaid
 flowchart TD
-  A[Application C ou C++] --> B[CMake et Clang]
-  B --> C[Runtime PS4 Kit]
-  C --> D[Services Orbis]
-  C --> E[Mesa et VideoOut]
+    App["Application ou jeu C/C++"] --> Kit["PS4 Kit"]
+    Kit --> Runtime["Runtime Orbis : mémoire, fichiers, threads, réseau"]
+    Kit --> Graphics["Couche graphique : Mesa / EGL / VideoOut"]
+    Runtime --> Console["PlayStation 4"]
+    Graphics --> Console
 ```
 
-## Que fournit le kit ?
-
-Le runtime commun gère notamment la mémoire, les fichiers, les threads et le réseau.
-Le profil général utilise LLVM 21. Les applications graphiques peuvent ajouter
-Mesa et VideoOut selon leurs besoins.
+Mesa et VideoOut ne sont pas requis par un consommateur sans rendu.
+Le choix de la couche graphique ne doit pas changer le contrat des fichiers du runtime.
 
 ## Choisir un parcours
 
-| Objectif | Point de départ |
+| Besoin | Point de départ |
 |---|---|
-| Porter une application | [CMake, OpenOrbis et LLVM 21](docs/integration.md) |
-| Afficher une image | [EGL et GLES](docs/mesa-native.md) · [VideoOut](docs/videoout.md) |
-| Étudier la disposition de surfaces vidéo | [Prototype NV12 linéaire](docs/nv12.md) |
-| Comprendre les performances | [Mesures GPU](docs/gpu-thread-performance.md) |
+| Porter une application avec le parcours historique LLVM 21 | [Intégration CMake et OpenOrbis](docs/integration.md) |
+| Compiler avec le parcours candidat LLVM 22 | [Premier exécutable sans dépendance graphique](docs/profil-llvm22.md) |
+| Construire ou vérifier un export LLVM 22 | [Production et vérification](docs/sdk-llvm22.md) |
+| Ajouter un rendu EGL/GLES | [Mesa et EGL natif](docs/mesa-native.md) · [VideoOut](docs/videoout.md) |
 
-### Profil facultatif LLVM 22
+## Tester sur PC
 
-Le [profil LLVM 22](docs/profil-llvm22.md) est accessible aux applications C et C++.
-L’[exemple autonome](samples/hello-llvm22) montre comment créer un exécutable avec CMake.
-
-## Tester sous Linux ou WSL
-
-Depuis la racine avec Python 3 et Clang 22, sans console ni SDK installé
+Sous Linux ou WSL, à la racine du dépôt :
 
 ```bash
 ./ps4-kit check
 ```
 
-Avec un export LLVM 22 déjà préparé, CMake et Ninja
+Avec un export LLVM 22 déjà préparé :
 
 ```bash
 ./ps4-kit check /chemin/vers/export
 ```
 
-- [x] Hôte et CI — huit scénarios de fin de thread, espace disque et erreurs.
-- [x] Avec export — sélection du compilateur et double compilation de cinq objets, liaison C/C++ et EGL.
-- [ ] Sur PS4 — valider chaque application avec ses propres scénarios.
+Le premier test utilise les compilateurs de l’hôte ; `HOST_CC` et
+`HOST_CXX` les sélectionnent sans changer la cible Orbis. Le second
+contrôle aussi la compilation et le lien d’un consommateur de l’export.
+**Aucun de ces contrôles ne lance une application sur PS4.**
 
-Les variables `HOST_CC` et `HOST_CXX` sélectionnent les compilateurs hôtes.
-La CI utilise Clang 18 pour ces tests. Ces réglages ne changent pas le compilateur cible.
-
-## Origine
+## Origine et licences
 
 Ce fork poursuit le travail de [iHaiDeeZ/ps4-kit](https://github.com/iHaiDeeZ/ps4-kit).
 Les [notes d’intégration](docs/archive/merge-notes/) conservent les crédits
-et les paramètres propres aux portages. Les dépendances gardent leurs licences.
+et les paramètres historiques. Les composants tiers gardent leurs propres licences.
