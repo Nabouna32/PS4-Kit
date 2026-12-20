@@ -9,8 +9,9 @@ trap 'rm -rf -- "$tmp"' EXIT
 python3 -B toolchain/test-thread-dtors.py --host-cc "${HOST_CC:-clang-22}"
 "${HOST_CXX:-clang++-22}" -std=c++20 -Wall -Wextra -Werror \
     runtime/ps4_statvfs.cpp toolchain/test-statvfs.cpp -o "$tmp/statvfs"
-"$tmp/statvfs"
-echo "PASS statvfs"
+mkfifo "$tmp/statvfs-fifo"
+timeout 10 "$tmp/statvfs" "$tmp/statvfs-fifo"
+echo "PASS statvfs (dont tube nommé sans écrivain)"
 if (( $# )); then
     python3 -B toolchain/test-compiler-selection.py
     python3 -B toolchain/test-local-runtime.py --sdk "$1"

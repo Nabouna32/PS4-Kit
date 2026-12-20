@@ -2,6 +2,8 @@
 
 ## En développement
 
+- La vérification de l’espace disque avec `statvfs` ouvre les tubes nommés sans attendre un écrivain.
+
 - VideoOut demande une image vide avant de retirer le dernier buffer affiché. La commande `runtime` reconstruit aussi `libps4kit-presenter.a`.
 
 - Le profil LLVM 22 aligne le segment TLS sur 32 octets et rassemble les sections par variable. L’export SDK et la commande `runtime` fournissent le même script `link.x`.
