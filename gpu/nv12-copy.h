@@ -33,6 +33,38 @@ static inline bool ps4kit_nv12_range_for(const void *data, size_t capacity,
     return true;
 }
 
+/* Internal view construction after validating the format's measured geometry. */
+static inline bool ps4kit_yuv420_view_measured(const uint8_t *buffer, size_t bytes,
+                                              size_t y_pitch, size_t uv_offset, size_t uv_pitch,
+                                              const struct ps4kit_nv12_layout *layout,
+                                              struct ps4kit_nv12_input out[2])
+{
+    struct ps4kit_nv12_range range;
+    if (!out || uv_offset < layout->y.min_bytes || uv_offset > bytes ||
+        layout->uv.min_bytes > bytes - uv_offset ||
+        !ps4kit_nv12_range_for(buffer, bytes, uv_offset + layout->uv.min_bytes, &range))
+        return false;
+    const struct ps4kit_nv12_input y = {buffer, layout->y.min_bytes, y_pitch};
+    const struct ps4kit_nv12_input uv = {buffer + uv_offset, layout->uv.min_bytes, uv_pitch};
+    out[0] = y;
+    out[1] = uv;
+    return true;
+}
+
+/* Return two read-only views inside one forward linear CPU allocation.
+ * Y starts at buffer; uv_offset, bytes and pitches are supplied in bytes.
+ * Only the touched spans are returned. Failure leaves out unchanged.
+ * The caller owns the allocation and synchronization. */
+static inline bool ps4kit_nv12_view(size_t width, size_t height,
+                                    const uint8_t *buffer, size_t bytes,
+                                    size_t y_pitch, size_t uv_offset, size_t uv_pitch,
+                                    struct ps4kit_nv12_input out[2])
+{
+    struct ps4kit_nv12_layout layout;
+    return ps4kit_nv12_measure(width, height, y_pitch, uv_pitch, &layout) &&
+           ps4kit_yuv420_view_measured(buffer, bytes, y_pitch, uv_offset, uv_pitch, &layout, out);
+}
+
 /* Internal common copy for the two byte-addressed planes of a measured 4:2:0
  * image. Validate every span before writing, even if only one plane is padded. */
 static inline bool ps4kit_yuv420_copy_measured(const struct ps4kit_nv12_input in[2],
