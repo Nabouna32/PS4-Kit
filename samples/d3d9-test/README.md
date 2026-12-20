@@ -1,6 +1,6 @@
 # 🎮 Démonstration Direct3D 9 à deux textures
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-20 19:28 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-20 20:47 (Europe/Paris)
 
 Un seul affichage contient deux dessins, chacun avec sa propre texture. La
 texture est désélectionnée avant `Present` : c’est un témoin du contrat de
@@ -31,6 +31,18 @@ Un objet Orbis compilé ne remplace pas l’essai sur cible.
 
 Relever le commit du témoin et du SDK ainsi que chaque observation.
 Le scénario reste à valider sur matériel dans [#91](https://github.com/Nabouna32/ps4-kit/issues/91).
+
+## 🌓 Essayer la transparence
+
+1. Appuyer sur Triangle. Si le format de présentation le permet, le fond
+   doit apparaître à travers le damier coloré, sans affecter l’opacité du
+   damier noir et blanc.
+2. Appuyer de nouveau sur Triangle : le damier coloré doit redevenir opaque.
+3. Si le journal annonce que le format ne prend pas le mélange alpha en
+   charge, noter « indisponible » plutôt que conclure à une régression.
+
+La couleur exacte de mélange est à vérifier sur la cible ; les tests hôtes
+vérifient les commandes et les facteurs, pas le résultat à l’écran.
 
 ## Topologies prises en charge
 

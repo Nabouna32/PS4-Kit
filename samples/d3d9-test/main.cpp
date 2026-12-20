@@ -111,6 +111,11 @@ int main()
     bool stick_seen = false;
     bool clip_enabled = false;
     bool square_was_down = false;
+    bool alpha_enabled = false;
+    bool triangle_was_down = false;
+    if (D3D9_SetRenderState(dev, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA) != D3D_OK ||
+        D3D9_SetRenderState(dev, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA) != D3D_OK)
+        return 1;
     const D3D9_RECT right_half{int32_t(kWidth / 2), 0, int32_t(kWidth), int32_t(kHeight)};
     if (D3D9_SetScissorRect(dev, &right_half) != D3D_OK)
         return 1;
@@ -133,6 +138,14 @@ int main()
             if (square_down && !square_was_down)
                 clip_enabled = !clip_enabled;
             square_was_down = square_down;
+            const bool triangle_down = (pd.buttons & ORBIS_PAD_BUTTON_TRIANGLE) != 0;
+            if (triangle_down && !triangle_was_down) {
+                if (D3D9_SetRenderState(dev, D3DRS_ALPHABLENDENABLE, !alpha_enabled) == D3D_OK)
+                    alpha_enabled = !alpha_enabled;
+                else
+                    trace("alpha blending unavailable for this swapchain format");
+            }
+            triangle_was_down = triangle_down;
             if (pd.buttons & ORBIS_PAD_BUTTON_CROSS) {
                 quad_x = 0.42f * kWidth;
                 quad_y = 0.42f * kHeight;
@@ -154,7 +167,7 @@ int main()
         for (int i = 0; i < 3; i++)
             c[i] = 0.5f + 0.5f * cosf(6.2831853f * (hue + i / 3.0f));
         const uint32_t bg = 0xff000000u | (uint32_t(c[0] * 255.0f) << 16) | (uint32_t(c[1] * 255.0f) << 8) | uint32_t(c[2] * 255.0f);
-        const uint32_t fg = 0xff000000u | (uint32_t((1.0f - c[0]) * 255.0f) << 16) | (uint32_t((1.0f - c[1]) * 255.0f) << 8) | uint32_t((1.0f - c[2]) * 255.0f);
+        const uint32_t fg = (alpha_enabled ? 0x80000000u : 0xff000000u) | (uint32_t((1.0f - c[0]) * 255.0f) << 16) | (uint32_t((1.0f - c[1]) * 255.0f) << 8) | uint32_t((1.0f - c[2]) * 255.0f);
 
         D3D9_Clear(dev, D3DCLEAR_TARGET, bg, 1.0f, 0);
         D3D9_BeginScene(dev);
@@ -179,9 +192,11 @@ int main()
         };
         if (D3D9_SetFVF(dev, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1) != D3D_OK ||
             D3D9_SetRenderState(dev, D3DRS_SCISSORTESTENABLE, clip_enabled) != D3D_OK ||
+            D3D9_SetRenderState(dev, D3DRS_ALPHABLENDENABLE, alpha_enabled) != D3D_OK ||
             D3D9_SetTexture(dev, 0, checker_tex) != D3D_OK ||
             D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 6, verts, sizeof(Vert)) != D3D_OK ||
             D3D9_SetRenderState(dev, D3DRS_SCISSORTESTENABLE, 0) != D3D_OK ||
+            D3D9_SetRenderState(dev, D3DRS_ALPHABLENDENABLE, 0) != D3D_OK ||
             D3D9_SetTexture(dev, 0, contrast_tex) != D3D_OK ||
             D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 6, fixed, sizeof(Vert)) != D3D_OK ||
             D3D9_SetTexture(dev, 0, nullptr) != D3D_OK) {
