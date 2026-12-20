@@ -27,3 +27,12 @@ de trois, la bande au moins trois sommets. La bande est convertie
 dans le tampon borné du pipeline actuel et conserve le sens des faces.
 Les pointeurs nuls et listes incomplètes sont refusés avant copie.
 Le test hôte couvre l’ordre des sommets ; le rendu matériel reste à vérifier.
+
+## Première lecture des textures
+
+Les textures du témoin sont immuables après leur création. Avant leur
+premier dessin, le module enregistre la transition Vulkan de l’image
+initialisée par le CPU vers le mode lu par le shader. La transition
+n’est validée qu’après une soumission réussie ; les dessins suivants
+sur la même file ne la répètent pas. Les essais hôte vérifient également
+l’ordre et l’échec de soumission, sans prouver l’apparence sur télé.

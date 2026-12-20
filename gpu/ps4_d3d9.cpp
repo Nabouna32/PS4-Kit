@@ -99,7 +99,7 @@ static uint32_t queue_family;
     X(vkAllocateDescriptorSets) X(vkUpdateDescriptorSets) X(vkDestroyImage) \
     X(vkDestroySampler) X(vkDestroyImageView) X(vkDestroyDescriptorPool) \
     X(vkCmdBindDescriptorSets) X(vkCmdBindPipeline) X(vkCmdSetViewport) \
-    X(vkCmdSetScissor) X(vkCmdBindVertexBuffers) X(vkCmdDraw)
+    X(vkCmdSetScissor) X(vkCmdBindVertexBuffers) X(vkCmdDraw) X(vkCmdPipelineBarrier)
 #define DEVFN(fn) static PFN_##fn p_##fn;
 DEV_FNS(DEVFN)
 #undef DEVFN
@@ -501,6 +501,7 @@ static HRESULT d3d_end_scene(void* self) {
 // Draws recorded per frame: DrawPrimitiveUP fills the frame's vertex slot and queues the range;
 // Present records them all inside the render pass. 256 draws a frame to start.
 struct D3D9Texture : IDirect3DTexture9 {
+    bool shader_read_ready = false;
     VkImage image = VK_NULL_HANDLE;
     VkDeviceMemory memory = VK_NULL_HANDLE;
     VkImageView view = VK_NULL_HANDLE;
@@ -509,7 +510,7 @@ struct D3D9Texture : IDirect3DTexture9 {
     uint32_t width = 0, height = 0;
 };
 
-struct DrawRecord { VkDeviceSize offset; uint32_t count; VkDescriptorSet texture; };
+struct DrawRecord { VkDeviceSize offset; uint32_t count; D3D9Texture* texture; };
 static DrawRecord draw_list[256];
 static uint32_t draw_count = 0;
 static VkDeviceSize draw_cursor = 0;
@@ -563,10 +564,8 @@ static HRESULT d3d_draw_prim_up(void* self, uint32_t prim, uint32_t count, const
         d3d9_log("d3d9: DrawPrimitiveUP stride %u, expected %u (FVF 0x%x)", stride, expected, current_fvf);
         return D3DERR_INVALIDCALL;
     }
-    const VkDescriptorSet texture = textured && bound_texture
-        ? static_cast<D3D9Texture*>(bound_texture)->set
-        : VK_NULL_HANDLE;
-    if (textured && texture == VK_NULL_HANDLE) {
+    auto* texture = textured && bound_texture ? static_cast<D3D9Texture*>(bound_texture) : nullptr;
+    if (textured && (!texture || texture->set == VK_NULL_HANDLE)) {
         d3d9_log("d3d9: textured draw with no texture bound (stage 0)");
         return D3DERR_INVALIDCALL;
     }
@@ -649,6 +648,33 @@ HRESULT d3d_present_impl(void* self) {
     if (result != VK_SUCCESS)
         return lose_presentation("vkBeginCommandBuffer", result);
 
+    // Linear sampled textures start with coherent host writes and PREINITIALIZED layout.
+    // Record a first-use transition outside the render pass. Submit on the same queue
+    // as all draws, so later submissions see the layout without any CPU/GPU idle wait.
+    D3D9Texture* transitions[sizeof(draw_list) / sizeof(draw_list[0])];
+    size_t transition_count = 0;
+    for (uint32_t d = 0; d < draw_count; ++d) {
+        auto* texture = draw_list[d].texture;
+        if (!texture || texture->shader_read_ready)
+            continue;
+        size_t prior = 0;
+        while (prior < transition_count && transitions[prior] != texture)
+            ++prior;
+        if (prior < transition_count)
+            continue;
+        VkImageMemoryBarrier barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+        barrier.srcAccessMask = VK_ACCESS_HOST_WRITE_BIT;
+        barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+        barrier.oldLayout = VK_IMAGE_LAYOUT_PREINITIALIZED;
+        barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        barrier.image = texture->image;
+        barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+        p_vkCmdPipelineBarrier(f.cmd, VK_PIPELINE_STAGE_HOST_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                              0, 0, nullptr, 0, nullptr, 1, &barrier);
+        transitions[transition_count++] = texture;
+    }
+
     VkClearValue clear{};
     clear.color = clear_color;
     VkRenderPassBeginInfo rbi{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
@@ -679,10 +705,11 @@ HRESULT d3d_present_impl(void* self) {
                 bound_pipe = wanted;
                 last_texture = VK_NULL_HANDLE;
             }
-            if (rec.texture && rec.texture != last_texture) {
+            const VkDescriptorSet set = rec.texture ? rec.texture->set : VK_NULL_HANDLE;
+            if (set != VK_NULL_HANDLE && set != last_texture) {
                 p_vkCmdBindDescriptorSets(f.cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1,
-                                          &rec.texture, 0, nullptr);
-                last_texture = rec.texture;
+                                          &set, 0, nullptr);
+                last_texture = set;
             }
             VkDeviceSize offsets[1] = {rec.offset};
             p_vkCmdBindVertexBuffers(f.cmd, 0, 1, vbs, offsets);
@@ -710,6 +737,8 @@ HRESULT d3d_present_impl(void* self) {
     result = p_vkQueueSubmit(queue, 1, &si, f.fence);
     if (result != VK_SUCCESS)
         return lose_presentation("vkQueueSubmit", result);
+    for (size_t i = 0; i < transition_count; ++i)
+        transitions[i]->shader_read_ready = true;
     f.submitted = true;
     draw_count = 0;
     draw_cursor = 0;
@@ -799,6 +828,7 @@ HRESULT D3D9_CreateDevice(IDirect3D9* self, uint32_t adapter, uint32_t device_ty
     LOAD_DEV(vkDestroyBuffer); LOAD_DEV(vkFreeMemory); LOAD_DEV(vkGetDeviceQueue);
     LOAD_DEV(vkCmdBindPipeline); LOAD_DEV(vkCmdSetViewport); LOAD_DEV(vkCmdSetScissor);
     LOAD_DEV(vkCmdBindVertexBuffers); LOAD_DEV(vkCmdDraw); LOAD_DEV(vkCmdPushConstants);
+    LOAD_DEV(vkCmdPipelineBarrier);
     LOAD_DEV(vkCreateImage); LOAD_DEV(vkGetImageMemoryRequirements); LOAD_DEV(vkBindImageMemory);
     LOAD_DEV(vkGetImageSubresourceLayout); LOAD_DEV(vkCreateSampler); LOAD_DEV(vkCreateDescriptorSetLayout);
     LOAD_DEV(vkCreateDescriptorPool); LOAD_DEV(vkAllocateDescriptorSets); LOAD_DEV(vkUpdateDescriptorSets);
