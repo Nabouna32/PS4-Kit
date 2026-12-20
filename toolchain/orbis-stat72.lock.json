@@ -5,8 +5,8 @@
   },
   "archives": {
     "libc++.a": "e0f733ab7ddf41f145d574f51193844007cba2e4ddf12b192fd981d18923654f",
-    "libc++abi.a": "b260e94376c35166fe1e23ccdcdf34fa84f15e080d9af9cb6a3714de1b114e38",
-    "libunwind.a": "4eaad57ab77c5e51c6b16c4feeedda7c8f0d9cd2db51ffe7d3be3a6da9fa5660"
+    "libc++abi.a": "392c6af03554f0a74cb37233bde69233a40f5d4b05de8c66fcb3c1c7503220ba",
+    "libunwind.a": "3a93bbfccdaefa5414e19ba4c84be4de17d6a006a2344b43c0bbce439ba564d5"
   },
   "prepare_sha256": "05c2743d7bd7213d9a7af986fecd1822526728f6d82c18b16dffd25979b6d5e0"
 }

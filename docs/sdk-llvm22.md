@@ -14,6 +14,12 @@ Le kit conserve les licences des composants tiers.
 ./ps4-kit inputs --openorbis-archive "$OPENORBIS" --output "$C_INPUTS"
 ```
 
+La commande `build-runtime` choisit le contrat de métadonnées des fichiers
+d’Orbis pour LLVM 22, sans option graphique. Réutiliser un runtime déjà
+compatible pour les itérations. Si le dossier provient d’une ancienne
+disposition, préparer un nouveau chemin ; ne pas mélanger ses archives.
+Le chemin historique LLVM 21 reste inchangé.
+
 ## Construire et vérifier
 
 Préparer le dossier de travail Mesa selon les guides ci-dessus. Depuis un dépôt propre,

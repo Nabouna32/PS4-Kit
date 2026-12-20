@@ -9,7 +9,27 @@ case "$action" in
         if (( $# == 1 )); then sdk=$(realpath -e -- "$1"); set -- "$sdk"; fi
         exec bash "$root/toolchain/check-runtime.sh" "$@" ;;
     prepare) exec python3 -B "$root/toolchain/prepare-runtime.py" prepare "$@" ;;
-    build-runtime) exec bash "$root/toolchain/build-orbis-runtime.sh" "$@" ;;
+    build-runtime)
+        [[ $# == 1 ]] || { echo "Usage: ./ps4-kit build-runtime PREPARED_WORKSPACE" >&2; exit 2; }
+        workspace=$(realpath -e -- "$1")
+        [[ -d "$workspace" ]] || { echo "Prepared runtime workspace required" >&2; exit 1; }
+        overlay="$workspace/sysroot/libc-overlay/bits/stat.h"
+        base="$workspace/base/include/bits/stat.h"
+        if [[ -L "$workspace/sysroot" || -L "$workspace/build" || -L "$workspace/build/libcxx" ]]; then
+            echo "Use a real workspace for the Orbis runtime" >&2
+            exit 1
+        fi
+        if [[ -e "$workspace/sysroot" || -e "$workspace/build/libcxx" ]]; then
+            # Reuse an existing workspace only with the same header generated
+            # by prepare-sysroot.sh for the locked OpenOrbis runtime.
+            if [[ ! -f "$overlay" || -L "$overlay" || ! -f "$base" ]] ||
+               ! cmp -s -- "$overlay" <(sed 's/mode_t st_mode;/uint16_t st_mode;/' "$base"); then
+                echo "Use a fresh workspace for the Orbis stat ABI" >&2
+                exit 1
+            fi
+        fi
+        export PS4_KIT_ORBIS_STAT72=1
+        exec bash "$root/toolchain/build-orbis-runtime.sh" "$workspace" ;;
     inputs) exec python3 -B "$root/toolchain/link_tools.py" "$@" ;;
     mesa) exec python3 -B "$root/gpu/qualify-mesa.py" "$@" ;;
     export|verify|runtime) exec python3 -B "$root/toolchain/export-sdk.py" "$action" "$@" ;;
