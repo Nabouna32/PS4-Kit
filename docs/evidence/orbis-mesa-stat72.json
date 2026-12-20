@@ -3,10 +3,10 @@
   "status": "ELF_LINKED_NOT_EXECUTED",
   "mesa_tree": "43f4caec1fefa1d71dbc0ffdbbabe2225358e898",
   "patches_replayed": 47,
-  "kit_commit": "bc57f0b6569596abe51f9412a403fa67608fd626",
+  "kit_commit": "3d56b2e1c9439ea6321a4bc4820756dca5a886a5",
   "probe_sha256": "30d4cf6062c8ed86778d420536de057d8402d380d3541949e016b4b590607c6c",
   "lock_sha256": "6f1d5a7a84e3324ba054b813b032afec1e0f9c570209628e1b62f55dc1939248",
-  "build_id": "61d192626ee10a92e11afd8fb438fa18d207c9db9dc37f5e732dbc7add22b710",
+  "build_id": "fb985a8c6741040aacfb24b8fd4abf41182974538db0379647761eb5870ebea9",
   "archives": {
     "src/egl/libEGL.a": {
       "sha256": "cc9342d3f3f892d4ff1bf5710b3eb7587af789b23778620985148c8b38849a96",
@@ -144,7 +144,7 @@
     "libSceVideoOut.so": "e91f61a370c784747c0a005c4d99a3db030acb72376b6987d699929fc396fe84"
   },
   "elf": {
-    "sha256": "61ecb548976ee2d675073f66087e4a3fe9b36b062ad1675fa60d28e0938104f8",
+    "sha256": "f358cc7f5f117cfbf47ccf06009903f44c51deba25b7078000e78d8426bd1db1",
     "bytes": 30422856,
     "needed": [
       "libkernel.so",
@@ -612,7 +612,7 @@
   "hardware_execution": "NOT_PERFORMED",
   "native_presentation": "IMPLEMENTED_LINKED_NOT_EXECUTED",
   "native_elf": {
-    "sha256": "4cbeb9309c94f14aac3e32bb2edc07a3ae01669bb15b48b5564c52d3b1a7f95c",
+    "sha256": "981beeca6b35eb78c5260e6a45483e911d0eaec6823f710b24c1b03a26f460d8",
     "bytes": 30439272,
     "needed": [
       "libkernel.so",
@@ -1077,9 +1077,9 @@
     },
     "tls_program_header": "TLS            0x1a58be8 0x0000000001a54be8 0x0000000001a54be8 0x000070 0x0011f0 R   0x10"
   },
-  "native_lock_sha256": "d0975cc90ef568e3619e56b5701f375284e1e40f9a49127053e71b36791d24a6",
+  "native_lock_sha256": "2e5ebec9036a7b317c3364a1e30036aa73b0e0b63db2612526a06179db91986e",
   "native_objects_sha256": {
-    "presenter-native.o": "ff30146266adc5dd8f795d983f6066568c11000004ffd65248512080549f597e",
+    "presenter-native.o": "630f4bf488e70ec14342c92ab10fb59e346884e7c996dd8644a21eede4bf3716",
     "videoout-native.o": "dfc5158c45c9203809c86dcc5d1e782063a21975ed3788d38fdf6f8b5035a303",
     "mesa_bridge-native.o": "1e58013a6bbc64eea132d4638e2112ea370ffbcf2df558ab81d25fda3e9f93f1"
   },
@@ -1090,6 +1090,7 @@
       "undefined"
     ],
     "scenarios": {
+      "compact-rgba": "PASS",
       "fifo": "PASS",
       "blank-timeout": "PASS",
       "blank-error": "PASS",
