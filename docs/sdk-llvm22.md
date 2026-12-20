@@ -43,3 +43,24 @@ les arbres d’en-têtes verrouillés qui ont servi aux preuves historiques.
 L’export refuse un conflit avec un chemin déjà fourni par le runtime et
 enregistre les nouveaux fichiers dans le manifeste. Le lien ne constitue
 pas une preuve d’exécution sur console.
+
+## Compiler avec Autoconf
+
+L’export LLVM 22 fournit `ps4-kit-cc` et `ps4-kit-c++` pour les
+consommateurs qui ne passent pas par le fichier CMake. Les deux commandes
+utilisent les en-têtes et le runtime de leur propre SDK, avec
+`wchar_t` de 16 bits. Le chemin CMake existant ne change pas.
+
+```bash
+"$SDK/bin/ps4-kit-cc" --verify-sdk
+CC="$SDK/bin/ps4-kit-cc" CXX="$SDK/bin/ps4-kit-c++" \
+  PKG_CONFIG="$SDK/bin/ps4-kit-pkg-config" \
+  ./configure --build="$(gcc -dumpmachine)" --host=x86_64-pc-freebsd12 \
+  --disable-shared --enable-static
+```
+
+Selon le projet, ajouter ses options propres et lier explicitement ses
+bibliothèques. La commande lie un exécutable Orbis ; elle ne le lance pas
+et ne prépare ni paquet ni déploiement. Elle refuse les bibliothèques
+partagées, les liens relogeables et les fichiers de réponse plutôt que de
+créer un artefact factice.

@@ -298,6 +298,10 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     copy_file(KIT / "toolchain/orbis-sdk-toolchain.cmake", output / "cmake/ps4-kit.cmake")
     copy_file(KIT / "toolchain/orbis-sdk-pkg-config", output / "bin/ps4-kit-pkg-config")
     (output / "bin/ps4-kit-pkg-config").chmod(0o755)
+    for name in ("ps4-kit-cc", "ps4-kit-c++"):
+        target = output / "bin" / name
+        copy_file(HERE / "orbis-sdk-cc", target)
+        target.chmod(0o755)
     copy_file(HERE / "verify-orbis-sdk.py", output / "bin/verify-orbis-sdk.py")
     copy_file(KIT / "LICENSE", output / "licenses/PS4Kit-LICENSE")
     copy_file(runtime / "src/llvm-project-22.1.2.src/LICENSE.TXT",
