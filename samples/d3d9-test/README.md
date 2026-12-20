@@ -1,6 +1,6 @@
 # 🎮 Démonstration Direct3D 9 à deux textures
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-20 13:40 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-20 19:28 (Europe/Paris)
 
 Un seul affichage contient deux dessins, chacun avec sa propre texture. La
 texture est désélectionnée avant `Present` : c’est un témoin du contrat de
@@ -18,6 +18,19 @@ rendu différé, pas un test de performances.
 Relever la révision, le profil SDK et l’aspect des deux carrés :
 [suivi #105](https://github.com/Nabouna32/ps4-kit/issues/105).
 Un objet Orbis compilé ne remplace pas l’essai sur cible.
+
+## ✂️ Essayer le découpage
+
+1. Appuyer sur Croix pour recentrer le damier coloré, puis sur Carré.
+2. Le damier coloré doit disparaître à gauche de la ligne médiane,
+   mais rester visible à droite. Le damier noir et blanc en haut à
+   gauche et le fond animé ne doivent pas changer.
+3. Déplacer le damier coloré au stick de part et d’autre de la limite,
+   puis appuyer de nouveau sur Carré. Le damier doit redevenir entier
+   sans que le mouvement s’interrompe.
+
+Relever le commit du témoin et du SDK ainsi que chaque observation.
+Le scénario reste à valider sur matériel dans [#91](https://github.com/Nabouna32/ps4-kit/issues/91).
 
 ## Topologies prises en charge
 

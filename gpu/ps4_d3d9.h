@@ -40,6 +40,7 @@ typedef int HRESULT;
 #define D3DRS_ZENABLE 7
 #define D3DRS_CULLMODE 22
 #define D3DRS_ALPHABLENDENABLE 27
+#define D3DRS_SCISSORTESTENABLE 174
 #define D3DRS_SRCBLEND 19
 #define D3DRS_DESTBLEND 20
 #define D3DBLEND_SRCALPHA 5
@@ -62,6 +63,10 @@ typedef struct D3DMATRIX {
         struct { float _11, _12, _13, _14, _21, _22, _23, _24, _31, _32, _33, _34, _41, _42, _43, _44; };
     };
 } D3DMATRIX;
+
+typedef struct D3D9_RECT {
+    int32_t left, top, right, bottom;
+} D3D9_RECT;
 
 typedef struct D3DVIEWPORT9 {
     uint32_t x, y, width, height;
@@ -123,6 +128,8 @@ HRESULT D3D9_Present(IDirect3DDevice9*);
 // The SDK wrapper takes a vertex count (not the COM method’s primitive count).
 HRESULT D3D9_DrawPrimitiveUP(IDirect3DDevice9*, uint32_t prim, uint32_t vertex_count, const void* data, uint32_t stride);
 HRESULT D3D9_SetRenderState(IDirect3DDevice9*, uint32_t state, uint32_t value);
+// Nonempty rectangle in backbuffer coordinates; right and bottom are exclusive.
+HRESULT D3D9_SetScissorRect(IDirect3DDevice9*, const D3D9_RECT* rect);
 HRESULT D3D9_SetTransform(IDirect3DDevice9*, uint32_t which, const D3DMATRIX* m);
 HRESULT D3D9_SetFVF(IDirect3DDevice9*, uint32_t fvf);
 HRESULT D3D9_SetTexture(IDirect3DDevice9*, uint32_t stage, IDirect3DTexture9* tex);

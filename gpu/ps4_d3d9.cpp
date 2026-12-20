@@ -59,6 +59,12 @@ static void d3d9_log(const char* fmt, ...) {
 extern "C" {
 
 constexpr uint32_t kWidth = 1920, kHeight = 1080;
+constexpr VkRect2D kFullScissor{{0, 0}, {kWidth, kHeight}};
+
+static bool same_scissor(const VkRect2D& a, const VkRect2D& b) {
+    return a.offset.x == b.offset.x && a.offset.y == b.offset.y &&
+           a.extent.width == b.extent.width && a.extent.height == b.extent.height;
+}
 
 // FVF_XYZRHW|DIFFUSE is exactly 16 bytes: screen pixels, depth 0..1, D3DCOLOR (ARGB in bytes 3..0).
 struct RhwVertex {
@@ -143,6 +149,8 @@ constexpr VkDeviceSize kVertexSlot = kVertexBufferSize / 4;  // per-frame slot, 
 // The D3D9 device state the layer holds.
 static VkClearColorValue clear_color{};
 static bool in_scene = false;
+static bool scissor_enabled = false;
+static VkRect2D scissor_rect = kFullScissor;
 static uint32_t current_fvf = D3DFVF_XYZRHW | D3DFVF_DIFFUSE;
 static IDirect3DTexture9* bound_texture = nullptr;   // stage 0 only, until a client needs more
 
@@ -480,6 +488,10 @@ static HRESULT d3d_clear(void* self, uint32_t flags, uint32_t color, float z, ui
         d3d9_log("d3d9: Clear flags 0x%x: only TARGET is supported", flags);
         return D3DERR_INVALIDCALL;
     }
+    if (scissor_enabled && !same_scissor(scissor_rect, kFullScissor)) {
+        d3d9_log("d3d9: Clear inside a partial scissor is not supported");
+        return D3DERR_INVALIDCALL;
+    }
     clear_color.float32[0] = d3d_color_r(color);
     clear_color.float32[1] = d3d_color_g(color);
     clear_color.float32[2] = d3d_color_b(color);
@@ -513,7 +525,12 @@ struct D3D9Texture : IDirect3DTexture9 {
     uint32_t width = 0, height = 0;
 };
 
-struct DrawRecord { VkDeviceSize offset; uint32_t count; D3D9Texture* texture; };
+struct DrawRecord {
+    VkDeviceSize offset;
+    uint32_t count;
+    D3D9Texture* texture;
+    VkRect2D scissor;
+};
 static DrawRecord draw_list[256];
 static uint32_t draw_count = 0;
 static VkDeviceSize draw_cursor = 0;
@@ -597,13 +614,18 @@ static HRESULT d3d_draw_prim_up(void* self, uint32_t prim, uint32_t count, const
             out += 3 * stride;
         }
     }
-    draw_list[draw_count++] = {base + draw_cursor, uint32_t(vertices), texture};
+    draw_list[draw_count++] = {base + draw_cursor, uint32_t(vertices), texture,
+                               scissor_enabled ? scissor_rect : kFullScissor};
     draw_cursor += bytes;
     return D3D_OK;
 }
 
 static HRESULT d3d_set_rs(void* self, uint32_t state, uint32_t value) {
     (void)self;
+    if (state == D3DRS_SCISSORTESTENABLE && value <= 1) {
+        scissor_enabled = value != 0;
+        return D3D_OK;
+    }
     if (ps4kit::d3d9_caps::render_state(state, value))
         return D3D_OK;
     d3d9_log("d3d9: SetRenderState(%u, 0x%x) not supported", state, value);
@@ -691,15 +713,18 @@ HRESULT d3d_present_impl(void* self) {
     // The frame's recorded draws: color pipeline for plain rhw|diffuse, the textured one for TEX1.
     if (draw_count) {
         VkViewport vp{0, 0, float(kWidth), float(kHeight), 0, 1};
-        VkRect2D sc{{0, 0}, {kWidth, kHeight}};
         p_vkCmdSetViewport(f.cmd, 0, 1, &vp);
-        p_vkCmdSetScissor(f.cmd, 0, 1, &sc);
+        const VkRect2D* last_scissor = nullptr;
         struct Push { float width, height; } push{kWidth, kHeight};
         VkBuffer vbs[1] = {vertex_buffer};
         VkPipeline bound_pipe = VK_NULL_HANDLE;
         VkDescriptorSet last_texture = VK_NULL_HANDLE;
         for (uint32_t d = 0; d < draw_count; d++) {
             const DrawRecord& rec = draw_list[d];
+            if (!last_scissor || !same_scissor(*last_scissor, rec.scissor)) {
+                p_vkCmdSetScissor(f.cmd, 0, 1, &rec.scissor);
+                last_scissor = &rec.scissor;
+            }
             const VkPipeline wanted = rec.texture ? pipeline_tex : pipeline;
             const VkPipelineLayout layout = rec.texture ? pipeline_layout_tex : pipeline_layout;
             if (wanted != bound_pipe) {
@@ -856,6 +881,8 @@ HRESULT D3D9_CreateDevice(IDirect3D9* self, uint32_t adapter, uint32_t device_ty
     hr = make_tex_pipeline();
     if (hr != D3D_OK) return hr;
 
+    scissor_rect = kFullScissor;
+    scissor_enabled = false;
     presentation_ready = true;
     *out = &s_device;
     d3d9_log("d3d9: device created (%ux%u, D3D9-on-RADV)", kWidth, kHeight);
@@ -1010,6 +1037,15 @@ HRESULT D3D9_EndScene(IDirect3DDevice9* dev) { return d3d_end_scene(dev); }
 HRESULT D3D9_Present(IDirect3DDevice9* dev) { return d3d_present_impl(dev); }
 HRESULT D3D9_DrawPrimitiveUP(IDirect3DDevice9* dev, uint32_t prim, uint32_t count, const void* data, uint32_t stride) { return d3d_draw_prim_up(dev, prim, count, data, stride); }
 HRESULT D3D9_SetRenderState(IDirect3DDevice9* dev, uint32_t state, uint32_t value) { return d3d_set_rs(dev, state, value); }
+HRESULT D3D9_SetScissorRect(IDirect3DDevice9* dev, const D3D9_RECT* rect) {
+    if (dev != &s_device || !rect || rect->left < 0 || rect->top < 0 ||
+        rect->right <= rect->left || rect->bottom <= rect->top ||
+        rect->right > int32_t(kWidth) || rect->bottom > int32_t(kHeight))
+        return D3DERR_INVALIDCALL;
+    scissor_rect = {{rect->left, rect->top},
+                    {uint32_t(rect->right - rect->left), uint32_t(rect->bottom - rect->top)}};
+    return D3D_OK;
+}
 HRESULT D3D9_SetTransform(IDirect3DDevice9* dev, uint32_t which, const D3DMATRIX* m) { return d3d_set_transform(dev, which, m); }
 HRESULT D3D9_TestCooperativeLevel(IDirect3DDevice9* dev) { return d3d_test_coop(dev); }
 
