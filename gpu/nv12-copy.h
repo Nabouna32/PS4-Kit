@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: MIT */
+#ifndef PS4KIT_NV12_COPY_H
+#define PS4KIT_NV12_COPY_H
+
+#include "nv12.h"
+#include <string.h>
+
+struct ps4kit_nv12_input {
+    const uint8_t *data;
+    size_t bytes;
+    size_t pitch;
+};
+
+struct ps4kit_nv12_output {
+    uint8_t *data;
+    size_t bytes;
+    size_t pitch;
+};
+
+struct ps4kit_nv12_range {
+    uintptr_t begin;
+    uintptr_t end;
+};
+
+static inline bool ps4kit_nv12_range_for(const void *data, size_t capacity,
+                                        size_t span, struct ps4kit_nv12_range *range)
+{
+    const uintptr_t start = (uintptr_t)data;
+    if (!data || span > capacity || span > UINTPTR_MAX - start)
+        return false;
+    range->begin = start;
+    range->end = start + span;
+    return true;
+}
+
+/* Source and destination each contain two linear CPU-accessible planes, Y
+ * then UV. Their allocations and synchronization are the caller's
+ * responsibility. The touched spans must be disjoint, including their
+ * inter-row padding. Rejected calls leave both destination planes unchanged. */
+static inline bool ps4kit_nv12_copy(size_t width, size_t height,
+                                   const struct ps4kit_nv12_input source[2],
+                                   const struct ps4kit_nv12_output dest[2])
+{
+    if (!source || !dest)
+        return false;
+    const struct ps4kit_nv12_input in[2] = {source[0], source[1]};
+    const struct ps4kit_nv12_output out[2] = {dest[0], dest[1]};
+    struct ps4kit_nv12_layout src_layout, dst_layout;
+    struct ps4kit_nv12_range ranges[4];
+    if (!ps4kit_nv12_measure(width, height, in[0].pitch, in[1].pitch, &src_layout) ||
+        !ps4kit_nv12_measure(width, height, out[0].pitch, out[1].pitch, &dst_layout) ||
+        !ps4kit_nv12_range_for(in[0].data, in[0].bytes, src_layout.y.min_bytes, &ranges[0]) ||
+        !ps4kit_nv12_range_for(in[1].data, in[1].bytes, src_layout.uv.min_bytes, &ranges[1]) ||
+        !ps4kit_nv12_range_for(out[0].data, out[0].bytes, dst_layout.y.min_bytes, &ranges[2]) ||
+        !ps4kit_nv12_range_for(out[1].data, out[1].bytes, dst_layout.uv.min_bytes, &ranges[3]))
+        return false;
+
+    for (size_t i = 0; i < 4; ++i) {
+        for (size_t j = i + 1; j < 4; ++j) {
+            if (ranges[i].begin < ranges[j].end && ranges[j].begin < ranges[i].end)
+                return false;
+        }
+    }
+
+    const struct ps4kit_nv12_plane planes[2] = {src_layout.y, src_layout.uv};
+    for (size_t i = 0; i < 2; ++i) {
+        for (size_t row = 0; row < planes[i].rows; ++row)
+            memcpy(out[i].data + row * out[i].pitch, in[i].data + row * in[i].pitch,
+                   planes[i].row_bytes);
+    }
+    return true;
+}
+
+#endif
