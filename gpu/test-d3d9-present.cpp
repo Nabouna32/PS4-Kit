@@ -12,6 +12,9 @@ static unsigned char vertex_storage[2 * kVertexSlot];
 static VkSemaphore signal_to_present;
 static std::vector<VkDescriptorSet> drawn_textures;
 static VkDescriptorSet current_texture;
+static VkRect2D current_scissor;
+static unsigned scissor_calls;
+static std::vector<VkRect2D> drawn_scissors;
 static std::vector<VkImage> transitioned_images;
 static void VKAPI_CALL barrier_mock(VkCommandBuffer, VkPipelineStageFlags src, VkPipelineStageFlags dst,
                                     VkDependencyFlags, uint32_t memory_count, const VkMemoryBarrier*,
@@ -44,12 +47,18 @@ static void VKAPI_CALL bind_descriptor_mock(VkCommandBuffer, VkPipelineBindPoint
     current_texture = sets[0];
 }
 static void VKAPI_CALL viewport_mock(VkCommandBuffer, uint32_t, uint32_t, const VkViewport*) {}
-static void VKAPI_CALL scissor_mock(VkCommandBuffer, uint32_t, uint32_t, const VkRect2D*) {}
+static void VKAPI_CALL scissor_mock(VkCommandBuffer, uint32_t first, uint32_t count,
+                                    const VkRect2D* rect) {
+    assert(first == 0 && count == 1);
+    current_scissor = *rect;
+    ++scissor_calls;
+}
 static void VKAPI_CALL buffers_mock(VkCommandBuffer, uint32_t, uint32_t, const VkBuffer*,
                                    const VkDeviceSize*) {}
 static void VKAPI_CALL draw_mock(VkCommandBuffer, uint32_t, uint32_t, uint32_t, uint32_t)
 {
     drawn_textures.push_back(current_texture);
+    drawn_scissors.push_back(current_scissor);
 }
 
 
@@ -106,6 +115,10 @@ static void reset_test()
 {
     calls.clear();
     drawn_textures.clear();
+    drawn_scissors.clear();
+    scissor_calls = 0;
+    scissor_enabled = false;
+    scissor_rect = kFullScissor;
     transitioned_images.clear();
     current_texture = VK_NULL_HANDLE;
     acquire_result = begin_result = submit_result = present_result = VK_SUCCESS;
@@ -287,6 +300,35 @@ int main()
     for (unsigned i = 0; i < 9; ++i)
         assert(memcmp(vertex_storage + sizeof(RhwVertex) * i, &strip[order[i]], sizeof(RhwVertex)) == 0);
     assert(D3D9_Present(dev) == D3D_OK);
+
+    reset_test();
+    const D3D9_RECT clip_a{20, 40, 120, 90};
+    const D3D9_RECT clip_b{100, 120, 160, 200};
+    const D3D9_RECT empty{1, 1, 1, 30};
+    const D3D9_RECT outside{0, 0, int32_t(kWidth) + 1, 30};
+    const D3D9_RECT negative{-1, 0, 3, 10};
+    assert(D3D9_SetScissorRect(dev, &clip_a) == D3D_OK);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tri, sizeof(*tri)) == D3D_OK);
+    assert(D3D9_SetRenderState(dev, D3DRS_SCISSORTESTENABLE, 1) == D3D_OK);
+    assert(D3D9_SetRenderState(dev, D3DRS_SCISSORTESTENABLE, 2) == D3DERR_INVALIDCALL);
+    assert(D3D9_SetScissorRect(dev, nullptr) == D3DERR_INVALIDCALL);
+    assert(D3D9_SetScissorRect(dev, &empty) == D3DERR_INVALIDCALL);
+    assert(D3D9_SetScissorRect(dev, &outside) == D3DERR_INVALIDCALL);
+    assert(D3D9_SetScissorRect(dev, &negative) == D3DERR_INVALIDCALL);
+    assert(D3D9_Clear(dev, D3DCLEAR_TARGET, 0, 0.0f, 0) == D3DERR_INVALIDCALL);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tri, sizeof(*tri)) == D3D_OK);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tri, sizeof(*tri)) == D3D_OK);
+    assert(D3D9_SetScissorRect(dev, &clip_b) == D3D_OK);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tri, sizeof(*tri)) == D3D_OK);
+    assert(D3D9_SetRenderState(dev, D3DRS_SCISSORTESTENABLE, 0) == D3D_OK);
+    assert(D3D9_Clear(dev, D3DCLEAR_TARGET, 0, 0.0f, 0) == D3D_OK);
+    assert(D3D9_DrawPrimitiveUP(dev, D3DPT_TRIANGLELIST, 3, tri, sizeof(*tri)) == D3D_OK);
+    assert(D3D9_Present(dev) == D3D_OK);
+    const VkRect2D expected[] = {kFullScissor, {{20, 40}, {100, 50}}, {{20, 40}, {100, 50}},
+                                 {{100, 120}, {60, 80}}, kFullScissor};
+    assert(drawn_scissors.size() == 5 && scissor_calls == 4);
+    for (unsigned i = 0; i < 5; ++i)
+        assert(same_scissor(drawn_scissors[i], expected[i]));
 
     reset_test();
     // Textures can change after a draw is queued or be unbound before Present.

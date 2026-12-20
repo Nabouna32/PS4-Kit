@@ -24,7 +24,7 @@ facultatif**. Il expose un rendu 2D en coordonnées écran, pas toute l’API.
 | Appel | Contrat actuel |
 | --- | --- |
 | `Clear` | `D3DCLEAR_TARGET` uniquement ; un effacement combiné avec la profondeur est refusé sans modifier la couleur. |
-| `SetRenderState` | Accepte seulement les valeurs réellement appliquées : profondeur et mélange alpha désactivés, pas de culling. |
+| `SetRenderState` | Profondeur et mélange alpha désactivés, pas de culling. Le découpage rectangle peut être activé ou désactivé. |
 | `SetTransform` | Renvoie `D3DERR_INVALIDCALL` ; les sommets sont déjà exprimés en coordonnées écran. |
 | `SetFVF` | Exige `XYZRHW\|DIFFUSE`, avec ou sans `TEX1`. |
 | `SetTexture` | Étage 0 uniquement ; chaque dessin utilise la texture sélectionnée lors de son enregistrement, pas celle active au moment de `Present`. |
@@ -34,6 +34,14 @@ facultatif**. Il expose un rendu 2D en coordonnées écran, pas toute l’API.
 la présentation de cette instance ; la couche ne recrée pas le swapchain.
 Les sémaphores de présentation sont associés aux images, pas aux slots CPU,
 et le slot ne peut être réécrit qu’après la fin du travail GPU correspondant.
+
+Le découpage est désactivé par défaut (plein écran). Avec l’état
+`D3DRS_SCISSORTESTENABLE`, la boîte non vide réglée par `D3D9_SetScissorRect`
+est conservée par dessin 2D ; ses bords droit et bas sont exclusifs.
+Un rectangle invalide ne modifie pas le dernier réglage. Le module refuse
+explicitement `Clear` si le découpage actif ne couvre pas toute la cible.
+Voir le [contrat Direct3D 9](https://learn.microsoft.com/en-us/windows/win32/direct3d9/scissor-test)
+et la [commande Vulkan](https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdSetScissor.html).
 
 Un lien réussi ne démontre ni l’affichage ni la compatibilité complète.
 Suivre la validation de la présentation dans [#91](https://github.com/Nabouna32/ps4-kit/issues/91).
