@@ -121,3 +121,11 @@ exerce les deux chemins avec une fonction simulée et le compteur circulaire.
 Contrôler sur PS4 le premier résultat GNM, le coût des appels supplémentaires,
 la suspension après inactivité, la reprise et la fermeture depuis le menu
 système. Tester aussi la fermeture depuis l’application.
+
+## Cohérence des preuves
+
+La CI vérifie que les preuves versionnées du profil natif et de stat72
+correspondent aux verrous consommés par l’export. Si le présentateur ou
+ses entrées verrouillées changent, refaire et publier les deux preuves
+dans le même changement. La comparaison d’empreintes ne remplace ni la
+qualification hôte et la liaison Orbis ni un test sur console.
