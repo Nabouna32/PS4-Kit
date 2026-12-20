@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+import json
+from pathlib import Path
+import runpy
+import tempfile
+import unittest
+
+here = Path(__file__).resolve().parent
+compare = runpy.run_path(str(here / "diff-orbis-sdk.py"))["compare"]
+inventory = runpy.run_path(str(here / "verify-orbis-sdk.py"))["inventory"]
+
+
+class ExportComparison(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.old = Path(tmp.name) / "old"
+        self.new = Path(tmp.name) / "new"
+
+    def make(self, root, entries, commit="same"):
+        root.mkdir()
+        for name, (payload, mode) in entries.items():
+            path = root / name
+            path.parent.mkdir(exist_ok=True, parents=True)
+            path.write_bytes(payload)
+            path.chmod(mode)
+        (root / "sdk-manifest.json").write_text(json.dumps({
+            "schema_version": 1, "profile": "orbis-llvm22-native",
+            "kit_commit": commit, "files": inventory(root)}))
+
+    def test_equal_export(self):
+        for root in (self.old, self.new):
+            self.make(root, {"lib/a.a": (b"equal", 0o644)})
+        result = compare(self.old, self.new)
+        self.assertEqual(result["reference_manifest_sha256"], result["candidate_manifest_sha256"])
+        self.assertEqual(result["unchanged_files"], 1)
+        for key in ("added", "removed", "changed", "metadata_changed"):
+            self.assertFalse(result[key])
+
+    def test_content_executable_and_metadata(self):
+        self.make(self.old, {"lib/a.a": (b"first", 0o644), "bin/cc": (b"tool", 0o644),
+                             "include/rem.h": (b"same", 0o644)}, "a")
+        self.make(self.new, {"lib/a.a": (b"second", 0o644), "bin/cc": (b"tool", 0o755),
+                             "include/add.h": (b"same", 0o644)}, "b")
+        result = compare(self.old, self.new)
+        self.assertEqual(result["added"], ["include/add.h"])
+        self.assertEqual(result["removed"], ["include/rem.h"])
+        self.assertEqual(result["changed"], {"bin/cc": ["executable"], "lib/a.a": ["sha256"]})
+        self.assertEqual(result["metadata_changed"], ["kit_commit"])
+
+    def test_absence_is_not_null_metadata(self):
+        for root in (self.old, self.new):
+            self.make(root, {})
+        manifest = self.new / "sdk-manifest.json"
+        data = json.loads(manifest.read_text())
+        data["optional"] = None
+        manifest.write_text(json.dumps(data))
+        self.assertEqual(compare(self.old, self.new)["metadata_changed"], ["optional"])
+
+    def test_refuses_inventory_tampering(self):
+        for root in (self.old, self.new):
+            self.make(root, {"include/a.h": (b"decl", 0o644)})
+        (self.new / "include/a.h").write_bytes(b"modified")
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            compare(self.old, self.new)
+
+
+if __name__ == "__main__":
+    unittest.main()
