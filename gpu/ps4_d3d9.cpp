@@ -1058,6 +1058,8 @@ HRESULT D3D9_CreateTexture(IDirect3DDevice9* dev, uint32_t width, uint32_t heigh
     vci.image = tex->image;
     vci.viewType = VK_IMAGE_VIEW_TYPE_2D;
     vci.format = ici.format;
+    if (format == D3DFMT_X8R8G8B8)
+        vci.components.a = VK_COMPONENT_SWIZZLE_ONE;
     vci.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
     VkImageView view = VK_NULL_HANDLE;
     VK_CHECK(p_vkCreateImageView(device, &vci, nullptr, &view));
