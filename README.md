@@ -1,6 +1,6 @@
 # PS4 Kit
 
-> Version : 1.6 | Dernière mise à jour : 2026-12-19 21:55 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2026-12-20 05:51 (Europe/Paris)
 
 SDK communautaire pour porter des applications et des jeux C et C++ sur PlayStation 4 avec
 [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
@@ -27,6 +27,7 @@ Mesa et VideoOut selon leurs besoins.
 |---|---|
 | Porter une application | [CMake, OpenOrbis et LLVM 21](docs/integration.md) |
 | Afficher une image | [EGL et GLES](docs/mesa-native.md) · [VideoOut](docs/videoout.md) |
+| Étudier la disposition de surfaces vidéo | [Prototype NV12 linéaire](docs/nv12.md) |
 | Comprendre les performances | [Mesures GPU](docs/gpu-thread-performance.md) |
 
 ### Profil facultatif LLVM 22
