@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-19 19:58 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-20 10:33 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -15,6 +15,15 @@
 
 > [!NOTE]
 > Une fonctionnalité présente dans le dépôt n'est pas nécessairement qualifiée sur matériel. Distinguer compilation, liaison, exécution locale et validation sur PS4.
+
+## Limites de Direct3D 9
+
+Le sous-ensemble [Direct3D 9](../gpu/ps4_d3d9.h) est **expérimental et
+facultatif**. Il n’implémente pas toute l’API ; certains états ou
+transformations ne sont pas appliqués même si l’appel indique un succès.
+Ne pas assimiler un lien réussi à la compatibilité d’une application
+Direct3D 9. La gestion des erreurs et de la reprise à l’affichage
+est suivie dans [#91](https://github.com/Nabouna32/ps4-kit/issues/91).
 
 ## 🗂️ Organisation
 
