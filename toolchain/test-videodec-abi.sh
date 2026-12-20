@@ -34,8 +34,20 @@ LAYOUT(Decoder, 24, handle, 8);
 LAYOUT(Input, 48, ptsData, 24);
 LAYOUT(Frame, 24, frameBufferSize, 16);
 LAYOUT(Picture, 112, codec, 48);
-static_assert(__builtin_offsetof(Picture, framePitch) == 20);
-static_assert(__builtin_offsetof(Picture, ptsData) == 32);
+// Output metadata needed to distinguish a valid picture from an error and to
+// interpret its visible dimensions independently from the pitch.
+#define FIELD(T, field, type, offset) \
+    static_assert(__is_same(decltype(T::field), type) && __builtin_offsetof(T, field) == offset, \
+                  #T "." #field " ABI")
+FIELD(Frame, pFrameBuffer, void*, 8);
+FIELD(Frame, frameBufferSize, __UINT64_TYPE__, 16);
+FIELD(Picture, isValid, __UINT32_TYPE__, 8);
+FIELD(Picture, frameWidth, __UINT32_TYPE__, 16);
+FIELD(Picture, framePitch, __UINT32_TYPE__, 20);
+FIELD(Picture, frameHeight, __UINT32_TYPE__, 24);
+FIELD(Picture, isErrorPic, __UINT32_TYPE__, 28);
+FIELD(Picture, ptsData, __UINT64_TYPE__, 32);
+FIELD(Picture, attachedData, __UINT64_TYPE__, 40);
 #define API(name, ...) static_assert(__is_same(decltype(&sceVideodec##name), int (*)(__VA_ARGS__)))
 API(QueryResourceInfo, const Config*, Resources*);
 API(CreateDecoder, const Config*, const Resources*, Decoder*);
@@ -43,6 +55,7 @@ API(Decode, Decoder*, const Input*, Frame*, Picture*);
 API(Flush, Decoder*, Frame*, Picture*);
 API(Reset, Decoder*);
 API(DeleteDecoder, Decoder*);
+// MapMemory is a stub in this reference: no firmware contract inferred.
 CPP
 flags=(--target=x86_64-pc-freebsd12-elf -fshort-wchar -std=c++17 -Werror -fsyntax-only)
 clang++-22 "${flags[@]}" check.cpp
@@ -52,4 +65,12 @@ if clang++-22 "${flags[@]}" -fpack-struct=1 check.cpp 2>negative.log; then
     exit 1
 fi
 grep -q 'static assertion failed' negative.log
-echo 'Videodec candidate layout and signatures PASS, packed layout rejected. Firmware untested.'
+# Change a field type without affecting its size, alignment or offset.
+mv videodec.h original-videodec.h
+sed 's/u32 frameHeight;/s32 frameHeight;/' original-videodec.h >videodec.h
+if clang++-22 "${flags[@]}" check.cpp 2>negative.log; then
+    echo 'Unexpected signed height acceptance' >&2
+    exit 1
+fi
+grep -q 'Picture.frameHeight ABI' negative.log
+echo 'Videodec candidate layout, metadata and signatures PASS; packed layout and signed height rejected. Firmware untested.'
