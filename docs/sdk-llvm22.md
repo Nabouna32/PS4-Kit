@@ -82,3 +82,16 @@ bibliothèques. La commande lie un exécutable Orbis ; elle ne le lance pas
 et ne prépare ni paquet ni déploiement. Elle refuse les bibliothèques
 partagées, les liens relogeables et les fichiers de réponse plutôt que de
 créer un artefact factice.
+
+## Comparer deux exports vérifiés
+
+```bash
+./ps4-kit diff /chemin/vers/reference /chemin/vers/candidat
+```
+
+La commande vérifie le contenu et l’inventaire des deux exports avant
+d’indiquer les fichiers ajoutés, retirés, modifiés et les métadonnées
+qui changent. La sortie JSON distingue contenu et caractère exécutable.
+Une différence limitée à une archive est utile pour cibler la
+qualification ; elle n’autorise pas à elle seule une réutilisation
+de cache, ne prouve pas une compatibilité ABI et ne signe pas l’export.
