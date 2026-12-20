@@ -1,6 +1,6 @@
 # Présentation des images avec VideoOut
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-19 21:55 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-20 06:35 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -17,8 +17,8 @@ permet de tester la gestion des délais et des erreurs sur hôte.
 | Zéro-copie / flip asynchrone GPU | À comparer après preuve matérielle de la synchronisation, de la propriété et du retrait des images. |
 
 La référence de rendu demeure [Mesa EGL/GLES hors écran](mesa-offscreen.md).
-Le futur WSI Mesa devra appeler ce presenter, sans charger simultanément
-le WSI historique. Aucune modification du WSI ni de Mesa existants dans ce lot.
+Le [WSI Mesa natif](mesa-native.md) utilise ce presenter sans charger
+simultanément le WSI historique. Les deux parcours ont des preuves distinctes.
 Code nouveau MIT ; seules les déclarations publiques OpenOrbis de l'archive
 verrouillée sont utilisées. Aucun code du WSI à provenance incertaine n'est
 recopié, aucun binaire SDK n'est publié.
@@ -50,8 +50,8 @@ recopié, aucun binaire SDK n'est publié.
 
 Toutes les opérations sont sérialisées par l'appelant, y compris les
 callbacks (non réentrants). Aucun délai illimité n'est accepté. Le
-raccordement Mesa devra traduire les résultats en erreurs Vulkan puis EGL
-et garantir le délai de la fence GPU ; ne pas ignorer un résultat de swap.
+pont Mesa traduit les échecs en erreurs Vulkan puis EGL et utilise une
+attente bornée de la fence GPU. Ne pas ignorer un échec de swap.
 
 La copie CPU et la barrière sfence sur mémoire write-combining sont un
 témoin fonctionnel à qualifier matériellement. Elles ne démontrent ni la
@@ -94,5 +94,6 @@ des erreurs jusque dans eglSwapBuffers reste à exécuter sur cible.
 Vérifier la résolution,
 le format et la cohérence mémoire, le statut initial, l'arrêt propre et la
 libération matérielle (notamment si UnregisterBuffers refuse un buffer
-encore affiché). Ne pas supposer que Close suffit ni inventer un flip blank.
+encore affiché). Le dernier buffer est retiré après confirmation de l’image
+vide et désenregistrement. La réussite de Close seule ne prouve pas ce retrait.
 Tester le rendu hors écran et la présentation séparément. Consigner le résultat de chaque essai sur console.
