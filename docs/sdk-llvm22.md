@@ -1,4 +1,8 @@
-# Produire un export LLVM 22
+# 🛠️ Produire un export LLVM 22
+
+> Version : 1.1 | Dernière mise à jour : 2026-12-21 00:54 (Europe/Paris)
+
+Construire un SDK candidat dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
 [Compiler une application](profil-llvm22.md) · [Préparer Mesa](mesa-offscreen.md) · [VideoOut](mesa-native.md)
 

@@ -1,14 +1,21 @@
-# PS4 Kit — Journal des changements
+# 📝 PS4 Kit — Journal des changements
 
-## En développement
+> Version : 1.1 | Dernière mise à jour : 2026-12-21 00:54 (Europe/Paris)
 
-- La surface native VideoOut privilégie une mémoire en cache pour le tampon relu par le CPU.
+## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
-- La vérification de l’espace disque avec `statvfs` ouvre les tubes nommés sans attendre un écrivain.
+Préversion en sources pour les développeurs C et C++. LLVM 21 reste le profil par défaut.
 
-- VideoOut demande une image vide avant de retirer le dernier buffer affiché. La commande `runtime` reconstruit aussi `libps4kit-presenter.a`.
+| Domaine | Changement |
+|---|---|
+| [Prise en main](README.md) | Aide et erreurs plus précises pour `./ps4-kit check`. |
+| [Export LLVM 22](docs/sdk-llvm22.md) | Pilotes Autoconf, comparaison d’exports et vérification des empreintes attendues. Alignement TLS sur 32 octets et contrat de fichiers indépendant de Mesa. |
+| Stockage | `statvfs` n’attend plus un écrivain sur un tube nommé. |
+| [VideoOut](docs/videoout.md) | Relecture en cache privilégiée, copie compacte, retrait du dernier tampon et mesure facultative des confirmations. |
+| [Images](docs/nv12.md) | Vue CPU sans copie pour NV12 linéaire et outils de mesure et de copie P010LE. |
+| Direct3D 9 expérimental | Bandes de triangles, découpage, mélange alpha et textures X8 opaques. |
 
-- Le profil LLVM 22 aligne le segment TLS sur 32 octets et rassemble les sections par variable. L’export SDK et la commande `runtime` fournissent le même script `link.x`.
+La commande `runtime` reconstruit aussi `libps4kit-presenter.a` et fournit le même script `link.x` que l’export SDK.
 
 ## 0.1.0-alpha.3 · 19 décembre 2026
 

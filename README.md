@@ -1,36 +1,13 @@
-# PS4 Kit
+# 🧰 PS4 Kit
 
-> Version : 1.10 | Dernière mise à jour : 2026-12-20 23:23 (Europe/Paris)
+> Version : 1.11 | Dernière mise à jour : 2026-12-21 00:54 (Europe/Paris)
 
-SDK communautaire C/C++ pour PlayStation 4, basé sur
-[OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
-Le kit est indépendant des applications : il fournit la chaîne de compilation
-et le runtime Orbis. Chaque application garde son propre code et ses intégrations.
+SDK communautaire pour développer des applications C et C++ sur PlayStation 4 avec [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
 
-[Tester sur PC](#tester-sur-pc) · [Porter une application](docs/integration.md) · [Documentation](docs/README.md) · [Changements](CHANGELOG.md) · [Licence MIT](LICENSE)
+> [!NOTE]
+> **Préversion en sources.** Retrouvez les [versions publiées](https://github.com/Nabouna32/PS4-Kit/releases) et les [changements en préparation](CHANGELOG.md). Le dépôt ne fournit pas de SDK binaire prêt à installer.
 
-```mermaid
-flowchart TD
-    App["Application ou jeu C/C++"] --> Kit["PS4 Kit"]
-    Kit --> Runtime["Runtime Orbis : mémoire, fichiers, threads, réseau"]
-    Kit --> Graphics["Couche graphique : Mesa / EGL / VideoOut"]
-    Runtime --> Console["PlayStation 4"]
-    Graphics --> Console
-```
-
-Mesa et VideoOut ne sont pas requis par un consommateur sans rendu.
-Le choix de la couche graphique ne doit pas changer le contrat des fichiers du runtime.
-
-## Choisir un parcours
-
-| Besoin | Point de départ |
-|---|---|
-| Porter une application avec le parcours historique LLVM 21 | [Intégration CMake et OpenOrbis](docs/integration.md) |
-| Compiler avec le parcours candidat LLVM 22 | [Premier exécutable sans dépendance graphique](docs/profil-llvm22.md) |
-| Construire ou vérifier un export LLVM 22 | [Production et vérification](docs/sdk-llvm22.md) |
-| Ajouter un rendu EGL/GLES | [Mesa et EGL natif](docs/mesa-native.md) · [VideoOut](docs/videoout.md) |
-
-## Tester sur PC
+## 🧪 Premier contrôle sur PC
 
 Sous Linux ou WSL2, installe Python 3, Clang 22 et Clang++ 22. Aucun SDK Orbis ni aucune console ne sont nécessaires pour ce premier contrôle. À la racine du dépôt :
 
@@ -53,7 +30,27 @@ Le premier test utilise les compilateurs de l’hôte ; `HOST_CC` et
 contrôle aussi la compilation et le lien d’un consommateur de l’export.
 **Aucun de ces contrôles ne lance une application sur PS4.**
 
-## Origine et licences
+## 🧭 Choisir son profil
+
+| Profil | Quand l’utiliser |
+|---|---|
+| [LLVM 21](docs/integration.md) | Parcours historique par défaut pour intégrer le Kit avec CMake. |
+| [LLVM 22](docs/profil-llvm22.md) | Profil candidat à sélectionner explicitement pour un premier exécutable. |
+
+```mermaid
+flowchart TD
+    A["Application C ou C++"] --> B["Runtime Orbis"]
+    A --> C{"Rendu graphique ?"}
+    C -->|Non| D["Runtime seul"]
+    C -->|Hors écran| E["Mesa et EGL"]
+    C -->|Fenêtre native| F["Mesa et EGL avec VideoOut"]
+```
+
+Le contrat de fichiers du runtime reste indépendant du rendu. Le [guide technique](docs/README.md) détaille les exports et les options graphiques.
+
+## 📜 Origine et licences
+
+[Licence MIT du Kit](LICENSE) · [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain)
 
 Ce fork poursuit le travail de [iHaiDeeZ/ps4-kit](https://github.com/iHaiDeeZ/ps4-kit).
 Les [notes d’intégration](docs/archive/merge-notes/) conservent les crédits
