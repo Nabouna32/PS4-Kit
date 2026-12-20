@@ -1,0 +1,28 @@
+--- a/src/vulkan/wsi/wsi_common_headless.c
++++ b/src/vulkan/wsi/wsi_common_headless.c
+@@ -493,6 +493,16 @@
+    return VK_SUCCESS;
+ }
+
++#ifdef HAVE_PS4_ORBIS_VIDEOOUT
++static uint32_t
++orbis_readback_type(const struct wsi_device *wsi, uint32_t bits)
++{
++   /* Host reads after the fence. Retain Mesa's coherent fallback. */
++   return wsi_select_memory_type(wsi, VK_MEMORY_PROPERTY_HOST_COHERENT_BIT |
++                                      VK_MEMORY_PROPERTY_HOST_CACHED_BIT, 0, bits);
++}
++#endif
++
+ static VkResult
+ wsi_headless_surface_create_swapchain(VkIcdSurfaceBase *icd_surface,
+                                       VkDevice device,
+@@ -587,6 +597,8 @@
+
+ #ifdef HAVE_PS4_ORBIS_VIDEOOUT
+    chain->base.orbis_videoout = native;
++   if (native && chain->base.blit.type == WSI_SWAPCHAIN_BUFFER_BLIT)
++      chain->base.image_info.select_blit_dst_memory_type = orbis_readback_type;
+    if (native && chain->base.blit.type != WSI_SWAPCHAIN_BUFFER_BLIT) {
+       wsi_swapchain_finish(&chain->base);
+       vk_free(pAllocator, chain);

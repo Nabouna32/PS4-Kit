@@ -2,7 +2,7 @@
   "schema_version": 1,
   "offscreen_lock_sha256": "6f1d5a7a84e3324ba054b813b032afec1e0f9c570209628e1b62f55dc1939248",
   "base_tree": "2ffe8a0659c9aa182e502127e7e33c8a16c9992d",
-  "patched_tree": "43f4caec1fefa1d71dbc0ffdbbabe2225358e898",
+  "patched_tree": "06a591d2fa9bed376c738d8455a70dab1b903e71",
   "reference_commit": "a2836980408bad785a2c06ccb76596f694ba1b48",
   "patch_sha256": {
     "gpu/mesa-orbis-native-patches/0001-Orbis-connect-private-native-EGL-surface-to-VideoOut.patch": "e16fd64468c336fc5d342f515f3402b2217dbba26c1c5e53e6c930c735a99111",
@@ -10,7 +10,8 @@
     "gpu/mesa-orbis-native-patches/0003-Orbis-preserve-pbuffer-on-native-default-display.patch": "7c98a200d14705f4562469131fc84401259ad5dc3988e2c728a2fc2b0f568157",
     "gpu/mesa-orbis-native-patches/0004-Orbis-native-rgba.patch": "0737246e03d278f58a40dc62cee3adba535719077397253386cf21d21cfc874e",
     "gpu/mesa-orbis-native-patches/0005-Orbis-radv-wsi.patch": "10145fbb7ded875739e9c6539bca529c98668987b9299e54fff20844ed9cb6f8",
-    "gpu/mesa-orbis-native-patches/0006-Orbis-close-idle-gnm-batch.patch": "05592065a955c49b4cdc11a26af1abe96d1e242dbcb48a2839ea99afda83ec01"
+    "gpu/mesa-orbis-native-patches/0006-Orbis-close-idle-gnm-batch.patch": "05592065a955c49b4cdc11a26af1abe96d1e242dbcb48a2839ea99afda83ec01",
+    "gpu/mesa-orbis-native-patches/0007-Orbis-prefer-cached-readback.patch": "4435abe82386fa6f5e8b34998c8fad07a37e4dcfb4e895adcb6fc9bd02e36407"
   },
   "presenter_sha256": {
     "gpu/orbis-presenter/mesa_bridge.c": "dd34583322df19634bad0ce67909b853d1b7f00e9716a1b59fa556897a682016",

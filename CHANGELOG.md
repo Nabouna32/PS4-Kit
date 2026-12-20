@@ -2,6 +2,8 @@
 
 ## En développement
 
+- La surface native VideoOut privilégie une mémoire en cache pour le tampon relu par le CPU.
+
 - La vérification de l’espace disque avec `statvfs` ouvre les tubes nommés sans attendre un écrivain.
 
 - VideoOut demande une image vide avant de retirer le dernier buffer affiché. La commande `runtime` reconstruit aussi `libps4kit-presenter.a`.
