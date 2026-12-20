@@ -48,6 +48,64 @@ static int test_copy(void)
     return EXIT_SUCCESS;
 }
 
+static int test_copy_matrix(void)
+{
+    size_t accepted = 0, rejected = 0;
+    for (size_t w = 1; w <= 16; ++w) {
+        for (size_t h = 1; h <= 16; ++h) {
+            for (unsigned mode = 0; mode < 16; ++mode) {
+                uint8_t input[2][512], output[2][512];
+                const size_t visible[2] = {w, 2 * ((w + 1) / 2)};
+                const size_t rows[2] = {h, (h + 1) / 2};
+                const size_t pitches[4] = {
+                    visible[0] + ((mode & 1u) ? 3 : 0),
+                    visible[1] + ((mode & 2u) ? 5 : 0),
+                    visible[0] + ((mode & 4u) ? 7 : 0),
+                    visible[1] + ((mode & 8u) ? 9 : 0)
+                };
+                struct ps4kit_nv12_input in[2];
+                struct ps4kit_nv12_output out[2];
+                for (size_t plane = 0; plane < 2; ++plane) {
+                    const size_t in_bytes = (rows[plane] - 1) * pitches[plane] + visible[plane];
+                    const size_t out_bytes = (rows[plane] - 1) * pitches[plane + 2] + visible[plane];
+                    CHECK(in_bytes <= sizeof(input[plane]) && out_bytes <= sizeof(output[plane]));
+                    in[plane].data = input[plane];
+                    in[plane].bytes = in_bytes;
+                    in[plane].pitch = pitches[plane];
+                    out[plane].data = output[plane];
+                    out[plane].bytes = out_bytes;
+                    out[plane].pitch = pitches[plane + 2];
+                    for (size_t i = 0; i < sizeof(input[plane]); ++i)
+                        input[plane][i] = (uint8_t)(17 * i + 37 * plane + w + h);
+                }
+                memset(output, 0xCC, sizeof(output));
+                for (size_t truncated = 0; truncated < 4; ++truncated) {
+                    size_t *bytes = truncated < 2 ? &in[truncated].bytes : &out[truncated - 2].bytes;
+                    --*bytes;
+                    CHECK(!ps4kit_nv12_copy(w, h, in, out));
+                    ++*bytes;
+                    for (size_t plane = 0; plane < 2; ++plane)
+                        for (size_t i = 0; i < sizeof(output[plane]); ++i)
+                            CHECK(output[plane][i] == 0xCC);
+                    ++rejected;
+                }
+                CHECK(ps4kit_nv12_copy(w, h, in, out));
+                for (size_t plane = 0; plane < 2; ++plane) {
+                    for (size_t i = 0; i < sizeof(output[plane]); ++i) {
+                        const size_t row = i / pitches[plane + 2], col = i % pitches[plane + 2];
+                        CHECK(output[plane][i] == (row < rows[plane] && col < visible[plane]
+                            ? input[plane][row * pitches[plane] + col] : 0xCC));
+                    }
+                }
+                ++accepted;
+            }
+        }
+    }
+    printf("NV12 matrix: %zu exact copies, %zu undersized inputs/outputs rejected\n",
+           accepted, rejected);
+    return EXIT_SUCCESS;
+}
+
 int main(void)
 {
     struct ps4kit_nv12_layout layout;
@@ -71,7 +129,11 @@ int main(void)
 
     CHECK(ps4kit_nv12_measure(1, 1, SIZE_MAX, SIZE_MAX, &layout));
     CHECK(layout.y.min_bytes == 1 && layout.uv.min_bytes == 2);
+    CHECK(!ps4kit_nv12_measure_plane(1, 1, 1, NULL));
+    uint8_t byte = 0;
+    CHECK(!ps4kit_nv12_range_for(&byte, 1, 1, NULL));
     CHECK(test_copy() == EXIT_SUCCESS);
+    CHECK(test_copy_matrix() == EXIT_SUCCESS);
     puts("NV12 linear layouts and copy PASS");
     return EXIT_SUCCESS;
 }

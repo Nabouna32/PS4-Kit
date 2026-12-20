@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: MIT */
 #ifndef PS4KIT_NV12_COPY_H
 #define PS4KIT_NV12_COPY_H
 
@@ -26,7 +27,7 @@ static inline bool ps4kit_nv12_range_for(const void *data, size_t capacity,
                                         size_t span, struct ps4kit_nv12_range *range)
 {
     const uintptr_t start = (uintptr_t)data;
-    if (!data || span > capacity || span > UINTPTR_MAX - start)
+    if (!range || !data || span > capacity || span > UINTPTR_MAX - start)
         return false;
     range->begin = start;
     range->end = start + span;

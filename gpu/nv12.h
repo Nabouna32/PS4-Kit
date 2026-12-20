@@ -20,7 +20,7 @@ struct ps4kit_nv12_layout {
 static inline bool ps4kit_nv12_measure_plane(size_t row_bytes, size_t rows,
                                               size_t pitch, struct ps4kit_nv12_plane *out)
 {
-    if (!row_bytes || !rows || pitch < row_bytes ||
+    if (!out || !row_bytes || !rows || pitch < row_bytes ||
         rows - 1 > (SIZE_MAX - row_bytes) / pitch)
         return false;
     out->row_bytes = row_bytes;
