@@ -115,3 +115,23 @@ consommateur n’avait aucune image à envoyer. Comparer des séquences
 actives de même durée et de même cadence ; ne pas assimiler un pic
 de confirmation à du calcul GPU. Si le relevé d’horloge est invalide,
 le diagnostic laisse tomber l’échantillon sans changer la présentation.
+
+## 🧪 Comparer la confirmation du flip
+
+Par défaut, l'échange attend que VideoOut confirme le flip. Définir
+`PS4_KIT_PRESENT_DEFER_CONFIRM=1` avant d'ouvrir la surface native pour
+un essai comparatif : l'échange rend la main après la fin des écritures GPU,
+la copie et la soumission. Le début de l'échange suivant confirme le flip
+précédent avant de copier la suite. Il n'y a pas de deuxième flip en vol.
+Une confirmation tardive peut donc retarder l'échange suivant, qui
+remonte une erreur si le délai expire. L'arrêt ne désenregistre pas
+les tampons sans confirmation.
+
+Faire deux essais identiques sans lecture vidéo, à durée d'animation,
+résolution et fréquence de sortie identiques. Mesurer les temps
+d'échange **et** les intervalles entre images affichées : déplacer une
+attente ne réduit pas nécessairement la durée entre deux images.
+En mode différé, le temps de confirmation est observé lors de l'appel
+suivant, pas nécessairement au moment où le périphérique a affiché
+l'image. Un gain HDMI reste à démontrer ; ne pas activer ce mode par
+défaut sur la foi de la simulation.

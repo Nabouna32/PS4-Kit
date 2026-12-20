@@ -8,6 +8,7 @@
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static bool owned, failed, quarantined;
 static bool profile_timing;
+static bool defer_display, awaiting_display;
 static unsigned timing_frames;
 static uint64_t previous_confirm, max_gpu, max_copy, max_submit, max_confirm, max_interval;
 static uint64_t interval_gpu, interval_copy, interval_submit, interval_confirm;
@@ -84,6 +85,9 @@ VkResult kp_mesa_open(void)
         failed = false;
         const char *profile = getenv("PS4_KIT_PRESENT_TIMING");
         profile_timing = profile && strcmp(profile, "1") == 0;
+        const char *deferred = getenv("PS4_KIT_PRESENT_DEFER_CONFIRM");
+        defer_display = deferred && strcmp(deferred, "1") == 0;
+        awaiting_display = false;
         reset_timing();
         enum kp_result native = kp_videoout_start();
         result = report(native, "open");
@@ -113,6 +117,17 @@ static int wait_gpu(void *opaque, uint64_t timeout)
     return gpu->result == VK_TIMEOUT ? 1 : -1;
 }
 
+static VkResult confirm_display(void)
+{
+    VkResult result = report(kp_videoout_wait(KP_MESA_TIMEOUT_NS), "display");
+    if (result == VK_SUCCESS) {
+        awaiting_display = false;
+        if (profile_timing)
+            log_timing();
+    }
+    return result;
+}
+
 VkResult kp_mesa_present(const void *rgba, size_t bytes, size_t pitch,
                          PFN_vkWaitForFences wait, VkDevice device, VkFence fence)
 {
@@ -120,18 +135,24 @@ VkResult kp_mesa_present(const void *rgba, size_t bytes, size_t pitch,
         return VK_ERROR_SURFACE_LOST_KHR;
     VkResult result = VK_ERROR_SURFACE_LOST_KHR;
     if (owned && !failed && !quarantined && wait && device && fence) {
-        struct gpu_wait gpu = {wait, device, fence, VK_SUCCESS};
-        if (profile_timing)
-            kp_videoout_timing_arm();
-        enum kp_result native = kp_videoout_present(rgba, bytes, pitch, wait_gpu,
-                                                    &gpu, KP_MESA_TIMEOUT_NS);
-        result = report(native, "submit");
-        if (result == VK_SUCCESS)
-            result = report(kp_videoout_wait(KP_MESA_TIMEOUT_NS), "display");
-        else if (gpu.result == VK_ERROR_DEVICE_LOST)
-            result = gpu.result;
-        if (profile_timing && result == VK_SUCCESS)
-            log_timing();
+        // Confirm the prior flip before arming another sample or writing any slot.
+        result = awaiting_display ? confirm_display() : VK_SUCCESS;
+        if (result == VK_SUCCESS) {
+            struct gpu_wait gpu = {wait, device, fence, VK_SUCCESS};
+            if (profile_timing)
+                kp_videoout_timing_arm();
+            enum kp_result native = kp_videoout_present(rgba, bytes, pitch, wait_gpu,
+                                                        &gpu, KP_MESA_TIMEOUT_NS);
+            result = report(native, "submit");
+            if (result == VK_SUCCESS) {
+                // Source readback is complete. VideoOut scans separate registered memory.
+                awaiting_display = true;
+                if (!defer_display)
+                    result = confirm_display();
+            } else if (gpu.result == VK_ERROR_DEVICE_LOST) {
+                result = gpu.result;
+            }
+        }
     }
     if (owned && result != VK_SUCCESS)
         failed = true;
@@ -156,6 +177,7 @@ VkResult kp_mesa_close(void)
         if (result == VK_SUCCESS) {
             owned = false;
             failed = false;
+            awaiting_display = false;
         } else {
             failed = true;
             quarantined = true;

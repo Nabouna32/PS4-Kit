@@ -266,11 +266,45 @@ static bool test_mesa(std::string_view test)
 {
     if (!test.starts_with("mesa-"))
         return false;
+    const bool deferred = test.starts_with("mesa-deferred-");
+    if (deferred)
+        assert(setenv("PS4_KIT_PRESENT_DEFER_CONFIRM", "1", 1) == 0);
+    else
+        assert(unsetenv("PS4_KIT_PRESENT_DEFER_CONFIRM") == 0);
     assert(kp_mesa_open() == VK_SUCCESS);
     assert(kp_mesa_open() == VK_ERROR_NATIVE_WINDOW_IN_USE_KHR);
     assert(d.opens == 1);
     d.complete_on_sleep = true;
-    if (test == "mesa-success") {
+    if (test == "mesa-deferred-success") {
+        assert(mesa_present() == VK_SUCCESS);
+        assert(d.sleeps == 0 && d.submits == 1 && d.waits == 1);
+        assert(d.status.currentBuffer == -1 && d.status.numFlipPending == 1);
+        assert_untouched(1);
+        shown();
+        assert(mesa_present() == VK_SUCCESS);
+        assert(d.sleeps == 0 && d.submits == 2 && d.waits == 2);
+        assert(d.status.currentBuffer == 0 && d.status.flipArg == 1);
+        assert(d.pending_index == 1);
+        // Close must drain the still-pending second image and the blank.
+    } else if (test == "mesa-deferred-timeout" || test == "mesa-deferred-close-timeout") {
+        d.complete_on_sleep = false;
+        assert(mesa_present() == VK_SUCCESS);
+        assert(d.sleeps == 0 && d.submits == 1 && d.waits == 1);
+        if (test == "mesa-deferred-timeout") {
+            assert(mesa_present() == VK_ERROR_SURFACE_LOST_KHR);
+            assert(mesa_present() == VK_ERROR_SURFACE_LOST_KHR);
+            assert(d.submits == 1 && d.waits == 1);
+            assert_untouched(1);
+        } else {
+            assert(kp_mesa_close() == VK_ERROR_SURFACE_LOST_KHR);
+            assert(d.releases == 0 && d.unregisters == 0 && d.closes == 0);
+            assert(d.submits == 1);
+            assert(kp_mesa_open() == VK_ERROR_NATIVE_WINDOW_IN_USE_KHR);
+            return true;
+        }
+        shown();
+        d.complete_on_sleep = true;
+    } else if (test == "mesa-success") {
         assert(mesa_present() == VK_SUCCESS);
         assert(d.submits == 1 && d.waits == 1);
         assert(d.status.currentBuffer == 0 && d.status.flipArg == 1);
@@ -321,7 +355,7 @@ static bool test_mesa(std::string_view test)
         return false;
     }
     assert(kp_mesa_close() == VK_SUCCESS);
-    if (test == "mesa-success")
+    if (test == "mesa-success" || test == "mesa-deferred-success")
         assert(d.status.currentBuffer == -1 && d.status.flipArg == 3);
     assert(!d.opened && !d.registered && !d.allocated);
     return true;

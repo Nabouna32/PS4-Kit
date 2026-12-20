@@ -355,7 +355,8 @@ def qualify_native_host(runtime, mesa, output):
     module_spec.loader.exec_module(module)
     scenarios = (*module.SCENARIOS, "mesa-success", "mesa-gpu-timeout", "mesa-device-lost",
                  "mesa-status-error", "mesa-submit-error", "mesa-display-timeout",
-                 "mesa-close-error", "mesa-quarantine")
+                 "mesa-close-error", "mesa-quarantine", "mesa-deferred-success",
+                 "mesa-deferred-timeout", "mesa-deferred-close-timeout")
     common = ["-g", "-O1", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined",
               "-fno-sanitize-recover=all"]
     objects = []
