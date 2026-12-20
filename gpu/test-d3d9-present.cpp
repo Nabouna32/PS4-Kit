@@ -119,6 +119,110 @@ static void reset_test()
     image_to_acquire = 2;
 }
 
+static std::string texture_calls;
+static unsigned char texture_pixels[64];
+static int texture_image, texture_memory;
+static bool coherent_memory, valid_pitch;
+static VkResult VKAPI_CALL create_image_mock(VkDevice, const VkImageCreateInfo* info,
+                                             const VkAllocationCallbacks*, VkImage* image)
+{
+    assert(info->extent.width == 2 && info->extent.height == 2);
+    texture_calls += 'i';
+    *image = reinterpret_cast<VkImage>(&texture_image);
+    return VK_SUCCESS;
+}
+static void VKAPI_CALL texture_requirements_mock(VkDevice, VkImage, VkMemoryRequirements* req)
+{
+    *req = {sizeof(texture_pixels), 1, 1};
+}
+static void VKAPI_CALL memory_properties_mock(VkPhysicalDevice, VkPhysicalDeviceMemoryProperties* props)
+{
+    *props = {};
+    props->memoryTypeCount = 1;
+    props->memoryTypes[0].propertyFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+        (coherent_memory ? VK_MEMORY_PROPERTY_HOST_COHERENT_BIT : 0);
+}
+static VkResult VKAPI_CALL texture_allocate_mock(VkDevice, const VkMemoryAllocateInfo* info,
+                                                  const VkAllocationCallbacks*, VkDeviceMemory* mem)
+{
+    assert(info->memoryTypeIndex == 0);
+    texture_calls += 'a';
+    *mem = reinterpret_cast<VkDeviceMemory>(&texture_memory);
+    return VK_SUCCESS;
+}
+static VkResult VKAPI_CALL texture_bind_mock(VkDevice, VkImage, VkDeviceMemory, VkDeviceSize)
+{
+    texture_calls += 'b';
+    return VK_SUCCESS;
+}
+static void VKAPI_CALL texture_layout_mock(VkDevice, VkImage, const VkImageSubresource*, VkSubresourceLayout* layout)
+{
+    *layout = {4, 32, valid_pitch ? 12u : 7u, 0, 0};
+}
+static VkResult VKAPI_CALL texture_map_mock(VkDevice, VkDeviceMemory, VkDeviceSize, VkDeviceSize,
+                                             VkMemoryMapFlags, void** out)
+{
+    texture_calls += 'm';
+    *out = texture_pixels;
+    return VK_SUCCESS;
+}
+static void VKAPI_CALL texture_unmap_mock(VkDevice, VkDeviceMemory)
+{
+    texture_calls += 'u';
+}
+static VkResult VKAPI_CALL texture_view_fail(VkDevice, const VkImageViewCreateInfo*,
+                                             const VkAllocationCallbacks*, VkImageView* out)
+{
+    texture_calls += 'v';
+    // No output handle may become owned on a failing allocation.
+    *out = reinterpret_cast<VkImageView>(&texture_image);
+    return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+}
+static void VKAPI_CALL texture_destroy_mock(VkDevice, VkImage, const VkAllocationCallbacks*)
+{
+    texture_calls += 'd';
+}
+static void VKAPI_CALL texture_free_mock(VkDevice, VkDeviceMemory, const VkAllocationCallbacks*)
+{
+    texture_calls += 'f';
+}
+
+static void test_texture_errors(IDirect3DDevice9* dev)
+{
+    reset_test();
+    p_vkCreateImage = create_image_mock;
+    p_vkGetImageMemoryRequirements = texture_requirements_mock;
+    p_vkGetPhysicalDeviceMemoryProperties = memory_properties_mock;
+    p_vkAllocateMemory = texture_allocate_mock;
+    p_vkBindImageMemory = texture_bind_mock;
+    p_vkGetImageSubresourceLayout = texture_layout_mock;
+    p_vkMapMemory = texture_map_mock;
+    p_vkUnmapMemory = texture_unmap_mock;
+    p_vkCreateImageView = texture_view_fail;
+    p_vkDestroyImage = texture_destroy_mock;
+    p_vkFreeMemory = texture_free_mock;
+    D3D9Texture old{};
+    IDirect3DTexture9* result = &old;
+    const unsigned char pixels[16]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+    assert(D3D9_CreateTexture(dev, 2, 2, D3DFMT_A8R8G8B8, nullptr, &result) == D3DERR_INVALIDCALL);
+    assert(result == nullptr && texture_calls.empty());
+    assert(D3D9_CreateTexture(dev, UINT32_MAX, UINT32_MAX, D3DFMT_A8R8G8B8,
+                              pixels, &result) == D3DERR_INVALIDCALL);
+    assert(texture_calls.empty());
+    assert(D3D9_CreateTexture(dev, 2, 2, D3DFMT_A8R8G8B8, pixels, &result) == D3DERR_INVALIDCALL);
+    assert(result == nullptr && texture_calls == "id");
+    coherent_memory = true;
+    texture_calls.clear();
+    assert(D3D9_CreateTexture(dev, 2, 2, D3DFMT_A8R8G8B8, pixels, &result) == D3DERR_INVALIDCALL);
+    assert(result == nullptr && texture_calls == "iabdf");
+    valid_pitch = true;
+    texture_calls.clear();
+    assert(D3D9_CreateTexture(dev, 2, 2, D3DFMT_A8R8G8B8, pixels, &result) == D3DERR_INVALIDCALL);
+    assert(result == nullptr && texture_calls == "iabmuvdf");
+    assert(memcmp(texture_pixels + 4, pixels, 8) == 0 && memcmp(texture_pixels + 16, pixels + 8, 8) == 0);
+    assert(texture_pixels[12] == 0 && texture_pixels[24] == 0);
+}
+
 int main()
 {
     p_vkWaitForFences = wait_mock;
@@ -147,6 +251,8 @@ int main()
     vertex_map = vertex_storage;
 
     auto* dev = &s_device;
+    test_texture_errors(dev);
+    presentation_ready = false;
     assert(D3D9_Present(dev) == D3DERR_INVALIDCALL && calls.empty());
     reset_test();
     acquire_result = VK_TIMEOUT;

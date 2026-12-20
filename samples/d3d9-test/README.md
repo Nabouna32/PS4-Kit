@@ -36,3 +36,7 @@ initialisée par le CPU vers le mode lu par le shader. La transition
 n’est validée qu’après une soumission réussie ; les dessins suivants
 sur la même file ne la répètent pas. Les essais hôte vérifient également
 l’ordre et l’échec de soumission, sans prouver l’apparence sur télé.
+
+La création refuse les dimensions incohérentes et les dispositions
+mémoire impossibles avant la copie. Si Vulkan échoue avant de livrer
+la texture, les ressources déjà créées sont rendues au pilote.
