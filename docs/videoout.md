@@ -1,6 +1,6 @@
 # Présentation des images avec VideoOut
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-20 06:35 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-20 22:07 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -124,6 +124,22 @@ consommateur n’avait aucune image à envoyer. Comparer des séquences
 actives de même durée et de même cadence ; ne pas assimiler un pic
 de confirmation à du calcul GPU. Si le relevé d’horloge est invalide,
 le diagnostic laisse tomber l’échantillon sans changer la présentation.
+
+### 📊 Calculer la cadence observée
+
+Dans une capture locale d’une seule exécution (64 Kio maximum), garder deux
+lignes consécutives du diagnostic autour d’une animation continue :
+
+```bash
+python3 -B gpu/orbis-presenter/report_cadence.py capture.log
+```
+
+Le rapport calcule les confirmations par seconde uniquement si les numéros
+de soumission diffèrent de 60 et si l’horloge avance. Il ignore les ruptures,
+les mesures invalides et les lignes étrangères. Une seule fenêtre ne donne
+aucune cadence. Écarter les périodes sans demande d’image et ne pas
+concaténer les traces de plusieurs exécutions. `hdmi` reste `UNVERIFIED` :
+la cadence observée par le programme n’est pas une cadence vue sur la dalle.
 
 ## 🧪 Comparer la confirmation du flip
 

@@ -33,6 +33,7 @@ jobs:
           clang-18 -std=c11 -Wall -Wextra -Werror -fsanitize=undefined \
             gpu/orbis-presenter/presenter.c gpu/orbis-presenter/test_timing.c -o "$scratch/timing"
           "$scratch/timing"
+          python3 -B gpu/orbis-presenter/test_report_cadence.py
       - name: Vérifier les plans vidéo NV12
         run: bash gpu/test-nv12.sh
       - name: Vérifier la copie des plans P010LE
