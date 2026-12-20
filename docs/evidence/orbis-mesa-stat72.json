@@ -3,7 +3,7 @@
   "status": "ELF_LINKED_NOT_EXECUTED",
   "mesa_tree": "43f4caec1fefa1d71dbc0ffdbbabe2225358e898",
   "patches_replayed": 47,
-  "kit_commit": "2934efede797f861b60c02013dd127fb6175ceaf",
+  "kit_commit": "0c2fbc60070a772a3cced1d3bcac9c63227240d6",
   "probe_sha256": "30d4cf6062c8ed86778d420536de057d8402d380d3541949e016b4b590607c6c",
   "lock_sha256": "6f1d5a7a84e3324ba054b813b032afec1e0f9c570209628e1b62f55dc1939248",
   "build_id": "e740a963939e3c1873b977606914b5d30b793743dd9c7c3dead9742bc9ca63c2",
@@ -144,7 +144,7 @@
     "libSceVideoOut.so": "e91f61a370c784747c0a005c4d99a3db030acb72376b6987d699929fc396fe84"
   },
   "elf": {
-    "sha256": "01aa6ed392f6fed29e66147cdb80542d23a28c70228fc63fac5edfcc7195966d",
+    "sha256": "2ca342f9a4cfa0d532d4a3262a642f77551b6203b97d19b20425fdb2dcbc7079",
     "bytes": 30422080,
     "needed": [
       "libkernel.so",
@@ -612,7 +612,7 @@
   "hardware_execution": "NOT_PERFORMED",
   "native_presentation": "IMPLEMENTED_LINKED_NOT_EXECUTED",
   "native_elf": {
-    "sha256": "2ef90ff89602e1388cab26cc9232359ef2e157183f79d7b370d08b900f85e964",
+    "sha256": "83eb16adf9e37cb7651fc6bc667adf7496729c5132e6503e44a930aa588b775b",
     "bytes": 30422112,
     "needed": [
       "libkernel.so",
@@ -1132,5 +1132,13 @@
     },
     "execution": "HOST_SIMULATED_VIDEOOUT_AND_GPU_FENCE"
   },
-  "stat72_lock_sha256": "ab9df085e56a155542eeaf94ffddc2e0ac8a4aaeb54fcef8694cc8ab233824ee"
+  "stat72_lock_sha256": "a271228b9a6ba9a8c4f8ac35e9d7d9aec66fd04ed1b1e9d3658110bbc23255f4",
+  "qualification_method": {
+    "scope": "LOCKED_GRAPHICS_ARCHIVES_REUSED_TARGETS_RELINKED",
+    "runtime_headers": "IDENTICAL_TO_PREVIOUS_LOCKED_INPUTS",
+    "input_checks": "BOTH_RUNTIMES_VERIFIED_AGAINST_RESPECTIVE_LOCKS",
+    "graphics_objects": "MATCHED_VERSIONED_ARCHIVE_IDENTITIES",
+    "runtime_lock_change": "CXXABI_AND_UNWIND_GENERIC_DIAGNOSTIC_PATHS",
+    "full_graphics_rebuild": false
+  }
 }
