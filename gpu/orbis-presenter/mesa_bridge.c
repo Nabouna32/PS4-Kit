@@ -10,6 +10,7 @@ static bool owned, failed, quarantined;
 static bool profile_timing;
 static unsigned timing_frames;
 static uint64_t previous_confirm, max_gpu, max_copy, max_submit, max_confirm, max_interval;
+static uint64_t interval_gpu, interval_copy, interval_submit, interval_confirm;
 
 static uint64_t max_ns(uint64_t a, uint64_t b) { return a > b ? a : b; }
 
@@ -19,6 +20,7 @@ static void reset_timing(void)
 {
     timing_frames = 0;
     previous_confirm = max_gpu = max_copy = max_submit = max_confirm = max_interval = 0;
+    interval_gpu = interval_copy = interval_submit = interval_confirm = 0;
 }
 
 static void log_timing(void)
@@ -31,22 +33,34 @@ static void log_timing(void)
     const uint64_t end = t.ns[KP_T_CONFIRMED];
     if (previous_confirm && end < previous_confirm)
         reset_timing();
-    max_gpu = max_ns(max_gpu, t.ns[KP_T_GPU_END] - t.ns[KP_T_GPU_BEGIN]);
-    max_copy = max_ns(max_copy, t.ns[KP_T_COPY_END] - t.ns[KP_T_COPY_BEGIN]);
-    max_submit = max_ns(max_submit, t.ns[KP_T_SUBMITTED] - t.ns[KP_T_COPY_END]);
-    max_confirm = max_ns(max_confirm, end - t.ns[KP_T_SUBMITTED]);
-    if (previous_confirm)
-        max_interval = max_ns(max_interval, end - previous_confirm);
+    const uint64_t gpu = t.ns[KP_T_GPU_END] - t.ns[KP_T_GPU_BEGIN];
+    const uint64_t copy = t.ns[KP_T_COPY_END] - t.ns[KP_T_COPY_BEGIN];
+    const uint64_t submit = t.ns[KP_T_SUBMITTED] - t.ns[KP_T_COPY_END];
+    const uint64_t confirm = end - t.ns[KP_T_SUBMITTED];
+    max_gpu = max_ns(max_gpu, gpu);
+    max_copy = max_ns(max_copy, copy);
+    max_submit = max_ns(max_submit, submit);
+    max_confirm = max_ns(max_confirm, confirm);
+    if (previous_confirm && end - previous_confirm > max_interval) {
+        max_interval = end - previous_confirm;
+        interval_gpu = gpu;
+        interval_copy = copy;
+        interval_submit = submit;
+        interval_confirm = confirm;
+    }
     previous_confirm = end;
     if (++timing_frames != 60)
         return;
     fprintf(stderr, "Orbis VideoOut timing: frames=%u serial=%lld end_us=%llu "
             "gpu_max_us=%llu copy_max_us=%llu submit_max_us=%llu "
-            "confirm_max_us=%llu interval_max_us=%llu\n",
+            "confirm_max_us=%llu interval_max_us=%llu "
+            "interval_gpu_us=%llu interval_copy_us=%llu interval_submit_us=%llu interval_confirm_us=%llu\n",
             timing_frames, (long long)t.serial, us(end), us(max_gpu), us(max_copy),
-            us(max_submit), us(max_confirm), us(max_interval));
+            us(max_submit), us(max_confirm), us(max_interval), us(interval_gpu),
+            us(interval_copy), us(interval_submit), us(interval_confirm));
     timing_frames = 0;
     max_gpu = max_copy = max_submit = max_confirm = max_interval = 0;
+    interval_gpu = interval_copy = interval_submit = interval_confirm = 0;
 }
 
 
