@@ -1,5 +1,4 @@
 /* SPDX-License-Identifier: MIT */
-/* SPDX-License-Identifier: MIT */
 #ifndef PS4KIT_NV12_COPY_H
 #define PS4KIT_NV12_COPY_H
 
@@ -65,6 +64,11 @@ static inline bool ps4kit_nv12_copy(size_t width, size_t height,
 
     const struct ps4kit_nv12_plane planes[2] = {src_layout.y, src_layout.uv};
     for (size_t i = 0; i < 2; ++i) {
+        /* With equal visible pitches the validated span has no padding. */
+        if (in[i].pitch == planes[i].row_bytes && out[i].pitch == planes[i].row_bytes) {
+            memcpy(out[i].data, in[i].data, planes[i].min_bytes);
+            continue;
+        }
         for (size_t row = 0; row < planes[i].rows; ++row)
             memcpy(out[i].data + row * out[i].pitch, in[i].data + row * in[i].pitch,
                    planes[i].row_bytes);
