@@ -2,8 +2,26 @@
 #include "p010.h"
 #include <assert.h>
 
+static void test_view(void)
+{
+    uint8_t frame[64] = {0};
+    struct ps4kit_nv12_input planes[2] = {{frame, 9, 8}, {frame, 5, 6}};
+    assert(!ps4kit_p010_view(3, 3, frame, sizeof(frame), 8, 20, 10, planes));
+    assert(!ps4kit_p010_view(3, 3, frame, sizeof(frame), 8, 23, 10, planes));
+    assert(!ps4kit_p010_view(3, 3, frame, 41, 8, 24, 10, planes));
+    assert(!ps4kit_p010_view(3, 3, NULL, 42, 8, 24, 10, planes));
+    assert(planes[0].data == frame && planes[0].bytes == 9 && planes[0].pitch == 8);
+    assert(planes[1].data == frame && planes[1].bytes == 5 && planes[1].pitch == 6);
+    assert(ps4kit_p010_view(3, 3, frame, sizeof(frame), 8, 24, 10, planes));
+    assert(planes[0].data == frame && planes[0].bytes == 22 && planes[0].pitch == 8);
+    assert(planes[1].data == frame + 24 && planes[1].bytes == 18 && planes[1].pitch == 10);
+    assert(ps4kit_p010_view(3, 3, frame, 40, 8, 22, 10, planes));
+    assert(planes[1].data == frame + 22);
+}
+
 int main(void)
 {
+    test_view();
     struct ps4kit_nv12_layout layout;
     assert(ps4kit_p010_measure(3, 3, 8, 10, &layout));
     assert(layout.y.row_bytes == 6 && layout.y.rows == 3 && layout.y.min_bytes == 22);
