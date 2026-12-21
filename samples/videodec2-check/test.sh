@@ -15,9 +15,51 @@ static int mode;
 static int queries;
 static int order;
 static _Alignas(16384) char buffer[65536];
+static _Alignas(16384) char regions[3][16384];
+static int live, allocated, active;
+int sceKernelMapNamedFlexibleMemory(void **p, size_t n, int prot, int flags, const char *name)
+{
+    assert(n == 16384 && prot == 3 && !flags && name);
+    if (mode == 20) return -1;
+    *p = regions[0];
+    live = 1;
+    return 0;
+}
+int sceVideodec2QueryDecoderMemoryInfo(const DecoderConfig *c, DecoderMemory *m)
+{
+    assert(order == 3 && c->queue == buffer && c->codec == 1 && c->profile == 100);
+    assert(c->width == 1280 && c->height == 720 && m->size == 72);
+    m->cpu_bytes = mode == 16 ? UINT64_MAX : 1024;
+    m->gpu_bytes = m->shared_bytes = 16384;
+    m->frame = 1382400;
+    m->alignment = mode == 17 ? 3 : 16384;
+    return mode == 15;
+}
+int sceVideodec2CreateDecoder(const DecoderConfig *c, const DecoderMemory *m, void **p)
+{
+    assert(c->queue == buffer && live == 7 && allocated == 6);
+    assert(m->cpu == regions[0] && m->gpu == regions[1] && m->shared == regions[2]);
+    if (mode == 18) return -1;
+    if (mode != 21) *p = regions;
+    active = 1;
+    return 0;
+}
+int sceVideodec2DeleteDecoder(void *p)
+{
+    assert(p == regions && active && live == 7);
+    if (mode == 19) return -1;
+    active = 0;
+    return 0;
+}
 size_t sceKernelGetDirectMemorySize(void) { return 1 << 24; }
 int sceKernelAllocateDirectMemory(off_t a, off_t b, size_t n, size_t align, int t, off_t *p)
 {
+    if (order == 3) {
+        assert(n == 16384 && (t == 3 || t == 0));
+        *p = t == 3 ? 16384 : 32768;
+        allocated |= t == 3 ? 2 : 4;
+        return 0;
+    }
     assert(!a && b == 1 << 24 && n == sizeof(buffer) && align == 16384 && !t);
     order = 1;
     *p = 0;
@@ -25,6 +67,13 @@ int sceKernelAllocateDirectMemory(off_t a, off_t b, size_t n, size_t align, int 
 }
 int sceKernelMapDirectMemory(void **p, size_t n, int prot, int flags, off_t off, size_t align)
 {
+    if (order == 3) {
+        assert(n == 16384 && ((off == 16384 && prot == 0x32) || (off == 32768 && prot == 0x33)));
+        if (mode == 22 && off == 32768) return -1;
+        *p = regions[off / 16384];
+        live |= 1 << (off / 16384);
+        return 0;
+    }
     assert(order == 1 && n == sizeof(buffer) && prot == 0x33 && !flags && !off && align == 16384);
     *p = buffer;
     order = 2;
@@ -41,17 +90,30 @@ int sceVideodec2AllocateComputeQueue(const QueueConfig *c, const ComputeInfo *m,
 int sceVideodec2ReleaseComputeQueue(void *p)
 {
     assert(order == 3 && p == buffer);
+    assert(!active && !allocated && !live);
     order = 4;
     return mode == 9;
 }
 int sceKernelMunmap(void *p, size_t n)
 {
+    assert(!active);
+    for (int i = 0; i < 3; ++i) if (p == regions[i]) {
+        assert(n == 16384 && (live & (1 << i)));
+        live &= ~(1 << i);
+        return 0;
+    }
     assert(order == (mode == 8 ? 3 : 4) && p == buffer && n == sizeof(buffer));
     order = 5;
     return mode == 10;
 }
 int sceKernelReleaseDirectMemory(off_t offset, size_t n)
 {
+    if (offset) {
+        int bit = 1 << (offset / 16384);
+        assert(n == 16384 && !(live & bit) && (allocated & bit));
+        allocated &= ~bit;
+        return 0;
+    }
     assert(order == (mode == 7 ? 2 : 5) && !offset && n == sizeof(buffer));
     order = 6;
     return mode == 11;
@@ -78,11 +140,11 @@ int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *p)
 }
 int main(void)
 {
-    for (mode = 0; mode < 15; ++mode) {
-        queries = 0; order = 0;
+    for (mode = 0; mode < 23; ++mode) {
+        queries = order = live = allocated = active = 0;
         assert(probe_main() == (mode != 0));
         assert(queries == (mode != 1));
-        const int expected[] = {6,0,0,0,0,0,1,6,6,4,5,6,3,6,0};
+        const int expected[] = {6,0,0,0,0,0,1,6,6,4,5,6,3,6,0,6,6,6,6,3,6,3,6};
         assert(order == expected[mode]);
     }
 }
@@ -90,6 +152,6 @@ C
 clang-22 -Wall -Wextra -Werror -Wl,--wrap=socket -I. -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
 cd "$tmp"
 ./check
-test "$(grep -c 'END FAIL' vd2-158.log)" = 13
-test "$(grep -c 'END PASS' vd2-158.log)" = 2
-test "$(grep -c "NET PASS" vd2-158.log)" = 14
+test "$(grep -c 'END FAIL' vd2-161.log)" = 21
+test "$(grep -c 'END PASS' vd2-161.log)" = 2
+test "$(grep -c "NET PASS" vd2-161.log)" = 22
