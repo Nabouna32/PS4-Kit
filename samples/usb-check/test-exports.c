@@ -78,11 +78,11 @@ int main(void)
     int can_unload = 1;
     for (mode = 0; mode <= 3; ++mode) {
         assert(check_exports(stdout, &can_unload));
-        assert(calls == 4);
+        assert(calls == 7);
     }
     for (mode = 4; mode <= 13; ++mode) {
         waited = inits = lists = terms = 0;
-        assert(count_devices(stdout, init, list, term, NULL, &can_unload));
+        assert(count_devices(stdout, init, list, term, NULL, NULL, &can_unload));
         assert(inits == 1 && terms == (mode != 5));
         assert(lists == (mode == 5 ? 0u : mode == 6 || mode == 7 || mode == 9 ? 1u : 6u));
         assert(can_unload == (mode != 11));
@@ -90,12 +90,12 @@ int main(void)
     puts("END_DELAYED");
     for (mode = 14; mode <= 16; ++mode) {
         waited = inits = lists = terms = info_calls = 0;
-        assert(count_devices(stdout, init, list, term, info, &can_unload));
+        assert(count_devices(stdout, init, list, term, info, NULL, &can_unload));
         assert(info_calls == 2 && terms == 1 && can_unload);
     }
     const uint32_t duplicate[] = {7, 7};
     info_calls = 0;
-    assert(describe(stdout, info, duplicate, 2));
-    assert(describe(stdout, info, NULL, 0));
+    assert(describe(stdout, info, duplicate, 2, NULL));
+    assert(describe(stdout, info, NULL, 0, NULL));
     assert(info_calls == 0);
 }

@@ -59,7 +59,7 @@ static int inspect(FILE *log, const char *path, const char *label,
                    id->posix.st_dev != parent->posix.st_dev;
     int changed = id->posix_rc || identity ? -1 : current.st_dev != id->posix.st_dev;
     snprintf(line, sizeof line,
-             "USB272 %s stat=%d distinct=%d open=%d close=%d capacity=%d changed=%d fstat=%d space=%d MiB=%llu\n",
+             "USB274 %s stat=%d distinct=%d open=%d close=%d capacity=%d changed=%d fstat=%d space=%d MiB=%llu\n",
              label, id->posix_rc, distinct, access_error, close_error, capacity, changed, identity, space,
              capacity ? 0ULL : (unsigned long long)(volume.total_bytes >> 20));
     int ok = record(log, line);
@@ -75,7 +75,7 @@ static int inspect(FILE *log, const char *path, const char *label,
     int native_distinct = !parent || parent->native_rc || id->native_rc ? -1 :
                           id->native.st_dev != parent->native.st_dev;
     snprintf(line, sizeof line,
-             "USB272 %s kstat=%08x distinct=%d kopen=%08x kclose=%08x kfstat=%08x kchanged=%d pathDiff=%d fdDiff=%d\n",
+             "USB274 %s kstat=%08x distinct=%d kopen=%08x kclose=%08x kfstat=%08x kchanged=%d pathDiff=%d fdDiff=%d\n",
              label, (unsigned)id->native_rc, native_distinct,
              handle < 0 ? (unsigned)handle : 0u, (unsigned)closed,
              (unsigned)kfd, kchanged, path_diff, fd_diff);
@@ -115,44 +115,44 @@ int main(int argc, char **argv)
     (void)argc; (void)argv;
     const char *root = "";
     if (mkdir(LOG_DIR, 0777) && errno != EEXIST) return 1;
-    FILE *log = fopen(LOG_DIR "/usb-272.log", "a");
+    FILE *log = fopen(LOG_DIR "/usb-274.log", "a");
 #else
     if (argc != 2 || argv[1][0] != '/' || strlen(argv[1]) > 220) return 2;
     const char *root = argv[1];
     FILE *log = stdout;
 #endif
     char line[128];
-    snprintf(line, sizeof line, "USB272 BEGIN time=%lld\n", (long long)time(NULL));
+    snprintf(line, sizeof line, "USB274 BEGIN time=%lld\n", (long long)time(NULL));
     int ok = record(log, line);
     ok &= scan(log, root);
 #ifdef __ORBIS__
     int can_unload = 1;
     int module = sceSysmoduleIsLoaded(ORBIS_SYSMODULE_USB_STORAGE);
     int automount = sceSysmoduleIsLoaded(ORBIS_SYSMODULE_AUTO_MOUNTER_CLIENT);
-    snprintf(line, sizeof line, "USB272 before UsbStorage=%08x AutoMounter=%08x\n",
+    snprintf(line, sizeof line, "USB274 before UsbStorage=%08x AutoMounter=%08x\n",
              (unsigned)module, (unsigned)automount);
     ok &= record(log, line);
     if (ok && !module) ok &= check_exports(log, &can_unload);
     if (ok && module != 0) {
         int load = sceSysmoduleLoadModule(ORBIS_SYSMODULE_USB_STORAGE);
-        snprintf(line, sizeof line, "USB272 load=%08x\n", (unsigned)load);
+        snprintf(line, sizeof line, "USB274 load=%08x\n", (unsigned)load);
         ok &= record(log, line);
         if (!load) {
             module = sceSysmoduleIsLoaded(ORBIS_SYSMODULE_USB_STORAGE);
-            snprintf(line, sizeof line, "USB272 after UsbStorage=%08x\n", (unsigned)module);
+            snprintf(line, sizeof line, "USB274 after UsbStorage=%08x\n", (unsigned)module);
             ok &= record(log, line);
             if (ok && !module) ok &= check_exports(log, &can_unload);
             if (can_unload) {
                 int unload = sceSysmoduleUnloadModule(ORBIS_SYSMODULE_USB_STORAGE);
-                snprintf(line, sizeof line, "USB272 unload=%08x\n", (unsigned)unload);
+                snprintf(line, sizeof line, "USB274 unload=%08x\n", (unsigned)unload);
             } else {
-                snprintf(line, sizeof line, "USB272 skip=unload-after-term-error\n");
+                snprintf(line, sizeof line, "USB274 skip=unload-after-term-error\n");
             }
             ok &= record(log, line);
         }
     }
 #endif
-    ok &= record(log, "USB272 END\n");
+    ok &= record(log, "USB274 END\n");
     if (log && fclose(log)) ok = 0;
     return ok ? 0 : 1;
 }
