@@ -19,9 +19,9 @@ static inline void mix(uint32_t *a, uint32_t *b, uint32_t *c, uint32_t *d,
     *b = rotate_right(*b ^ *c, 7);
 }
 
-static void hash_pixels(uint32_t h[8])
+static void hash_pixels(const uint8_t *pixels, uint32_t h[8])
 {
-    _Static_assert(sizeof pixels % 64 == 0 && sizeof pixels < UINT32_MAX, "BLAKE2s blocks");
+    _Static_assert(FRAME_BYTES % 64 == 0 && FRAME_BYTES < UINT32_MAX, "BLAKE2s blocks");
     _Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "BLAKE2s byte order");
     static const uint32_t iv[8] = {
         0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
@@ -41,13 +41,13 @@ static void hash_pixels(uint32_t h[8])
     };
     memcpy(h, iv, sizeof iv);
     h[0] ^= 0x01010020;
-    for (uint32_t end = 64; end <= sizeof pixels; end += 64) {
+    for (uint32_t end = 64; end <= FRAME_BYTES; end += 64) {
         uint32_t v[16], m[16];
         memcpy(m, pixels + end - 64, sizeof m);
         memcpy(v, h, sizeof iv);
         memcpy(v + 8, iv, sizeof iv);
         v[12] ^= end;
-        if (end == sizeof pixels) v[14] = ~v[14];
+        if (end == FRAME_BYTES) v[14] = ~v[14];
         for (unsigned r = 0; r < 10; ++r) {
             const uint8_t *s = sigma[r];
 #define G(a,b,c,d,i) mix(&v[a], &v[b], &v[c], &v[d], m[s[i]], m[s[(i)+1]])
