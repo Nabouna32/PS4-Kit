@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "idr.inc"
+#include "sequence.inc"
 
 typedef struct {
     uint64_t size;
@@ -39,7 +40,7 @@ static void sync_lines(void *base, size_t bytes)
 #endif
 }
 
-static int verify_picture(FILE *file, const Picture *p, size_t capacity)
+static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigned index)
 {
     size_t stride = p->stride ? p->stride : p->pitch;
     int logged = trace(file, "WIDTH", 0, p->width);
@@ -55,7 +56,7 @@ static int verify_picture(FILE *file, const Picture *p, size_t capacity)
     const uint8_t *pixels = p->base;
     for (unsigned row = 0; row < 360; ++row) {
         for (unsigned x = 0; x < 320; ++x) {
-            unsigned expected = row < 240 ? 32 + 8 * (x / 16) + row / 16 :
+            unsigned expected = row < 240 ? 32 + 8 * index + 8 * (x / 16) + row / 16 :
                                 (x & 1) ? 192 - x / 16 : 64 + (row - 240) / 8;
             if (pixels[row * stride + x] != expected) {
                 trace(file, "PIXEL_MISMATCH", -1, row * 320 + x);
@@ -66,37 +67,76 @@ static int verify_picture(FILE *file, const Picture *p, size_t capacity)
     return trace(file, "NV12_PASS", 0, 115200);
 }
 
-static int decode_idr(FILE *file, void *decoder_handle, Block *pool, size_t frame_size)
+typedef struct {
+    uint64_t size;
+    uint8_t valid, pad[7];
+    uint64_t pts, dts, tag;
+    uint8_t metadata[80];
+} AvcInfo;
+
+_Static_assert(sizeof(AvcInfo) == 120 && offsetof(AvcInfo, pts) == 16, "AVC PTS");
+extern int sceVideodec2GetPictureInfo(const Picture *, AvcInfo *, AvcInfo *);
+
+static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t frame_size)
 {
-    const size_t input_size = (sizeof(idr) + 64 + 16383) & ~(size_t)16383;
+    enum { COUNT = 3, SLOTS = 6, INPUT = 131072 };
+    _Static_assert(sizeof(lengths) / sizeof(*lengths) == COUNT, "AVC units");
     const size_t slot = (frame_size + 16383) & ~(size_t)16383;
-    pool->bytes = input_size + 2 * slot;
+    // Une page séparée après chaque surface pour les métadonnées AVC.
+    const size_t spacing = slot + 16384;
+    pool->bytes = COUNT * INPUT + SLOTS * spacing;
     if (!reserve(file, pool, 2))
         return 0;
     uint8_t *base = pool->base;
     memset(base, 0, pool->bytes);
-    memcpy(base, idr, sizeof(idr));
-    sync_lines(base, pool->bytes);
-    Input input = {.size = sizeof(input), .data = base, .bytes = sizeof(idr), .dts = UINT64_MAX};
-    void *first = base + input_size;
-    void *second = base + input_size + slot;
-    for (int attempt = 0; attempt < 2; ++attempt) {
-        Frame frame = {.size = sizeof(frame), .base = attempt ? second : first, .bytes = slot};
-        Picture picture = {.size = sizeof(picture)};
-        int rc = attempt ? sceVideodec2Flush(decoder_handle, &frame, &picture) :
-                           sceVideodec2Decode(decoder_handle, &input, &frame, &picture);
-        int logged = trace(file, attempt ? "FLUSH" : "DECODE", rc, frame.accepted);
-        logged &= trace(file, "PICTURE", picture.error, picture.valid);
-        if (!logged || rc || picture.error)
+    size_t cursor = 0;
+    for (unsigned i = 0; i < COUNT; ++i) {
+        if (lengths[i] > INPUT - 64 || lengths[i] > sizeof(idr) - cursor)
             return 0;
-        if (!picture.valid)
+        memcpy(base + i * INPUT, idr + cursor, lengths[i]);
+        cursor += lengths[i];
+    }
+    if (cursor != sizeof(idr))
+        return 0;
+    sync_lines(base, pool->bytes);
+    unsigned seen = 0;
+    uint8_t *frames = base + COUNT * INPUT;
+    for (unsigned i = 0; i < SLOTS && seen < COUNT; ++i) {
+        Frame frame = {.size = sizeof(frame), .base = frames + i * spacing, .bytes = slot};
+        Picture p = {.size = sizeof(p)};
+        int rc;
+        if (i < COUNT) {
+            Input input = {.size = sizeof(input), .data = base + i * INPUT, .bytes = lengths[i],
+                           .pts = 90000 + i * 3600, .dts = UINT64_MAX};
+            rc = sceVideodec2Decode(decoder_handle, &input, &frame, &p);
+        } else {
+            rc = sceVideodec2Flush(decoder_handle, &frame, &p);
+        }
+        int logged = trace(file, i < COUNT ? "DECODE" : "FLUSH", rc, frame.accepted);
+        logged &= trace(file, "PICTURE", p.error, p.valid);
+        if (!logged || rc || p.error)
+            return 0;
+        if (!p.valid) {
+            if (i >= COUNT)
+                break;
             continue;
-        if (picture.base != first && (!attempt || picture.base != second)) {
+        }
+        unsigned j = 0;
+        while (j <= i && p.base != frames + j * spacing)
+            ++j;
+        if (j > i || seen > i) {
             trace(file, "UNKNOWN_FRAME", -1, 0);
             return 0;
         }
-        return verify_picture(file, &picture, slot);
+        if (!verify_picture(file, &p, slot, seen))
+            return 0;
+        sync_lines(p.base, spacing);
+        AvcInfo info = {.size = sizeof(info)};
+        rc = sceVideodec2GetPictureInfo(&p, &info, NULL);
+        if (!trace(file, "PTS", rc, info.pts) || rc || info.size != sizeof(info) ||
+            info.valid != 1 || info.pts != 90000 + seen * 3600)
+            return 0;
+        ++seen;
     }
-    trace(file, "NO_PICTURE", -1, 0);
-    return 0;
+    return trace(file, "FRAMES", seen == COUNT ? 0 : -1, seen) && seen == COUNT;
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include <fcntl.h>
 #include <errno.h>
 #include <stddef.h>
 #include <sys/socket.h>
@@ -32,7 +33,7 @@ extern int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *);
 static int trace(FILE *file, const char *stage, int32_t rc, uint64_t bytes)
 {
     char line[192];
-    snprintf(line, sizeof(line), "VD2-164 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
+    snprintf(line, sizeof(line), "VD2-168 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
              (long long)time(NULL), stage, (unsigned)rc, (unsigned long long)bytes);
 #ifdef __ORBIS__
     sceKernelDebugOutText(0, line);
@@ -74,7 +75,7 @@ static int multicast(FILE *file, int join, int leave)
     if (!trace(file, "JOIN", 0, 0))
         goto done;
     local.sin_addr = group.imr_multiaddr;
-    const char message[] = "KIT-VD2-A04";
+    const char message[] = "KIT-VD2-A05";
     char received[sizeof(message) + 1];
     step = "SEND";
     ssize_t n = sendto(fd, message, sizeof(message), 0, (struct sockaddr *)&local, length);
@@ -219,17 +220,48 @@ static int probe(FILE *file)
            result.info.address == NULL && exercise_queue(file, result.info.bytes);
 }
 
+static int check_size(FILE *file)
+{
+#ifdef __ORBIS__
+    _Static_assert(offsetof(struct stat, st_size) == 72, "SDK stat72");
+#endif
+    const char *path = DIR "/vd2-168.tmp";
+    int fd = open(path, O_CREAT | O_EXCL | O_RDWR, 0600);
+    if (fd < 0) {
+        trace(file, "STAT_OPEN", errno, 0);
+        return 0;
+    }
+    static const char data[4099] = {1};
+    struct Sample { struct stat value; unsigned char guard[128]; } a = {0}, b = {0};
+    memset(a.guard, 0xa5, sizeof(a.guard));
+    memset(b.guard, 0xa5, sizeof(b.guard));
+    ssize_t written = write(fd, data, sizeof(data));
+    off_t end = lseek(fd, 0, SEEK_END);
+    int ok = written == sizeof(data) && end == written;
+    int rc = stat(path, &a.value);
+    ok &= trace(file, "STAT", rc ? errno : 0, a.value.st_size) && !rc && a.value.st_size == end;
+    rc = fstat(fd, &b.value);
+    ok &= trace(file, "FSTAT", rc ? errno : 0, b.value.st_size) && !rc && b.value.st_size == end;
+    for (unsigned i = 0; i < sizeof(a.guard); ++i)
+        ok &= a.guard[i] == 0xa5 && b.guard[i] == 0xa5;
+    ok &= close(fd) == 0;
+    ok &= unlink(path) == 0;
+    return ok;
+}
+
 int main(void)
 {
     if (mkdir(DIR, 0777) && errno != EEXIST) {
         trace(NULL, "MKDIR_FAIL", errno, 0);
         return 1;
     }
-    FILE *file = fopen(DIR "/vd2-164.log", "a");
+    FILE *file = fopen(DIR "/vd2-168.log", "a");
     if (!file) {
         trace(NULL, "OPEN_FAIL", errno, 0);
         return 1;
     }
+    int sizes = check_size(file);
+    sizes &= trace(file, sizes ? "SIZE PASS" : "SIZE FAIL", sizes ? 0 : -1, 0);
     int net = multicast(file, IP_ADD_MEMBERSHIP, IP_DROP_MEMBERSHIP);
     int report = trace(file, net ? "NET PASS" : "NET FAIL", net ? 0 : -1, 0);
 #ifdef __ORBIS__
@@ -238,5 +270,5 @@ int main(void)
     int ok = probe(file);
     int logged = trace(file, ok ? "END PASS" : "END FAIL", ok ? 0 : -1, 0);
     int closed = fclose(file);
-    return !(net && report && ok && logged && !closed);
+    return !(sizes && net && report && ok && logged && !closed);
 }

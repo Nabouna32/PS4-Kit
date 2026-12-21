@@ -17,9 +17,10 @@ static int order;
 static _Alignas(16384) char buffer[65536];
 static _Alignas(16384) char regions[3][16384];
 static int live, allocated, active;
-static _Alignas(16384) unsigned char storage[4 * 1024 * 1024];
+static _Alignas(16384) unsigned char storage[10 * 1024 * 1024];
 static int held;
 static void *offered;
+static unsigned submitted, produced;
 static int produce(Frame *f, Picture *p)
 {
     assert(f->size == 32 && p->size == 56 && f->bytes >= 1382400);
@@ -33,7 +34,7 @@ static int produce(Frame *f, Picture *p)
     unsigned char *dst = p->base;
     for (int y = 0; y < 240; y++)
         for (int x = 0; x < 320; x++)
-            dst[y * 384 + x] = 32 + (x / 16) * 8 + y / 16;
+            dst[y * 384 + x] = 32 + 8 * produced + (x / 16) * 8 + y / 16;
     for (int y = 0; y < 120; y++)
         for (int x = 0; x < 160; x++) {
             dst[(240+y)*384 + 2*x] = 64 + y/8;
@@ -50,11 +51,31 @@ static int produce(Frame *f, Picture *p)
 }
 int sceVideodec2Decode(void *h, Input *in, Frame *f, Picture *p)
 {
-    assert(h == regions && active && held && in->size == 48 && in->bytes == sizeof(idr));
-    assert(!memcmp(in->data, idr, sizeof(idr)));
-    offered = f->base;
-    if (mode == 23 || mode == 32) return 0;
+    assert(h == regions && active && held && in->size == 48 && submitted < 3);
+    size_t off = 0;
+    for (unsigned i = 0; i < submitted; ++i) off += lengths[i];
+    assert(in->bytes == lengths[submitted] && !memcmp(in->data, idr + off, in->bytes));
+    assert(in->pts == 90000 + 3600 * submitted);
+    ++submitted;
+    if (mode == 23 || mode == 32) {
+        void *previous = offered;
+        offered = f->base;
+        if (submitted == 1 || mode == 32) return 0;
+        void *next = offered;
+        offered = previous;
+        int rc = produce(f, p);
+        offered = next;
+        return rc;
+    }
     return produce(f, p);
+}
+int sceVideodec2GetPictureInfo(const Picture *p, AvcInfo *info, AvcInfo *second)
+{
+    assert(p->valid && !second && info->size == 120);
+    info->valid = mode != 35;
+    info->pts = 90000 + 3600 * produced + (mode == 34);
+    ++produced;
+    return mode == 36;
 }
 int sceVideodec2Flush(void *h, Frame *f, Picture *p)
 {
@@ -188,7 +209,8 @@ int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *p)
 }
 int main(void)
 {
-    for (mode = 0; mode < 34; ++mode) {
+    for (mode = 0; mode < 37; ++mode) {
+        submitted = produced = 0; offered = NULL;
         queries = order = live = allocated = active = held = 0;
         assert(probe_main() == (mode != 0 && mode != 23));
         assert(queries == (mode != 1));
@@ -201,6 +223,6 @@ bash generate.sh "$tmp"
 clang-22 -Wall -Wextra -Werror -Wl,--wrap=socket -I. -I"$tmp" -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
 cd "$tmp"
 ./check
-test "$(grep -c 'END FAIL' vd2-164.log)" = 31
-test "$(grep -c 'END PASS' vd2-164.log)" = 3
-test "$(grep -c "NET PASS" vd2-164.log)" = 33
+test "$(grep -c 'END FAIL' vd2-168.log)" = 34
+test "$(grep -c 'END PASS' vd2-168.log)" = 3
+test "$(grep -c "NET PASS" vd2-168.log)" = 36
