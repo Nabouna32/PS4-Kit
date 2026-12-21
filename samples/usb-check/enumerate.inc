@@ -9,33 +9,51 @@ static int count_devices(FILE *log, UsbInit init, UsbList list, UsbTerm term, in
 {
     char line[160];
     if (!init || !list || !term)
-        return record(log, "USB268 skip=missing-export\n");
-    if (!record(log, "USB268 stage=init\n")) return 0;
+        return record(log, "USB270 skip=missing-export\n");
+    if (!record(log, "USB270 stage=init\n")) return 0;
     int32_t rc = init(NULL);
-    snprintf(line, sizeof line, "USB268 init=%08x\n", (unsigned)rc);
+    snprintf(line, sizeof line, "USB270 init=%08x\n", (unsigned)rc);
     int ok = record(log, line);
     if (rc) return ok;
     *can_unload = 0;
-#ifdef __ORBIS__
-    sleep(2);
-#endif
-    if (ok && (ok = record(log, "USB268 stage=list\n"))) {
-        // Le compteur est une sortie dans l’exemple PS4. Ne lire aucun identifiant.
-        enum { SLOTS = 256 };
-        static uint32_t ids[SLOTS + 1];
-        ids[SLOTS] = UINT32_MAX;
-        int32_t count = 0;
+    // Inverser la deuxième paire pour distinguer l’ordre et la capacité.
+    const int inputs[] = {0, 8, 8, 0, 0, 8};
+    enum { SLOTS = 256 };
+    static uint32_t ids[SLOTS + 1];
+    int intact = 1;
+    for (unsigned i = 0; ok && intact && i < sizeof inputs / sizeof *inputs; ++i) {
+        if (i == 2 || i == 4) {
+            unsigned delay = i == 2 ? 2 : 4;
+            if (sleep(delay)) {
+                ok = record(log, "USB270 interrupted=1\n");
+                break;
+            }
+        }
+        snprintf(line, sizeof line, "USB270 stage=list step=%u input=%d\n", i, inputs[i]);
+        if (!(ok = record(log, line))) break;
+        for (int j = 0; j <= SLOTS; ++j) ids[j] = UINT32_MAX;
+        int32_t count = inputs[i];
         rc = list(ids, &count);
-        int valid = !rc && count >= 0 && count <= SLOTS && ids[SLOTS] == UINT32_MAX;
-        snprintf(line, sizeof line, "USB268 devices=%08x count=%d valid=%d guard=%d\n",
-                 (unsigned)rc, valid ? (int)count : -1, valid, ids[SLOTS] == UINT32_MAX);
-        ok &= record(log, line);
-#ifdef __ORBIS__
-        if (ok && valid) ok &= scan(log, "");
-#endif
+        intact = ids[SLOTS] == UINT32_MAX;
+        int in_range = count >= 0 && count <= SLOTS;
+        int filled = 0;
+        if (!rc && intact && in_range) {
+            for (int j = 0; j < count; ++j)
+                if (ids[j] != UINT32_MAX) ++filled;
+        }
+        int valid = !rc && intact && in_range && filled == count &&
+                    (!inputs[i] || count <= inputs[i]);
+        snprintf(line, sizeof line,
+                 "USB270 step=%u input=%d devices=%08x count=%d filled=%d valid=%d guard=%d\n",
+                 i, inputs[i], (unsigned)rc, rc ? -1 : (int)count, filled, valid, intact);
+        ok = record(log, line);
+        if (!rc && !in_range) intact = 0;
     }
+#ifdef __ORBIS__
+    if (ok && intact) ok &= scan(log, "");
+#endif
     rc = term();
     *can_unload = rc == 0;
-    snprintf(line, sizeof line, "USB268 term=%08x\n", (unsigned)rc);
+    snprintf(line, sizeof line, "USB270 term=%08x\n", (unsigned)rc);
     return record(log, line) && ok;
 }

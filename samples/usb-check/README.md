@@ -1,9 +1,9 @@
-# 💾 Sonde USB V5
+# 💾 Sonde USB V6
 
-> Version : 5.0 | Dernière mise à jour : 2026-12-21 22:23 (Europe/Paris)
+> Version : 6.0 | Dernière mise à jour : 2026-12-21 22:33 (Europe/Paris)
 
 ## 📌 Résumé
-Sonde Debug KITD00260, version 01.04 de la sonde 260. Examine les deux séries de huit candidats du [relevé de volumes](../../docs/volumes.md) sans parcourir le contenu. Aucun montage, aucune écriture USB. Journal interne ajouté à chaque lancement dans `/data/ps4-kit/usb-268.log`.
+Sonde Debug KITD00260, version 01.05 de la sonde 260. Examine les deux séries de huit candidats du [relevé de volumes](../../docs/volumes.md) sans parcourir le contenu. Aucun montage, aucune écriture USB. Journal interne ajouté à chaque lancement dans `/data/ps4-kit/usb-270.log`.
 
 ## 🧪 Vérification
 Depuis la racine, lancer `bash samples/usb-check/test.sh`. Pour le PKG, définir SDK (export LLVM 22), OPENORBIS (0.5.4), PKGTOOL et ajouter create-fself au PATH. Lancer `bash samples/usb-check/build.sh /chemin/absolu/neuf`. Valider le PKG avec pkg_validate.
@@ -21,13 +21,18 @@ Après la première série, relever sceSysmoduleIsLoaded pour UsbStorage et Auto
 ## 🔍 Analyse Ghidra et V4 (#266)
 Ghidra 12.1.4 en mode sans interface sur libSceUsbStorage.so OpenOrbis 0.5.4 (SHA-256 `3aee3935e4d03be81b30a1aac40eefd0aaa03d9f3210c287987a262f2213ba1c`). Les onze fonctions sceUsbStorage, dont Init, GetDeviceList, GetDeviceInfo et RequestMap, occupent chacune dix octets et terminent par un saut sur place. Cette bibliothèque de liaison ne permet pas de déduire les paramètres, tailles des structures ou conditions de montage. Ne jamais exécuter ces substituts.
 
-La sonde cherche le module chargé par nom exact, avec ou sans suffixe .sprx, sur au plus 256 entrées. list, truncated, infoErrors et matches précisent les limites du relevé. Pour les trois symboles de la V5, present=1 exige un retour nul et un pointeur non nul. Aucune adresse enregistrée. Une résolution réussie ne valide ni la signature ni les droits. Si le module est déjà chargé, la sonde contrôle ses exports sans le décharger.
+La sonde cherche le module chargé par nom exact, avec ou sans suffixe .sprx, sur au plus 256 entrées. list, truncated, infoErrors et matches précisent les limites du relevé. Pour les trois symboles de la V6, present=1 exige un retour nul et un pointeur non nul. Aucune adresse enregistrée. Une résolution réussie ne valide ni la signature ni les droits. Si le module est déjà chargé, la sonde contrôle ses exports sans le décharger.
 
 Les structures de mesure sont initialisées à zéro. kchanged compare les identifiants natifs du chemin et du descripteur. pathDiff et fdDiff comparent les deux interfaces par chemin puis par descripteur. La valeur 1 observe un écart sans prouver un retrait. kfstat vaut ffffffff si l’ouverture native a échoué.
 
-## 🔬 Comptage expérimental V5 (#268)
-Les déclarations de [flatz](https://github.com/flatz/ps4_stub_lib_maker_v2/blob/a8d044c12ea2dc3fa190ce1769eeb48b30d28ed4/include/usb_storage.h) et un exemple applicatif PS4 (PSTools, révision e1cb56b, pluginLib.cpp lignes 101 à 104) concordent sur une initialisation avec attributs optionnels et une liste de valeurs 32 bits. Le test reprend le pointeur nul et le compteur initialisé à zéro observés dans cet exemple. La limite du service et le sens exact du compteur restent à confirmer. Un résultat nul ne suffit pas à exclure les clés.
+## 🔬 Comptage expérimental V6 (#270)
+Les déclarations de [flatz](https://github.com/flatz/ps4_stub_lib_maker_v2/blob/a8d044c12ea2dc3fa190ce1769eeb48b30d28ed4/include/usb_storage.h) et un exemple applicatif PS4 (PSTools, révision e1cb56b, pluginLib.cpp lignes 101 à 104) concordent sur une initialisation avec attributs optionnels et une liste de valeurs 32 bits. La V5 reprend le pointeur nul et le compteur initialisé à zéro observés dans cet exemple. La limite du service et le sens exact du compteur restent à confirmer. Un résultat nul ne suffit pas à exclure les clés.
 
-Exiger un module unique et les trois symboles. Après Init réussi, attendre deux secondes et demander une seule liste. Le tableau réserve 256 entrées et un témoin supplémentaire. Ce témoin détecte une modification après appel sans garantir la protection contre tout dépassement. Retenir count uniquement si valid vaut 1. Aucun identifiant enregistré. Vérifier les chemins avant Term. Si Term échoue, laisser la fin du processus libérer le module. En cas d’arrêt inattendu, relever la dernière étape et ne pas relancer.
+Exiger un module unique et les trois symboles. Après Init réussi, comparer les paires 0 puis 8 immédiatement, 8 puis 0 après deux secondes et 0 puis 8 quatre secondes plus tard. Le tableau réserve 256 entrées et un témoin supplémentaire. Ce témoin détecte une modification après appel sans garantir la protection contre tout dépassement. Retenir count uniquement si valid vaut 1. Aucun identifiant enregistré. Vérifier les chemins avant Term. Si Term échoue, laisser la fin du processus libérer le module. En cas d’arrêt inattendu, relever la dernière étape et ne pas relancer.
 
 Aucun appel à GetDeviceInfo ou RequestMap. Un nombre de périphériques ne donne ni format ni accès aux fichiers.
+
+## 📋 Lecture des six mesures
+step numérote les appels de 0 à 5. input est la valeur initiale du compteur et devices le code retour. Pour les premières count entrées, filled compte celles modifiées par rapport au témoin UINT32_MAX. La sonde rejette un compteur positif sans autant de cases renseignées, une valeur supérieure à la capacité explicite ou un témoin de fin altéré. Une sortie hors tableau ou un témoin altéré arrête la série. Aucune valeur individuelle ne figure dans le journal.
+
+Un compteur nul en entrée et en sortie reste ambigu. Un écart répété selon input suggère un effet de la capacité, un changement entre deux paires suggère un effet du délai. Les appels successifs ne sont pas indépendants. Attendre la sortie de la sonde avant toute manipulation.
