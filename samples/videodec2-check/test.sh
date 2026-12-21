@@ -300,6 +300,8 @@ int main(void)
     short_frame.height = 1084;
     assert(!verify_picture(stderr, &short_frame, sizeof storage, 0, &sample));
     for (mode = 0; mode < 50; ++mode) {
+        if (!CHECK_PIXELS && mode != 0 && mode != 27 && mode != 34 && mode != 37 &&
+            mode != 48 && mode != 49) continue;
         submitted = produced = 0; offered = NULL;
         queries = order = live = allocated = active = held = 0;
         assert(probe_main() == (mode != 0 && mode != 23 && mode != 48 && mode != 39));
@@ -311,29 +313,48 @@ int main(void)
 }
 C
 bash generate.sh "$tmp" --keep-raw
-clang-22 -O2 -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=bind,--wrap=sendto -I. -I"$tmp" -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
+for variant in RELEASE DEBUG QUALIFICATION; do
+    clang-22 "-DPS4_KIT_$variant=1" -O2 -fsanitize=address,undefined -fno-sanitize-recover=all \
+        -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=bind,--wrap=sendto -I. -I"$tmp" \
+        -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
+    if [[ $variant != QUALIFICATION ]]; then
+        (cd "$tmp" && ./check)
+        log="$tmp/vd2-197.log"
+        test "$(grep -c 'END PASS' "$log")" = 2
+        test "$(grep -c 'END FAIL' "$log")" = 4
+        if [[ $variant == RELEASE ]]; then
+            test "$(grep -c 'PTS_ERROR rc=0 bytes=' "$log")" = 2
+            test "$(grep -c 'INVALID_PICTURE ' "$log")" = 1
+            if grep -Eq '^A13 |DECODE_US|HASH_US|PROGRESS_US' "$log"; then exit 1; fi
+        else
+            test "$(grep -c '^A13 ' "$log")" = 1020
+            test "$(grep -c 'HASH_US rc=0 bytes=0$' "$log")" = 2
+        fi
+        mv "$log" "$tmp/$variant.log"
+    fi
+done
 analyser="$PWD/analyse.py"
 cd "$tmp"
 ./check
-test "$(grep -c 'END FAIL' vd2-195.log)" = 41
-test "$(grep -c 'END PASS' vd2-195.log)" = 9
-test "$(grep -c "NET_AUTO PASS" vd2-195.log)" = 48
-test "$(grep -c 'PEER_TIMEOUT rc=0xffffffff bytes=2$' vd2-195.log)" = 1
-test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-195.log)" = 48
-test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-195.log)" -ge 2
-test "$(grep -c 'TEST_BIND ' vd2-195.log)" = 294
-test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-195.log)" = 98
-test "$(grep -c 'AUTO_PORT rc=0 ' vd2-195.log)" = 98
-test "$(grep -c 'MATRIX_INCOMPLETE' vd2-195.log)" = 4
-test "$(grep -c 'NATIVE_BIND ' vd2-195.log)" = 288
-test "$(grep -c 'POOL_EXHAUSTED ' vd2-195.log)" = 2
-test "$(grep -c 'UNKNOWN_FRAME ' vd2-195.log)" = 3
-test "$(grep -c 'REOFFERS rc=0 bytes=507$' vd2-195.log)" -ge 2
-test "$(grep -c 'NV12_BYTES rc=0 bytes=1586304000$' vd2-195.log)" -ge 9
-test "$(grep -c 'PTS_ERROR rc=0 bytes=1922401$' vd2-195.log)" = 1
-test "$(grep -c 'PIXEL_MISMATCH rc=0x1fd bytes=' vd2-195.log)" = 1
+test "$(grep -c 'END FAIL' vd2-197.log)" = 41
+test "$(grep -c 'END PASS' vd2-197.log)" = 9
+test "$(grep -c "NET_AUTO PASS" vd2-197.log)" = 48
+test "$(grep -c 'PEER_TIMEOUT rc=0xffffffff bytes=2$' vd2-197.log)" = 1
+test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-197.log)" = 48
+test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-197.log)" -ge 2
+test "$(grep -c 'TEST_BIND ' vd2-197.log)" = 294
+test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-197.log)" = 98
+test "$(grep -c 'AUTO_PORT rc=0 ' vd2-197.log)" = 98
+test "$(grep -c 'MATRIX_INCOMPLETE' vd2-197.log)" = 4
+test "$(grep -c 'NATIVE_BIND ' vd2-197.log)" = 288
+test "$(grep -c 'POOL_EXHAUSTED ' vd2-197.log)" = 2
+test "$(grep -c 'UNKNOWN_FRAME ' vd2-197.log)" = 3
+test "$(grep -c 'REOFFERS rc=0 bytes=507$' vd2-197.log)" -ge 2
+test "$(grep -c 'NV12_BYTES rc=0 bytes=1586304000$' vd2-197.log)" -ge 9
+test "$(grep -c 'PTS_ERROR rc=0 bytes=1922401$' vd2-197.log)" = 1
+test "$(grep -c 'PIXEL_MISMATCH rc=0x1fd bytes=' vd2-197.log)" = 1
 # Le premier scénario est le témoin positif. Refuser toute perte ou altération.
-sed '/ END PASS /q' vd2-195.log > first.log
+sed '/ END PASS /q' vd2-197.log > first.log
 python3 -B "$analyser" first.log
 for mutation in '/^A13 17 /d' '/^A13 18 /s/$/1/' '/ ELAPSED_US /s/$/1/' '/ END PASS /d'; do
     sed "$mutation" first.log > corrupt.log

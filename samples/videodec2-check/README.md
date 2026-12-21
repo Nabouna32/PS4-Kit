@@ -1,10 +1,22 @@
 # 🎞️ Videodec2 A13
 
-> Version : 1.14 | Dernière mise à jour : 2026-12-21 07:45 (Europe/Paris)
+> Version : 1.15 | Dernière mise à jour : 2026-12-21 08:04 (Europe/Paris)
 
 ## 📌 Résumé
 
-KITV00195 décode 510 images 1920 × 1080 sur un seul décodeur avec quatre surfaces. Le paquet mesure le débit hors affichage, sans audio ni trafic de test réseau. Pour reproduire les essais UDP de la sonde A09, consulter la révision dc44bea.
+La sonde décode 510 images 1920 × 1080 sur un seul décodeur avec quatre surfaces. Le paquet mesure le débit hors affichage, sans audio ni trafic de test réseau. Pour reproduire les essais UDP de la sonde A09, consulter la révision dc44bea.
+
+## 🎛️ Modes de la sonde
+
+Utiliser la [commande build](../../README.md#-modes-de-compilation). Les trois paquets sont compilés avec `-O2` et conservent les contrôles de taille, les PTS, la copie NV12, la propriété des surfaces, les erreurs et la restitution.
+
+| Mode | Identifiant | Suivi vidéo | Pixels |
+|---|---|---|---|
+| release | KITR00197 | Verdict et erreurs sur fichier | Copie |
+| debug | KITD00197 | Klog et intervalles différés | Copie |
+| qualification | KITQ00197 | Klog et intervalles différés | Copie et BLAKE2s |
+
+Le paquet release exclut les mesures vidéo et désactive la sortie noyau à la liaison, y compris les messages du tas commun. Le canal renvoie `-ENOTSUP`. Les contrôles et les retours du runtime restent actifs. Aucun débit interne ne peut être déduit de ce paquet. Le SDK permanent ne change pas.
 
 ## 🔧 Reproduction privée
 
@@ -13,12 +25,14 @@ Définir SDK (export PS4 Kit v2 c42a297), OPENORBIS (0.5.4 verrouillé), PKGTOOL
 ```bash
 export FFMPEG=/chemin/vers/ffmpeg
 bash samples/videodec2-check/test.sh
-bash samples/videodec2-check/build.sh /tmp/kit-vd2-a13
+./ps4-kit build qualification /tmp/kit-vd2-a13
 ```
+
+Pour réutiliser les entrées vérifiées, définir `VD2_REFERENCE` avec le chemin absolu du dossier produit par une première compilation. Les deux fichiers sequence.h264 et sequence.inc sont vérifiés par SHA-256. Une divergence bloque la construction.
 
 Le test hôte conserve les régressions réseau et fichiers. Le paquet est compilé avec VIDEO_ONLY. Deux mires testsrc2 en mouvement opposé sont mélangées et encodées par libx264 en AVC Main 4.0 à 25 images/s. Le flux procédural de 20,4 s contient dix GOP fermés de 51 images (10 IDR, 250 P et 250 B). Le débit mesuré est de 8 067 799 bit/s. Cette charge exerce la prédiction et les changements de GOP, sans reproduire la diversité de films naturels.
 
-Le [générateur](../../toolchain/test-avc-a13.py) verrouille le flux Annex B et les références par SHA-256. FFmpeg 7.0.2 statique Linux x86-64 (SHA-256 `e7e7fb30477f717e6f55f9180a70386c62677ef8a4d4d1a5d948f4098aa3eb99`) vérifie les sorties en ordre de présentation. Le contrôle croise les types de tranches dans le flux et les images décodées. La sonde compare chaque copie compacte entière à son empreinte BLAKE2s-256 Python. Seuls 16 320 octets d’empreintes sont embarqués. Le test hôte relit les pixels bruts temporaires avec un pas simulé de 1936.
+Le [générateur](../../toolchain/test-avc-a13.py) verrouille le flux Annex B et les références par SHA-256. FFmpeg 7.0.2 statique Linux x86-64 (SHA-256 `e7e7fb30477f717e6f55f9180a70386c62677ef8a4d4d1a5d948f4098aa3eb99`) vérifie les sorties en ordre de présentation. Le contrôle croise les types de tranches dans le flux et les images décodées. En qualification, la sonde compare chaque copie compacte entière à son empreinte BLAKE2s-256 Python. Seuls 16 320 octets d’empreintes sont embarqués. Le test hôte relit les pixels bruts temporaires avec un pas simulé de 1936.
 
 ## 📐 Zone visible NV12
 
@@ -26,9 +40,9 @@ Le scénario teste une image codée sur 1088 lignes avec huit lignes masquées e
 
 ## 🧪 Essai PS4
 
-- Après confirmation de disponibilité, installer PS4-Kit-VD2-A13.pkg. Attendre la confirmation de capture klog avant un lancement unique de **PS4 Kit - Videodec2 A13**.
-- Attendre le retour au menu. En cas d’erreur, ne pas relancer. Lire le dernier bloc VD2A13 de `/data/ps4-kit/vd2-195.log` et le corréler à klog.
-- Contrôler FRAMES 510, NV12_BYTES 1586304000, PTS de 90000 à 1922400 par pas de 3600, puis AVC_DELETE, restitution et END PASS. Le journal échantillonne les PTS, le programme vérifie chaque sortie.
+- Après confirmation de disponibilité, installer le paquet du mode choisi et vérifier son identifiant. En debug ou qualification, attendre la capture klog avant un lancement unique.
+- Attendre le retour au menu. En cas d’erreur, ne pas relancer. Lire le dernier bloc VD2A13 de `/data/ps4-kit/vd2-197.log` du mode choisi et le corréler à klog si actif. En release, vérifier le verdict final et les erreurs.
+- En debug et qualification, contrôler FRAMES 510, NV12_BYTES 1586304000, PTS de 90000 à 1922400 par pas de 3600, puis AVC_DELETE, restitution et END PASS. Le journal échantillonne les PTS, le programme vérifie chaque sortie.
 - Vérifier le compte des sorties après vidange et les retours de chaque allocation. Un drain complet signifie ici que les 510 sorties attendues sont reçues, sans appel supplémentaire après la dernière. Une surface acceptée reste indisponible jusqu’au retour identifié, à la copie compacte, au contrôle des pixels et à la vérification des métadonnées. Une offre non acceptée reste réservée. POOL_EXHAUSTED interrompt la séquence. Aucune libération manuelle en cas de propriété ambiguë.
 
 ## ⏱️ Analyse des intervalles
@@ -36,10 +50,10 @@ Le scénario teste une image codée sur 1088 lignes avec huit lignes masquées e
 Après [A12](https://github.com/Nabouna32/PS4-Kit/issues/193), les traces périodiques sont différées jusqu’à la fin du chronométrage. Les détails restent en mémoire pendant la mesure. Après la dernière sortie, la sonde écrit 510 lignes préfixées par `A13 ` dans le fichier uniquement. Les exclure avant comparaison avec klog.
 
 ```bash
-python3 -B samples/videodec2-check/analyse.py vd2-195.log
+python3 -B samples/videodec2-check/analyse.py vd2-197.log
 ```
 
-Le script contrôle chaque exécution, les sommes et le nombre d’appels. Il présente les cumuls, le démarrage, la dernière sortie, le maximum et les intervalles supérieurs à deux fois la médiane hors démarrage. Chaque ligne commence par le numéro de sortie (à partir de 1), le nombre d’appels depuis la précédente et la surface rendue (à partir de 0). Les colonnes suivantes sont en microsecondes.
+Fournir au script un bloc complet debug ou qualification, extrait du journal commun. Le script contrôle chaque exécution, les sommes et le nombre d’appels. Il présente les cumuls, le démarrage, la dernière sortie, le maximum et les intervalles supérieurs à deux fois la médiane hors démarrage. Chaque ligne commence par le numéro de sortie (à partir de 1), le nombre d’appels depuis la précédente et la surface rendue (à partir de 0). Les colonnes suivantes sont en microsecondes.
 
 | Colonnes | Contenu |
 |---|---|

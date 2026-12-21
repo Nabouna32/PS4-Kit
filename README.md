@@ -1,6 +1,6 @@
 # 🧰 PS4 Kit
 
-> Version : 1.12 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
+> Version : 1.13 | Dernière mise à jour : 2026-12-21 08:04 (Europe/Paris)
 
 SDK communautaire pour développer des applications C et C++ sur PlayStation 4 avec [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
 
@@ -29,6 +29,18 @@ Le premier test utilise les compilateurs de l’hôte ; `HOST_CC` et
 `HOST_CXX` les sélectionnent sans changer la cible Orbis. Le second
 contrôle aussi la compilation et le lien d’un consommateur de l’export.
 **Aucun de ces contrôles ne lance une application sur PS4.**
+
+## 🎛️ Modes de compilation
+
+Les trois modes utilisent le même export et la même ABI. La cible intégrée est la [sonde Videodec2](samples/videodec2-check/README.md), qui précise les prérequis, les mesures et la procédure de test.
+
+```bash
+./ps4-kit build debug
+./ps4-kit build release
+./ps4-kit build qualification
+```
+
+La commande affiche un dossier temporaire neuf. Pour choisir la destination, ajouter un chemin absolu encore inexistant. Pour un autre consommateur, employer `./ps4-kit build release -- commande arguments`. La commande reçoit `PS4_KIT_MODE` et `PS4_KIT_MODE_FLAG` (par exemple `-DPS4_KIT_RELEASE=1`). Son script doit appliquer ce drapeau au compilateur et définir sa politique de journalisation. Aucune application existante n’est modifiée automatiquement.
 
 ## 🧭 Compiler avec PS4 Kit
 

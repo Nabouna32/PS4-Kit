@@ -24,6 +24,8 @@ jobs:
         run: ./ps4-kit check
       - name: Vérifier les arguments de la commande check
         run: bash toolchain/test-check-command.sh
+      - name: Vérifier les modes de compilation
+        run: bash toolchain/test-build-modes.sh
       - name: Comparer les preuves Mesa aux verrous
         run: python3 -B gpu/check-mesa-proof-locks.py
       - name: Vérifier les capacités du sous-ensemble Direct3D 9

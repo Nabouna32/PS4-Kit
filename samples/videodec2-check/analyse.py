@@ -26,7 +26,7 @@ def analyse(lines):
             require(row["image"] == len(rows) + 1 and row["slot"] < 4, line)
             require(sum(row[k] for k in STAGES) == row["gap"], line)
             rows.append(row)
-        match = re.fullmatch(r"VD2-195 \S+ \d+ (\w+) rc=0 bytes=(\d+)", line)
+        match = re.fullmatch(r"VD2-197 \S+ \d+ (\w+) rc=0 bytes=(\d+)", line)
         if match:
             name, value = match.groups()
             counters.setdefault(name, []).append(int(value))
