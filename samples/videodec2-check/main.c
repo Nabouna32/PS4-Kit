@@ -191,7 +191,7 @@ int main(void)
     int sizes = check_size(file);
     sizes &= trace(file, sizes ? "SIZE PASS" : "SIZE FAIL", sizes ? 0 : -1, 0);
     int net = multicast(file);
-    int report = trace(file, net ? "NET PASS" : "NET FAIL", net ? 0 : -1, 0);
+    int report = trace(file, net ? "NET55353 PASS" : "NET55353 FAIL", net ? 0 : -1, 0);
 #ifdef __ORBIS__
     _Static_assert(IP_ADD_MEMBERSHIP == 12 && IP_DROP_MEMBERSHIP == 13, "SDK multicast");
 #endif
