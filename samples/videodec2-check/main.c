@@ -34,7 +34,9 @@ extern int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *);
 static int trace(FILE *file, const char *stage, int32_t rc, uint64_t bytes)
 {
 #if !MEASURE
-    if (!rc && strcmp(stage, "END PASS") && strcmp(stage, "END FAIL")) return 1;
+    // Une API peut réussir et livrer une image ou un PTS invalide.
+    if (!rc && strncmp(stage, "END ", 4) && strncmp(stage, "INVALID_", 8) &&
+        !strstr(stage, "_ERROR")) return 1;
 #endif
     char line[192];
     snprintf(line, sizeof(line), "VD2-197 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",

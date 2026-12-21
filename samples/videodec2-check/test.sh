@@ -323,6 +323,8 @@ for variant in RELEASE DEBUG QUALIFICATION; do
         test "$(grep -c 'END PASS' "$log")" = 2
         test "$(grep -c 'END FAIL' "$log")" = 4
         if [[ $variant == RELEASE ]]; then
+            test "$(grep -c 'PTS_ERROR rc=0 bytes=' "$log")" = 2
+            test "$(grep -c 'INVALID_PICTURE ' "$log")" = 1
             if grep -Eq '^A13 |DECODE_US|HASH_US|PROGRESS_US' "$log"; then exit 1; fi
         else
             test "$(grep -c '^A13 ' "$log")" = 1020
