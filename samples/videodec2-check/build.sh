@@ -9,9 +9,10 @@ lib="$OPENORBIS/lib/libSceVideodec2.so"
 echo "ce337199daa267e6595514ed0732abd403c07f56043f6696d9ad078939c324da  $lib" | sha256sum -c -
 [[ "$d" == /* && ! -e "$d/stage" && ! -e "$d/out" ]] || { echo "Sortie occupée ou relative" >&2; exit 1; }
 mkdir -p "$d/stage/sce_sys" "$d/out"
-"$SDK/bin/ps4-kit-cc" -DBUILD_ID='"VD2A03"' -Wall -Wextra -Werror \
+bash samples/videodec2-check/generate.sh "$d"
+"$SDK/bin/ps4-kit-cc" -I"$d" -DBUILD_ID='"VD2A04"' -Wall -Wextra -Werror \
     samples/videodec2-check/main.c -lSceSysmodule -L"$OPENORBIS/lib" -lSceVideodec2 -o "$d/probe.elf"
 readelf -dW "$d/probe.elf" | grep -F '[libSceVideodec2.so]'
-create-fself -in="$d/probe.elf" -out="$d/probe.oelf" --eboot "$d/stage/eboot.bin" --paid 0x3800000000000035
+create-fself -in="$d/probe.elf" -out="$d/probe.oelf" --eboot "$d/stage/eboot.bin" --paid 0x3800000000000045
 cp samples/kit-test/sce_sys/icon0.png "$d/stage/sce_sys/"
-GP4_FILES_MODE=1 NO_RIGHT_SPRX=1 bash scripts/make-pkg.sh "$d/stage" KITV00161 'PS4 Kit - Videodec2 A03' 01.00 VD2PROBE00000003 "$d/out"
+GP4_FILES_MODE=1 NO_RIGHT_SPRX=1 bash scripts/make-pkg.sh "$d/stage" KITV00164 'PS4 Kit - Videodec2 A04' 01.00 VD2PROBE00000004 "$d/out"

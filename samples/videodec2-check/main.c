@@ -32,7 +32,7 @@ extern int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *);
 static int trace(FILE *file, const char *stage, int32_t rc, uint64_t bytes)
 {
     char line[192];
-    snprintf(line, sizeof(line), "VD2-161 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
+    snprintf(line, sizeof(line), "VD2-164 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
              (long long)time(NULL), stage, (unsigned)rc, (unsigned long long)bytes);
 #ifdef __ORBIS__
     sceKernelDebugOutText(0, line);
@@ -74,7 +74,7 @@ static int multicast(FILE *file, int join, int leave)
     if (!trace(file, "JOIN", 0, 0))
         goto done;
     local.sin_addr = group.imr_multiaddr;
-    const char message[] = "KIT-VD2-A03";
+    const char message[] = "KIT-VD2-A04";
     char received[sizeof(message) + 1];
     step = "SEND";
     ssize_t n = sendto(fd, message, sizeof(message), 0, (struct sockaddr *)&local, length);
@@ -225,7 +225,7 @@ int main(void)
         trace(NULL, "MKDIR_FAIL", errno, 0);
         return 1;
     }
-    FILE *file = fopen(DIR "/vd2-161.log", "a");
+    FILE *file = fopen(DIR "/vd2-164.log", "a");
     if (!file) {
         trace(NULL, "OPEN_FAIL", errno, 0);
         return 1;
@@ -233,8 +233,7 @@ int main(void)
     int net = multicast(file, IP_ADD_MEMBERSHIP, IP_DROP_MEMBERSHIP);
     int report = trace(file, net ? "NET PASS" : "NET FAIL", net ? 0 : -1, 0);
 #ifdef __ORBIS__
-    int bsd = multicast(file, 12, 13);
-    report &= trace(file, bsd ? "BSD PASS" : "BSD FAIL", bsd ? 0 : -1, 0);
+    _Static_assert(IP_ADD_MEMBERSHIP == 12 && IP_DROP_MEMBERSHIP == 13, "SDK multicast");
 #endif
     int ok = probe(file);
     int logged = trace(file, ok ? "END PASS" : "END FAIL", ok ? 0 : -1, 0);

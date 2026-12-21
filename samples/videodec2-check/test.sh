@@ -17,6 +17,50 @@ static int order;
 static _Alignas(16384) char buffer[65536];
 static _Alignas(16384) char regions[3][16384];
 static int live, allocated, active;
+static _Alignas(16384) unsigned char storage[4 * 1024 * 1024];
+static int held;
+static void *offered;
+static int produce(Frame *f, Picture *p)
+{
+    assert(f->size == 32 && p->size == 56 && f->bytes >= 1382400);
+    f->accepted = 1;
+    p->valid = p->count = p->codec = 1;
+    p->width = 320;
+    p->height = 240;
+    p->stride = 384;
+    p->bytes = f->bytes;
+    p->base = mode == 23 ? offered : f->base;
+    unsigned char *dst = p->base;
+    for (int y = 0; y < 240; y++)
+        for (int x = 0; x < 320; x++)
+            dst[y * 384 + x] = 32 + (x / 16) * 8 + y / 16;
+    for (int y = 0; y < 120; y++)
+        for (int x = 0; x < 160; x++) {
+            dst[(240+y)*384 + 2*x] = 64 + y/8;
+            dst[(240+y)*384 + 2*x+1] = 192 - x/8;
+        }
+    if (mode == 24) dst[239*384+319]++;
+    if (mode == 25) dst[359*384+319]++;
+    if (mode == 26) p->base = storage;
+    if (mode == 27) p->bytes = 115200;
+    if (mode == 28) p->format = 1;
+    if (mode == 29) p->error = 1;
+    if (mode == 30) p->stride = UINT32_MAX;
+    return mode == 31;
+}
+int sceVideodec2Decode(void *h, Input *in, Frame *f, Picture *p)
+{
+    assert(h == regions && active && held && in->size == 48 && in->bytes == sizeof(idr));
+    assert(!memcmp(in->data, idr, sizeof(idr)));
+    offered = f->base;
+    if (mode == 23 || mode == 32) return 0;
+    return produce(f, p);
+}
+int sceVideodec2Flush(void *h, Frame *f, Picture *p)
+{
+    assert(h == regions && active && held && f->base != offered);
+    return mode == 32 ? 0 : produce(f, p);
+}
 int sceKernelMapNamedFlexibleMemory(void **p, size_t n, int prot, int flags, const char *name)
 {
     assert(n == 16384 && prot == 3 && !flags && name);
@@ -54,6 +98,7 @@ int sceVideodec2DeleteDecoder(void *p)
 size_t sceKernelGetDirectMemorySize(void) { return 1 << 24; }
 int sceKernelAllocateDirectMemory(off_t a, off_t b, size_t n, size_t align, int t, off_t *p)
 {
+    if (active) { assert(n <= sizeof(storage) && !t); *p = 65536; return mode == 33; }
     if (order == 3) {
         assert(n == 16384 && (t == 3 || t == 0));
         *p = t == 3 ? 16384 : 32768;
@@ -67,6 +112,7 @@ int sceKernelAllocateDirectMemory(off_t a, off_t b, size_t n, size_t align, int 
 }
 int sceKernelMapDirectMemory(void **p, size_t n, int prot, int flags, off_t off, size_t align)
 {
+    if (active) { assert(off == 65536 && prot == 0x33); *p = storage; held = 1; return 0; }
     if (order == 3) {
         assert(n == 16384 && ((off == 16384 && prot == 0x32) || (off == 32768 && prot == 0x33)));
         if (mode == 22 && off == 32768) return -1;
@@ -97,6 +143,7 @@ int sceVideodec2ReleaseComputeQueue(void *p)
 int sceKernelMunmap(void *p, size_t n)
 {
     assert(!active);
+    if (p == storage) { assert(held); held = 0; return 0; }
     for (int i = 0; i < 3; ++i) if (p == regions[i]) {
         assert(n == 16384 && (live & (1 << i)));
         live &= ~(1 << i);
@@ -108,6 +155,7 @@ int sceKernelMunmap(void *p, size_t n)
 }
 int sceKernelReleaseDirectMemory(off_t offset, size_t n)
 {
+    if (offset == 65536) { assert(!held && !active); return 0; }
     if (offset) {
         int bit = 1 << (offset / 16384);
         assert(n == 16384 && !(live & bit) && (allocated & bit));
@@ -140,18 +188,19 @@ int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *p)
 }
 int main(void)
 {
-    for (mode = 0; mode < 23; ++mode) {
-        queries = order = live = allocated = active = 0;
-        assert(probe_main() == (mode != 0));
+    for (mode = 0; mode < 34; ++mode) {
+        queries = order = live = allocated = active = held = 0;
+        assert(probe_main() == (mode != 0 && mode != 23));
         assert(queries == (mode != 1));
         const int expected[] = {6,0,0,0,0,0,1,6,6,4,5,6,3,6,0,6,6,6,6,3,6,3,6};
-        assert(order == expected[mode]);
+        assert(order == (mode < 23 ? expected[mode] : 6));
     }
 }
 C
-clang-22 -Wall -Wextra -Werror -Wl,--wrap=socket -I. -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
+bash generate.sh "$tmp"
+clang-22 -Wall -Wextra -Werror -Wl,--wrap=socket -I. -I"$tmp" -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
 cd "$tmp"
 ./check
-test "$(grep -c 'END FAIL' vd2-161.log)" = 21
-test "$(grep -c 'END PASS' vd2-161.log)" = 2
-test "$(grep -c "NET PASS" vd2-161.log)" = 22
+test "$(grep -c 'END FAIL' vd2-164.log)" = 31
+test "$(grep -c 'END PASS' vd2-164.log)" = 3
+test "$(grep -c "NET PASS" vd2-164.log)" = 33
