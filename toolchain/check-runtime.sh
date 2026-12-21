@@ -55,6 +55,7 @@ echo "PASS volumes"
 timeout 15 "$tmp/mix"
 python3 -B toolchain/test-diff-orbis-sdk.py
 python3 -B toolchain/test-network-contract.py
+python3 -B toolchain/test-dialog-contract.py
 "${HOST_CC:-clang-22}" -std=c11 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-resource-budget.c -o "$tmp/resources"
 timeout 10 "$tmp/resources"
 if (( $# )); then
