@@ -43,7 +43,6 @@ case "$action" in
                 exit 1
             fi
         fi
-        export PS4_KIT_ORBIS_STAT72=1
         exec bash "$root/toolchain/build-orbis-runtime.sh" "$workspace" ;;
     inputs) exec python3 -B "$root/toolchain/link_tools.py" "$@" ;;
     mesa) exec python3 -B "$root/gpu/qualify-mesa.py" "$@" ;;

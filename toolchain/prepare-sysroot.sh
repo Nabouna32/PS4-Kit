@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Create $PS4_SYSROOT/libc-overlay: patched copies of OpenOrbis C headers that
-# conflict with libc++ 21. The overlay is searched before $OPENORBIS/include.
+# conflict with libc++. The overlay is searched before $OPENORBIS/include.
 # Generated here: the headers derived from OpenOrbis' own (math.h, time.h, signal.h) and DolphinPS4's
 # FreeBSD values. Then the checked-in toolchain/libc-overlay (PSChrome's FreeBSD-layout socket,
 # netinet, poll and fcntl headers, and the FreeBSD headers OpenOrbis lacks) goes over it, and
@@ -442,15 +442,12 @@ cp -r "$HERE/libc-overlay/." "$OVERLAY/"
 # The PS4 signal context layout and machine/fpu.h, checked by the compiler.
 bash "$HERE/ucontext-overlay.sh"
 
-# Experimental Orbis profile only. Do not mix objects compiled with different stat layouts.
-if [[ "${PS4_KIT_ORBIS_STAT72:-0}" == 1 ]]; then
-    [[ "$CLANG_VER" == 22 ]] || { echo "stat72 requires LLVM 22" >&2; exit 1; }
-    src="$OPENORBIS/include/bits/stat.h"
-    [[ $(grep -c 'mode_t st_mode;' "$src") == 1 ]]
-    sed 's/mode_t st_mode;/uint16_t st_mode;/' "$src" > "$OVERLAY/bits/stat.h"
-    for lang in c c++; do
-        # shellcheck disable=SC2086
-        "$PS4_CC" $PS4_BASE_FLAGS -x "$lang" -fsyntax-only - <<'CHECK'
+src="$OPENORBIS/include/bits/stat.h"
+[[ $(grep -c 'mode_t st_mode;' "$src") == 1 ]]
+sed 's/mode_t st_mode;/uint16_t st_mode;/' "$src" > "$OVERLAY/bits/stat.h"
+for lang in c c++; do
+    # shellcheck disable=SC2086
+    "$PS4_CC" $PS4_BASE_FLAGS -x "$lang" -fsyntax-only - <<'CHECK'
 #include <sys/stat.h>
 #ifndef __cplusplus
 #define static_assert _Static_assert
@@ -459,8 +456,4 @@ static_assert(sizeof(struct stat) == 120, "stat");
 static_assert(__builtin_offsetof(struct stat, st_size) == 72, "size");
 static_assert(__builtin_offsetof(struct stat, st_blocks) == 80, "blocks");
 CHECK
-    done
-elif [[ -e "$OVERLAY/bits/stat.h" ]]; then
-    echo "Use a clean sysroot when changing the stat ABI" >&2
-    exit 1
-fi
+done

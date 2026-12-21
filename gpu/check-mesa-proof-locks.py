@@ -8,7 +8,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 native_lock = ROOT / "gpu/orbis-mesa-native.lock.json"
-stat72_lock = ROOT / "toolchain/orbis-stat72.lock.json"
+headers_lock = ROOT / "toolchain/orbis-abi.lock.json"
 
 
 def digest(path):
@@ -18,8 +18,8 @@ def digest(path):
 def check():
     mesa_tree = json.loads(native_lock.read_bytes())["patched_tree"]
     expected = {"native_lock_sha256": digest(native_lock), "mesa_tree": mesa_tree,
-                "stat72_lock_sha256": digest(stat72_lock)}
-    path = ROOT / "docs/evidence/orbis-mesa-stat72.json"
+                "headers_lock_sha256": digest(headers_lock)}
+    path = ROOT / "docs/evidence/orbis-mesa-abi.json"
     proof = json.loads(path.read_bytes())
     errors = [f"{path.relative_to(ROOT)} : champ périmé {key}"
               for key, value in expected.items() if proof.get(key) != value]

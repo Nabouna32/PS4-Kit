@@ -3,7 +3,7 @@
   "status": "ELF_LINKED_NOT_EXECUTED",
   "mesa_tree": "06a591d2fa9bed376c738d8455a70dab1b903e71",
   "patches_replayed": 48,
-  "kit_commit": "89f9642760ec2bf1261aa132e5fce38534519ffe",
+  "kit_commit": "c4bcebd0dc2cad0c8e400dabe93782d3ca65a080",
   "probe_sha256": "30d4cf6062c8ed86778d420536de057d8402d380d3541949e016b4b590607c6c",
   "lock_sha256": "6f1d5a7a84e3324ba054b813b032afec1e0f9c570209628e1b62f55dc1939248",
   "build_id": "ca1efb5a0d795795c9a57d3ea1e28cba8b83e4dbe1a837d1762fd0f4b1e048ad",
@@ -1137,5 +1137,5 @@
     },
     "execution": "HOST_SIMULATED_VIDEOOUT_AND_GPU_FENCE"
   },
-  "stat72_lock_sha256": "a271228b9a6ba9a8c4f8ac35e9d7d9aec66fd04ed1b1e9d3658110bbc23255f4"
+  "headers_lock_sha256": "cf13b3f890ea93af68fd83489c017fae9a7144ec92df1e69a228470319870615"
 }

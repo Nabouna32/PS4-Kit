@@ -55,7 +55,7 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
     mesa = work / "mesa-stable"
     locked = LOCK["mesa"]
     require((runtime / "sysroot/libc-overlay/bits/stat.h").is_file(),
-            "PS4 Kit requires orbis-stat72. Rebuild the runtime in a fresh workspace.")
+            "PS4 Kit requires the stat header. Rebuild the runtime in a fresh workspace.")
     other_build = "build-mesa" if NATIVE else "build-mesa-native"
     require(not (work / other_build).exists(), "Use a fresh graphics workspace for this route")
     if mesa_source is not None:
@@ -99,12 +99,12 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
             "Clock runtime source differs")
     require(clock_lock["build_recipe_sha256"] == digest(KIT / "toolchain/build-orbis-runtime.sh"),
             "Clock runtime build recipe differs")
-    abi = json.loads((KIT / "toolchain/orbis-stat72.lock.json").read_text())
+    abi = json.loads((KIT / "toolchain/orbis-abi.lock.json").read_text())
     require(abi["prepare_sha256"] == digest(KIT / "toolchain/prepare-sysroot.sh"),
             "Unqualified sysroot recipe")
     for name, sha in abi["headers"].items():
         require(link.prepare.tree_digest(runtime / "sysroot" / name) == sha,
-                f"Unexpected stat72 headers: {name}")
+                f"Unexpected ABI headers: {name}")
     archives = abi["archives"]
     require(set(archives) == set(clock_lock["archives"]), "Runtime set differs")
     for name, sha in archives.items():
@@ -403,7 +403,7 @@ if __name__ == "__main__":
         verify_inputs(work, runtime, c_inputs, archive, args.mesa_source)
         build(work, runtime, c_inputs, args.jobs)
         result = qualify(work, runtime, c_inputs, archive, probe, output)
-        result["stat72_lock_sha256"] = digest(KIT / "toolchain/orbis-stat72.lock.json")
+        result["headers_lock_sha256"] = digest(KIT / "toolchain/orbis-abi.lock.json")
         (output / "evidence.json").write_text(json.dumps(result, indent=2) + "\n")
         print(json.dumps({k: v for k, v in result["elf"].items() if k != "import_providers"}, indent=2))
         if NATIVE:
