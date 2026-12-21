@@ -8,6 +8,8 @@ target_compile_options(hello PRIVATE -Wall -Wextra -Werror)
 
 option(TEST_GRAPHICS "Link the PS4 Kit EGL probe" OFF)
 if(TEST_GRAPHICS)
+  add_executable(yuv_transfer ../../gpu/test-yuv-transfer.c)
+  target_link_libraries(yuv_transfer PRIVATE PS4Kit::Graphics)
   add_executable(egl_probe ../../gpu/egl-probe.c)
   target_link_libraries(egl_probe PRIVATE PS4Kit::Graphics)
 endif()
