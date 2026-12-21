@@ -1,6 +1,6 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-21 03:13 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-21 11:25 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
@@ -15,6 +15,22 @@ Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désorma
 | [VideoOut](docs/videoout.md) | Relecture en cache privilégiée, copie compacte, retrait du dernier tampon et mesure facultative des confirmations. |
 | [Images](docs/nv12.md) | Vue CPU sans copie pour NV12 linéaire et outils de mesure et de copie P010LE. |
 | Direct3D 9 expérimental | Bandes de triangles, découpage, mélange alpha et textures X8 opaques. |
+| [Applications](docs/integration.md) | Modes Debug et Release, contrôle ELF FreeBSD et en-têtes autonomes ([#203](https://github.com/Nabouna32/PS4-Kit/issues/203), [#231](https://github.com/Nabouna32/PS4-Kit/issues/231), [#242](https://github.com/Nabouna32/PS4-Kit/issues/242)). |
+| [Capacités](docs/capacites-orbis.md) | Inventaire des interfaces et distinction entre présence dans le SDK et disponibilité observée ([#229](https://github.com/Nabouna32/PS4-Kit/issues/229), [#232](https://github.com/Nabouna32/PS4-Kit/issues/232)). |
+| [Cycle de vie](docs/lifecycle.md) | Gestion des ressources, suspension, reprise et changement d’utilisateur ([#237](https://github.com/Nabouna32/PS4-Kit/issues/237)). |
+| [Entrées](docs/entrees-orbis.md) et [volumes](docs/volumes.md) | Clavier facultatif et inspection des volumes sans écriture ([#234](https://github.com/Nabouna32/PS4-Kit/issues/234), [#239](https://github.com/Nabouna32/PS4-Kit/issues/239)). |
+| Réseau | Options multicast IPv4 corrigées, requêtes mDNS ponctuelles et réponses unicast ([#183](https://github.com/Nabouna32/PS4-Kit/issues/183), [#233](https://github.com/Nabouna32/PS4-Kit/issues/233)). |
+| [AVC](docs/videodec2.md) | Videodec2 facultatif, en-têtes unifiés, sondes A01 à A14 et copies NV12 ([#200](https://github.com/Nabouna32/PS4-Kit/issues/200), [#206](https://github.com/Nabouna32/PS4-Kit/issues/206), [#230](https://github.com/Nabouna32/PS4-Kit/issues/230)). |
+| [Pixels](docs/images.md) | `pixels.h` convertit GRAY8, RGB8, RGBA8 et BGRA8 et redimensionne au plus proche voisin ([#249](https://github.com/Nabouna32/PS4-Kit/issues/249)). |
+| [Audio](docs/audio.md) | `audio.h` suit les files PCM et les horloges. `mixer.h` mélange des voix mono en stéréo ([#238](https://github.com/Nabouna32/PS4-Kit/issues/238), [#251](https://github.com/Nabouna32/PS4-Kit/issues/251)). |
+
+### 🧪 Outils de qualification
+
+- Transferts NV12 et P010, conversion GLES et niveaux SDR ([#240](https://github.com/Nabouna32/PS4-Kit/issues/240), [#243](https://github.com/Nabouna32/PS4-Kit/issues/243)).
+- Comparaison CPU du mixage et liaison Audiodec isolée ([#244](https://github.com/Nabouna32/PS4-Kit/issues/244)), [ressources et annulation](docs/resource-budget.md) ([#245](https://github.com/Nabouna32/PS4-Kit/issues/245)).
+- [HTTP et TLS locaux](docs/network-contract.md) ([#246](https://github.com/Nabouna32/PS4-Kit/issues/246)), [PNG, JPEG et FreeType sur PC](docs/images.md) ([#247](https://github.com/Nabouna32/PS4-Kit/issues/247)). Ces essais ne fournissent aucun codec supplémentaire dans le SDK.
+
+[Essais à réaliser](docs/a-tester.md) · [Historique complet depuis alpha.3](https://github.com/Nabouna32/PS4-Kit/compare/v0.1.0-alpha.3...main)
 
 La commande `runtime` reconstruit aussi `libps4kit-presenter.a` et fournit le même script `link.x` que l’export SDK.
 
