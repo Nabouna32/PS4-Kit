@@ -298,6 +298,11 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     copy_tree(runtime / "sysroot/include/c++", output / "include/c++")
     copy_libc_headers(runtime, output)
     export_ipv4_multicast(output)
+    # OpenOrbis 0.5.4 fournit ici des prototypes sans contrat de paramètres.
+    legacy = output / "include/orbis/Videodec2.h"
+    require(digest(legacy) == "d627b78353ddb07acc5736c18058aae5eb45e550ffea96946f296c8d5ce207a6",
+            "En-tête Videodec2 amont différent, réviser la compatibilité")
+    legacy.write_text("#pragma once\n#include <ps4-kit/videodec2.h>\n")
     # A consumer may put include/ before libc-overlay/ (e.g. -I vs -isystem).
     # Export the same verified declaration through both search paths.
     shutil.copyfile(output / "libc-overlay/bits/stat.h", output / "include/bits/stat.h")

@@ -41,6 +41,14 @@ check() {
 }
 for mode in debug release; do
     export PS4_KIT_MODE=$mode
+    for driver in ps4-kit-cc ps4-kit-c++; do
+        lang=c
+        if [[ $driver == ps4-kit-c++ ]]; then lang=c++; fi
+        for first in orbis/Videodec2.h ps4-kit/videodec2.h; do
+            "$sdk/bin/$driver" -x "$lang" -include "$first" -include orbis/Videodec2.h \
+                -include ps4-kit/videodec2.h -Werror -fsyntax-only video.c
+        done
+    done
     for ext in c cpp; do
         cc="$sdk/bin/ps4-kit-cc"
         if [[ $ext == cpp ]]; then cc="$sdk/bin/ps4-kit-c++"; fi
