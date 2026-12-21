@@ -46,6 +46,7 @@ for mode in debug release; do
         lang=c
         if [[ $driver == ps4-kit-c++ ]]; then lang=c++; fi
         "$sdk/bin/$driver" -x "$lang" -fsyntax-only "$source_dir/test-capabilities.c"
+        "$sdk/bin/$driver" -x "$lang" "$source_dir/test-mdns.c" -o "$mode-$driver-mdns.elf"
         for header in Net Http Ssl Keyboard CommonDialog ImeDialog MsgDialog; do
             echo "#include <orbis/$header.h>" | "$sdk/bin/$driver" -x "$lang" -fsyntax-only -
         done

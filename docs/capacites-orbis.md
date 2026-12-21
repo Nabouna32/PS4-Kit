@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-21 09:43 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-21 09:47 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -82,3 +82,15 @@ Ps4KitCapabilityV1 video = ps4_kit_query_v1(PS4_KIT_VIDEO_AVC, 0, 0);
 ```
 
 `header` et `library` décrivent le SDK complet au moment de la compilation. Une fonction inconnue renvoie trois états inconnus. La requête ne lance aucune opération système. Pour une observation, passer une fonction `Ps4KitProbe` et son contexte. Elle est appelée une fois par requête reconnue. Elle peut lire le dernier résultat d’ouverture de la ressource et retourner disponibilité, absence, refus, occupation, panne ou état inconnu avec le code natif intact. Le consommateur choisit le moment de la mesure et invalide ses observations à la reprise. Ne pas déduire un état de droits d’un code non identifié.
+
+## 📍 Résolution mDNS ponctuelle
+
+`<ps4-kit/mdns.h>` fournit le format des paquets et leur validation sans ouvrir de socket. Cette API traite les réponses unicast classiques de la [RFC 6762 §6.7](https://www.rfc-editor.org/rfc/rfc6762#section-6.7). Elle ne remplace ni un navigateur de services ni un annonceur. Voir [le témoin](../toolchain/test-mdns.c).
+
+1. Initialiser `Ps4MdnsQuery` à zéro. Choisir un identifiant par requête, un type et une échéance monotone en millisecondes. Fournir le nom DNS non compressé, longueurs de libellés et zéro final inclus. Un libellé d’instance peut contenir un point.
+2. Appeler `ps4_mdns_encode`. Sur réseau autorisé uniquement, envoyer depuis un port UDP éphémère vers 224.0.0.251:5353 sur une interface choisie. Contrôler interface, provenance locale, port source 5353 et destination unicast de la réponse avant décodage. Le transport appartient à l’application.
+3. Appeler `ps4_mdns_decode` avec le temps courant et un tableau distinct du paquet. Exploiter seulement le nombre de résultats indiqué sur succès. L’identifiant, la question, le propriétaire et le type doivent correspondre. Les données TXT et adresses empruntent la mémoire du paquet. Copier avant réutilisation. Une réponse tronquée ne livre aucun résultat.
+4. Suivre PTR vers l’instance puis SRV et TXT sur cette instance, enfin A et AAAA sur la cible SRV. Chaque demande possède sa propre question. Ignorer les sections additionnelles pour la résolution. Un SRV vers la racine indique un service indisponible. Le consommateur choisit entre plusieurs résultats et vérifie leurs données avant usage.
+5. Invalider les résultats à `expires_ms` (maximum 10 secondes) ou immédiatement si `withdrawn` vaut 1. Pour annuler, marquer `cancelled` avant le prochain appel et interrompre l’attente réseau côté transport. Sérialiser ces accès.
+
+**Preuves**. Tests ASan/UBSan hors réseau externe, noms compressés, paquets tronqués, retrait, expiration et échange UDP unicast sur boucle locale. Le témoin utilise deux ports automatiques et une réponse synthétique. Le test sur PS4 avec un répondant autorisé reste suivi dans [#212](https://github.com/Nabouna32/PS4-Kit/issues/212). Maintenir les annonces désactivées.
