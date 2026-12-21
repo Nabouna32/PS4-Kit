@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: MIT
+// Chaque appel conserve le retour brut et errno, sans adresse dans les traces.
+static int net_result(FILE *file, const char *name, int rc)
+{
+    int error = rc < 0 ? errno : 0;
+    return trace(file, name, rc, error) && rc >= 0;
+}
+
+static struct sockaddr_in endpoint(uint32_t address)
+{
+    struct sockaddr_in addr = {.sin_family = AF_INET, .sin_port = htons(5353)};
+#ifdef __ORBIS__
+    addr.sin_len = sizeof(addr);
+#endif
+    addr.sin_addr.s_addr = htonl(address);
+    return addr;
+}
+
+static int open_member(FILE *file, int *fd, struct ip_mreq *group, int *joined)
+{
+    *fd = socket(AF_INET, SOCK_DGRAM, 0);
+    if (!net_result(file, "SOCKET", *fd))
+        return 0;
+    int yes = 1;
+    struct sockaddr_in local = endpoint(INADDR_ANY);
+    int ok = net_result(file, "REUSEADDR", setsockopt(*fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes));
+    ok &= net_result(file, "REUSEPORT", setsockopt(*fd, SOL_SOCKET, SO_REUSEPORT, &yes, sizeof yes));
+    if (!net_result(file, "BIND5353", bind(*fd, (struct sockaddr *)&local, sizeof local)))
+        return 0;
+    unsigned char ttl = 255;
+#ifdef __ORBIS__
+    // Hypothèse BSD isolée de l'export, à comparer aux valeurs publiques.
+    enum { IF_OPT = 9, TTL_OPT = 10 };
+#else
+    enum { IF_OPT = IP_MULTICAST_IF, TTL_OPT = IP_MULTICAST_TTL };
+#endif
+    ok &= net_result(file, "IF", setsockopt(*fd, IPPROTO_IP, IF_OPT,
+                                           &group->imr_interface, sizeof(group->imr_interface)));
+    ok &= net_result(file, "TTL255", setsockopt(*fd, IPPROTO_IP, TTL_OPT, &ttl, sizeof ttl));
+    int rc = setsockopt(*fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, group, sizeof *group);
+    *joined = rc == 0;
+    return net_result(file, "JOIN", rc) && ok;
+}
+
+static int close_member(FILE *file, int fd, struct ip_mreq *group, int joined)
+{
+    if (fd < 0) return 0;
+    int ok = joined && net_result(file, "LEAVE", setsockopt(fd, IPPROTO_IP,
+                                                          IP_DROP_MEMBERSHIP, group, sizeof *group));
+    return net_result(file, "CLOSE", close(fd)) && ok;
+}
+
+static int exchange(FILE *file, int a, int b, int phase)
+{
+    struct sockaddr_in dest = endpoint(0xe00000fbU);
+    // Question DNS A pour un nom réservé, distincte pour chaque sens et phase.
+    unsigned char query[] = {0,0,0,0,0,1,0,0,0,0,0,0, 7,'k','i','t','6','q','0','0',
+                             7,'i','n','v','a','l','i','d',0,0,1,0,1};
+    query[19] += phase;
+    int n = sendto(a, query, sizeof query, 0, (struct sockaddr *)&dest, sizeof dest);
+    if (!net_result(file, "SEND", n) || n != sizeof query) return 0;
+    query[17] = 'r';
+    struct pollfd fds[2] = {{.fd=a,.events=POLLIN}, {.fd=b,.events=POLLIN}};
+    int mask = 0;
+    for (int attempt = 0; attempt < 40 && mask != 3; ++attempt) {
+        int ready = poll(fds, 2, 100);
+        if (!net_result(file, "POLL", ready)) return 0;
+        for (int i = 0; i < 2; ++i) {
+            if (fds[i].revents & (POLLERR | POLLHUP | POLLNVAL)) return 0;
+            if (!(fds[i].revents & POLLIN)) continue;
+            struct sockaddr_in from = {0};
+            socklen_t len = sizeof from;
+            unsigned char buf[sizeof query + 1];
+            n = recvfrom(fds[i].fd, buf, sizeof buf, MSG_DONTWAIT, (struct sockaddr *)&from, &len);
+            if (!net_result(file, i ? "RECV_B" : "RECV_A", n)) return 0;
+            if (len == sizeof from && from.sin_family == AF_INET &&
+                from.sin_addr.s_addr == htonl(PEER_IP) && from.sin_port == dest.sin_port &&
+                n == sizeof query && !memcmp(buf, query, sizeof query))
+                mask |= 1 << i;
+        }
+    }
+    return trace(file, "PEER_MASK", phase, mask) && mask == 3;
+}
+
+static int multicast(FILE *file)
+{
+    struct sockaddr_in peer = endpoint(PEER_IP), local = {0};
+    socklen_t len = sizeof local;
+    int route = socket(AF_INET, SOCK_DGRAM, 0);
+    if (!net_result(file, "ROUTE_SOCKET", route)) {
+        if (route >= 0) close(route);
+        return 0;
+    }
+    int ok = net_result(file, "ROUTE", connect(route, (struct sockaddr *)&peer, sizeof peer));
+    ok &= net_result(file, "LOCAL", getsockname(route, (struct sockaddr *)&local, &len));
+#ifdef __ORBIS__
+    // Comparaison indépendante sur le socket de routage, jamais utilisé pour émettre.
+    if (ok && len == sizeof local && local.sin_addr.s_addr) {
+        unsigned char ttl = 255;
+        int rc = setsockopt(route, IPPROTO_IP, IP_MULTICAST_IF, &local.sin_addr, sizeof local.sin_addr);
+        ok &= trace(file, "SDK_IF", rc, rc < 0 ? errno : 0);
+        rc = setsockopt(route, IPPROTO_IP, IP_MULTICAST_TTL, &ttl, sizeof ttl);
+        ok &= trace(file, "SDK_TTL", rc, rc < 0 ? errno : 0);
+    }
+#endif
+    ok &= net_result(file, "ROUTE_CLOSE", close(route));
+    if (!ok || len != sizeof local || !local.sin_addr.s_addr) return 0;
+#ifdef __ORBIS__
+    if (local.sin_addr.s_addr == peer.sin_addr.s_addr) return 0;
+#endif
+    struct ip_mreq group = {.imr_interface = local.sin_addr};
+    group.imr_multiaddr.s_addr = htonl(0xe00000fbU);
+    int b = -1, jb = 0;
+    ok = trace(file, "OPEN_B", 0, 0);
+    int bound = open_member(file, &b, &group, &jb);
+    ok &= bound;
+    for (int phase = 1; phase <= 2; ++phase) {
+        int a = -1, ja = 0;
+        ok &= trace(file, "OPEN_A", 0, phase);
+        int active = open_member(file, &a, &group, &ja);
+        ok &= active && bound && exchange(file, a, b, phase);
+        ok &= close_member(file, a, &group, ja);
+    }
+    ok &= trace(file, "CLOSE_B", 0, 0);
+    return close_member(file, b, &group, jb) && ok;
+}

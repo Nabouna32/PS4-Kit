@@ -33,7 +33,7 @@ extern int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *);
 static int trace(FILE *file, const char *stage, int32_t rc, uint64_t bytes)
 {
     char line[192];
-    snprintf(line, sizeof(line), "VD2-168 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
+    snprintf(line, sizeof(line), "VD2-175 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
              (long long)time(NULL), stage, (unsigned)rc, (unsigned long long)bytes);
 #ifdef __ORBIS__
     sceKernelDebugOutText(0, line);
@@ -43,79 +43,7 @@ static int trace(FILE *file, const char *stage, int32_t rc, uint64_t bytes)
     return file && fputs(line, file) >= 0 && fflush(file) == 0;
 }
 
-static int multicast(FILE *file, int join, int leave)
-{
-    struct sockaddr_in local = {.sin_family = AF_INET};
-#ifdef __ORBIS__
-    local.sin_len = sizeof(local);
-#endif
-    socklen_t length = sizeof(local);
-    struct ip_mreq group = {0};
-    group.imr_multiaddr.s_addr = htonl(0xefff002aU);
-    int fd = socket(AF_INET, SOCK_DGRAM, 0);
-    if (fd < 0) {
-        trace(file, "SOCKET", errno, 0);
-        return 0;
-    }
-    int joined = 0, ok = 0;
-    const char *step = "BIND";
-    if (bind(fd, (struct sockaddr *)&local, sizeof(local)))
-        goto fail;
-    step = "PORT";
-    if (getsockname(fd, (struct sockaddr *)&local, &length))
-        goto fail;
-    if (length != sizeof(local) || !local.sin_port) {
-        trace(file, "PORT_INVALID", -1, 0);
-        goto done;
-    }
-    step = "JOIN";
-    if (setsockopt(fd, IPPROTO_IP, join, &group, sizeof(group)))
-        goto fail;
-    joined = 1;
-    if (!trace(file, "JOIN", 0, 0))
-        goto done;
-    local.sin_addr = group.imr_multiaddr;
-    const char message[] = "KIT-VD2-A05";
-    char received[sizeof(message) + 1];
-    step = "SEND";
-    ssize_t n = sendto(fd, message, sizeof(message), 0, (struct sockaddr *)&local, length);
-    if (n < 0)
-        goto fail;
-    if (n != sizeof(message)) {
-        trace(file, "SHORT_SEND", -1, n);
-        goto done;
-    }
-    if (!trace(file, "SEND", 0, n))
-        goto done;
-    struct pollfd p = {.fd = fd, .events = POLLIN};
-    step = "POLL";
-    int ready = poll(&p, 1, 1200);
-    if (ready < 0)
-        goto fail;
-    if (!ready || !(p.revents & POLLIN)) {
-        trace(file, ready ? "POLL_ERROR" : "TIMEOUT", p.revents, 0);
-        goto done;
-    }
-    step = "RECV";
-    n = recv(fd, received, sizeof(received), MSG_DONTWAIT);
-    if (n < 0)
-        goto fail;
-    ok = n == sizeof(message) && !memcmp(message, received, sizeof(message));
-    ok &= trace(file, "RECV", ok ? 0 : -1, n);
-    goto done;
-fail:
-    trace(file, step, errno, 0);
-done:
-    if (joined) {
-        int rc = setsockopt(fd, IPPROTO_IP, leave, &group, sizeof(group));
-        ok &= trace(file, "LEAVE", rc ? errno : 0, 0) && !rc;
-    }
-    if (close(fd)) {
-        trace(file, "CLOSE", errno, 0);
-        ok = 0;
-    }
-    return ok;
-}
+#include "multicast.inc"
 
 typedef struct {
     uint64_t size;
@@ -225,7 +153,7 @@ static int check_size(FILE *file)
 #ifdef __ORBIS__
     _Static_assert(offsetof(struct stat, st_size) == 72, "SDK st_size offset");
 #endif
-    const char *path = DIR "/vd2-168.tmp";
+    const char *path = DIR "/vd2-175.tmp";
     int fd = open(path, O_CREAT | O_EXCL | O_RDWR, 0600);
     if (fd < 0) {
         trace(file, "STAT_OPEN", errno, 0);
@@ -255,14 +183,14 @@ int main(void)
         trace(NULL, "MKDIR_FAIL", errno, 0);
         return 1;
     }
-    FILE *file = fopen(DIR "/vd2-168.log", "a");
+    FILE *file = fopen(DIR "/vd2-175.log", "a");
     if (!file) {
         trace(NULL, "OPEN_FAIL", errno, 0);
         return 1;
     }
     int sizes = check_size(file);
     sizes &= trace(file, sizes ? "SIZE PASS" : "SIZE FAIL", sizes ? 0 : -1, 0);
-    int net = multicast(file, IP_ADD_MEMBERSHIP, IP_DROP_MEMBERSHIP);
+    int net = multicast(file);
     int report = trace(file, net ? "NET PASS" : "NET FAIL", net ? 0 : -1, 0);
 #ifdef __ORBIS__
     _Static_assert(IP_ADD_MEMBERSHIP == 12 && IP_DROP_MEMBERSHIP == 13, "SDK multicast");
