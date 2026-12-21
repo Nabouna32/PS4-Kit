@@ -14,7 +14,7 @@ import re
 import subprocess
 import sys
 
-NM = "llvm-nm-21"
+NM = "llvm-nm-22"
 
 
 def symbols(elf):

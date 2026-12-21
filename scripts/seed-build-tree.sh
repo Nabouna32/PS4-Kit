@@ -9,6 +9,9 @@ if [[ -e "$root/sysroot" || -L "$root/sysroot" ]]; then
     echo "Sysroot déjà présent, utiliser un nouveau PSB" >&2
     exit 1
 fi
+case "$(realpath -m "$root")/" in
+    "$(realpath -e "$SEED_SYSROOT")/"*) echo "Sortie imbriquée dans l’export" >&2; exit 1 ;;
+esac
 "$repo/ps4-kit" verify --output "$SEED_SYSROOT"
 mkdir -p "$root"/{src,build,out,logs,oelf,host-tools/bin}
 stage=$(mktemp -d "$root/.seed.XXXXXXXX")

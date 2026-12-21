@@ -1,5 +1,5 @@
-# Shared settings for the kit's PS4 toolchain (clang 22 + libc++ 22 on top of the OpenOrbis C
-# runtime). Source this from the other scripts.
+# Paramètres communs de PS4 Kit pour LLVM 22 et OpenOrbis.
+# Charger depuis les scripts de construction du kit.
 #
 # The build tree lives in WSL (~/ps4kit-build), never on the Windows drive: builds there are several
 # times faster, and toolchain flags (linker script paths) break on the space in "PS4 Projects", so the
