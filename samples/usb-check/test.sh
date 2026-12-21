@@ -15,13 +15,13 @@ grep "slot=2 .*capacity=-1 changed=-1 fstat=-1 space=-1" "$d/result"
 grep 'slot=1 .*open=20 ' "$d/result"
 grep 'slot=2 stat=2 ' "$d/result"
 grep 'slot=7 .*open=0 close=0 capacity=0' "$d/result"
-grep '^USB264 END$' "$d/result"
+grep '^USB266 END$' "$d/result"
 mv "$d/mnt" "$d/other"
 "$d/check" "$d" > "$d/absent"
-grep '^USB264 /data stat=0 ' "$d/absent"
-grep '^USB264 /mnt stat=2 ' "$d/absent"
-test "$(grep -c '^USB264 slot=.* stat=2 distinct=-1 ' "$d/absent")" = 8
-grep '^USB264 END$' "$d/absent"
+grep '^USB266 /data stat=0 ' "$d/absent"
+grep '^USB266 /mnt stat=2 ' "$d/absent"
+test "$(grep -c '^USB266 slot=.* stat=2 distinct=-1 ' "$d/absent")" = 8
+grep '^USB266 END$' "$d/absent"
 # Reproduire le refus de mesure sans masquer une ouverture réussie.
 cat > "$d/deny.c" <<'C'
 #include <errno.h>
@@ -36,5 +36,12 @@ C
 "${HOST_CC:-clang-22}" -Wall -Wextra -Werror -I runtime samples/usb-check/main.c \
     "$d/deny.c" -Wl,--wrap=fstatvfs -o "$d/deny"
 "$d/deny" "$d" > "$d/denied"
-grep '^USB264 /data stat=0 .*open=0 close=0 capacity=-1 changed=0 fstat=0 space=1 ' "$d/denied"
-grep '^USB264 /usb3 stat=0 ' "$d/absent"
+grep '^USB266 /data stat=0 .*open=0 close=0 capacity=-1 changed=0 fstat=0 space=1 ' "$d/denied"
+grep '^USB266 /usb3 stat=0 ' "$d/absent"
+"${HOST_CC:-clang-22}" -Wall -Wextra -Werror -fsanitize=address,undefined \
+    samples/usb-check/test-exports.c -o "$d/exports"
+"$d/exports" > "$d/symbols"
+grep 'sceUsbStorageInit rc=00000000 present=1' "$d/symbols"
+grep 'sceUsbStorageRequestMap rc=ffffffff present=0' "$d/symbols"
+grep 'sceUsbStorageTerm rc=00000000 present=0' "$d/symbols"
+grep 'matches=0 infoErrors=256' "$d/symbols"
