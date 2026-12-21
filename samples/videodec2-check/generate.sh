@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-python3 -B "$(dirname "$0")/../../toolchain/test-avc-720p.py" --emit "$1/sequence.h264"
-xxd -i -n idr "$1/sequence.h264" | sed 's/^unsigned char/static const unsigned char/; /unsigned int idr_len/d' > "$1/idr.inc"
+out=$1
+shift
+python3 -B "$(dirname "$0")/../../toolchain/test-avc-a11.py" "$out" "$@"
+xxd -i -n idr "$out/sequence.h264" | sed 's/^unsigned char/static const unsigned char/; /unsigned int idr_len/d' > "$out/idr.inc"
