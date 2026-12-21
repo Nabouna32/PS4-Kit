@@ -1,8 +1,8 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.19 | Dernière mise à jour : 2026-12-21 11:05 (Europe/Paris)
+> Version : 1.20 | Dernière mise à jour : 2026-12-21 11:25 (Europe/Paris)
 
-[Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149)
+[Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
 Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique uniquement si vous avez besoin de rendu.
 
