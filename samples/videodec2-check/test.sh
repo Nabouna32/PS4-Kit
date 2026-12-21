@@ -35,7 +35,7 @@ static int produce(Frame *f, Picture *p)
     unsigned char *dst = p->base;
     for (int y = 0; y < 240; y++)
         for (int x = 0; x < 320; x++)
-            dst[y * 384 + x] = 32 + (y < 16 && (unsigned)x < 16 * produced ? 8 * (1 + x / 16) : 0) + (x / 16) * 8 + y / 16;
+            dst[y * 384 + x] = 32 + (y < 16 && x < 16 ? 8 * produced : 0) + (x / 16) * 8 + y / 16;
     for (int y = 0; y < 120; y++)
         for (int x = 0; x < 160; x++) {
             dst[(240+y)*384 + 2*x] = 64 + y/8;
@@ -56,7 +56,8 @@ int sceVideodec2Decode(void *h, Input *in, Frame *f, Picture *p)
     size_t off = 0;
     for (unsigned i = 0; i < submitted; ++i) off += lengths[i];
     assert(in->bytes == lengths[submitted] && !memcmp(in->data, idr + off, in->bytes));
-    assert(in->pts == 90000 + 3600 * submitted);
+    static const unsigned pts[] = {90000, 97200, 93600};
+    assert(in->pts == pts[submitted] && in->dts == 86400 + 3600 * submitted);
     ++submitted;
     if (mode == 23 || mode == 32 || mode == 37) {
         void *previous = offered;
@@ -235,8 +236,8 @@ bash generate.sh "$tmp"
 clang-22 -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=sendto -I. -I"$tmp" -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
 cd "$tmp"
 ./check
-test "$(grep -c 'END FAIL' vd2-175.log)" = 34
-test "$(grep -c 'END PASS' vd2-175.log)" = 5
-test "$(grep -c "NET PASS" vd2-175.log)" = 37
-test "$(grep -c 'PEER_MASK rc=0x2 bytes=0$' vd2-175.log)" = 1
-test "$(grep -c 'PEER_MASK rc=0x2 bytes=3$' vd2-175.log)" = 37
+test "$(grep -c 'END FAIL' vd2-178.log)" = 34
+test "$(grep -c 'END PASS' vd2-178.log)" = 5
+test "$(grep -c "NET PASS" vd2-178.log)" = 37
+test "$(grep -c 'PEER_MASK rc=0x2 bytes=0$' vd2-178.log)" = 1
+test "$(grep -c 'PEER_MASK rc=0x2 bytes=3$' vd2-178.log)" = 37
