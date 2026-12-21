@@ -1,9 +1,9 @@
-# 💾 Sonde USB V7
+# 💾 Sonde USB V8
 
-> Version : 7.0 | Dernière mise à jour : 2026-12-21 23:00 (Europe/Paris)
+> Version : 8.0 | Dernière mise à jour : 2026-12-21 23:17 (Europe/Paris)
 
 ## 📌 Résumé
-Sonde Debug KITD00260, version 01.06 de la sonde 260. Examine les deux séries de huit candidats du [relevé de volumes](../../docs/volumes.md) sans parcourir le contenu. Aucun montage, aucune écriture USB. Journal interne ajouté à chaque lancement dans `/data/ps4-kit/usb-272.log`.
+Sonde Debug KITD00260, version 01.07 de la sonde 260. Examine les deux séries de huit candidats du [relevé de volumes](../../docs/volumes.md) et tente de compter les entrées des racines sans ouvrir les fichiers. Aucun montage, aucune écriture USB. Journal interne ajouté à chaque lancement dans `/data/ps4-kit/usb-274.log`.
 
 ## 🧪 Vérification
 Depuis la racine, lancer `bash samples/usb-check/test.sh`. Pour le PKG, définir SDK (export LLVM 22), OPENORBIS (0.5.4), PKGTOOL et ajouter create-fself au PATH. Lancer `bash samples/usb-check/build.sh /chemin/absolu/neuf`. Valider le PKG avec pkg_validate.
@@ -21,7 +21,7 @@ Après la première série, relever sceSysmoduleIsLoaded pour UsbStorage et Auto
 ## 🔍 Analyse Ghidra et V4 (#266)
 Ghidra 12.1.4 en mode sans interface sur libSceUsbStorage.so OpenOrbis 0.5.4 (SHA-256 `3aee3935e4d03be81b30a1aac40eefd0aaa03d9f3210c287987a262f2213ba1c`). Les onze fonctions sceUsbStorage, dont Init, GetDeviceList, GetDeviceInfo et RequestMap, occupent chacune dix octets et terminent par un saut sur place. Cette bibliothèque de liaison ne permet pas de déduire les paramètres, tailles des structures ou conditions de montage. Ne jamais exécuter ces substituts.
 
-La sonde cherche le module chargé par nom exact, avec ou sans suffixe .sprx, sur au plus 256 entrées. list, truncated, infoErrors et matches précisent les limites du relevé. Pour les quatre symboles de la V7, present=1 exige un retour nul et un pointeur non nul. Aucune adresse enregistrée. Une résolution réussie ne valide ni la signature ni les droits. Si le module est déjà chargé, la sonde contrôle ses exports sans le décharger.
+La sonde cherche le module chargé par nom exact, avec ou sans suffixe .sprx, sur au plus 256 entrées. list, truncated, infoErrors et matches précisent les limites du relevé. Pour les sept symboles de la V8, present=1 exige un retour nul et un pointeur non nul. Aucune adresse enregistrée. Une résolution réussie ne valide ni la signature ni les droits. Si le module est déjà chargé, la sonde contrôle ses exports sans le décharger.
 
 Les structures de mesure sont initialisées à zéro. kchanged compare les identifiants natifs du chemin et du descripteur. pathDiff et fdDiff comparent les deux interfaces par chemin puis par descripteur. La valeur 1 observe un écart sans prouver un retrait. kfstat vaut ffffffff si l’ouverture native a échoué.
 
@@ -43,3 +43,10 @@ Après le sixième appel, exiger une liste valide de 1 à 8 entrées distinctes.
 [flatz](https://github.com/flatz/ps4_stub_lib_maker_v2/blob/a8d044c12ea2dc3fa190ce1769eeb48b30d28ed4/include/usb_storage.h) et [shadPS4](https://github.com/shadps4-emu/shadPS4/blob/620a7e1348746cca129265ced1e489e5c127bc5a/src/core/libraries/usbd/usbstorage.cpp) concordent sur deux compteurs 64 bits en tête de structure. Hypothèse expérimentale en octets, convertis en Mio entiers. Comparer à une taille connue. Ne lire totalMiB et availableMiB que si valid=1. La zone de 4096 octets dépasse les deux structures publiées et le témoin ne garantit pas la sûreté de toute version. Effacer la réponse après extraction. Aucun numéro de série publié.
 
 RequestMap reste exclu car les déclarations divergent sur le nombre de paramètres et les droits en lecture seule restent inconnus. La vérification des chemins mesure seulement leur visibilité applicative.
+
+## 📂 Lecture expérimentale V8 (#274)
+Les modèles de [shadPS4](https://github.com/shadps4-emu/shadPS4/blob/620a7e1348746cca129265ced1e489e5c127bc5a/src/core/libraries/usbd/usbstorage.cpp#L391) et [PS4Recomp](https://github.com/wie-project/PS4Recomp/blob/d0f891f49a6ecacb540510b0ad6209d707784a95/pkg/runtime/modules/libSceUsbStorage/ps4_usb_storage.h) suggèrent trois appels Getdents et un en-tête de huit octets. La convention reste à vérifier sur matériel. Exiger les trois symboles du module principal et une capacité cohérente. Ne pas confondre une résolution impossible avec un répertoire vide.
+
+Par volume, au maximum 16 lectures de 64 Kio. Refuser les tailles incohérentes, vérifier la terminaison des noms et fermer chaque descripteur valide une seule fois. La lecture se limite à la racine. Aucune récursion ni ouverture de fichier. Seuls les compteurs sont conservés. Une extension reconnue ne garantit ni le contenu ni sa lecture.
+
+Exiger result=end et close=00000000 pour interpréter le relevé complet. limit signale une troncature, format une entrée incompatible. Les catégories pkg et video concernent uniquement les entrées de type fichier régulier. other regroupe les types inconnus ou différents. En cas de fermeture en erreur ou de témoin altéré, arrêter les inspections et relever le dernier marqueur.

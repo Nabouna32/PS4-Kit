@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include <stdint.h>
+#include "directory.inc"
 #include "info.inc"
 
 typedef int32_t (*UsbInit)(void *);
@@ -7,14 +8,14 @@ typedef int32_t (*UsbList)(uint32_t *, int32_t *);
 typedef int32_t (*UsbTerm)(void);
 
 static int count_devices(FILE *log, UsbInit init, UsbList list, UsbTerm term,
-                         UsbGetInfo get_info, int *can_unload)
+                         UsbGetInfo get_info, const DirectoryOps *ops, int *can_unload)
 {
     char line[160];
     if (!init || !list || !term)
-        return record(log, "USB272 skip=missing-export\n");
-    if (!record(log, "USB272 stage=init\n")) return 0;
+        return record(log, "USB274 skip=missing-export\n");
+    if (!record(log, "USB274 stage=init\n")) return 0;
     int32_t rc = init(NULL);
-    snprintf(line, sizeof line, "USB272 init=%08x\n", (unsigned)rc);
+    snprintf(line, sizeof line, "USB274 init=%08x\n", (unsigned)rc);
     int ok = record(log, line);
     if (rc) return ok;
     *can_unload = 0;
@@ -27,11 +28,11 @@ static int count_devices(FILE *log, UsbInit init, UsbList list, UsbTerm term,
         if (i == 2 || i == 4) {
             unsigned delay = i == 2 ? 2 : 4;
             if (sleep(delay)) {
-                ok = record(log, "USB272 interrupted=1\n");
+                ok = record(log, "USB274 interrupted=1\n");
                 break;
             }
         }
-        snprintf(line, sizeof line, "USB272 stage=list step=%u input=%d\n", i, inputs[i]);
+        snprintf(line, sizeof line, "USB274 stage=list step=%u input=%d\n", i, inputs[i]);
         if (!(ok = record(log, line))) break;
         for (int j = 0; j <= SLOTS; ++j) ids[j] = UINT32_MAX;
         int32_t count = inputs[i];
@@ -46,18 +47,18 @@ static int count_devices(FILE *log, UsbInit init, UsbList list, UsbTerm term,
         int valid = !rc && intact && in_range && filled == count &&
                     (!inputs[i] || count <= inputs[i]);
         snprintf(line, sizeof line,
-                 "USB272 step=%u input=%d devices=%08x count=%d filled=%d valid=%d guard=%d\n",
+                 "USB274 step=%u input=%d devices=%08x count=%d filled=%d valid=%d guard=%d\n",
                  i, inputs[i], (unsigned)rc, rc ? -1 : (int)count, filled, valid, intact);
         ok = record(log, line);
         if (!rc && !in_range) intact = 0;
         if (ok && valid && i + 1 == sizeof inputs / sizeof *inputs)
-            ok = describe(log, get_info, ids, count);
+            ok = describe(log, get_info, ids, count, ops);
     }
 #ifdef __ORBIS__
     if (ok && intact) ok &= scan(log, "");
 #endif
     rc = term();
     *can_unload = rc == 0;
-    snprintf(line, sizeof line, "USB272 term=%08x\n", (unsigned)rc);
+    snprintf(line, sizeof line, "USB274 term=%08x\n", (unsigned)rc);
     return record(log, line) && ok;
 }
