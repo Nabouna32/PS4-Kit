@@ -65,6 +65,24 @@ def copy_libc_headers(runtime, output):
     copy_tree(HERE / "sdk-libc-overlay", target)
 
 
+def export_ipv4_membership(output):
+    """Adapter uniquement les copies publiques des deux en-têtes verrouillés."""
+    for directory in ("libc-overlay", "include"):
+        path = output / directory / "netinet/in.h"
+        header = path.read_text()
+        # A03 (#161) confirme 12/13. Ne pas annoncer les options Linux
+        # de réception qui partagent ces numéros sans contrat Orbis.
+        for old, new in (
+            ("#define IP_RECVTTL         12\n", ""),
+            ("#define IP_RECVTOS         13\n", ""),
+            ("#define IP_ADD_MEMBERSHIP  35\n", "#define IP_ADD_MEMBERSHIP  12\n"),
+            ("#define IP_DROP_MEMBERSHIP 36\n", "#define IP_DROP_MEMBERSHIP 13\n"),
+        ):
+            require(header.count(old) == 1, f"Unexpected multicast declaration in {path}: {old}")
+            header = header.replace(old, new)
+        path.write_text(header)
+
+
 def payload_digest(path):
     # llvm-ar p emits member payloads in archive order, including duplicates.
     sha = hashlib.sha256()
@@ -250,6 +268,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
                     "SDL2", "freetype", "ft2build.h", "stb"))
     copy_tree(runtime / "sysroot/include/c++", output / "include/c++")
     copy_libc_headers(runtime, output)
+    export_ipv4_membership(output)
     if stat72:
         # A consumer may put include/ before libc-overlay/ (e.g. -I vs -isystem).
         # Export the same verified declaration through both search paths.
