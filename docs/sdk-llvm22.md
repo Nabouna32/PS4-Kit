@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-21 03:13 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-21 04:22 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -8,7 +8,18 @@ Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant
 
 ## 📡 Multicast IPv4
 
-Les exports utilisent 12 et 13 pour `IP_ADD_MEMBERSHIP` et `IP_DROP_MEMBERSHIP` dans les deux chemins de recherche. La [sonde A03](https://github.com/Nabouna32/PS4-Kit/issues/161) a confirmé le retour local sur PS4. Les noms Linux `IP_RECVTTL` et `IP_RECVTOS` en conflit sont retirés. Les entrées verrouillées du runtime restent intactes. Régénérer le SDK et recompiler les consommateurs de ces macros. La découverte entre appareils reste à vérifier.
+Les deux chemins publics `include` et `libc-overlay` exposent les mêmes options Orbis. Les sources verrouillées du runtime restent intactes.
+
+| Option IPv4 | Valeur | Argument de setsockopt |
+|---|---:|---|
+| IP_MULTICAST_IF | 9 | struct in_addr |
+| IP_MULTICAST_TTL | 10 | unsigned char |
+| IP_ADD_MEMBERSHIP | 12 | struct ip_mreq |
+| IP_DROP_MEMBERSHIP | 13 | struct ip_mreq |
+
+La [sonde A08](https://github.com/Nabouna32/PS4-Kit/issues/180) a confirmé deux échanges PS4 ↔ PC avec ports automatiques et TTL 255 observé par le PC. Le choix entre plusieurs interfaces et IP_MULTICAST_LOOP restent à qualifier. Les liaisons explicites à 5353 et 55353 ont échoué avec EACCES ([#166](https://github.com/Nabouna32/PS4-Kit/issues/166)).
+
+Pour migrer, générer un export séparé, vérifier son manifeste et recompiler les objets et dépendances qui utilisent ces macros. Les anciens objets conservent 32 et 33. Les noms Linux en conflit `IP_PKTOPTIONS`, `IP_PMTUDISC`, `IP_MTU_DISCOVER`, `IP_RECVTTL` et `IP_RECVTOS` sont absents de ces en-têtes.
 
 ## Entrées
 

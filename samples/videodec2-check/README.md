@@ -1,6 +1,6 @@
 # 🎞️ Videodec2 A08
 
-> Version : 1.8 | Dernière mise à jour : 2026-12-21 04:08 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-21 04:22 (Europe/Paris)
 
 La sonde KITV00180 sépare trois verdicts. SIZE contrôle les fichiers, NET_AUTO les réponses distantes et END le cycle AVC. L’essai réseau exige aussi les observations du PC.
 
@@ -28,7 +28,7 @@ Add-Type -Path ./KitWitness.cs
 - Attendre le retour au menu. En cas d’erreur, ne pas relancer. Lire le dernier bloc VD2A08 de `/data/ps4-kit/vd2-180.log` et le corréler à klog.
 - Les six couples BIND_ANY ou BIND_LOCAL puis TEST_BIND comparent les ports 0, 5353 et 55353 sans partage. Un refus ne bloque pas la suite. PORT_WIRE reconstruit la valeur à partir des deux octets transmis à bind. Ce verdict ne qualifie pas 5353.
 - Le PC filtre la source et la question de test sur 55353. Il répond au groupe sur le port automatique observé. Comparer ce port à AUTO_PORT. Chaque phase exige TTL 255 observé par Winsock, PEER_OK sur console, JOIN, LEAVE et CLOSE réussis. Une nouvelle socket est ouverte pour la seconde phase. Les erreurs réseau donnent errno dans bytes.
-- SDK_IF et SDK_TTL mesurent les macros publiques sur un socket distinct. IF et TTL255 évaluent les options BSD candidates 9 et 10 avec 224.0.0.251 et UDP 55353. NET_AUTO PASS seul ne qualifie ni les macros publiques ni DNS-SD. Le test hôte simule les réponses sur boucle locale et rejette une réponse périmée.
+- La sonde exige les [macros IPv4 du SDK corrigé](../../docs/sdk-llvm22.md) sur Orbis. IF et TTL255 tracent leur application au socket de chaque phase. Le témoin écoute sur 224.0.0.251 et UDP 55353. NET_AUTO PASS ne qualifie pas DNS-SD. Le test hôte simule les réponses sur boucle locale et rejette une réponse périmée.
 
 ## 🎬 Vidéo et fichiers
 
@@ -40,7 +40,7 @@ Add-Type -Path ./KitWitness.cs
 
 ## 🔍 Provenance
 
-Empreintes SHA-256 utilisées pour A08
+Empreintes SHA-256 du lancement historique A08 (sources f223f68, options candidates dans la sonde avant intégration au SDK)
 
 - Manifeste SDK `834dfda7ae83602547c40cd67281bd7fc1201ec79d7cd5d95ae80c3013184bfe`
 - create-fself `eb53bfdddf95f70513eff8c75ea96173423bb7adb229052ea1b19a0755eeae99`
