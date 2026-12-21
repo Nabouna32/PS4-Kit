@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as tmp:
         raise AssertionError("SDK declaration must not overwrite a runtime header")
 print("SDK libc: runtime headers preserved; duplicate paths rejected")
 
-export_ipv4 = runpy.run_path(str(here / "export-sdk.py"))["export_ipv4_membership"]
+export_ipv4 = runpy.run_path(str(here / "export-sdk.py"))["export_ipv4_multicast"]
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     original = (here / "libc-overlay/netinet/in.h").read_text()
@@ -39,13 +39,23 @@ with tempfile.TemporaryDirectory() as tmp:
     export_ipv4(root)
     for path in paths:
         header = path.read_text()
+        assert "#define IP_MULTICAST_IF    9\n" in header
+        assert "#define IP_MULTICAST_TTL   10\n" in header
         assert "#define IP_ADD_MEMBERSHIP  12\n" in header
         assert "#define IP_DROP_MEMBERSHIP 13\n" in header
-        assert "IP_RECVTTL" not in header and "IP_RECVTOS" not in header
-    try:
-        export_ipv4(root)
-    except (ValueError, RuntimeError, SystemExit) as exc:
-        assert "Unexpected multicast declaration" in str(exc)
-    else:
-        raise AssertionError("Une entrée modifiée doit être refusée")
+        names = {line.split()[1] for line in header.splitlines() if line.startswith("#define IP_")}
+        assert names.isdisjoint({"IP_PKTOPTIONS", "IP_PMTUDISC", "IP_MTU_DISCOVER",
+                                 "IP_RECVTTL", "IP_RECVTOS"})
+    for changed in paths:
+        for declaration in ("IP_MULTICAST_IF", "IP_MULTICAST_TTL", "IP_MTU_DISCOVER"):
+            for path in paths:
+                path.write_text(original)
+            changed.write_text(original.replace(declaration, "UNEXPECTED"))
+            try:
+                export_ipv4(root)
+            except (ValueError, RuntimeError, SystemExit) as exc:
+                assert "Unexpected multicast declaration" in str(exc)
+                assert declaration in str(exc)
+            else:
+                raise AssertionError("Une entrée modifiée doit être refusée")
 print("Multicast IPv4 : deux chemins et refus des entrées inattendues vérifiés")

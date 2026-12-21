@@ -60,15 +60,9 @@ static int open_member(FILE *file, int *fd, struct ip_mreq *group, int *joined)
     struct sockaddr_in local = endpoint(INADDR_ANY);
     local.sin_port = 0;
     unsigned char ttl = 255;
-#ifdef __ORBIS__
-    // Hypothèse BSD isolée de l'export, à comparer aux valeurs publiques.
-    enum { IF_OPT = 9, TTL_OPT = 10 };
-#else
-    enum { IF_OPT = IP_MULTICAST_IF, TTL_OPT = IP_MULTICAST_TTL };
-#endif
-    int ok = net_result(file, "IF", setsockopt(*fd, IPPROTO_IP, IF_OPT,
+    int ok = net_result(file, "IF", setsockopt(*fd, IPPROTO_IP, IP_MULTICAST_IF,
                                            &group->imr_interface, sizeof(group->imr_interface)));
-    ok &= net_result(file, "TTL255", setsockopt(*fd, IPPROTO_IP, TTL_OPT, &ttl, sizeof ttl));
+    ok &= net_result(file, "TTL255", setsockopt(*fd, IPPROTO_IP, IP_MULTICAST_TTL, &ttl, sizeof ttl));
     if (!net_result(file, "BIND_AUTO", bind(*fd, (struct sockaddr *)&local, sizeof local)))
         return 0;
     socklen_t len = sizeof local;
@@ -132,16 +126,6 @@ static int multicast(FILE *file)
     }
     int ok = net_result(file, "ROUTE", connect(route, (struct sockaddr *)&peer, sizeof peer));
     ok &= net_result(file, "LOCAL", getsockname(route, (struct sockaddr *)&local, &len));
-#ifdef __ORBIS__
-    // Comparaison indépendante sur le socket de routage, jamais utilisé pour émettre.
-    if (ok && len == sizeof local && local.sin_addr.s_addr) {
-        unsigned char ttl = 255;
-        int rc = setsockopt(route, IPPROTO_IP, IP_MULTICAST_IF, &local.sin_addr, sizeof local.sin_addr);
-        ok &= trace(file, "SDK_IF", rc, rc < 0 ? errno : 0);
-        rc = setsockopt(route, IPPROTO_IP, IP_MULTICAST_TTL, &ttl, sizeof ttl);
-        ok &= trace(file, "SDK_TTL", rc, rc < 0 ? errno : 0);
-    }
-#endif
     ok &= net_result(file, "ROUTE_CLOSE", close(route));
     if (!ok || len != sizeof local || !local.sin_addr.s_addr) return 0;
 #ifdef __ORBIS__

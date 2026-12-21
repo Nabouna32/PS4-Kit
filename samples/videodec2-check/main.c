@@ -193,6 +193,7 @@ int main(void)
     int net = multicast(file);
     int report = trace(file, net ? "NET_AUTO PASS" : "NET_AUTO FAIL", net ? 0 : -1, 0);
 #ifdef __ORBIS__
+    _Static_assert(IP_MULTICAST_IF == 9 && IP_MULTICAST_TTL == 10, "SDK multicast IPv4");
     _Static_assert(IP_ADD_MEMBERSHIP == 12 && IP_DROP_MEMBERSHIP == 13, "SDK multicast");
 #endif
     int ok = probe(file);

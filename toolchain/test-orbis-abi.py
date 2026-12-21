@@ -10,9 +10,18 @@ SOURCE = """
 #include <stdint.h>
 #include <stddef.h>
 #include <sys/stat.h>
+#include <netinet/in.h>
+#if defined(IP_PKTOPTIONS) || defined(IP_PMTUDISC) || defined(IP_MTU_DISCOVER)
+#error Options Linux en conflit avec le multicast Orbis
+#endif
+#if defined(IP_RECVTTL) || defined(IP_RECVTOS)
+#error Options Linux en conflit avec les adhesions Orbis
+#endif
 #ifndef __cplusplus
 #define static_assert _Static_assert
 #endif
+static_assert(IP_MULTICAST_IF == 9 && IP_MULTICAST_TTL == 10, "multicast IPv4");
+static_assert(IP_ADD_MEMBERSHIP == 12 && IP_DROP_MEMBERSHIP == 13, "membership IPv4");
 static_assert(sizeof(struct stat) == 120, "stat size");
 static_assert(__alignof__(struct stat) == 8, "stat alignment");
 #define CHECK_FIELD(field, offset, width)                                     \
@@ -52,7 +61,7 @@ def check(root):
                             "--sysroot=" + str(root), "-fshort-wchar", "-D_GNU_SOURCE",
                             "-D__ORBIS__", "-isystem", root / first, "-isystem", root / second,
                             "-x", lang, "-fsyntax-only", "-"], input=SOURCE, text=True, check=True)
-    print("stat ABI: C/C++ x 2 include orders PASS")
+    print("stat ABI + multicast IPv4: C/C++ x 2 include orders PASS")
 
 
 if __name__ == "__main__":

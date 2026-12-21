@@ -24,7 +24,7 @@ for lang in c c++; do
 #include <sys/stat.h>
 #include <netinet/in.h>
 typedef char layout[offsetof(struct stat, st_size) == 72 && sizeof(wchar_t) == 2 ? 1 : -1];
-#if IP_ADD_MEMBERSHIP != 12 || IP_DROP_MEMBERSHIP != 13
+#if IP_MULTICAST_IF != 9 || IP_MULTICAST_TTL != 10 || IP_ADD_MEMBERSHIP != 12 || IP_DROP_MEMBERSHIP != 13
 #error multicast
 #endif
 SRC
