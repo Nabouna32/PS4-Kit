@@ -7,7 +7,9 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 cp "$(dirname "$0")/test-videodec2.c" "$tmp/video.c"
 cp "$source_dir/test-keyboard.c" "$tmp/keyboard.c"
+cp "$source_dir/test-volumes.c" "$tmp/volumes.c"
 cd "$tmp"
+cp volumes.c volumes.cpp
 cp keyboard.c keyboard.cpp
 cp video.c video.cpp
 cat > main.c <<'SRC'
@@ -28,11 +30,15 @@ add_executable(c main.c helper.c)
 add_executable(cpp main.cpp helper.cpp)
 find_package(PS4Kit CONFIG REQUIRED)
 foreach(ext c cpp)
+    add_executable(volumes_${ext} volumes.${ext})
+    target_link_libraries(volumes_${ext} PRIVATE PS4Kit::Volumes)
     add_executable(keyboard_${ext} keyboard.${ext})
     target_link_libraries(keyboard_${ext} PRIVATE PS4Kit::Keyboard -lScePad)
     add_executable(video_${ext} video.${ext})
     target_link_libraries(video_${ext} PRIVATE PS4Kit::Videodec2)
 endforeach()
+get_target_property(volume_lib PS4Kit::Volumes INTERFACE_LINK_LIBRARIES)
+file(WRITE "${CMAKE_BINARY_DIR}/volume_lib" "${volume_lib}")
 get_target_property(libs PS4Kit::Graphics INTERFACE_LINK_LIBRARIES)
 file(WRITE "${CMAKE_BINARY_DIR}/libs" "${libs}")
 SRC
@@ -53,6 +59,7 @@ for mode in debug release; do
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-mdns.c" -o "$mode-$driver-mdns.elf"
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-lifecycle.c" -lSceSysmodule -lSceUserService -o "$mode-$driver-lifecycle.elf"
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-audio.c" -lSceAudioOut -o "$mode-$driver-audio.elf"
+        "$sdk/bin/$driver" -x "$lang" "$source_dir/test-volumes.c" -lps4kit-volumes -o "$mode-$driver-volumes.elf"
         for header in Net Http Ssl Keyboard CommonDialog ImeDialog MsgDialog; do
             echo "#include <orbis/$header.h>" | "$sdk/bin/$driver" -x "$lang" -fsyntax-only -
         done
@@ -75,6 +82,8 @@ for mode in debug release; do
     check "$mode/cpp"
     for ext in c cpp; do
         test "$(nm -u "$mode/keyboard_$ext" | grep -c sceKeyboard)" = 5
+        nm -u "$mode/volumes_$ext" | grep -w _fstatfs
+        if nm "$mode/$ext" | grep -w __wrap_fstatvfs; then exit 1; fi
         nm -u "$mode/keyboard_$ext" | grep -w scePadInit
         if readelf -dW "$mode/$ext" | grep -F '[libSceKeyboard.so]'; then exit 1; fi
         readelf -dW "$mode/video_$ext" | grep -F '[libSceVideodec2.so]'
@@ -83,6 +92,7 @@ for mode in debug release; do
     done
     dir="$sdk/lib"
     if [[ $mode == release ]]; then dir+=/release; fi
+    grep -Fxq "$dir/libps4kit-volumes.a" "$mode/volume_lib"
     grep -Fq "$dir/libps4kit-presenter.a" "$mode/libs"
     if grep -aq PS4_KIT_PRESENT_TIMING "$dir/libps4kit-presenter.a"; then
         test "$mode" = debug

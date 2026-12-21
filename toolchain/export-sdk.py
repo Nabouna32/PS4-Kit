@@ -191,12 +191,16 @@ def compile_variant(output, runtime, installed, mode, lib):
         run("llvm-ar-22", "rcsD", str(lib / "libps4kit-presenter.a"), *objects)
         for obj in objects:
             Path(obj).unlink()
-    if installed:
-        for unit in ("ps4_net", "ps4_statvfs"):
-            run("clang++-22", "-nostdinc++", "-isystem", str(sysroot / "include/c++/v1"),
-                *flags, "-std=c++20", "-ffunction-sections", "-fdata-sections",
-                "-c", str(KIT / "runtime" / (unit + ".cpp")),
-                "-o", str(lib / (unit + ".o")))
+    units = ("ps4_net", "ps4_statvfs") if installed else ("ps4_statvfs",)
+    for unit in units:
+        run("clang++-22", "-nostdinc++", "-isystem", str(sysroot / "include/c++/v1"),
+            *flags, "-std=c++20", "-ffunction-sections", "-fdata-sections",
+            "-c", str(KIT / "runtime" / (unit + ".cpp")),
+            "-o", str(lib / (unit + ".o")))
+    if not installed:
+        obj = lib / "ps4_statvfs.o"
+        run("llvm-ar-22", "rcsD", str(lib / "libps4kit-volumes.a"), str(obj))
+        obj.unlink()
     for source, name, standard, extra in (
         ("ps4_runtime.cpp", "kit-core.o", "c++20",
          ["-nostdinc++", "-isystem", str(sysroot / "include/c++/v1"),
@@ -274,6 +278,12 @@ def metadata(output, archives):
             item = token
         lines.append('    "' + item + '"')
     lines += ["  )", "endif()",
+              "if(NOT TARGET PS4Kit::Volumes)",
+              "  add_library(PS4Kit::Volumes INTERFACE IMPORTED)",
+              '  set_target_properties(PS4Kit::Volumes PROPERTIES',
+              '    INTERFACE_INCLUDE_DIRECTORIES "@{_ps4kit_root}/include"',
+              '    INTERFACE_LINK_LIBRARIES "@{_ps4kit_root}/lib/@{_kit_variant}libps4kit-volumes.a")',
+              "endif()",
               "if(NOT TARGET PS4Kit::Keyboard)",
               "  add_library(PS4Kit::Keyboard INTERFACE IMPORTED)",
               '  set_target_properties(PS4Kit::Keyboard PROPERTIES',
@@ -371,6 +381,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     copy_file(HERE / "app-mode.cmake", output / "cmake/app-mode.cmake")
     copy_file(KIT / "runtime/ps4-kit/lifecycle.h", output / "include/ps4-kit/lifecycle.h")
     copy_file(KIT / "runtime/ps4-kit/audio.h", output / "include/ps4-kit/audio.h")
+    copy_file(KIT / "runtime/ps4-kit/volumes.h", output / "include/ps4-kit/volumes.h")
     copy_file(KIT / "runtime/ps4-kit/keyboard.h", output / "include/ps4-kit/keyboard.h")
     copy_file(KIT / "runtime/ps4-kit/mdns.h", output / "include/ps4-kit/mdns.h")
     copy_file(KIT / "runtime/ps4-kit/capabilities.h", output / verifier.CAPABILITY_HEADER)

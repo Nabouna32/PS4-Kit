@@ -33,6 +33,11 @@ echo "PASS lifecycle"
     -fno-sanitize-recover=all toolchain/test-audio.c -o "$tmp/audio"
 timeout 10 "$tmp/audio"
 echo "PASS audio"
+"${HOST_CC:-clang-22}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
+    -fno-sanitize-recover=all toolchain/test-volumes.c -o "$tmp/volumes"
+mkdir "$tmp/clé"
+timeout 10 "$tmp/volumes" "$tmp/clé"
+echo "PASS volumes"
 python3 -B toolchain/test-diff-orbis-sdk.py
 if (( $# )); then
     python3 -B toolchain/test-compiler-selection.py
