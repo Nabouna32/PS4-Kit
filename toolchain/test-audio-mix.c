@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 #define _POSIX_C_SOURCE 200809L
-#include <emmintrin.h>
+#include <ps4-kit/mixer.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,19 +34,49 @@ static void scalar(Block *b)
 
 static void simd(Block *b)
 {
-    const __m128 low = _mm_set1_ps(-1), high = _mm_set1_ps(1);
-    for (unsigned i = 0; i < FRAMES; i += 4) {
-        __m128 left = _mm_setzero_ps(), right = _mm_setzero_ps();
-        for (unsigned v = 0; v < INPUTS; ++v) {
-            __m128 x = _mm_loadu_ps(b->source[v] + i);
-            left = _mm_add_ps(left, _mm_mul_ps(x, _mm_set1_ps(b->gain[v][0])));
-            right = _mm_add_ps(right, _mm_mul_ps(x, _mm_set1_ps(b->gain[v][1])));
-        }
-        left = _mm_min_ps(high, _mm_max_ps(low, left));
-        right = _mm_min_ps(high, _mm_max_ps(low, right));
-        _mm_storeu_ps(b->pcm + 2*i, _mm_unpacklo_ps(left, right));
-        _mm_storeu_ps(b->pcm + 2*i + 4, _mm_unpackhi_ps(left, right));
+    Ps4KitMonoVoice voices[INPUTS];
+    for (unsigned v = 0; v < INPUTS; ++v) {
+        Ps4KitMonoVoice voice = {b->source[v], FRAMES, b->gain[v][0], b->gain[v][1]};
+        voices[v] = voice;
     }
+    CHECK(ps4_kit_mix_stereo(voices, INPUTS, b->pcm, FRAMES, FRAMES));
+}
+
+static void partial(void)
+{
+    float input[7] = {1, -1, 0, .5f, -.5f, 1, -1};
+    float out[15];
+    Ps4KitMonoVoice voices[] = {{input, 7, 1, -.5f}, {input, 7, 1, 0}};
+    for (size_t n = 1; n <= 7; ++n) {
+        out[2*n] = 9;
+        CHECK(ps4_kit_mix_stereo(voices, 2, out, n, n));
+        for (size_t i = 0; i < n; ++i) {
+            CHECK(out[2*i] == limit(2 * input[i]));
+            CHECK(out[2*i+1] == -.5f * input[i]);
+        }
+        CHECK(out[2*n] == 9);
+        CHECK(ps4_kit_mix_stereo(NULL, 0, out, n, n));
+        for (size_t i = 0; i < 2*n; ++i) CHECK(out[i] == 0);
+    }
+    out[0] = 9;
+    CHECK(!ps4_kit_mix_stereo(voices, 2, out, 6, 7));
+    CHECK(!ps4_kit_mix_stereo(voices, 2, input, 3, 3));
+    CHECK(!ps4_kit_mix_stereo(voices, 2, out, SIZE_MAX, SIZE_MAX));
+    CHECK(!ps4_kit_mix_stereo(NULL, 1, out, 7, 7));
+    voices[1].frames = 6;
+    CHECK(!ps4_kit_mix_stereo(voices, 2, out, 7, 7));
+    voices[1].frames = 7;
+    voices[1].left = 2;
+    CHECK(!ps4_kit_mix_stereo(voices, 2, out, 7, 7));
+    voices[1].left = __builtin_nanf("");
+    CHECK(!ps4_kit_mix_stereo(voices, 2, out, 7, 7));
+    voices[1].left = 1;
+    input[1] = __builtin_nanf("");
+    CHECK(!ps4_kit_mix_stereo(voices, 2, out, 7, 7));
+    input[1] = 0;
+    input[6] = __builtin_inff();
+    CHECK(!ps4_kit_mix_stereo(voices, 2, out, 7, 7));
+    CHECK(out[0] == 9 && input[0] == 1);
 }
 
 static void validate(Block *b)
@@ -98,6 +128,7 @@ static void benchmark(Block *b)
 
 int main(void)
 {
+    partial();
     Block b;
     memset(&b, 0, sizeof(b));
     validate(&b);
