@@ -105,7 +105,18 @@ set_entry TITLE_ID Utf8 12 "$TITLE_ID"
 set_entry VERSION Utf8 8 "$VERSION"
 
 rm -f "$STAGE/pkg.gp4"
-( cd "$STAGE" && "$TOOLS/create-gp4" -out pkg.gp4 --content-id="$CONTENT_ID" --path . ) >/dev/null
+if [[ "${GP4_FILES_MODE:-0}" == 1 ]]; then
+    # OpenOrbis 0.5.4 accepte une liste de fichiers séparés par des espaces.
+    ( cd "$STAGE"
+      files=()
+      while IFS= read -r -d "" file; do
+          [[ "$file" != *[[:space:]]* ]] || { echo "Chemin incompatible avec -files" >&2; exit 1; }
+          files+=("$file")
+      done < <(find . -type f -printf "%P\0" | LC_ALL=C sort -z)
+      "$TOOLS/create-gp4" -out pkg.gp4 -content-id="$CONTENT_ID" -files "${files[*]}" ) > /dev/null
+else
+    ( cd "$STAGE" && "$TOOLS/create-gp4" -out pkg.gp4 --content-id="$CONTENT_ID" --path . ) >/dev/null
+fi
 python3 "$HERE/gp4-fix-dirs.py" "$STAGE/pkg.gp4" >&2  # folders create-gp4 drops (same name twice)
 mkdir -p "$OUT"
 ( cd "$STAGE" && "${PKGTOOL[@]}" pkg_build pkg.gp4 "$OUT" ) >/dev/null
