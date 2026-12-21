@@ -1,6 +1,6 @@
-# Compiler une application avec LLVM 22
+# 🛠️ Compiler une application avec PS4 Kit
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-19 19:58 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
 
 [Kit commun](integration.md) · [Produire un export](sdk-llvm22.md)
 
@@ -27,5 +27,5 @@ llvm-readelf-22 -h build/hello/hello
 | Vérifier le kit | `./ps4-kit check "$SDK"` compile aussi la [sonde EGL](../gpu/egl-probe.c) |
 
 Le résultat est un ELF Orbis. Son édition de liens ne vérifie ni le rendu ni le démarrage sur console.
-Utiliser un dossier de compilation neuf en changeant de profil. Le profil LLVM 22 emploie
+Utiliser un dossier de compilation neuf pour migrer. PS4 Kit emploie
 un `wchar_t` de 16 bits et requiert des dépendances compatibles avec cette ABI.

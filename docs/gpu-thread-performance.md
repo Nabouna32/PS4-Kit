@@ -1,6 +1,6 @@
 # Coût CPU du thread de rendu sur PS4 (Jaguar + RADV)
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-18 13:44 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
 
 Résultats de Crema (Cemu, CEMUPS4), utiles aux portages dont le thread de rendu enregistre de nombreux draws Vulkan. « Mesuré » signifie mesuré sur console (PS4 de base, .90) ; « pas encore mesuré » désigne un changement compilé en attente d'un essai sur console. Les jeux Xbox 360 recompilés avec ReXGlue (processeur de commandes, présentation, requêtes d'occlusion, Unreal Engine 3) sont décrits dans [la page dédiée](rexglue-ports.md).
 
@@ -141,7 +141,7 @@ Chronométrer chaque appel OS (deux `rdtsc` autour de chacun, environ 300 000 ap
 
 ## 🧪 Méthodes de découverte
 
-- Échantillonneur du kit, par thread, avec conservation de l'ELF release de chaque build : `llvm-symbolizer-21` nomme les fonctions. Les builds release n'ont pas d'informations de lignes ; les points chauds internes sont localisés avec les adresses d'échantillons et `llvm-objdump-21 -d`.
+- Échantillonneur du kit, par thread, avec conservation de l'ELF release de chaque build : `llvm-symbolizer-22` nomme les fonctions. Les builds release n'ont pas d'informations de lignes ; les points chauds internes sont localisés avec les adresses d'échantillons et `llvm-objdump-22 -d`.
 - Les noms C++ manglés sont associés à leur adresse et taille avec `llvm-nm -C`.
 - Des timers par étape dans le chemin draw (TSC autour de chaque étape, affiché toutes les 5 s) donnent la répartition par draw, que l'échantillonneur ne peut pas fournir à cause de l'inlining.
 - Les logs de temps envoyés au PC (Crema Lab Link) fournissent FPS, pourcentage d'inactivité du thread de rendu et coûts par étape à chaque essai, sans récupérer de fichiers de log.

@@ -64,7 +64,7 @@ diag_parse_args() {
         shift
     done
     PS4_FTP_PORT="${PS4_FTP_PORT:-2121}"
-    PS4_SYMBOLIZER="${PS4_SYMBOLIZER:-llvm-symbolizer-21}"
+    PS4_SYMBOLIZER="${PS4_SYMBOLIZER:-llvm-symbolizer-22}"
     PS4_LOGS_DIR="${PS4_LOGS_DIR:-${PS4_BUILD_ROOT:+$PS4_BUILD_ROOT/logs}}"
     PS4_LOGS_DIR="${PS4_LOGS_DIR:-./logs}"
     PS4_ELF_DIR="${PS4_ELF_DIR:-${PS4_BUILD_ROOT:+$PS4_BUILD_ROOT/oelf}}"

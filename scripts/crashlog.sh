@@ -4,7 +4,7 @@
 # driver's fault files - and symbolizes the crash and thread-dump addresses against the ELF of the
 # build that ran (runtime/ps4_crashlog.cpp, ps4_sampler.cpp write them).
 #   crashlog.sh [-c kit.conf] [-H host] [-P port] [-d /data/App] [-e elf] [-o dir] [-n] [elf]
-# Settings: diag.conf.example. In WSL (llvm-symbolizer-21, curl).
+# Settings: diag.conf.example. In WSL (llvm-symbolizer-22, curl).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=diag-env.sh

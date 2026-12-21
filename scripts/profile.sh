@@ -4,7 +4,7 @@
 # profiler; named copies are written beside them). Symbolized against the build that ran.
 #   profile.sh [-c kit.conf] [-H host] [-P port] [-d /data/App] [-e elf] [-o dir] [-n] [-b]
 #              [-- profile.py options, e.g. --top 40 --window 60-120]
-# Settings: diag.conf.example. In WSL (llvm-symbolizer-21, curl, python3).
+# Settings: diag.conf.example. In WSL (llvm-symbolizer-22, curl, python3).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=diag-env.sh

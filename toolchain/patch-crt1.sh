@@ -26,5 +26,5 @@ path, mib = sys.argv[1], int(sys.argv[2])
 blob = struct.pack("<IIQII", 1, 0, mib * 1024 * 1024, 0, 0) + bytes(0x28 - 24)
 open(path, "wb").write(blob)
 EOF
-"llvm-objcopy-${CLANG_VER:-21}" --update-section .data="$data" "$in" "$out"
+llvm-objcopy-22 --update-section .data="$data" "$in" "$out"
 rm -f "$data"

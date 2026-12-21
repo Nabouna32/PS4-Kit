@@ -1,5 +1,5 @@
 # The kit's CMake toolchain: love-ps4's (PacBrew ps4.cmake: ld.lld called directly, OpenOrbis CRT and
-# C library) with clang 21 + libc++ 21 instead of clang 12 + libc++ 12. libc++ 21 is built by
+# C library) with clang 22 + libc++ 22 instead of clang 12 + libc++ 12. libc++ 22 is built by
 # toolchain/build-libcxx.sh into PS4_SYSROOT together with the libc-overlay headers (FreeBSD values
 # for the musl headers' clock ids, mmap flags and signals).
 #
@@ -28,7 +28,7 @@ if (DEFINED ENV{CLANG_VER} AND NOT "$ENV{CLANG_VER}" STREQUAL "")
     endif ()
     set(CLANG_VER "$ENV{CLANG_VER}")
 elseif (NOT DEFINED CLANG_VER)
-    set(CLANG_VER 21)
+    set(CLANG_VER 22)
 endif ()
 if (NOT "${CLANG_VER}" MATCHES "^[1-9][0-9]*$")
     message(FATAL_ERROR "CLANG_VER must be a positive LLVM major version")
@@ -36,6 +36,17 @@ endif ()
 if (DEFINED PS4_KIT_CONFIGURED_CLANG_VER AND
         NOT "${PS4_KIT_CONFIGURED_CLANG_VER}" STREQUAL "${CLANG_VER}")
     message(FATAL_ERROR "CLANG_VER changed: use a new build directory")
+endif ()
+
+if (NOT "${CLANG_VER}" STREQUAL "22")
+    message(FATAL_ERROR "PS4 Kit exige LLVM 22")
+endif ()
+if (NOT EXISTS "${PS4_SYSROOT}/libc-overlay/bits/stat.h")
+    message(FATAL_ERROR "PS4 Kit exige un sysroot orbis-stat72")
+endif ()
+file(READ "${PS4_SYSROOT}/libc-overlay/bits/stat.h" _stat_header)
+if (NOT _stat_header MATCHES "uint16_t st_mode;")
+    message(FATAL_ERROR "PS4 Kit exige un sysroot orbis-stat72")
 endif ()
 
 find_program(PS4_MODERN_CC clang-${CLANG_VER} REQUIRED)
@@ -66,15 +77,15 @@ set(_ps4_c_flags
   "-target x86_64-pc-freebsd12-elf \
    -D_GNU_SOURCE -D__PS4__ -D__OPENORBIS__ -D__ORBIS__ \
    -DPS4 -D__BSD_VISIBLE -D_BSD_SOURCE \
-   -fPIC -funwind-tables -march=btver2 \
+   -fPIC -fshort-wchar -funwind-tables -march=btver2 \
    -isysroot ${OPENORBIS} -isystem ${PS4_SYSROOT}/libc-overlay -isystem ${OPENORBIS}/include")
 set(CMAKE_ASM_FLAGS_INIT "${_ps4_c_flags}")
 set(CMAKE_C_FLAGS_INIT "${_ps4_c_flags}")
-# libc++ 21 headers replace the OpenOrbis libc++ 12 ones and must come before the C headers.
+# libc++ 22 headers replace the OpenOrbis libc++ 12 ones and must come before the C headers.
 set(CMAKE_CXX_FLAGS_INIT "-nostdinc++ -isystem ${PS4_SYSROOT}/include/c++/v1 ${_ps4_c_flags}")
 
 set(CMAKE_CXX_STANDARD_LIBRARIES
-    "${CMAKE_C_STANDARD_LIBRARIES} ${PS4_SYSROOT}/lib/libc++.a ${PS4_SYSROOT}/lib/libc++abi.a ${OPENORBIS}/lib/libunwind.a")
+    "${CMAKE_C_STANDARD_LIBRARIES} ${PS4_SYSROOT}/lib/libc++.a ${PS4_SYSROOT}/lib/libc++abi.a ${PS4_SYSROOT}/lib/libunwind.a")
 
 list(PREPEND CMAKE_FIND_ROOT_PATH ${PS4_SYSROOT})
 # pthreads are in libkernel, but CMake's probe programs don't link: FindThreads is told.

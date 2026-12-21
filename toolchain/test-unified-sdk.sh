@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+export PSB="$tmp/port" SEED_SYSROOT="${1:?export PS4 Kit}"
+unset PS4_SYSROOT CLANG_VER PS4_KIT_ORBIS_STAT72
+bash scripts/seed-build-tree.sh
+if PSB="$SEED_SYSROOT/nested" bash scripts/seed-build-tree.sh >"$tmp/error" 2>&1; then exit 1; fi
+grep -q "Sortie imbriquée" "$tmp/error"
+if bash scripts/seed-build-tree.sh >"$tmp/error" 2>&1; then exit 1; fi
+grep -q 'déjà présent' "$tmp/error"
+if CLANG_VER=21 toolchain/bin/ps4-cc --version >"$tmp/error" 2>&1; then exit 1; fi
+grep -q 'LLVM 22' "$tmp/error"
+if toolchain/bin/ps4-cc -shared -o "$tmp/empty.so" >"$tmp/error" 2>&1; then exit 1; fi
+grep -q 'Unsupported link mode' "$tmp/error"
+test ! -e "$tmp/empty.so"
+for lang in c c++; do
+    driver=ps4-cc
+    if [[ $lang == c++ ]]; then driver=ps4-c++; fi
+    "toolchain/bin/$driver" -x "$lang" -c - -o "$tmp/$lang.o" <<'SRC'
+#include <stddef.h>
+#include <sys/stat.h>
+#include <netinet/in.h>
+typedef char layout[offsetof(struct stat, st_size) == 72 && sizeof(wchar_t) == 2 ? 1 : -1];
+#if IP_ADD_MEMBERSHIP != 12 || IP_DROP_MEMBERSHIP != 13
+#error multicast
+#endif
+SRC
+    llvm-readelf-22 -h "$tmp/$lang.o" | grep -q FreeBSD
+done
+echo "PS4 Kit : ports C et C++, fichiers, multicast et refus vérifiés"

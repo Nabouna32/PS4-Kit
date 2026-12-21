@@ -54,12 +54,10 @@ def build_directory(work):
 def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
     mesa = work / "mesa-stable"
     locked = LOCK["mesa"]
-    stat72 = (runtime / "sysroot/libc-overlay/bits/stat.h").exists()
-    # The runtime selects the ABI. --mesa-source only selects how to
-    # reproduce the locked Mesa source tree.
-    if stat72:
-        other_build = "build-mesa" if NATIVE else "build-mesa-native"
-        require(not (work / other_build).exists(), "Use a fresh graphics workspace for this route")
+    require((runtime / "sysroot/libc-overlay/bits/stat.h").is_file(),
+            "PS4 Kit requires orbis-stat72. Rebuild the runtime in a fresh workspace.")
+    other_build = "build-mesa" if NATIVE else "build-mesa-native"
+    require(not (work / other_build).exists(), "Use a fresh graphics workspace for this route")
     if mesa_source is not None:
         require(not mesa.is_symlink(), "Generated Mesa workspace must not be a symlink")
     else:
@@ -101,17 +99,14 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
             "Clock runtime source differs")
     require(clock_lock["build_recipe_sha256"] == digest(KIT / "toolchain/build-orbis-runtime.sh"),
             "Clock runtime build recipe differs")
-    if stat72:
-        abi = json.loads((KIT / "toolchain/orbis-stat72.lock.json").read_text())
-        require(abi["prepare_sha256"] == digest(KIT / "toolchain/prepare-sysroot.sh"),
-                "Unqualified sysroot recipe")
-        for name, sha in abi["headers"].items():
-            require(link.prepare.tree_digest(runtime / "sysroot" / name) == sha,
-                    f"Unexpected stat72 headers: {name}")
-        archives = abi["archives"]
-        require(set(archives) == set(clock_lock["archives"]), "Runtime set differs")
-    else:
-        archives = {name: entry["sha256"] for name, entry in clock_lock["archives"].items()}
+    abi = json.loads((KIT / "toolchain/orbis-stat72.lock.json").read_text())
+    require(abi["prepare_sha256"] == digest(KIT / "toolchain/prepare-sysroot.sh"),
+            "Unqualified sysroot recipe")
+    for name, sha in abi["headers"].items():
+        require(link.prepare.tree_digest(runtime / "sysroot" / name) == sha,
+                f"Unexpected stat72 headers: {name}")
+    archives = abi["archives"]
+    require(set(archives) == set(clock_lock["archives"]), "Runtime set differs")
     for name, sha in archives.items():
         require(digest(runtime / "sysroot/lib" / name) == sha,
                 f"Runtime archive differs: {name}")
@@ -140,7 +135,6 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
                 f"Tool version differs: {key}")
     require(not run("git", "status", "--porcelain", "--", "runtime", "gpu/mesa-overlay").strip(),
             "Kit build inputs modified")
-    return stat72
 
 
 def write_exact(path, contents):
@@ -406,11 +400,10 @@ if __name__ == "__main__":
         require(args.jobs > 0 and not output.exists(), "Use a fresh output directory and positive job count")
         if args.native_videoout:
             load_native()
-        stat72 = verify_inputs(work, runtime, c_inputs, archive, args.mesa_source)
+        verify_inputs(work, runtime, c_inputs, archive, args.mesa_source)
         build(work, runtime, c_inputs, args.jobs)
         result = qualify(work, runtime, c_inputs, archive, probe, output)
-        if stat72:
-            result["stat72_lock_sha256"] = digest(KIT / "toolchain/orbis-stat72.lock.json")
+        result["stat72_lock_sha256"] = digest(KIT / "toolchain/orbis-stat72.lock.json")
         (output / "evidence.json").write_text(json.dumps(result, indent=2) + "\n")
         print(json.dumps({k: v for k, v in result["elf"].items() if k != "import_providers"}, indent=2))
         if NATIVE:

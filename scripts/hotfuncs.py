@@ -18,9 +18,9 @@ import struct
 import subprocess
 import tempfile
 
-MC = "llvm-mc-21"
-OBJDUMP = "llvm-objdump-21"
-OBJCOPY = "llvm-objcopy-21"
+MC = "llvm-mc-22"
+OBJDUMP = "llvm-objdump-22"
+OBJCOPY = "llvm-objcopy-22"
 
 
 def read_functions(path):

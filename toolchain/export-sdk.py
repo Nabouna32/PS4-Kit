@@ -237,9 +237,8 @@ def metadata(output, archives):
 
 def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None):
     graphics.load_native()
-    stat72 = graphics.verify_inputs(work, runtime, c_inputs, archive, mesa_source)
-    evidence_path = KIT / ("docs/evidence/orbis-mesa-stat72.json" if stat72
-                           else "docs/evidence/orbis-mesa-native.json")
+    graphics.verify_inputs(work, runtime, c_inputs, archive, mesa_source)
+    evidence_path = KIT / "docs/evidence/orbis-mesa-stat72.json"
     evidence = json.loads(evidence_path.read_text())
     require(evidence["native_lock_sha256"] == digest(KIT / "gpu/orbis-mesa-native.lock.json")
             and evidence["mesa_tree"] == graphics.LOCK["mesa"]["patched_tree"],
@@ -248,15 +247,9 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     header_lock = json.loads((HERE / "orbis-sdk-headers.lock.json").read_text())
     require(header_lock["runtime_lock_sha256"] == digest(HERE / "orbis-runtime.lock"),
             "Header lock runtime mismatch")
-    headers = header_lock["independent_runtime_header_trees_sha256"]
-    if stat72:
-        abi_path = HERE / "orbis-stat72.lock.json"
-        require(evidence["stat72_lock_sha256"] == digest(abi_path),
-                "Native proof does not match the stat72 ABI")
-        headers = json.loads(abi_path.read_text())["headers"]
-    for name, sha in headers.items():
-        require(graphics.link.prepare.tree_digest(runtime / "sysroot" / name) == sha,
-                f"Runtime header tree changed: {name}")
+    abi_path = HERE / "orbis-stat72.lock.json"
+    require(evidence["stat72_lock_sha256"] == digest(abi_path),
+            "Native proof does not match the stat72 ABI")
     require(not run("git", "status", "--porcelain").strip(), "Commit SDK recipe before export")
     require(not output.exists(), "Use a fresh export path")
     output.mkdir()
@@ -269,10 +262,9 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     copy_tree(runtime / "sysroot/include/c++", output / "include/c++")
     copy_libc_headers(runtime, output)
     export_ipv4_membership(output)
-    if stat72:
-        # A consumer may put include/ before libc-overlay/ (e.g. -I vs -isystem).
-        # Export the same verified declaration through both search paths.
-        shutil.copyfile(output / "libc-overlay/bits/stat.h", output / "include/bits/stat.h")
+    # A consumer may put include/ before libc-overlay/ (e.g. -I vs -isystem).
+    # Export the same verified declaration through both search paths.
+    shutil.copyfile(output / "libc-overlay/bits/stat.h", output / "include/bits/stat.h")
     for name in ("EGL", "GLES2", "GLES3", "KHR", "vulkan", "vk_video"):
         copy_tree(work / "mesa-stable/include" / name, output / "include" / name)
     presenter = KIT / "gpu/orbis-presenter"
@@ -337,14 +329,13 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
               "openorbis_sha256": digest(archive),
               "runtime_lock_sha256": digest(HERE / "orbis-runtime.lock"),
               "native_lock_sha256": evidence["native_lock_sha256"],
-              "headers_lock_sha256": digest(HERE / "orbis-sdk-headers.lock.json"),
+              "headers_lock_sha256": digest(abi_path),
+              "stat72_lock_sha256": digest(abi_path), "stat_abi": "orbis-stat72",
+              "name": "PS4 Kit",
               "prepared_runtime": json.loads((runtime / "prepared.json").read_text()),
               "clock_runtime_lock_sha256": digest(HERE / "orbis-clock-runtime.lock.json"),
               "exported_archives": archives, "files": inventory(output),
               "status": "LOCAL_CANDIDATE_NOT_DISTRIBUTED"}
-    if stat72:
-        record["stat72_lock_sha256"] = digest(abi_path)
-        record["stat_abi"] = "orbis-stat72"
     (output / "sdk-manifest.json").write_text(json.dumps(record, indent=2) + "\n")
     return verify(output)
 

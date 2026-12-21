@@ -1,6 +1,6 @@
 # 🧰 PS4 Kit
 
-> Version : 1.11 | Dernière mise à jour : 2026-12-21 00:54 (Europe/Paris)
+> Version : 1.12 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
 
 SDK communautaire pour développer des applications C et C++ sur PlayStation 4 avec [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
 
@@ -30,12 +30,11 @@ Le premier test utilise les compilateurs de l’hôte ; `HOST_CC` et
 contrôle aussi la compilation et le lien d’un consommateur de l’export.
 **Aucun de ces contrôles ne lance une application sur PS4.**
 
-## 🧭 Choisir son profil
+## 🧭 Compiler avec PS4 Kit
 
-| Profil | Quand l’utiliser |
-|---|---|
-| [LLVM 21](docs/integration.md) | Parcours historique par défaut pour intégrer le Kit avec CMake. |
-| [LLVM 22](docs/profil-llvm22.md) | Profil candidat à sélectionner explicitement pour un premier exécutable. |
+Le SDK utilise LLVM 22.1.2 pour toutes les applications. Choisis ensuite les fonctions graphiques nécessaires.
+
+[Premier exécutable](docs/profil-llvm22.md) · [Produire un SDK et migrer](docs/sdk-llvm22.md) · [Intégrer un port](docs/integration.md)
 
 ```mermaid
 flowchart TD
