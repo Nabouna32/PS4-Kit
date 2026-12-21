@@ -6,7 +6,9 @@ sdk=$(realpath -e "$1")
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 cp "$(dirname "$0")/test-videodec2.c" "$tmp/video.c"
+cp "$source_dir/test-keyboard.c" "$tmp/keyboard.c"
 cd "$tmp"
+cp keyboard.c keyboard.cpp
 cp video.c video.cpp
 cat > main.c <<'SRC'
 extern const char *expensive(void);
@@ -26,6 +28,8 @@ add_executable(c main.c helper.c)
 add_executable(cpp main.cpp helper.cpp)
 find_package(PS4Kit CONFIG REQUIRED)
 foreach(ext c cpp)
+    add_executable(keyboard_${ext} keyboard.${ext})
+    target_link_libraries(keyboard_${ext} PRIVATE PS4Kit::Keyboard -lScePad)
     add_executable(video_${ext} video.${ext})
     target_link_libraries(video_${ext} PRIVATE PS4Kit::Videodec2)
 endforeach()
@@ -68,6 +72,9 @@ for mode in debug release; do
     check "$mode/c"
     check "$mode/cpp"
     for ext in c cpp; do
+        test "$(nm -u "$mode/keyboard_$ext" | grep -c sceKeyboard)" = 5
+        nm -u "$mode/keyboard_$ext" | grep -w scePadInit
+        if readelf -dW "$mode/$ext" | grep -F '[libSceKeyboard.so]'; then exit 1; fi
         readelf -dW "$mode/video_$ext" | grep -F '[libSceVideodec2.so]'
         test "$(nm -u "$mode/video_$ext" | grep -c 'sceVideodec2')" = 9
         if readelf -dW "$mode/$ext" | grep -F '[libSceVideodec2.so]'; then exit 1; fi
