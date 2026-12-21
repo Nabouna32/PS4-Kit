@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source_dir=$(realpath "$(dirname "$0")")
 sdk=$(realpath -e "$1")
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
@@ -44,6 +45,7 @@ for mode in debug release; do
     for driver in ps4-kit-cc ps4-kit-c++; do
         lang=c
         if [[ $driver == ps4-kit-c++ ]]; then lang=c++; fi
+        "$sdk/bin/$driver" -x "$lang" -fsyntax-only "$source_dir/test-capabilities.c"
         for header in Net Http Ssl Keyboard CommonDialog ImeDialog MsgDialog; do
             echo "#include <orbis/$header.h>" | "$sdk/bin/$driver" -x "$lang" -fsyntax-only -
         done

@@ -15,6 +15,9 @@ echo "PASS statvfs (dont tube nommé sans écrivain)"
 "${HOST_CC:-clang-22}" -std=c11 -Wall -Wextra -Werror -Iruntime toolchain/test-videodec2.c -o "$tmp/vd2"
 "$tmp/vd2"
 echo "PASS Videodec2 NV12 1080p, 1088 lignes et pas de 2048"
+"${HOST_CC:-clang-22}" -std=c11 -Wall -Wextra -Werror -Iruntime toolchain/test-capabilities.c -o "$tmp/caps"
+"$tmp/caps"
+python3 -B toolchain/test-diff-orbis-sdk.py
 if (( $# )); then
     python3 -B toolchain/test-compiler-selection.py
     python3 -B toolchain/test-orbis-abi.py "$1"

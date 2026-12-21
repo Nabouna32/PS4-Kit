@@ -31,6 +31,25 @@ def expected_hex(text, digits, label):
     return text.lower()
 
 
+CAPABILITY_HEADER = "include/ps4-kit/capabilities.h"
+
+
+def capabilities(files):
+    if CAPABILITY_HEADER not in files:
+        return None
+    entries = {}
+    for feature, header, library in (
+        ("video_avc", "ps4-kit/videodec2.h", "Videodec2"),
+        ("network", "orbis/Net.h", "Net"),
+        ("audio_out", "orbis/AudioOut.h", "AudioOut"),
+    ):
+        interface = {"header": "include/" + header, "library": f"lib/libSce{library}.so"}
+        if not all(path in files for path in interface.values()):
+            raise ValueError(f"Incomplete capability: {feature}")
+        entries[feature] = {**interface, "runtime": "unknown"}
+    return {"version": 1, "features": entries}
+
+
 def verify(root, *, expect_manifest_sha256=None, expect_kit_commit=None):
     manifest = root / "sdk-manifest.json"
     if manifest.is_symlink() or not manifest.is_file():
@@ -52,6 +71,12 @@ def verify(root, *, expect_manifest_sha256=None, expect_kit_commit=None):
             raise ValueError("Unexpected kit commit")
     if record["files"] != inventory(root):
         raise ValueError("SDK file inventory or contents changed")
+    expected_caps = capabilities(record["files"])
+    if expected_caps is None:
+        if "capabilities" in record:
+            raise ValueError("Unexpected capabilities without API")
+    elif record.get("capabilities") != expected_caps:
+        raise ValueError("Inconsistent SDK capabilities")
     if manifest.is_symlink() or manifest.read_bytes() != contents:
         raise ValueError("SDK manifest changed during verification")
     return record

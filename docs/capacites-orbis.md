@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-21 09:30 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-21 09:43 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -71,3 +71,14 @@ cmp docs/evidence/orbis-capabilities.json audit.json
 ```
 
 Utiliser le même export et l’archive du [verrou](../toolchain/orbis-runtime.lock) pour une comparaison exacte. Le script contrôle le manifeste et l’empreinte de l’archive. Il compile isolément en Debug les fichiers .h de premier niveau des deux dossiers puis lie les témoins dans les deux modes avec stddef.h. Les diagnostics sont des données d’audit. Pour un autre export, examiner les différences au lieu d’exiger une empreinte identique.
+
+## 🔌 Requête de capacités v1
+
+Depuis #210, le manifeste v2 ajoute `capabilities.version = 1` et les entrées `features.video_avc`, `network` et `audio_out`. Chacune référence le fichier d’en-tête et la bibliothèque de liaison contrôlés dans l’inventaire. La disponibilité réelle reste `unknown` dans le manifeste. Sans section, traiter l’ancien export comme non renseigné et recompiler avec le nouveau SDK pour appeler la v1.
+
+```c
+#include <ps4-kit/capabilities.h>
+Ps4KitCapabilityV1 video = ps4_kit_query_v1(PS4_KIT_VIDEO_AVC, 0, 0);
+```
+
+`header` et `library` décrivent le SDK complet au moment de la compilation. Une fonction inconnue renvoie trois états inconnus. La requête ne lance aucune opération système. Pour une observation, passer une fonction `Ps4KitProbe` et son contexte. Elle est appelée une fois par requête reconnue. Elle peut lire le dernier résultat d’ouverture de la ressource et retourner disponibilité, absence, refus, occupation, panne ou état inconnu avec le code natif intact. Le consommateur choisit le moment de la mesure et invalide ses observations à la reprise. Ne pas déduire un état de droits d’un code non identifié.
