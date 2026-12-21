@@ -1,0 +1,73 @@
+# 🧭 Capacités natives des applications Orbis
+
+> Version : 1.0 | Dernière mise à jour : 2026-12-21 09:30 (Europe/Paris)
+
+## 📌 Résumé
+
+Sur [92ad830](https://github.com/Nabouna32/PS4-Kit/tree/92ad830), le kit exporte 12 interfaces dynamiques de liaison. Onze témoins applicatifs se lient dans les deux langages et les deux modes. Le [suivi #207](https://github.com/Nabouna32/PS4-Kit/issues/207) regroupe les décisions à prendre pour les utilisateurs du SDK.
+
+## 🔬 Périmètre et preuves
+
+Inventaire statique du candidat LLVM 22.1.2 sous WSL et de l’archive [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain) 0.5.4 verrouillée. La [preuve JSON](evidence/orbis-capabilities.json) donne la révision, le manifeste, les noms de fichiers, les diagnostics et les résultats par import. Aucun binaire distribué ici.
+
+| Contrôle | Résultat | Interprétation |
+|---|---|---|
+| Fichiers ordinaires `.so` à la racine de lib | 422 dans l’archive, 12 dans l’export | Les 12 figurent dans l’archive. Les 410 autres incluent des variantes, services système et dépendances internes. |
+| En-têtes Orbis isolés | 141/163 en C11, 145/163 en C++20 | Le premier diagnostic de chaque échec est conservé. |
+| En-têtes publics propres au kit | 6/6 dans chaque langage | diagnostics, window, nv12, nv12-copy, p010, videodec2 |
+| Imports des témoins | 44/44 | 11 symboles × C/C++ × Debug/Release, avec contrôle par nm |
+| Matériel | Aucun nouvel essai | Les résultats passés sont limités au scénario cité. |
+
+Les onze témoins couvrent libkernel, Sysmodule, SystemService, UserService, Net, NetCtl, Pad, AudioOut, GnmDriver, VideoOut et Videodec2. LibcInternal est une dépendance du runtime sans témoin dédié. Le test exige une référence externe dans l’ELF. Il ne valide ni la signature par un appel, ni le chargement, ni les permissions. Les archives statiques (Mesa, C++, etc.), les sous-répertoires privés et les types internes sont exclus des décomptes. L’inventaire ne mesure pas toutes les fonctions du système installé. Aucun relevé de firmware ou de données de console.
+
+## ⚠️ Deux défauts à traiter avant d’élargir l’export
+
+- **Videodec2**. En C++, inclure `<orbis/Videodec2.h>` puis `<ps4-kit/videodec2.h>` provoque un conflit sur `sceVideodec2QueryComputeMemoryInfo`. Utiliser uniquement [le contrat du kit](videodec2.md). Une déclaration sans paramètres et sans retour exploitable ne documente pas le contrat natif. [#208](https://github.com/Nabouna32/PS4-Kit/issues/208)
+- **Dépendances d’inclusion**. `Net.h` seul échoue sur `size_t`. Le témoin se lie avec `<stddef.h>` avant cet en-tête. Les cas incluent aussi bool, des types non déclarés, des fichiers absents (Font, Usbd) et des conflits avec les primitives du compilateur. Un échec isolé peut signaler un prérequis à documenter. [#209](https://github.com/Nabouna32/PS4-Kit/issues/209)
+
+## 🧩 Matrice de décision
+
+P0 protège les consommateurs existants. P1 couvre les contrats partagés et les besoins immédiats. P2 compare les voies techniques. P3 exige une justification d’usage ou du matériel particulier. Les priorités sont des recommandations. Les issues portent les critères et l’état courant.
+
+| Domaine | Preuve et limite | Suite |
+|---|---|---|
+| Disponibilité | Un en-tête peut exister sans bibliothèque. Séparer présence, liaison, disponibilité à la demande et erreur native. | P1 [#210](https://github.com/Nabouna32/PS4-Kit/issues/210) |
+| Vie de l’application | SystemService, UserService et Sysmodule liés. Événements, changement d’utilisateur et reprise à vérifier ensemble. | P1 [#211](https://github.com/Nabouna32/PS4-Kit/issues/211) |
+| Découverte LAN | [A09](https://github.com/Nabouna32/PS4-Kit/issues/166) démontre le multicast bidirectionnel à port automatique. Refus des ports fixes 5353 et 55353, y compris via sceNetBind. Cause inconnue. | P1 [#212](https://github.com/Nabouna32/PS4-Kit/issues/212) |
+| Clavier, souris et Bluetooth | Keyboard et Mouse distincts de Pad. BluetoothHid.h donne un prototype insuffisant. Aucune preuve de radio générique ni d’appairage applicatif. | P1 [#213](https://github.com/Nabouna32/PS4-Kit/issues/213) |
+| Sorties audio | AudioOut lié. Étudier PCM, horloge, casque, routage et HDMI avant les codecs. La capacité HID ne renseigne pas sur le transport audio. | P1 [#214](https://github.com/Nabouna32/PS4-Kit/issues/214) |
+| Stockage amovible | statvfs testé sur hôte. Volumes visibles, permissions, retrait et reconnexion restent à qualifier avec [#33](https://github.com/Nabouna32/PS4-Kit/issues/33). | P1 [#215](https://github.com/Nabouna32/PS4-Kit/issues/215) |
+| USB direct | Usbd.h demande libusb.h absent. Distinguer une bibliothèque portable, les droits d’accès et le montage de fichiers. | P2 [#216](https://github.com/Nabouna32/PS4-Kit/issues/216) |
+| Manettes | Pad lié. Définir événements, capteurs, retour haptique, coexistence et déconnexion au-dessus des sessions utilisateur. | P2 [#217](https://github.com/Nabouna32/PS4-Kit/issues/217) |
+| Interface et accessibilité | IME, dialogues, clavier logiciel, langues et synthèse vocale à étudier après gestion du focus et de la reprise. | P2 [#218](https://github.com/Nabouna32/PS4-Kit/issues/218) |
+| Sauvegardes | SaveData et SaveDataDialog dans l’archive. Vérifier quotas, droits par utilisateur et intégrité des écritures. | P2 [#219](https://github.com/Nabouna32/PS4-Kit/issues/219) |
+| Réseau | Net et NetCtl liés. IPv6, DNS, HTTP, TLS et transitions de connexion à comparer aux solutions portables. | P2 [#220](https://github.com/Nabouna32/PS4-Kit/issues/220) |
+| Décodage vidéo | [AVC sur sonde](https://github.com/Nabouna32/PS4-Kit/issues/93), copie NV12 et quatre surfaces. Lecture interactive à qualifier dans le premier consommateur. Les noms HEVC dans l’archive ne prouvent aucun accès. | [4K, HEVC, AV1, VP9](https://github.com/Nabouna32/PS4-Kit/issues/188) |
+| GPU | [Mesa](mesa-native.md), [VideoOut](https://github.com/Nabouna32/PS4-Kit/issues/112) et [D3D9](https://github.com/Nabouna32/PS4-Kit/issues/91) ont des preuves distinctes. Maintenir la copie jusqu’à preuve de fin de lecture GPU. | P2 [#221](https://github.com/Nabouna32/PS4-Kit/issues/221) |
+| Affichage | Distinguer tampon P010, conversion, résolution de sortie, signal HDMI et HDR réel par modèle. | P2 [#222](https://github.com/Nabouna32/PS4-Kit/issues/222) |
+| Audio avancé | AJM, Audio3d, Ngs2 et Audiodec repérés. Comparer coût, licences et qualité avec une voie logicielle. | P2 [#223](https://github.com/Nabouna32/PS4-Kit/issues/223) |
+| Runtime | Tas, piles, priorités et temps ont des implémentations dans les sources. Vérifier ce qui est livré et comparer Fiber, Ult, Fios2 et RTC aux primitives portables. | P2 [#224](https://github.com/Nabouna32/PS4-Kit/issues/224) |
+| Images et textes | JPEG, PNG, polices et glyphes. Vérifier types, dépendances et avantage face aux bibliothèques portables. | P3 [#225](https://github.com/Nabouna32/PS4-Kit/issues/225) |
+| Acquisition | Micro, caméra, profondeur et capture de sa propre application. Consentement, signalisation et arrêt avant tout essai. | P3 [#226](https://github.com/Nabouna32/PS4-Kit/issues/226) |
+| Accessoires | Move, HMD, suivi VR et second écran. Distinguer contrôle applicatif et services pris en charge par la console. | P3 [#227](https://github.com/Nabouna32/PS4-Kit/issues/227) |
+| Lecteur simple | AvPlayer, streaming et conteneurs. Comparer à l’utilisation directe de Videodec2 sur contenus libres. | P3 [#228](https://github.com/Nabouna32/PS4-Kit/issues/228) |
+
+## 📡 Conséquence pour les applications de réception audio
+
+La [RFC 6762 §5.1](https://www.rfc-editor.org/rfc/rfc6762#section-5.1) permet une question ponctuelle depuis un port éphémère avec réponse unicast. Ce chemin reste à tester. La découverte continue et la publication [DNS-SD](https://www.rfc-editor.org/rfc/rfc6763) exigent des preuves séparées. Garder les annonces désactivées tant que [#166](https://github.com/Nabouna32/PS4-Kit/issues/166) reste sans solution qualifiée. Une application peut préparer ses enregistrements RAOP et sa résolution DACP hors réseau. Les protocoles de lecture, dont AirTunes et AirPlay, appartiennent aux consommateurs.
+
+## 🧱 Critères d’exposition
+
+1. Préférer les interfaces applicatives documentées et portables. Vérifier provenance, licence et besoin avant tout ajout.
+2. Isoler les dépendances facultatives, à l’image de Videodec2. Tester présence et absence du module, C/C++, Debug/Release, erreur et nettoyage. Ne charger aucun service pour inventorier un poste.
+3. Établir la propriété des ressources et le comportement en cas de perte. Comparer les coûts au témoin portable. Une voie indisponible doit être signalée explicitement.
+4. Qualifier chaque scénario autorisé par modèle et version de système avant d’annoncer un support matériel. Exclure les services privés du shell, les comptes et transactions PSN, les fonctions protégées, les interfaces de maintenance et les modules réservés. Aucun accès ne se déduit d’un nom de fichier.
+
+## 🔁 Reproduire sur un export local de confiance
+
+```bash
+python3 -B toolchain/audit-capabilities.py "$SDK" "$OPENORBIS_ARCHIVE" > audit.json
+cmp docs/evidence/orbis-capabilities.json audit.json
+```
+
+Utiliser le même export et l’archive du [verrou](../toolchain/orbis-runtime.lock) pour une comparaison exacte. Le script contrôle le manifeste et l’empreinte de l’archive. Il compile isolément en Debug les fichiers .h de premier niveau des deux dossiers puis lie les témoins dans les deux modes avec stddef.h. Les diagnostics sont des données d’audit. Pour un autre export, examiner les différences au lieu d’exiger une empreinte identique.
