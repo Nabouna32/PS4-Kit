@@ -55,12 +55,15 @@ static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigne
         p->bytes > capacity || stride > p->bytes / 360)
         return 0;
     sync_lines(p->base, stride * 360);
-    const uint8_t *pixels = p->base;
+    // Copie compacte indépendante avant toute nouvelle présentation au décodeur.
+    static uint8_t pixels[320 * 360];
+    for (unsigned row = 0; row < 360; ++row)
+        memcpy(pixels + row * 320, (const uint8_t *)p->base + row * stride, 320);
     for (unsigned row = 0; row < 360; ++row) {
         for (unsigned x = 0; x < 320; ++x) {
             unsigned expected = row < 240 ? 32 + (row < 16 && x < 16 ? 8 * index : 0) + 8 * (x / 16) + row / 16 :
                                 (x & 1) ? 192 - x / 16 : 64 + (row - 240) / 8;
-            if (pixels[row * stride + x] != expected) {
+            if (pixels[row * 320 + x] != expected) {
                 trace(file, "PIXEL_MISMATCH", -1, row * 320 + x);
                 return 0;
             }
@@ -81,7 +84,7 @@ extern int sceVideodec2GetPictureInfo(const Picture *, AvcInfo *, AvcInfo *);
 
 static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t frame_size)
 {
-    enum { COUNT = 7, SLOTS = 2 * COUNT, INPUT = 131072 };
+    enum { COUNT = 7, SLOTS = 4, INPUT = 131072 };
     static const unsigned display_order[COUNT] = {0, 2, 1, 4, 3, 6, 5};
     _Static_assert(sizeof(lengths) / sizeof(*lengths) == COUNT, "AVC units");
     const size_t slot = (frame_size + 16383) & ~(size_t)16383;
@@ -105,8 +108,26 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
     unsigned seen = 0;
     if (!trace(file, "SLOT_BYTES", SLOTS, slot)) return 0;
     uint8_t *frames = base + COUNT * INPUT;
-    for (unsigned i = 0; i < SLOTS && seen < COUNT; ++i) {
-        Frame frame = {.size = sizeof(frame), .base = frames + i * spacing, .bytes = slot};
+    enum State { FRESH, PENDING, UNUSED, RETURNED };
+    enum State state[SLOTS] = {FRESH};
+    unsigned next = 0, reused = 0;
+    for (unsigned i = 0; i < 2 * COUNT && seen < COUNT; ++i) {
+        unsigned selected = next;
+        for (unsigned n = 0; n < SLOTS; ++n) {
+            if (state[selected] == FRESH || state[selected] == RETURNED) break;
+            selected = (selected + 1) % SLOTS;
+        }
+        if (state[selected] != FRESH && state[selected] != RETURNED) {
+            trace(file, "POOL_EXHAUSTED", -1, i);
+            return 0;
+        }
+        if (state[selected] == RETURNED) {
+            if (!trace(file, "REOFFER", i, selected)) return 0;
+            ++reused;
+        }
+        next = (selected + 1) % SLOTS;
+        Frame frame = {.size = sizeof(frame), .base = frames + selected * spacing, .bytes = slot};
+        if (!trace(file, "OFFER", i, selected)) return 0;
         Picture p = {.size = sizeof(p)};
         int rc;
         if (i < COUNT) {
@@ -119,17 +140,19 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
         }
         int logged = trace(file, i < COUNT ? "DECODE" : "FLUSH", rc, frame.accepted);
         logged &= trace(file, "PICTURE", p.error, p.valid);
-        if (!logged || rc || p.error)
+        if (!logged || rc || p.error || frame.accepted > 1)
             return 0;
+        // Par prudence, conserver aussi les offres non acceptées jusqu’à AVC_DELETE.
+        state[selected] = frame.accepted ? PENDING : UNUSED;
         if (!p.valid) {
             if (i >= COUNT)
                 break;
             continue;
         }
         unsigned j = 0;
-        while (j <= i && p.base != frames + j * spacing)
+        while (j < SLOTS && p.base != frames + j * spacing)
             ++j;
-        if (j > i || seen > i) {
+        if (j == SLOTS || state[j] != PENDING || seen > i) {
             trace(file, "UNKNOWN_FRAME", -1, 0);
             return 0;
         }
@@ -142,7 +165,10 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
         if (!trace(file, "PTS", rc, info.pts) || rc || info.size != sizeof(info) ||
             info.valid != 1 || info.pts != 90000 + seen * 3600)
             return 0;
+        state[j] = RETURNED;
+        if (!trace(file, "RETURNED", i, j)) return 0;
         ++seen;
     }
+    if (!trace(file, "REOFFERS", reused ? 0 : -1, reused) || !reused) return 0;
     return trace(file, "FRAMES", seen == COUNT ? 0 : -1, seen) && seen == COUNT;
 }

@@ -86,7 +86,7 @@ static int exchange(FILE *file, int fd, int phase)
 {
     struct sockaddr_in dest = endpoint(0xe00000fbU);
     // Question DNS A pour un nom réservé, distincte pour chaque sens et phase.
-    unsigned char query[] = {0,0,0,0,0,1,0,0,0,0,0,0, 7,'k','i','t','8','q','0','0',
+    unsigned char query[] = {0,0,0,0,0,1,0,0,0,0,0,0, 7,'k','i','t','9','q','0','0',
                              7,'i','n','v','a','l','i','d',0,0,1,0,1};
     query[19] += phase;
     int n = sendto(fd, query, sizeof query, 0, (struct sockaddr *)&dest, sizeof dest);
@@ -115,7 +115,9 @@ static int exchange(FILE *file, int fd, int phase)
     return 0;
 }
 
-static int multicast(FILE *file)
+#include "binding.inc"
+
+static int multicast(FILE *file, int *measured)
 {
     struct sockaddr_in peer = endpoint(PEER_IP), local = {0};
     socklen_t len = sizeof local;
@@ -141,5 +143,6 @@ static int multicast(FILE *file)
         ok &= active && exchange(file, fd, phase);
         ok &= close_member(file, fd, &group, joined);
     }
+    *measured = native_matrix(file, local.sin_addr);
     return ok;
 }
