@@ -16,6 +16,10 @@ static struct sockaddr_in endpoint(uint32_t address)
     return addr;
 }
 
+_Static_assert(sizeof(struct sockaddr_in) == 16 &&
+               offsetof(struct sockaddr_in, sin_port) == 2 &&
+               offsetof(struct sockaddr_in, sin_addr) == 4, "IPv4 ABI");
+
 // Mesures indépendantes, sans réutilisation, sans émission ni adhésion.
 static int measure_bind(FILE *file, struct in_addr address, uint16_t port)
 {
@@ -23,12 +27,16 @@ static int measure_bind(FILE *file, struct in_addr address, uint16_t port)
     local.sin_addr = address;
     local.sin_port = htons(port);
     int logged = trace(file, address.s_addr ? "BIND_LOCAL" : "BIND_ANY", 0, port);
+    const unsigned char *wire = (const unsigned char *)&local.sin_port;
+    unsigned encoded = (wire[0] << 8) | wire[1];
+    logged &= trace(file, "PORT_WIRE", encoded == port ? 0 : -1, encoded);
+    if (!logged || encoded != port) return 0;
     int fd = socket(AF_INET, SOCK_DGRAM, 0);
     int opened = net_result(file, "TEST_SOCKET", fd);
     if (fd < 0) return 0;
     int rc = bind(fd, (struct sockaddr *)&local, sizeof local);
     logged &= trace(file, "TEST_BIND", rc, rc < 0 ? errno : 0);
-    // Un refus est un résultat du diagnostic, distinct du verdict sur 55353.
+    // Un refus est un résultat du diagnostic, distinct du verdict sur port automatique.
     return net_result(file, "TEST_CLOSE", close(fd)) && opened && logged;
 }
 
@@ -49,10 +57,8 @@ static int open_member(FILE *file, int *fd, struct ip_mreq *group, int *joined)
     *fd = socket(AF_INET, SOCK_DGRAM, 0);
     if (!net_result(file, "SOCKET", *fd))
         return 0;
-    int yes = 1;
     struct sockaddr_in local = endpoint(INADDR_ANY);
-    int ok = net_result(file, "REUSEADDR", setsockopt(*fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes));
-    ok &= net_result(file, "REUSEPORT", setsockopt(*fd, SOL_SOCKET, SO_REUSEPORT, &yes, sizeof yes));
+    local.sin_port = 0;
     unsigned char ttl = 255;
 #ifdef __ORBIS__
     // Hypothèse BSD isolée de l'export, à comparer aux valeurs publiques.
@@ -60,11 +66,15 @@ static int open_member(FILE *file, int *fd, struct ip_mreq *group, int *joined)
 #else
     enum { IF_OPT = IP_MULTICAST_IF, TTL_OPT = IP_MULTICAST_TTL };
 #endif
-    ok &= net_result(file, "IF", setsockopt(*fd, IPPROTO_IP, IF_OPT,
+    int ok = net_result(file, "IF", setsockopt(*fd, IPPROTO_IP, IF_OPT,
                                            &group->imr_interface, sizeof(group->imr_interface)));
     ok &= net_result(file, "TTL255", setsockopt(*fd, IPPROTO_IP, TTL_OPT, &ttl, sizeof ttl));
-    if (!net_result(file, "BIND55353", bind(*fd, (struct sockaddr *)&local, sizeof local)))
+    if (!net_result(file, "BIND_AUTO", bind(*fd, (struct sockaddr *)&local, sizeof local)))
         return 0;
+    socklen_t len = sizeof local;
+    if (!net_result(file, "ASSIGNED", getsockname(*fd, (struct sockaddr *)&local, &len)) ||
+        len != sizeof local || local.sin_family != AF_INET || !local.sin_port ||
+        !trace(file, "AUTO_PORT", 0, ntohs(local.sin_port))) return 0;
     int rc = setsockopt(*fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, group, sizeof *group);
     *joined = rc == 0;
     return net_result(file, "JOIN", rc) && ok;
@@ -78,36 +88,37 @@ static int close_member(FILE *file, int fd, struct ip_mreq *group, int joined)
     return net_result(file, "CLOSE", close(fd)) && ok;
 }
 
-static int exchange(FILE *file, int a, int b, int phase)
+static int exchange(FILE *file, int fd, int phase)
 {
     struct sockaddr_in dest = endpoint(0xe00000fbU);
     // Question DNS A pour un nom réservé, distincte pour chaque sens et phase.
-    unsigned char query[] = {0,0,0,0,0,1,0,0,0,0,0,0, 7,'k','i','t','7','q','0','0',
+    unsigned char query[] = {0,0,0,0,0,1,0,0,0,0,0,0, 7,'k','i','t','8','q','0','0',
                              7,'i','n','v','a','l','i','d',0,0,1,0,1};
     query[19] += phase;
-    int n = sendto(a, query, sizeof query, 0, (struct sockaddr *)&dest, sizeof dest);
+    int n = sendto(fd, query, sizeof query, 0, (struct sockaddr *)&dest, sizeof dest);
     if (!net_result(file, "SEND", n) || n != sizeof query) return 0;
     query[17] = 'r';
-    struct pollfd fds[2] = {{.fd=a,.events=POLLIN}, {.fd=b,.events=POLLIN}};
-    int mask = 0;
-    for (int attempt = 0; attempt < 40 && mask != 3; ++attempt) {
-        int ready = poll(fds, 2, 100);
+    struct pollfd p = {.fd=fd, .events=POLLIN};
+    for (int attempt = 0; attempt < 40; ++attempt) {
+        int ready = poll(&p, 1, 100);
         if (!net_result(file, "POLL", ready)) return 0;
-        for (int i = 0; i < 2; ++i) {
-            if (fds[i].revents & (POLLERR | POLLHUP | POLLNVAL)) return 0;
-            if (!(fds[i].revents & POLLIN)) continue;
-            struct sockaddr_in from = {0};
-            socklen_t len = sizeof from;
-            unsigned char buf[sizeof query + 1];
-            n = recvfrom(fds[i].fd, buf, sizeof buf, MSG_DONTWAIT, (struct sockaddr *)&from, &len);
-            if (!net_result(file, i ? "RECV_B" : "RECV_A", n)) return 0;
-            if (len == sizeof from && from.sin_family == AF_INET &&
-                from.sin_addr.s_addr == htonl(PEER_IP) && from.sin_port == dest.sin_port &&
-                n == sizeof query && !memcmp(buf, query, sizeof query))
-                mask |= 1 << i;
+        if (p.revents & (POLLERR | POLLHUP | POLLNVAL)) {
+            trace(file, "POLL_ERROR", -1, p.revents);
+            return 0;
         }
+        if (!(p.revents & POLLIN)) continue;
+        struct sockaddr_in from = {0};
+        socklen_t len = sizeof from;
+        unsigned char buf[sizeof query + 1];
+        n = recvfrom(fd, buf, sizeof buf, MSG_DONTWAIT, (struct sockaddr *)&from, &len);
+        if (!net_result(file, "RECV", n)) return 0;
+        if (len == sizeof from && from.sin_family == AF_INET &&
+            from.sin_addr.s_addr == htonl(PEER_IP) && from.sin_port == dest.sin_port &&
+            n == sizeof query && !memcmp(buf, query, sizeof query))
+            return trace(file, "PEER_OK", 0, phase);
     }
-    return trace(file, "PEER_MASK", phase, mask) && mask == 3;
+    trace(file, "PEER_TIMEOUT", -1, phase);
+    return 0;
 }
 
 static int multicast(FILE *file)
@@ -138,18 +149,13 @@ static int multicast(FILE *file)
 #endif
     struct ip_mreq group = {.imr_interface = local.sin_addr};
     group.imr_multiaddr.s_addr = htonl(0xe00000fbU);
-    int b = -1, jb = 0;
     ok = measure_ports(file, local.sin_addr);
-    ok &= trace(file, "OPEN_B", 0, 0);
-    int bound = open_member(file, &b, &group, &jb);
-    ok &= bound;
     for (int phase = 1; phase <= 2; ++phase) {
-        int a = -1, ja = 0;
-        ok &= trace(file, "OPEN_A", 0, phase);
-        int active = open_member(file, &a, &group, &ja);
-        ok &= active && bound && exchange(file, a, b, phase);
-        ok &= close_member(file, a, &group, ja);
+        int fd = -1, joined = 0;
+        ok &= trace(file, "PHASE", 0, phase);
+        int active = open_member(file, &fd, &group, &joined);
+        ok &= active && exchange(file, fd, phase);
+        ok &= close_member(file, fd, &group, joined);
     }
-    ok &= trace(file, "CLOSE_B", 0, 0);
-    return close_member(file, b, &group, jb) && ok;
+    return ok;
 }

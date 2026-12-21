@@ -198,7 +198,18 @@ ssize_t __wrap_sendto(int fd, const void *buf, size_t n, int flags, const struct
     assert(reply[17] == 'q');
     reply[17] = 'r';
     if (mode == 38 && reply[19] == '2') reply[19] = '1';
-    return __real_sendto(fd, reply, n, flags, dst, len);
+    assert(len == sizeof(struct sockaddr_in));
+    struct sockaddr_in source = *(const struct sockaddr_in *)dst;
+    assert(source.sin_port == htons(55353) && source.sin_addr.s_addr == htonl(0xe00000fbU));
+    source.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    int peer = socket(AF_INET, SOCK_DGRAM, 0);
+    assert(peer >= 0 && !bind(peer, (struct sockaddr *)&source, len));
+    struct sockaddr_in to;
+    assert(!getsockname(fd, (struct sockaddr *)&to, &len) && to.sin_port);
+    to.sin_addr = source.sin_addr;
+    ssize_t sent = __real_sendto(peer, reply, n, flags, (struct sockaddr *)&to, len);
+    assert(!close(peer));
+    return sent;
 }
 int __real_bind(int, const struct sockaddr *, socklen_t);
 int __wrap_bind(int fd, const struct sockaddr *addr, socklen_t length)
@@ -247,8 +258,10 @@ cd "$tmp"
 ./check
 test "$(grep -c 'END FAIL' vd2-180.log)" = 36
 test "$(grep -c 'END PASS' vd2-180.log)" = 6
-test "$(grep -c "NET55353 PASS" vd2-180.log)" = 40
-test "$(grep -c 'PEER_MASK rc=0x2 bytes=0$' vd2-180.log)" = 1
-test "$(grep -c 'PEER_MASK rc=0x2 bytes=3$' vd2-180.log)" = 40
+test "$(grep -c "NET_AUTO PASS" vd2-180.log)" = 40
+test "$(grep -c 'PEER_TIMEOUT rc=0xffffffff bytes=2$' vd2-180.log)" = 1
+test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-180.log)" = 40
 test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-180.log)" -ge 2
 test "$(grep -c 'TEST_BIND ' vd2-180.log)" = 246
+test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-180.log)" = 82
+test "$(grep -c 'AUTO_PORT rc=0 ' vd2-180.log)" = 82
