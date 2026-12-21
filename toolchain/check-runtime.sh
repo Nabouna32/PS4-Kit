@@ -21,6 +21,10 @@ echo "PASS Videodec2 NV12 1080p, 1088 lignes et pas de 2048"
     -fno-sanitize-recover=all toolchain/test-mdns.c -o "$tmp/mdns"
 timeout 10 "$tmp/mdns"
 echo "PASS mDNS ponctuel et UDP unicast en boucle locale"
+"${HOST_CC:-clang-22}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
+    -fno-sanitize-recover=all toolchain/test-keyboard.c -o "$tmp/keyboard"
+"$tmp/keyboard"
+echo "PASS clavier simulé, perte de focus et reconnexion"
 python3 -B toolchain/test-diff-orbis-sdk.py
 if (( $# )); then
     python3 -B toolchain/test-compiler-selection.py

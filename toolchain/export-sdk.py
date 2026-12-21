@@ -21,7 +21,7 @@ verifier_spec = importlib.util.spec_from_file_location("verify_sdk", HERE / "ver
 verifier = importlib.util.module_from_spec(verifier_spec)
 verifier_spec.loader.exec_module(verifier)
 inventory, verify = verifier.inventory, verifier.verify
-EXTRA = ("libSceVideodec2.so", "libSceNet.so", "libSceNetCtl.so", "libSceAudioOut.so", "libScePad.so",
+EXTRA = ("libSceKeyboard.so", "libSceVideodec2.so", "libSceNet.so", "libSceNetCtl.so", "libSceAudioOut.so", "libScePad.so",
          "libSceUserService.so", "libSceSysmodule.so", "libSceGnmDriver.so", "libSceVideoOut.so")
 
 
@@ -141,6 +141,9 @@ def extract_extra(archive, output, evidence):
             target = output / ("licenses" if name.endswith("LICENSE") else "lib") / name
             with target.open("xb") as stream:
                 stream.write(source.extractfile(member).read())
+            if name == "libSceKeyboard.so":
+                require(digest(target) == "cd991739a40611f1e80c037b2105390e2d250f2c43114440e98346736c7f3ce8",
+                        "Interface OpenOrbis Keyboard différente")
             if name == "libSceVideodec2.so":
                 require(digest(target) == "ce337199daa267e6595514ed0732abd403c07f56043f6696d9ad078939c324da",
                         "Interface OpenOrbis Videodec2 différente")
@@ -271,6 +274,12 @@ def metadata(output, archives):
             item = token
         lines.append('    "' + item + '"')
     lines += ["  )", "endif()",
+              "if(NOT TARGET PS4Kit::Keyboard)",
+              "  add_library(PS4Kit::Keyboard INTERFACE IMPORTED)",
+              '  set_target_properties(PS4Kit::Keyboard PROPERTIES',
+              '    INTERFACE_INCLUDE_DIRECTORIES "@{_ps4kit_root}/include"',
+              '    INTERFACE_LINK_LIBRARIES "-lSceKeyboard;-lSceSysmodule;-lSceUserService")',
+              "endif()",
               "if(NOT TARGET PS4Kit::Videodec2)",
               "  add_library(PS4Kit::Videodec2 INTERFACE IMPORTED)",
               '  set_target_properties(PS4Kit::Videodec2 PROPERTIES',
@@ -360,6 +369,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     run("llvm-ar-22", "sD", str(output / "lib/libps4kit-presenter.a"))
     compile_runtime(output, runtime)
     copy_file(HERE / "app-mode.cmake", output / "cmake/app-mode.cmake")
+    copy_file(KIT / "runtime/ps4-kit/keyboard.h", output / "include/ps4-kit/keyboard.h")
     copy_file(KIT / "runtime/ps4-kit/mdns.h", output / "include/ps4-kit/mdns.h")
     copy_file(KIT / "runtime/ps4-kit/capabilities.h", output / verifier.CAPABILITY_HEADER)
     copy_file(KIT / "runtime/ps4-kit/videodec2.h", output / "include/ps4-kit/videodec2.h")
