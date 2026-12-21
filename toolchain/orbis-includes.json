@@ -1,0 +1,45 @@
+{
+  "CommonDialog.h": {
+    "includes": [
+      "stddef.h"
+    ],
+    "sha256": "a886d07e2ebe2d7db84a6f795d1642642807509f657186ce36917a84e8ad5b84"
+  },
+  "Http.h": {
+    "includes": [
+      "stdbool.h"
+    ],
+    "sha256": "47828fafe3814d60d5da9cfe00e0c6e2eab1e99823a8c331bff4b8972ea4c63d"
+  },
+  "ImeDialog.h": {
+    "includes": [
+      "stddef.h",
+      "stdint.h"
+    ],
+    "sha256": "6617a9b69bb3f5f0f17a331edbdf068c10487c0fbae23c34a84cb4c026d8ef53"
+  },
+  "Keyboard.h": {
+    "includes": [
+      "stdbool.h"
+    ],
+    "sha256": "0f300aa544c181280a4fb54faae8f0cb73ab617538ff6242be553ff0044f307c"
+  },
+  "MsgDialog.h": {
+    "includes": [
+      "stddef.h"
+    ],
+    "sha256": "c00ff480f56d0945caf1d920d1cc4ce728dc746e8f2ff3fd6202a0149b81c2e2"
+  },
+  "Net.h": {
+    "includes": [
+      "stddef.h"
+    ],
+    "sha256": "f9b3c727a921ce10e363448b9a23850e82f641380e6166bf2158c8a0efc13147"
+  },
+  "Ssl.h": {
+    "includes": [
+      "stddef.h"
+    ],
+    "sha256": "cdde7a4ece2b7ebdafb30960ebd600399a490baf1e87733303b7ed7a929ce2ff"
+  }
+}

@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-21 04:22 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-21 09:41 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -130,3 +130,9 @@ qui changent. La sortie JSON distingue contenu et caractère exécutable.
 Une différence limitée à une archive est utile pour cibler la
 qualification ; elle n’autorise pas à elle seule une réutilisation
 de cache, ne prouve pas une compatibilité ABI et ne signe pas l’export.
+
+## 🧩 En-têtes Orbis autonomes
+
+Depuis #209, la recette ajoute les inclusions standard manquantes de Net, Http, Ssl, Keyboard, CommonDialog, ImeDialog et MsgDialog dans le seul export. Le [registre OpenOrbis 0.5.4](../toolchain/orbis-includes.json) fixe les empreintes des fichiers avant adaptation. Une différence arrête la construction. Le SDK conserve les déclarations originales. Un ancien export doit être reconstruit.
+
+La compilation isolée ne démontre ni présence de bibliothèque ni droit d’accès. Les cas Usbd (libusb.h) et Font/FontFt (types manquants) restent suivis dans #216 et #225. Les autres en-têtes hérités hors sélection gardent les limites de [l’inventaire historique](capacites-orbis.md).
