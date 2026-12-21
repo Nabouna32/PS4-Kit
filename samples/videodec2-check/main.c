@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include <errno.h>
+#include <stddef.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
@@ -31,7 +32,7 @@ extern int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *);
 static int trace(FILE *file, const char *stage, int32_t rc, uint64_t bytes)
 {
     char line[192];
-    snprintf(line, sizeof(line), "VD2-158 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
+    snprintf(line, sizeof(line), "VD2-161 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
              (long long)time(NULL), stage, (unsigned)rc, (unsigned long long)bytes);
 #ifdef __ORBIS__
     sceKernelDebugOutText(0, line);
@@ -41,7 +42,7 @@ static int trace(FILE *file, const char *stage, int32_t rc, uint64_t bytes)
     return file && fputs(line, file) >= 0 && fflush(file) == 0;
 }
 
-static int multicast(FILE *file)
+static int multicast(FILE *file, int join, int leave)
 {
     struct sockaddr_in local = {.sin_family = AF_INET};
 #ifdef __ORBIS__
@@ -67,13 +68,13 @@ static int multicast(FILE *file)
         goto done;
     }
     step = "JOIN";
-    if (setsockopt(fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &group, sizeof(group)))
+    if (setsockopt(fd, IPPROTO_IP, join, &group, sizeof(group)))
         goto fail;
     joined = 1;
     if (!trace(file, "JOIN", 0, 0))
         goto done;
     local.sin_addr = group.imr_multiaddr;
-    const char message[] = "KIT-VD2-A02";
+    const char message[] = "KIT-VD2-A03";
     char received[sizeof(message) + 1];
     step = "SEND";
     ssize_t n = sendto(fd, message, sizeof(message), 0, (struct sockaddr *)&local, length);
@@ -105,7 +106,7 @@ fail:
     trace(file, step, errno, 0);
 done:
     if (joined) {
-        int rc = setsockopt(fd, IPPROTO_IP, IP_DROP_MEMBERSHIP, &group, sizeof(group));
+        int rc = setsockopt(fd, IPPROTO_IP, leave, &group, sizeof(group));
         ok &= trace(file, "LEAVE", rc ? errno : 0, 0) && !rc;
     }
     if (close(fd)) {
@@ -129,6 +130,8 @@ extern int sceKernelMunmap(void *, size_t);
 extern int sceKernelReleaseDirectMemory(off_t, size_t);
 extern int sceVideodec2AllocateComputeQueue(const QueueConfig *, const ComputeInfo *, void **);
 extern int sceVideodec2ReleaseComputeQueue(void *);
+
+#include "decoder.inc"
 
 static int exercise_queue(FILE *file, uint64_t requested)
 {
@@ -172,11 +175,16 @@ static int exercise_queue(FILE *file, uint64_t requested)
                 return 0;
             }
             if (!rc) {
+                enum Outcome result = logged ? decoder(file, queue) : FAILED;
+                if (result == UNKNOWN) {
+                    trace(file, "AVC_OWNERSHIP_UNKNOWN", -1, 0);
+                    return 0;
+                }
                 rc = sceVideodec2ReleaseComputeQueue(queue);
                 logged &= trace(file, "RELEASE", rc, 0);
                 if (rc)
                     return 0; // La file peut encore utiliser le tampon.
-                ok = 1;
+                ok = result == PASSED;
             }
         }
         rc = sceKernelMunmap(base, length);
@@ -217,13 +225,17 @@ int main(void)
         trace(NULL, "MKDIR_FAIL", errno, 0);
         return 1;
     }
-    FILE *file = fopen(DIR "/vd2-158.log", "a");
+    FILE *file = fopen(DIR "/vd2-161.log", "a");
     if (!file) {
         trace(NULL, "OPEN_FAIL", errno, 0);
         return 1;
     }
-    int net = multicast(file);
+    int net = multicast(file, IP_ADD_MEMBERSHIP, IP_DROP_MEMBERSHIP);
     int report = trace(file, net ? "NET PASS" : "NET FAIL", net ? 0 : -1, 0);
+#ifdef __ORBIS__
+    int bsd = multicast(file, 12, 13);
+    report &= trace(file, bsd ? "BSD PASS" : "BSD FAIL", bsd ? 0 : -1, 0);
+#endif
     int ok = probe(file);
     int logged = trace(file, ok ? "END PASS" : "END FAIL", ok ? 0 : -1, 0);
     int closed = fclose(file);
