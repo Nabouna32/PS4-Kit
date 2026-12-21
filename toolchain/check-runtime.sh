@@ -10,10 +10,12 @@ for lang in c c++; do
     compiler="${HOST_CC:-clang-22}"
     standard=c11
     if [[ $lang == c++ ]]; then compiler="${HOST_CXX:-clang++-22}"; standard=c++17; fi
-    "$compiler" -x "$lang" -std="$standard" -Wall -Wextra -Werror -Iruntime \
-        -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-pixels.c -o "$tmp/pixels"
-    "$tmp/pixels"
-    echo "PASS pixels $lang"
+    for api in pixels pcm; do
+        "$compiler" -x "$lang" -std="$standard" -Wall -Wextra -Werror -Iruntime \
+            -fsanitize=address,undefined -fno-sanitize-recover=all "toolchain/test-$api.c" -o "$tmp/$api"
+        "$tmp/$api"
+        echo "PASS $api $lang"
+    done
 done
 python3 -B toolchain/test-thread-dtors.py --host-cc "${HOST_CC:-clang-22}"
 "${HOST_CXX:-clang++-22}" -std=c++20 -Wall -Wextra -Werror \

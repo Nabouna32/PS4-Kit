@@ -1,6 +1,6 @@
 # 🔊 AudioOut, mixage et horloge PCM
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-21 11:11 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-21 11:27 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -52,6 +52,24 @@ Le [test de liaison](../toolchain/test-audiodec-link.sh) contrôle les empreinte
 ```bash
 bash toolchain/test-audiodec-link.sh "$SDK" "$OPENORBIS_ARCHIVE"
 ```
+
+### 🔄 Convertir le PCM
+
+Inclure `<ps4-kit/pcm.h>`. Les deux fonctions prennent une source, son nombre d’échantillons, la destination et sa capacité en échantillons. Pour 256 trames stéréo, compter 512 échantillons. L’ordre des canaux et la fréquence sont conservés.
+
+```c
+#include <ps4-kit/pcm.h>
+
+int prepare_output(const float *stereo, int16_t *output, size_t capacity)
+{
+    return ps4_kit_f32_to_s16(stereo, 512, output, capacity);
+}
+```
+
+- `ps4_kit_s16_to_f32` divise les entiers signés natifs par 32 768. Toute valeur S16 est représentée exactement.
+- `ps4_kit_f32_to_s16` accepte les flottants finis de −1 à +1 inclus. L’arrondi au plus proche éloigne les demi-pas de zéro. +1 donne 32 767 et −1 donne −32 768.
+
+Retour 1 en cas de succès, 0 sans écriture sur entrée invalide, bloc vide, chevauchement ou capacité insuffisante. Fournir des tableaux typés, alignés et de longueurs réelles conformes aux paramètres. Compiler sans fast-math pour conserver les contrôles des valeurs non finies. Aucune allocation ni conversion de fréquence.
 
 ### 🎚️ Mixer des voix mono
 

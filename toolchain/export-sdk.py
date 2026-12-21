@@ -383,6 +383,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     copy_file(KIT / "runtime/ps4-kit/audio.h", output / "include/ps4-kit/audio.h")
     copy_file(KIT / "runtime/ps4-kit/mixer.h", output / "include/ps4-kit/mixer.h")
     copy_file(KIT / "runtime/ps4-kit/pixels.h", output / "include/ps4-kit/pixels.h")
+    copy_file(KIT / "runtime/ps4-kit/pcm.h", output / "include/ps4-kit/pcm.h")
     copy_file(KIT / "runtime/ps4-kit/volumes.h", output / "include/ps4-kit/volumes.h")
     copy_file(KIT / "runtime/ps4-kit/keyboard.h", output / "include/ps4-kit/keyboard.h")
     copy_file(KIT / "runtime/ps4-kit/mdns.h", output / "include/ps4-kit/mdns.h")

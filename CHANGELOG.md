@@ -1,6 +1,6 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-21 11:25 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-21 11:27 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
@@ -23,6 +23,7 @@ Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désorma
 | [AVC](docs/videodec2.md) | Videodec2 facultatif, en-têtes unifiés, sondes A01 à A14 et copies NV12 ([#200](https://github.com/Nabouna32/PS4-Kit/issues/200), [#206](https://github.com/Nabouna32/PS4-Kit/issues/206), [#230](https://github.com/Nabouna32/PS4-Kit/issues/230)). |
 | [Pixels](docs/images.md) | `pixels.h` convertit GRAY8, RGB8, RGBA8 et BGRA8 et redimensionne au plus proche voisin ([#249](https://github.com/Nabouna32/PS4-Kit/issues/249)). |
 | [Audio](docs/audio.md) | `audio.h` suit les files PCM et les horloges. `mixer.h` mélange des voix mono en stéréo ([#238](https://github.com/Nabouna32/PS4-Kit/issues/238), [#251](https://github.com/Nabouna32/PS4-Kit/issues/251)). |
+| [Conversion PCM](docs/audio.md) | `pcm.h` convertit les échantillons S16 et F32 dans les deux sens sans allocation ([#254](https://github.com/Nabouna32/PS4-Kit/issues/254)). |
 
 ### 🧪 Outils de qualification
 
