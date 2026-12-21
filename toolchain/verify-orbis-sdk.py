@@ -31,7 +31,7 @@ def expected_hex(text, digits, label):
     return text.lower()
 
 
-def verify(root, *, expect_manifest_sha256=None, expect_kit_commit=None, expect_stat_abi=None):
+def verify(root, *, expect_manifest_sha256=None, expect_kit_commit=None):
     manifest = root / "sdk-manifest.json"
     if manifest.is_symlink() or not manifest.is_file():
         raise ValueError("Missing or redirected SDK manifest")
@@ -41,14 +41,15 @@ def verify(root, *, expect_manifest_sha256=None, expect_kit_commit=None, expect_
         if hashlib.sha256(contents).hexdigest() != expected:
             raise ValueError("Unexpected SDK manifest SHA-256")
     record = json.loads(contents)
-    if record["schema_version"] != 1 or record["profile"] != "orbis-llvm22-native":
-        raise ValueError("Wrong SDK profile")
+    if record.get("schema_version") != 2 or record.get("name") != "PS4 Kit":
+        raise ValueError("Expected PS4 Kit manifest v2")
+    if {"profile", "stat_abi", "stat72_lock_sha256"}.intersection(record):
+        raise ValueError("Obsolete SDK metadata")
+    expected_hex(record.get("headers_lock_sha256", ""), 64, "headers lock")
     if expect_kit_commit is not None:
         expected = expected_hex(expect_kit_commit, 40, "kit commit")
         if record.get("kit_commit") != expected:
             raise ValueError("Unexpected kit commit")
-    if record.get("stat_abi") != "orbis-stat72" or expect_stat_abi not in (None, "orbis-stat72"):
-        raise ValueError("Unexpected stat ABI: PS4 Kit requires orbis-stat72")
     if record["files"] != inventory(root):
         raise ValueError("SDK file inventory or contents changed")
     if manifest.is_symlink() or manifest.read_bytes() != contents:
@@ -59,13 +60,11 @@ def verify(root, *, expect_manifest_sha256=None, expect_kit_commit=None, expect_
 def add_pin_options(parser):
     parser.add_argument("--expect-manifest-sha256", help="Require the SHA-256 of the entire manifest")
     parser.add_argument("--expect-kit-commit", help="Require the full 40-digit SDK commit")
-    parser.add_argument("--expect-stat-abi", choices=("orbis-stat72",),
-                        help="Require the expected stat layout")
 
 
 def pin_options(args):
     return dict(expect_manifest_sha256=args.expect_manifest_sha256,
-                expect_kit_commit=args.expect_kit_commit, expect_stat_abi=args.expect_stat_abi)
+                expect_kit_commit=args.expect_kit_commit)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-21 03:13 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -35,7 +35,7 @@ PS4 Kit conserve un seul contrat de compilation. LLVM 22.1.2 utilise un `wchar_t
 2. Retirer les sélections de LLVM 21. Recompiler les dépendances du port et retirer les anciennes surcharges de liaison `PS4_CRT1`, `PS4_APP_LDFLAGS`, `PS4_APP_LDFLAGS_END`, `PS4_RT_LIB` et `PS4_LINK_SCRIPT` avant de passer au pilote commun.
 3. Vérifier le manifeste, compiler et lier l’application dans un répertoire neuf. Mettre à jour son verrou uniquement après ses propres essais.
 
-Le champ public `name` vaut `PS4 Kit`. Les identifiants techniques `profile=orbis-llvm22-native` et `stat_abi=orbis-stat72` préservent les contrats des consommateurs. Le premier désigne la cible graphique native. Le second est obligatoire même pour une application sans rendu. Les anciens exports sans ce contrat sont refusés. Les anciennes preuves restent consultables dans Git.
+Le manifeste v2 impose `schema_version=2` et `name="PS4 Kit"`. Le champ `headers_lock_sha256` identifie le verrou ABI. Les sélecteurs de profil sont supprimés. Pour migrer, recréer l’export et les répertoires de compilation, puis actualiser le verrou du consommateur. Les commandes de contrôle et de comparaison refusent la v1.
 
 ## Construire et vérifier
 
@@ -50,7 +50,7 @@ args=(--workspace "$WORK" --runtime "$RUNTIME" --c-inputs "$C_INPUTS" --openorbi
 ./ps4-kit check "$SDK"
 ```
 
-- Le contrat de `struct stat` provient du runtime/sysroot verrouillé, pas de Mesa ni d’une option d’application. Le manifeste garde l’empreinte de compatibilité. Le contrôle [C/C++](../toolchain/test-orbis-stat72.py) vérifie la taille, l’alignement et les champs publics du candidat Orbis ; il ne remplace pas un test sur console.
+- Le contrat de `struct stat` provient du runtime/sysroot verrouillé, pas de Mesa ni d’une option d’application. Le manifeste garde l’empreinte du verrou ABI. Le contrôle [C/C++](../toolchain/test-orbis-abi.py) vérifie la taille, l’alignement et les champs publics du candidat Orbis ; il ne remplace pas un test sur console.
 - Si l’arbre Mesa doit être reproduit dans un dossier de travail distinct, ajouter `--mesa-source "$MESA_SOURCE"` aux deux commandes. Sans cette option, utiliser un arbre Mesa déjà préparé et propre à la révision verrouillée. Ce choix ne modifie pas l’ABI du runtime.
 - Pour remplacer la sonde EGL intégrée, passer `--probe /chemin/main.c` à `mesa`. La preuve enregistre l’empreinte du fichier.
 - Pour reconstruire les objets du runtime séparément, utiliser `./ps4-kit runtime --sdk "$SDK" --output "$OUT"`. Lier ensuite `$OUT/lib/libps4kit-presenter.a` à la place de l’archive de l’export pour utiliser les modifications VideoOut. Une modification des wrappers exige un nouvel export complet.
@@ -103,8 +103,7 @@ créer un artefact factice.
 ## Vérifier un export contre un verrou consommateur
 
 La commande `./ps4-kit verify --output /chemin/vers/export` accepte
-les options `--expect-manifest-sha256`, `--expect-kit-commit` et
-`--expect-stat-abi orbis-stat72`. Les valeurs attendues
+les options `--expect-manifest-sha256` et `--expect-kit-commit`. Les valeurs attendues
 proviennent du verrou d’une application, pas de l’export qu’on veut
 contrôler. Le contrat de fichiers est vérifié même sans ces options. Un contrôle d’intégrité ne remplace pas une signature.
 

@@ -14,7 +14,7 @@ timeout 10 "$tmp/statvfs" "$tmp/statvfs-fifo"
 echo "PASS statvfs (dont tube nommé sans écrivain)"
 if (( $# )); then
     python3 -B toolchain/test-compiler-selection.py
-    python3 -B toolchain/test-orbis-stat72.py "$1"
+    python3 -B toolchain/test-orbis-abi.py "$1"
     bash toolchain/test-unified-sdk.sh "$1"
     python3 -B toolchain/test-local-runtime.py --sdk "$1"
     bash toolchain/test-llvm22-app.sh "$1"
