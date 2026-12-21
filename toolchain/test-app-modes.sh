@@ -44,6 +44,9 @@ for mode in debug release; do
     for driver in ps4-kit-cc ps4-kit-c++; do
         lang=c
         if [[ $driver == ps4-kit-c++ ]]; then lang=c++; fi
+        for header in Net Http Ssl Keyboard CommonDialog ImeDialog MsgDialog; do
+            echo "#include <orbis/$header.h>" | "$sdk/bin/$driver" -x "$lang" -fsyntax-only -
+        done
         for first in orbis/Videodec2.h ps4-kit/videodec2.h; do
             "$sdk/bin/$driver" -x "$lang" -include "$first" -include orbis/Videodec2.h \
                 -include ps4-kit/videodec2.h -Werror -fsyntax-only video.c

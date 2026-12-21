@@ -65,6 +65,15 @@ def copy_libc_headers(runtime, output):
     copy_tree(HERE / "sdk-libc-overlay", target)
 
 
+def adapt_orbis_headers(output):
+    # Préserver les déclarations et les octets de la source OpenOrbis 0.5.4.
+    for name, patch in json.loads((HERE / "orbis-includes.json").read_text()).items():
+        header = output / "include/orbis" / name
+        require(digest(header) == patch["sha256"], f"En-tête Orbis différent : {name}")
+        prefix = "".join(f"#include <{item}>\n" for item in patch["includes"])
+        header.write_bytes(prefix.encode("ascii") + header.read_bytes())
+
+
 def export_ipv4_multicast(output):
     """Adapter uniquement les copies publiques des deux en-têtes verrouillés."""
     for directory in ("libc-overlay", "include"):
@@ -298,6 +307,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     copy_tree(runtime / "sysroot/include/c++", output / "include/c++")
     copy_libc_headers(runtime, output)
     export_ipv4_multicast(output)
+    adapt_orbis_headers(output)
     # OpenOrbis 0.5.4 fournit ici des prototypes sans contrat de paramètres.
     legacy = output / "include/orbis/Videodec2.h"
     require(digest(legacy) == "d627b78353ddb07acc5736c18058aae5eb45e550ffea96946f296c8d5ce207a6",
