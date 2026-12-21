@@ -1,12 +1,38 @@
-# 🖼️ Images et glyphes sur PC
+# 🖼️ Pixels, images et glyphes
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-21 10:50 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-21 11:05 (Europe/Paris)
 
 ## 📌 Résumé
 
-Pour une miniature en gris, libpng préserve chaque niveau et libjpeg accepte une perte mesurable. FreeType rend un glyphe accentué. Ces résultats sur PC ne justifient aucun nouvel export Orbis.
+Le SDK fournit `<ps4-kit/pixels.h>` pour convertir et redimensionner des pixels décodés en mémoire, sans allocation. Les codecs et FreeType restent des références sur PC.
 
-## 🧪 Reproduction
+## 🎨 Créer une miniature
+
+```c
+#include <ps4-kit/pixels.h>
+
+Ps4KitPixelResult thumbnail(const void *rgba, size_t in_bytes, void *bgra, size_t out_bytes)
+{
+    Ps4KitPixelLayout src = {640, 480, 2560, in_bytes, PS4_KIT_RGBA8};
+    Ps4KitPixelLayout dst = {160, 120, 640, out_bytes, PS4_KIT_BGRA8};
+    return ps4_kit_pixels_blit(rgba, src, bgra, dst);
+}
+```
+
+Dimensions en pixels, pas et capacités en octets. Les capacités doivent décrire les vrais tampons. Le pas inclut le remplissage laissé intact. `ps4_kit_pixel_span` vérifie la disposition et renvoie la taille utile, sans remplissage final. Les zones utiles, espaces entre lignes compris, doivent être disjointes.
+
+| Résultat | Signification |
+|---|---|
+| PS4_KIT_PIXELS_OK | Écriture terminée |
+| PS4_KIT_PIXELS_INVALID | Pointeur nul, dimension nulle ou format inconnu |
+| PS4_KIT_PIXELS_RANGE | Pas ou capacité insuffisants, débordement |
+| PS4_KIT_PIXELS_OVERLAP | Zones superposées |
+
+Les refus précèdent toute écriture. Ordre des octets GRAY8, RGB8, RGBA8 ou BGRA8 avec préfixe `PS4_KIT_`. Alpha droit conservé, ajouté à 255 ou supprimé sans composition. Gris calculé par (77R + 150G + 29B + 128) / 256 en division entière, sans correction gamma. Le voisin le plus proche du centre est retenu, en privilégiant la droite et le bas à égalité. Ce choix convient aux sprites et peut produire du crénelage en réduction.
+
+`./ps4-kit check` vérifie les conversions en C et C++. Voir [les exemples exécutables](../toolchain/test-pixels.c).
+
+## 🧪 Codecs et polices sur PC
 
 Lancer `bash toolchain/test-images.sh` avec Clang 22, pkg-config et les bibliothèques de développement. Versions pkg-config observées sous Ubuntu 26.04, libpng 1.6.57, libjpeg 2.1.5 et freetype2 26.5.20. Le premier argument permet de choisir une police locale. La référence DejaVu Sans vient de fonts-dejavu-core (licence Bitstream Vera et ajouts DejaVu, voir /usr/share/doc/fonts-dejavu-core/copyright). Aucun fichier tiers embarqué.
 

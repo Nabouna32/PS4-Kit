@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.18 | Dernière mise à jour : 2026-12-21 10:50 (Europe/Paris)
+> Version : 1.19 | Dernière mise à jour : 2026-12-21 11:05 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149)
 
@@ -37,4 +37,4 @@ Les [rapports techniques](evidence/) identifient les révisions contrôlées. La
 - [CPU, mémoire et E/S (#224)](resource-budget.md)
 
 - [Vérifier les contrats réseau hors console (#220)](network-contract.md)
-- [Images et glyphes sur PC](images.md)
+- [Pixels, images et glyphes](images.md)
