@@ -40,13 +40,13 @@ static void sync_lines(void *base, size_t bytes)
 #endif
 }
 
-enum { WIDTH = 1280, HEIGHT = 720, ROWS = HEIGHT * 3 / 2, COUNT = 510, SLOTS = 4 };
+enum { WIDTH = 1920, HEIGHT = 1080, CODED = 1088, ROWS = HEIGHT * 3 / 2, COUNT = 510, SLOTS = 4 };
 static uint8_t pixels[ROWS * WIDTH];
 #include "blake2s.inc"
 
 typedef struct {
-    uint64_t gap, api, read_sync, copy, hash, release_sync, info, debug, disk;
-    unsigned calls, slot;
+    uint64_t gap, decode, flush, read_sync, copy, hash, release_sync, info;
+    unsigned calls, slot, pitch, stride, height;
 } Timings;
 
 // Écriture différée sur le fichier uniquement, hors intervalle mesuré.
@@ -54,35 +54,42 @@ static int write_samples(FILE *file, const Timings *samples)
 {
     for (unsigned i = 0; i < COUNT; ++i) {
         const Timings *t = &samples[i];
-        uint64_t parts = t->api + t->read_sync + t->copy + t->hash + t->release_sync +
-                         t->info + t->debug + t->disk;
+        uint64_t parts = t->decode + t->flush + t->read_sync + t->copy + t->hash + t->release_sync +
+                         t->info;
         if (parts > t->gap) return 0;
-        if (fprintf(file, "A12 %u %u %u %llu %llu %llu %llu %llu %llu %llu %llu %llu %llu\n",
+        if (fprintf(file, "A13 %u %u %u %llu %llu %llu %llu %llu %llu %llu %llu %llu\n",
                     i + 1, t->calls, t->slot, (unsigned long long)t->gap,
-                    (unsigned long long)t->api, (unsigned long long)t->read_sync,
+                    (unsigned long long)t->decode, (unsigned long long)t->flush, (unsigned long long)t->read_sync,
                     (unsigned long long)t->copy, (unsigned long long)t->hash,
                     (unsigned long long)t->release_sync, (unsigned long long)t->info,
-                    (unsigned long long)t->debug, (unsigned long long)t->disk,
                     (unsigned long long)(t->gap - parts)) < 0) return 0;
     }
     return fflush(file) == 0;
 }
 
+static uint64_t time_us(void);
+
 static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigned index, Timings *times)
 {
     size_t stride = p->stride ? p->stride : p->pitch;
     if (p->size != sizeof(*p) || p->valid != 1 || p->error || p->count != 1 ||
-        p->codec != 1 || p->format != 0 || p->width != WIDTH || p->height != HEIGHT ||
-        stride < WIDTH || p->bytes > capacity || stride > p->bytes / ROWS) {
+        p->codec != 1 || p->format != 0 || p->width != WIDTH || (p->height != HEIGHT && p->height != CODED) ||
+        stride < WIDTH || p->bytes > capacity || stride > p->bytes / (CODED * 3 / 2)) {
         trace(file, "INVALID_PICTURE", p->format, index);
         trace(file, "INVALID_LAYOUT", p->width, p->height);
         return 0;
     }
     uint64_t syncing = time_us();
-    sync_lines(p->base, stride * ROWS);
+    times->pitch = p->pitch;
+    times->stride = p->stride;
+    times->height = p->height;
+    sync_lines(p->base, stride * CODED * 3 / 2);
     uint64_t before = time_us();
-    for (unsigned row = 0; row < ROWS; ++row)
-        memcpy(pixels + row * WIDTH, (const uint8_t *)p->base + row * stride, WIDTH);
+    // Le SPS retire huit lignes en bas. Le plan UV suit les 1088 lignes codées.
+    for (unsigned row = 0; row < ROWS; ++row) {
+        size_t source = row < HEIGHT ? row : row + CODED - HEIGHT;
+        memcpy(pixels + row * WIDTH, (const uint8_t *)p->base + source * stride, WIDTH);
+    }
     uint64_t copied = time_us();
     uint32_t digest[8];
     hash_pixels(digest);
@@ -150,14 +157,13 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
     memset(samples, 0, sizeof samples);
     if (!trace(file, "SAMPLE_BYTES", 0, sizeof samples)) return 0;
     uint64_t copies = 0, hashes = 0;
-    _Static_assert(sizeof expected == COUNT * 32 && sizeof positions == sizeof lengths, "A12");
+    _Static_assert(sizeof expected == COUNT * 32 && sizeof positions == sizeof lengths, "A13");
     if (!trace(file, "STREAM_BYTES", 0, sizeof idr)) return 0;
     if (!trace(file, "SLOT_BYTES", SLOTS, slot) || !trace(file, "INPUT_BYTES", 0, total) ||
         !trace(file, "CPU_COPY_AND_REFERENCE", 0, sizeof pixels + sizeof expected)) return 0;
     uint8_t *frames = base + total;
     unsigned seen = 0, flushes = 0, returns[SLOTS] = {0}, over = 0;
-    uint64_t calls = 0, checks = 0, worst = 0;
-    debug_us = file_us = 0;
+    uint64_t decode = 0, flush = 0, checks = 0, worst = 0;
     uint64_t start = time_us(), previous = start;
     if (!start) return 0;
     enum State { FRESH, PENDING, UNUSED, RETURNED };
@@ -194,10 +200,15 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
             trace(file, "PICTURE_ERROR", p.error, frame.accepted);
             return 0;
         }
-        calls += after - before;
         Timings *t = &samples[seen];
         ++t->calls;
-        t->api += after - before;
+        if (i < COUNT) {
+            t->decode += after - before;
+            decode += after - before;
+        } else {
+            t->flush += after - before;
+            flush += after - before;
+        }
         // Par prudence, conserver aussi les offres non acceptées jusqu’à AVC_DELETE.
         state[selected] = frame.accepted ? PENDING : UNUSED;
         if (!p.valid) {
@@ -238,23 +249,28 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
         checks += now - after;
         uint64_t gap = now - previous;
         t->gap = gap;
-        // Les traces après une image sont comprises dans le délai de la suivante.
-        t->debug = debug_us;
-        t->disk = file_us;
-        debug_us = file_us = 0;
         if (gap > worst) worst = gap;
         if (gap > 40000) ++over;
         previous = now;
-        if (seen == 1 && (!trace(file, "PITCH", 0, p.pitch) || !trace(file, "STRIDE", 0, p.stride)))
-            return 0;
-        if ((seen == 1 || seen % 50 == 0 || seen == COUNT) &&
-            (!trace(file, "PTS", seen, info.pts) || !trace(file, "PROGRESS_US", seen, now - start)))
-            return 0;
     }
     uint64_t elapsed = previous - start;
     if (!elapsed || seen != COUNT) {
         trace(file, "INCOMPLETE", -1, seen);
         return 0;
+    }
+    if (!trace(file, "PITCH", 0, samples[0].pitch) ||
+        !trace(file, "STRIDE", 0, samples[0].stride) ||
+        !trace(file, "HEIGHT", 0, samples[0].height) ||
+        !trace(file, "UV_ROW", 0, CODED)) return 0;
+    uint64_t progress = 0;
+    for (unsigned n = 0; n < COUNT; ++n) {
+        const Timings *t = &samples[n];
+        if (t->stride != samples[0].stride || t->pitch != samples[0].pitch ||
+            t->height != samples[0].height) return 0;
+        progress += t->gap;
+        if ((n == 0 || (n + 1) % 50 == 0 || n + 1 == COUNT) &&
+            (!trace(file, "PTS", n + 1, 90000 + n * 3600) ||
+             !trace(file, "PROGRESS_US", n + 1, progress))) return 0;
     }
     unsigned recycled = 0;
     for (unsigned j = 0; j < SLOTS; ++j) {
@@ -268,7 +284,7 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
            trace(file, "FRAMES", 0, seen) && trace(file, "FLUSHES", 0, flushes) &&
            trace(file, "NV12_BYTES", 0, sizeof pixels * seen) &&
            trace(file, "REOFFERS", 0, reused) && trace(file, "RECYCLED", 0, recycled) &&
-           trace(file, "API_US", 0, calls) && trace(file, "VERIFY_US", 0, checks) &&
+           trace(file, "DECODE_US", 0, decode) && trace(file, "FLUSH_US", 0, flush) && trace(file, "VERIFY_US", 0, checks) &&
            trace(file, "ELAPSED_US", 0, elapsed) && trace(file, "MAX_GAP_US", 0, worst) &&
            trace(file, "GAPS_OVER_40MS", 0, over) &&
            trace(file, "MILLI_FPS", 0, 1000000000ULL * seen / elapsed) && recycled > 0;

@@ -63,12 +63,12 @@ static void *offered;
 static unsigned submitted, produced;
 static int produce(Frame *f, Picture *p)
 {
-    assert(f->size == 32 && p->size == 56 && f->bytes >= 1382400);
+    assert(f->size == 32 && p->size == 56 && f->bytes >= 3110400);
     f->accepted = mode == 45 ? 2 : mode == 46 ? 0 : 1;
     p->valid = p->count = p->codec = 1;
-    p->width = 1280;
-    p->height = 720;
-    p->stride = 1296;
+    p->width = 1920;
+    p->height = mode == 23 ? 1088 : 1080;
+    p->stride = 1936;
     p->bytes = f->bytes;
     p->base = mode == 23 ? offered : f->base;
     unsigned char *dst = p->base;
@@ -77,9 +77,9 @@ static int produce(Frame *f, Picture *p)
     assert(raw && produced < COUNT);
     assert(!fseek(raw, (long)produced * WIDTH * ROWS, SEEK_SET));
     for (unsigned row = 0; row < ROWS; ++row)
-        assert(fread(dst + row * 1296, 1, WIDTH, raw) == WIDTH);
-    if (mode == 24 || (mode == 40 && produced == COUNT - 1)) dst[719*1296+1279]++;
-    if (mode == 25) dst[1079*1296+1279]++;
+        assert(fread(dst + (row < HEIGHT ? row : row + 8) * 1936, 1, WIDTH, raw) == WIDTH);
+    if (mode == 24 || (mode == 40 && produced == COUNT - 1)) dst[1079*1936+1919]++;
+    if (mode == 25) dst[1627*1936+1919]++;
     if (mode == 26) p->base = storage;
     if (mode == 27) p->bytes = 115200;
     if (mode == 28) p->format = 1;
@@ -145,10 +145,10 @@ int sceKernelMapNamedFlexibleMemory(void **p, size_t n, int prot, int flags, con
 int sceVideodec2QueryDecoderMemoryInfo(const DecoderConfig *c, DecoderMemory *m)
 {
     assert(order == 3 && c->queue == buffer && c->codec == 1 && c->profile == 100);
-    assert(c->width == 1280 && c->height == 720 && m->size == 72);
+    assert(c->width == 1920 && c->height == 1080 && m->size == 72);
     m->cpu_bytes = mode == 16 ? UINT64_MAX : 1024;
     m->gpu_bytes = m->shared_bytes = 16384;
-    m->frame = 1400000;
+    m->frame = 3160000;
     m->alignment = mode == 17 ? 3 : 16384;
     return mode == 15;
 }
@@ -168,7 +168,7 @@ int sceVideodec2DeleteDecoder(void *p)
     active = 0;
     return 0;
 }
-size_t sceKernelGetDirectMemorySize(void) { return mode == 41 ? 1 << 22 : 1 << 25; }
+size_t sceKernelGetDirectMemorySize(void) { return mode == 41 ? 1 << 22 : 1 << 26; }
 int sceKernelAllocateDirectMemory(off_t a, off_t b, size_t n, size_t align, int t, off_t *p)
 {
     if (active) { assert(n <= sizeof(storage) && !t); *p = 65536; return mode == 33; }
@@ -292,6 +292,13 @@ int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *p)
 }
 int main(void)
 {
+    Picture short_frame = {.size = sizeof(Picture), .valid = 1, .count = 1, .codec = 1,
+        .width = WIDTH, .height = HEIGHT, .stride = WIDTH, .base = storage, .bytes = WIDTH * ROWS};
+    Timings sample = {0};
+    assert(!verify_picture(stderr, &short_frame, sizeof storage, 0, &sample));
+    short_frame.bytes = WIDTH * CODED * 3 / 2;
+    short_frame.height = 1084;
+    assert(!verify_picture(stderr, &short_frame, sizeof storage, 0, &sample));
     for (mode = 0; mode < 50; ++mode) {
         submitted = produced = 0; offered = NULL;
         queries = order = live = allocated = active = held = 0;
@@ -308,27 +315,27 @@ clang-22 -O2 -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextr
 analyser="$PWD/analyse.py"
 cd "$tmp"
 ./check
-test "$(grep -c 'END FAIL' vd2-193.log)" = 41
-test "$(grep -c 'END PASS' vd2-193.log)" = 9
-test "$(grep -c "NET_AUTO PASS" vd2-193.log)" = 48
-test "$(grep -c 'PEER_TIMEOUT rc=0xffffffff bytes=2$' vd2-193.log)" = 1
-test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-193.log)" = 48
-test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-193.log)" -ge 2
-test "$(grep -c 'TEST_BIND ' vd2-193.log)" = 294
-test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-193.log)" = 98
-test "$(grep -c 'AUTO_PORT rc=0 ' vd2-193.log)" = 98
-test "$(grep -c 'MATRIX_INCOMPLETE' vd2-193.log)" = 4
-test "$(grep -c 'NATIVE_BIND ' vd2-193.log)" = 288
-test "$(grep -c 'POOL_EXHAUSTED ' vd2-193.log)" = 2
-test "$(grep -c 'UNKNOWN_FRAME ' vd2-193.log)" = 3
-test "$(grep -c 'REOFFERS rc=0 bytes=507$' vd2-193.log)" -ge 2
-test "$(grep -c 'NV12_BYTES rc=0 bytes=705024000$' vd2-193.log)" -ge 9
-test "$(grep -c 'PTS_ERROR rc=0 bytes=1922401$' vd2-193.log)" = 1
-test "$(grep -c 'PIXEL_MISMATCH rc=0x1fd bytes=' vd2-193.log)" = 1
+test "$(grep -c 'END FAIL' vd2-195.log)" = 41
+test "$(grep -c 'END PASS' vd2-195.log)" = 9
+test "$(grep -c "NET_AUTO PASS" vd2-195.log)" = 48
+test "$(grep -c 'PEER_TIMEOUT rc=0xffffffff bytes=2$' vd2-195.log)" = 1
+test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-195.log)" = 48
+test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-195.log)" -ge 2
+test "$(grep -c 'TEST_BIND ' vd2-195.log)" = 294
+test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-195.log)" = 98
+test "$(grep -c 'AUTO_PORT rc=0 ' vd2-195.log)" = 98
+test "$(grep -c 'MATRIX_INCOMPLETE' vd2-195.log)" = 4
+test "$(grep -c 'NATIVE_BIND ' vd2-195.log)" = 288
+test "$(grep -c 'POOL_EXHAUSTED ' vd2-195.log)" = 2
+test "$(grep -c 'UNKNOWN_FRAME ' vd2-195.log)" = 3
+test "$(grep -c 'REOFFERS rc=0 bytes=507$' vd2-195.log)" -ge 2
+test "$(grep -c 'NV12_BYTES rc=0 bytes=1586304000$' vd2-195.log)" -ge 9
+test "$(grep -c 'PTS_ERROR rc=0 bytes=1922401$' vd2-195.log)" = 1
+test "$(grep -c 'PIXEL_MISMATCH rc=0x1fd bytes=' vd2-195.log)" = 1
 # Le premier scénario est le témoin positif. Refuser toute perte ou altération.
-sed '/ END PASS /q' vd2-193.log > first.log
+sed '/ END PASS /q' vd2-195.log > first.log
 python3 -B "$analyser" first.log
-for mutation in '/^A12 17 /d' '/^A12 18 /s/$/1/' '/ ELAPSED_US /s/$/1/' '/ END PASS /d'; do
+for mutation in '/^A13 17 /d' '/^A13 18 /s/$/1/' '/ ELAPSED_US /s/$/1/' '/ END PASS /d'; do
     sed "$mutation" first.log > corrupt.log
     if python3 -B "$analyser" corrupt.log >failure.log 2>&1; then
         echo "Journal altéré accepté : $mutation" >&2
