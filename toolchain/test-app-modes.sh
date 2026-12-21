@@ -4,7 +4,9 @@ set -euo pipefail
 sdk=$(realpath -e "$1")
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
+cp "$(dirname "$0")/test-videodec2.c" "$tmp/video.c"
 cd "$tmp"
+cp video.c video.cpp
 cat > main.c <<'SRC'
 extern const char *expensive(void);
 int main(void) {
@@ -22,6 +24,10 @@ project(consumer C CXX)
 add_executable(c main.c helper.c)
 add_executable(cpp main.cpp helper.cpp)
 find_package(PS4Kit CONFIG REQUIRED)
+foreach(ext c cpp)
+    add_executable(video_${ext} video.${ext})
+    target_link_libraries(video_${ext} PRIVATE PS4Kit::Videodec2)
+endforeach()
 get_target_property(libs PS4Kit::Graphics INTERFACE_LINK_LIBRARIES)
 file(WRITE "${CMAKE_BINARY_DIR}/libs" "${libs}")
 SRC
@@ -47,6 +53,11 @@ for mode in debug release; do
     cmake --build "$mode"
     check "$mode/c"
     check "$mode/cpp"
+    for ext in c cpp; do
+        readelf -dW "$mode/video_$ext" | grep -F '[libSceVideodec2.so]'
+        test "$(nm -u "$mode/video_$ext" | grep -c 'sceVideodec2')" = 9
+        if readelf -dW "$mode/$ext" | grep -F '[libSceVideodec2.so]'; then exit 1; fi
+    done
     dir="$sdk/lib"
     if [[ $mode == release ]]; then dir+=/release; fi
     grep -Fq "$dir/libps4kit-presenter.a" "$mode/libs"

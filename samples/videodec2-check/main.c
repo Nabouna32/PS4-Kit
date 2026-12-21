@@ -21,15 +21,8 @@ extern int sceKernelDebugOutText(int, const char *);
 #define DIR "."
 #endif
 
-typedef struct {
-    uint64_t size;
-    uint64_t bytes;
-    void *address;
-} ComputeInfo;
-
-_Static_assert(sizeof(ComputeInfo) == 24, "ABI Videodec2");
+#include <ps4-kit/videodec2.h>
 extern int32_t sceSysmoduleLoadModule(uint32_t);
-extern int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *);
 
 static int trace(FILE *file, const char *stage, int32_t rc, uint64_t bytes)
 {
@@ -55,20 +48,11 @@ static int trace(FILE *file, const char *stage, int32_t rc, uint64_t bytes)
 #include "multicast.inc"
 #endif
 
-typedef struct {
-    uint64_t size;
-    uint16_t pipe, queue;
-    uint8_t check, reserved[3];
-} QueueConfig;
-
-_Static_assert(sizeof(QueueConfig) == 16, "ABI ComputeConfig");
 extern size_t sceKernelGetDirectMemorySize(void);
 extern int sceKernelAllocateDirectMemory(off_t, off_t, size_t, size_t, int, off_t *);
 extern int sceKernelMapDirectMemory(void **, size_t, int, int, off_t, size_t);
 extern int sceKernelMunmap(void *, size_t);
 extern int sceKernelReleaseDirectMemory(off_t, size_t);
-extern int sceVideodec2AllocateComputeQueue(const QueueConfig *, const ComputeInfo *, void **);
-extern int sceVideodec2ReleaseComputeQueue(void *);
 
 #include "decoder.inc"
 
@@ -104,8 +88,8 @@ static int exercise_queue(FILE *file, uint64_t requested)
             return 0;
         }
         if (logged) {
-            QueueConfig config = {.size = sizeof(config)};
-            ComputeInfo memory = {sizeof(memory), length, base};
+            Ps4KitVd2QueueConfig config = {.size = sizeof(config)};
+            Ps4KitVd2ComputeInfo memory = {sizeof(memory), length, base};
             void *queue = NULL;
             rc = sceVideodec2AllocateComputeQueue(&config, &memory, &queue);
             logged &= trace(file, "CREATE", rc, length);
@@ -140,21 +124,21 @@ static int probe(FILE *file)
 {
     if (!trace(file, "BEGIN", 0, 0))
         return 0;
-    int32_t rc = sceSysmoduleLoadModule(0xcf);
+    int32_t rc = sceSysmoduleLoadModule(PS4_KIT_VD2_MODULE);
     if (!trace(file, "LOAD", rc, 0) || rc != 0)
         return 0;
 
     struct {
-        ComputeInfo info;
+        Ps4KitVd2ComputeInfo info;
         uint64_t guard[8];
-    } result = {{sizeof(ComputeInfo), 0, NULL}, {0}};
+    } result = {{sizeof(Ps4KitVd2ComputeInfo), 0, NULL}, {0}};
     rc = sceVideodec2QueryComputeMemoryInfo(&result.info);
     if (!trace(file, "QUERY", rc, result.info.bytes) || rc != 0)
         return 0;
     for (unsigned i = 0; i < 8; ++i)
         if (result.guard[i] != 0)
             return 0;
-    return result.info.size == sizeof(ComputeInfo) && result.info.bytes != 0 &&
+    return result.info.size == sizeof(Ps4KitVd2ComputeInfo) && result.info.bytes != 0 &&
            result.info.address == NULL && exercise_queue(file, result.info.bytes);
 }
 

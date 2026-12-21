@@ -12,6 +12,9 @@ python3 -B toolchain/test-thread-dtors.py --host-cc "${HOST_CC:-clang-22}"
 mkfifo "$tmp/statvfs-fifo"
 timeout 10 "$tmp/statvfs" "$tmp/statvfs-fifo"
 echo "PASS statvfs (dont tube nommé sans écrivain)"
+"${HOST_CC:-clang-22}" -std=c11 -Wall -Wextra -Werror -Iruntime toolchain/test-videodec2.c -o "$tmp/vd2"
+"$tmp/vd2"
+echo "PASS Videodec2 NV12 1080p, 1088 lignes et pas de 2048"
 if (( $# )); then
     python3 -B toolchain/test-compiler-selection.py
     python3 -B toolchain/test-orbis-abi.py "$1"

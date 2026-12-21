@@ -1,33 +1,4 @@
 // SPDX-License-Identifier: MIT
-// Contrat expérimental limité à la sonde, sources dans README.md.
-typedef struct {
-    uint64_t size;
-    uint32_t resource, codec, profile, level;
-    int32_t width, height, references;
-    uint32_t depth;
-    void *queue;
-    uint64_t affinity;
-    int32_t priority;
-    uint8_t progressive, check, reserved[2];
-    void *extra;
-} DecoderConfig;
-
-typedef struct {
-    uint64_t size, cpu_bytes;
-    void *cpu;
-    uint64_t gpu_bytes;
-    void *gpu;
-    uint64_t shared_bytes;
-    void *shared;
-    uint64_t frame;
-    uint32_t alignment, reserved;
-} DecoderMemory;
-
-_Static_assert(sizeof(DecoderConfig) == 72 && offsetof(DecoderConfig, queue) == 40, "config");
-_Static_assert(sizeof(DecoderMemory) == 72 && offsetof(DecoderMemory, frame) == 56, "memory");
-extern int sceVideodec2QueryDecoderMemoryInfo(const DecoderConfig *, DecoderMemory *);
-extern int sceVideodec2CreateDecoder(const DecoderConfig *, const DecoderMemory *, void **);
-extern int sceVideodec2DeleteDecoder(void *);
 extern int sceKernelMapNamedFlexibleMemory(void **, size_t, int, int, const char *);
 
 typedef struct {
@@ -89,12 +60,12 @@ enum Outcome { UNKNOWN = -1, FAILED, PASSED };
 
 static enum Outcome decoder(FILE *file, void *queue)
 {
-    const DecoderConfig config = {
+    const Ps4KitVd2DecoderConfig config = {
         .size = sizeof(config), .resource = 1, .codec = 1, .profile = 100, .level = 51,
         .width = WIDTH, .height = HEIGHT, .references = 4, .depth = 1,
         .queue = queue, .affinity = 0x3f, .priority = 490, .progressive = 1
     };
-    DecoderMemory memory = {.size = sizeof(memory)};
+    Ps4KitVd2DecoderMemory memory = {.size = sizeof(memory)};
     int rc = sceVideodec2QueryDecoderMemoryInfo(&config, &memory);
     if (!trace(file, "AVC_QUERY", rc, memory.frame) || rc)
         return FAILED;
