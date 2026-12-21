@@ -18,7 +18,7 @@ static int order;
 static _Alignas(16384) char buffer[65536];
 static _Alignas(16384) char regions[3][16384];
 static int live, allocated, active;
-static _Alignas(16384) unsigned char storage[10 * 1024 * 1024];
+static _Alignas(16384) unsigned char storage[24 * 1024 * 1024];
 static int held;
 static void *offered;
 static unsigned submitted, produced;
@@ -41,7 +41,7 @@ static int produce(Frame *f, Picture *p)
             dst[(240+y)*384 + 2*x] = 64 + y/8;
             dst[(240+y)*384 + 2*x+1] = 192 - x/8;
         }
-    if (mode == 24) dst[239*384+319]++;
+    if (mode == 24 || (mode == 40 && produced == 6)) dst[239*384+319]++;
     if (mode == 25) dst[359*384+319]++;
     if (mode == 26) p->base = storage;
     if (mode == 27) p->bytes = 115200;
@@ -52,11 +52,11 @@ static int produce(Frame *f, Picture *p)
 }
 int sceVideodec2Decode(void *h, Input *in, Frame *f, Picture *p)
 {
-    assert(h == regions && active && held && in->size == 48 && submitted < 3);
+    assert(h == regions && active && held && in->size == 48 && submitted < 7);
     size_t off = 0;
     for (unsigned i = 0; i < submitted; ++i) off += lengths[i];
     assert(in->bytes == lengths[submitted] && !memcmp(in->data, idr + off, in->bytes));
-    static const unsigned pts[] = {90000, 97200, 93600};
+    static const unsigned pts[] = {90000, 97200, 93600, 104400, 100800, 111600, 108000};
     assert(in->pts == pts[submitted] && in->dts == 86400 + 3600 * submitted);
     ++submitted;
     if (mode == 23 || mode == 32 || mode == 37) {
@@ -118,7 +118,7 @@ int sceVideodec2DeleteDecoder(void *p)
     active = 0;
     return 0;
 }
-size_t sceKernelGetDirectMemorySize(void) { return 1 << 24; }
+size_t sceKernelGetDirectMemorySize(void) { return mode == 41 ? 1 << 24 : 1 << 25; }
 int sceKernelAllocateDirectMemory(off_t a, off_t b, size_t n, size_t align, int t, off_t *p)
 {
     if (active) { assert(n <= sizeof(storage) && !t); *p = 65536; return mode == 33; }
@@ -128,7 +128,7 @@ int sceKernelAllocateDirectMemory(off_t a, off_t b, size_t n, size_t align, int 
         allocated |= t == 3 ? 2 : 4;
         return 0;
     }
-    assert(!a && b == 1 << 24 && n == sizeof(buffer) && align == 16384 && !t);
+    assert(!a && b == (off_t)sceKernelGetDirectMemorySize() && n == sizeof(buffer) && align == 16384 && !t);
     order = 1;
     *p = 0;
     return mode == 6;
@@ -198,7 +198,18 @@ ssize_t __wrap_sendto(int fd, const void *buf, size_t n, int flags, const struct
     assert(reply[17] == 'q');
     reply[17] = 'r';
     if (mode == 38 && reply[19] == '2') reply[19] = '1';
-    return __real_sendto(fd, reply, n, flags, dst, len);
+    assert(len == sizeof(struct sockaddr_in));
+    struct sockaddr_in source = *(const struct sockaddr_in *)dst;
+    assert(source.sin_port == htons(55353) && source.sin_addr.s_addr == htonl(0xe00000fbU));
+    source.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    int peer = socket(AF_INET, SOCK_DGRAM, 0);
+    assert(peer >= 0 && !bind(peer, (struct sockaddr *)&source, len));
+    struct sockaddr_in to;
+    assert(!getsockname(fd, (struct sockaddr *)&to, &len) && to.sin_port);
+    to.sin_addr = source.sin_addr;
+    ssize_t sent = __real_sendto(peer, reply, n, flags, (struct sockaddr *)&to, len);
+    assert(!close(peer));
+    return sent;
 }
 int __real_bind(int, const struct sockaddr *, socklen_t);
 int __wrap_bind(int fd, const struct sockaddr *addr, socklen_t length)
@@ -231,7 +242,7 @@ int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *p)
 }
 int main(void)
 {
-    for (mode = 0; mode < 40; ++mode) {
+    for (mode = 0; mode < 42; ++mode) {
         submitted = produced = 0; offered = NULL;
         queries = order = live = allocated = active = held = 0;
         assert(probe_main() == (mode != 0 && mode != 23 && mode != 37 && mode != 39));
@@ -245,10 +256,12 @@ bash generate.sh "$tmp"
 clang-22 -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=bind,--wrap=sendto -I. -I"$tmp" -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
 cd "$tmp"
 ./check
-test "$(grep -c 'END FAIL' vd2-178.log)" = 34
-test "$(grep -c 'END PASS' vd2-178.log)" = 6
-test "$(grep -c "NET55353 PASS" vd2-178.log)" = 38
-test "$(grep -c 'PEER_MASK rc=0x2 bytes=0$' vd2-178.log)" = 1
-test "$(grep -c 'PEER_MASK rc=0x2 bytes=3$' vd2-178.log)" = 38
-test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-178.log)" -ge 2
-test "$(grep -c 'TEST_BIND ' vd2-178.log)" = 234
+test "$(grep -c 'END FAIL' vd2-180.log)" = 36
+test "$(grep -c 'END PASS' vd2-180.log)" = 6
+test "$(grep -c "NET_AUTO PASS" vd2-180.log)" = 40
+test "$(grep -c 'PEER_TIMEOUT rc=0xffffffff bytes=2$' vd2-180.log)" = 1
+test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-180.log)" = 40
+test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-180.log)" -ge 2
+test "$(grep -c 'TEST_BIND ' vd2-180.log)" = 246
+test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-180.log)" = 82
+test "$(grep -c 'AUTO_PORT rc=0 ' vd2-180.log)" = 82

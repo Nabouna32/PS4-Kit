@@ -23,8 +23,24 @@ public static class KitWitness
     static byte[] Packet(int phase, bool reply)
     {
         return System.Text.Encoding.ASCII.GetBytes(
-            "\0\0\0\0\0\u0001\0\0\0\0\0\0\u0007kit7" + (reply ? "r" : "q") +
+            "\0\0\0\0\0\u0001\0\0\0\0\0\0\u0007kit8" + (reply ? "r" : "q") +
             "0" + phase + "\u0007invalid\0\0\u0001\0\u0001");
+    }
+
+    static Socket TestClient(IPAddress local)
+    {
+        var client = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        client.Bind(new IPEndPoint(local, 0));
+        client.Ttl = 255;
+        client.ReceiveTimeout = 1000;
+        return client;
+    }
+
+    static void CheckReply(Socket client, int phase)
+    {
+        byte[] response = new byte[34];
+        if (client.Receive(response) != 33 || !response.AsSpan(0,33).SequenceEqual(Packet(phase,true)))
+            throw new InvalidOperationException("Réponse sur port automatique incorrecte");
     }
 
     public static void Run(string address, string console, bool test)
@@ -36,6 +52,8 @@ public static class KitWitness
         using var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         s.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
         s.Bind(new IPEndPoint(test ? local : IPAddress.Any, test ? 0 : 55353));
+        using var first = test ? TestClient(local) : null;
+        using var second = test ? TestClient(local) : null;
         var target = test ? (IPEndPoint)s.LocalEndPoint : new IPEndPoint(IPAddress.Parse("224.0.0.251"), 55353);
         if (!test) {
             s.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.AddMembership,
@@ -54,10 +72,13 @@ public static class KitWitness
         try {
             var data = new Buffer {Size=3840, Data=memory+256};
             Marshal.StructureToPtr(data, memory, false);
-            Console.WriteLine("A07 READY");
+            Console.WriteLine("A08 READY");
             var timer = System.Diagnostics.Stopwatch.StartNew();
             int mask = 0;
-            if (test) for (int i=1; i<=2; ++i) s.SendTo(Packet(i,false),target);
+            if (test) {
+                first.SendTo(Packet(1,false),target);
+                second.SendTo(Packet(2,false),target);
+            }
             while (timer.Elapsed.TotalSeconds < (test ? 3 : 180) && mask != 3) {
                 if (!s.Poll(250000, SelectMode.SelectRead)) continue;
                 var msg = new Message {Name=memory+16, Length=16, Buffers=memory, Count=1,
@@ -67,9 +88,10 @@ public static class KitWitness
                     if (error == 10040) continue;
                     throw new SocketException(error);
                 }
+                int port = (ushort)IPAddress.NetworkToHostOrder(Marshal.ReadInt16(msg.Name,2));
                 if (size != 33 || msg.Length != 16 ||
                     Marshal.ReadInt32(msg.Name,4) != BitConverter.ToInt32(source.GetAddressBytes()) ||
-                    (ushort)IPAddress.NetworkToHostOrder(Marshal.ReadInt16(msg.Name,2)) != target.Port) continue;
+                    port == 0) continue;
                 byte[] packet = new byte[size];
                 Marshal.Copy(data.Data, packet, 0, packet.Length);
                 int phase = packet[19]-48;
@@ -79,13 +101,17 @@ public static class KitWitness
                     Marshal.ReadInt32(c,8) != 0 || Marshal.ReadInt32(c,12) != 4)
                     throw new InvalidOperationException("TTL absent");
                 int ttl = Marshal.ReadInt32(c,16);
-                Console.WriteLine($"A07 phase={phase} TTL={ttl}");
+                Console.WriteLine($"A08 phase={phase} TTL={ttl} port={port}");
                 if (ttl != 255) throw new InvalidOperationException("TTL incorrect");
-                if (s.SendTo(Packet(phase,true),target) != size) throw new InvalidOperationException();
+                if (s.SendTo(Packet(phase,true), new IPEndPoint(target.Address, port)) != size) throw new InvalidOperationException();
                 mask |= 1 << (phase-1);
             }
             if (mask != 3) throw new TimeoutException("Échange incomplet");
-            Console.WriteLine(test ? "A07 SELFTEST PASS" : "A07 WITNESS PASS");
+            if (test) {
+                CheckReply(first, 1);
+                CheckReply(second, 2);
+            }
+            Console.WriteLine(test ? "A08 SELFTEST PASS" : "A08 WITNESS PASS");
         } finally { Marshal.FreeHGlobal(memory); }
     }
 }

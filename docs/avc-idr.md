@@ -1,6 +1,6 @@
 # 🎞️ Première image AVC de référence
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-21 03:53 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-21 04:06 (Europe/Paris)
 
 Le [test hôte](../toolchain/test-avc-idr.py) génère un flux Annex B à une seule image progressive de 320 × 240 pixels. Il vérifie son empreinte avant émission. Les blocs I_PCM contiennent directement les échantillons, sans incertitude sur la quantification.
 
@@ -25,6 +25,6 @@ python3 -B toolchain/test-avc-idr.py --check image.nv12
 
 Le code de sortie zéro exige exactement 115 200 octets conformes. Un écart indique le plan et la première position divergente. Conserver séparément les preuves du décodeur utilisé et du cycle de restitution. Ce témoin ne mesure ni les performances ni le traitement des images dépendantes.
 
-## 🎞️ Séquence A07
+## 🎞️ Séquence A08
 
-Avec `--sequence`, le flux Main encode IDR, P puis B. La P remplace le premier bloc Y de valeur 32 par 48 et conserve les 299 autres blocs par P_SKIP. La B combine les deux références avec vecteurs nuls, poids égaux et aucun résidu. FFmpeg doit rendre I, B puis P avec 32, 40 et 48 dans le premier bloc. UV reste identique. Ajouter `--emit sequence.h264` pour produire les unités et leurs longueurs. La séquence IDR-P-P reste reproductible à la révision 9d544e5.
+Avec `--sequence`, le flux Main encode une IDR puis trois couples P-B. Chaque P augmente Y de 16 dans le premier bloc et conserve les 299 autres par P_SKIP. Chaque B combine les références voisines avec vecteurs nuls, poids égaux et aucun résidu. FFmpeg doit rendre I-B-P-B-P-B-P avec Y de 32 à 80 par pas de 8 dans le premier bloc. UV reste identique. Ajouter `--emit sequence.h264` pour produire les unités et leurs longueurs. A07 reste reproductible à la révision 519f4ee.

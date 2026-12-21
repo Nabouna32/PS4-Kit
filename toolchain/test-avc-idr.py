@@ -42,18 +42,21 @@ def stream(index=0, sequence=False):
     sps = ue(0) * 4 + ue(2) + "0"
     sps += ue(WIDTH // 16 - 1) + ue(HEIGHT // 16 - 1) + "1100"
     pps = "1100" + ue(0) * 3 + "000" + ue(0) * 3 + "100"
-    # Ordre de décodage IDR, P, B. Ordre de présentation IDR, B, P.
-    bits = ue(0) + ue((2, 0, 1)[index]) + ue(0) + format(index, "04b")
-    bits += (ue(0) if not index else "") + format((0, 4, 2)[index], "04b")
-    if index == 2:
+    # IDR puis trois couples P-B. Les B ne sont pas des références.
+    position = (0, 2, 1, 4, 3, 6, 5)[index]
+    frame_num = 0 if not index else 1 + index // 2
+    kind = 2 if not index else 1 - index % 2
+    bits = ue(0) + ue(kind) + ue(0) + format(frame_num, "04b")
+    bits += (ue(0) if not index else "") + format(2 * position, "04b")
+    if kind == 1:
         # B_Bi_16x16, deux vecteurs nuls, aucun résidu. Moyenne des deux références.
         bits += "1000" + ue(0) + ue(1)
         block = ue(0) + ue(3) + ue(0) * 5
         return nal(0x01, pack(bits + block * 300 + "1"))
-    if index == 1:
+    if kind == 0:
         bits += "000" + ue(0) + ue(1)
         payload = pack(bits + ue(0) + ue(30))
-        payload += bytes([48]) * 256 + bytes([64]) * 64 + bytes([192]) * 64
+        payload += bytes([32 + 8 * position]) * 256 + bytes([64]) * 64 + bytes([192]) * 64
         return nal(0x61, payload + pack(ue(299) + "1"))
     bits += "00" + ue(0) + ue(1)
     if not sequence:
@@ -94,18 +97,18 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--emit", type=Path, help="créer un fichier AVC sans écraser un fichier existant")
     mode.add_argument("--check", type=Path, help="contrôler une image NV12 de 320 × 240")
-    parser.add_argument("--sequence", action="store_true", help="trois images successives")
+    parser.add_argument("--sequence", action="store_true", help="sept images successives")
     args = parser.parse_args()
     if args.sequence and args.check:
         parser.error("--check accepte une seule image")
     if args.check:
         verify(args.check.read_bytes())
         return
-    units = [stream(i, args.sequence) for i in range(3 if args.sequence else 1)]
+    units = [stream(i, args.sequence) for i in range(7 if args.sequence else 1)]
     data = b"".join(units)
     if not args.sequence and hashlib.sha256(units[0]).hexdigest() != AVC_SHA256:
         raise ValueError("Le flux AVC diffère du témoin qualifié")
-    if args.sequence and hashlib.sha256(data).hexdigest() != "7287389df9ef92eebfd7a3233554509b4f3c021bd7fc70a76af2afecaff5ec2c":
+    if args.sequence and hashlib.sha256(data).hexdigest() != "b30a02e0c5c1cde3bbc4f6c5ff2e596a4d548b9f110b85163f2979336a2ea91d":
         raise ValueError("La séquence AVC diffère du témoin qualifié")
     print("AVC", hashlib.sha256(data).hexdigest())
     if args.emit:
