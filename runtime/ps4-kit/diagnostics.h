@@ -10,7 +10,7 @@ extern "C"
 #endif
 int ps4_kit_debug_text(int, const char *, ...) __asm__("sceKernelDebugOutText");
 #define PS4_KIT_TRACE(text) ((void)ps4_kit_debug_text(0, (text)))
-#define PS4_KIT_DEBUG_ONLY(...) do { __VA_ARGS__ } while (0)
+#define PS4_KIT_DEBUG_ONLY(...) do { __VA_ARGS__; } while (0)
 #else
 #define PS4_KIT_TRACE(text) ((void)0)
 #define PS4_KIT_DEBUG_ONLY(...) ((void)0)

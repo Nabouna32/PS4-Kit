@@ -1,6 +1,6 @@
 # 🧰 PS4 Kit
 
-> Version : 1.13 | Dernière mise à jour : 2026-12-21 08:04 (Europe/Paris)
+> Version : 1.14 | Dernière mise à jour : 2026-12-21 08:56 (Europe/Paris)
 
 SDK communautaire pour développer des applications C et C++ sur PlayStation 4 avec [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
 
@@ -32,15 +32,24 @@ contrôle aussi la compilation et le lien d’un consommateur de l’export.
 
 ## 🎛️ Modes de compilation
 
-Les trois modes utilisent le même export et la même ABI. La cible intégrée est la [sonde Videodec2](samples/videodec2-check/README.md), qui précise les prérequis, les mesures et la procédure de test.
+Un seul export LLVM 22 et une ABI commune pour toutes les applications. Recompiler le projet dans un dossier neuf par mode. Garder le même choix pour chaque compilation C/C++ et la liaison.
+
+| Mode | Usage | Effet |
+|---|---|---|
+| `debug` | Développement | Symboles applicatifs, traces et mesures disponibles |
+| `release` | Utilisateur | Optimisation, suppression des traces du kit, du profilage du tas et des chronométrages de présentation |
+
+Avec les pilotes exportés, définir `PS4_KIT_MODE=debug` ou `release` (compatibilité sans sélection explicite, Debug). Avec CMake mono-configuration, utiliser Debug ou Release. RelWithDebInfo et MinSizeRel sélectionnent la politique Release. Une contradiction ou un changement de mode dans le cache est refusé.
 
 ```bash
-./ps4-kit build debug
-./ps4-kit build release
-./ps4-kit build qualification
+./ps4-kit build release -- "$SDK/bin/ps4-kit-cc" main.c -o app.elf
+cmake -S . -B build-debug -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-debug
 ```
 
-La commande affiche un dossier temporaire neuf. Pour choisir la destination, ajouter un chemin absolu encore inexistant. Pour un autre consommateur, employer `./ps4-kit build release -- commande arguments`. La commande reçoit `PS4_KIT_MODE` et `PS4_KIT_MODE_FLAG` (par exemple `-DPS4_KIT_RELEASE=1`). Son script doit appliquer ce drapeau au compilateur et définir sa politique de journalisation. Aucune application existante n’est modifiée automatiquement.
+Dans le code, utiliser `PS4_KIT_TRACE("message")` et `PS4_KIT_DEBUG_ONLY(mesurer())` de `<ps4-kit/diagnostics.h>`. Les pilotes incluent cet en-tête et définissent un seul symbole, `PS4_KIT_DEBUG` ou `PS4_KIT_RELEASE`. En Release, les arguments disparaissent aussi. Conserver les erreurs, délais, libérations et actions fonctionnelles en dehors de ces macros. La sortie noyau directe renvoie `-ENOTSUP`. Les fichiers, printf, traces tierces et bibliothèques précompilées gardent leurs propres politiques. La garde de liaison couvre les objets produits avec ces nouveaux pilotes. Les anciens objets doivent être reconstruits.
+
+**Qualification** ajoute à Debug la vérification des pixels dans la [sonde Videodec2](samples/videodec2-check/README.md). Les commandes `./ps4-kit build debug`, `./ps4-kit build release` et `./ps4-kit build qualification` sans commande externe produisent cette sonde dans un dossier neuf. Seuls Debug et Release acceptent `-- commande`.
 
 ## 🧭 Compiler avec PS4 Kit
 
