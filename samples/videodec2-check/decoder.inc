@@ -83,6 +83,8 @@ static int dispose(FILE *file, Block *block)
 }
 
 // Une propriété incertaine interdit de restituer la file et ses dépendances.
+#include "picture.inc"
+
 enum Outcome { UNKNOWN = -1, FAILED, PASSED };
 
 static enum Outcome decoder(FILE *file, void *queue)
@@ -106,8 +108,10 @@ static enum Outcome decoder(FILE *file, void *queue)
     }
     if (!trace(file, "AVC_ALIGN", 0, memory.alignment) || memory.size != sizeof(memory) ||
         memory.cpu || memory.gpu || memory.shared || !memory.alignment ||
-        (memory.alignment & (memory.alignment - 1)) || memory.frame < 1280 * 720 * 3 / 2)
+        (memory.alignment & (memory.alignment - 1)) || memory.alignment > 16384 || memory.frame > 8 * 1024 * 1024 ||
+        memory.frame < 1280 * 720 * 3 / 2)
         return FAILED;
+    Block pool = {0};
     int ok = 0;
     void *handle = NULL;
     for (int i = 0; i < 3; ++i)
@@ -127,11 +131,14 @@ static enum Outcome decoder(FILE *file, void *queue)
         ok = 0;
         goto cleanup;
     }
+    if (ok)
+        ok = decode_idr(file, handle, &pool, memory.frame);
     rc = sceVideodec2DeleteDecoder(handle);
     ok &= trace(file, "AVC_DELETE", rc, 0);
     if (rc)
         return UNKNOWN;
 cleanup:
+    ok &= dispose(file, &pool);
     for (int i = 2; i >= 0; --i)
         ok &= dispose(file, &blocks[i]);
     return ok ? PASSED : FAILED;
