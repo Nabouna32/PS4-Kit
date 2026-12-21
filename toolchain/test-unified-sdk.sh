@@ -28,6 +28,7 @@ typedef char layout[offsetof(struct stat, st_size) == 72 && sizeof(wchar_t) == 2
 #error multicast
 #endif
 SRC
-    llvm-readelf-22 -h "$tmp/$lang.o" | grep -q FreeBSD
+    llvm-readelf-22 -h "$tmp/$lang.o" >"$tmp/header"
+    grep -Eq "OS/ABI:.*FreeBSD" "$tmp/header"
 done
 echo "PS4 Kit : ports C et C++, fichiers, multicast et refus vérifiés"
