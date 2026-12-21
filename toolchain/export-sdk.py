@@ -140,6 +140,15 @@ def extract_extra(archive, output, evidence):
 
 
 def compile_runtime(output, runtime, *, installed=False):
+    for mode in ("debug", "release"):
+        lib = output / "lib"
+        if mode == "release":
+            lib = lib / mode
+            lib.mkdir()
+        compile_variant(output, runtime, installed, mode, lib)
+
+
+def compile_variant(output, runtime, installed, mode, lib):
     base = runtime if installed else runtime / "base"
     sysroot = runtime if installed else runtime / "sysroot"
     flags = ["--target=x86_64-pc-freebsd12-elf", "-D_GNU_SOURCE",
@@ -149,24 +158,29 @@ def compile_runtime(output, runtime, *, installed=False):
              "-isystem", str(base / "include"), "-O2",
              f"-ffile-prefix-map={KIT}=/ps4-kit",
              f"-ffile-prefix-map={runtime}=/ps4-kit-orbis-runtime"]
-    if installed:
+    flags.append("-DPS4_KIT_" + mode.upper() + "=1")
+    if mode == "release":
+        run("clang-22", *flags, "-c", str(KIT / "runtime/release-log.c"),
+            "-o", str(lib / "release-log.o"))
+    if installed or mode == "release":
         presenter = KIT / "gpu/orbis-presenter"
         objects = []
         for source in ("presenter.c", "videoout.cpp", "mesa_bridge.c"):
-            obj = output / "lib" / (Path(source).stem + "-native.o")
+            obj = lib / (Path(source).stem + "-native.o")
             cpp = source.endswith(".cpp")
             run("clang++-22" if cpp else "clang-22", *flags,
                 "-std=c++20" if cpp else "-std=c11", "-Wall", "-Wextra", "-Werror",
                 "-c", str(presenter / source), "-o", str(obj))
             objects.append(str(obj))
-        run("llvm-ar-22", "rcsD", str(output / "lib/libps4kit-presenter.a"), *objects)
+        run("llvm-ar-22", "rcsD", str(lib / "libps4kit-presenter.a"), *objects)
         for obj in objects:
             Path(obj).unlink()
+    if installed:
         for unit in ("ps4_net", "ps4_statvfs"):
             run("clang++-22", "-nostdinc++", "-isystem", str(sysroot / "include/c++/v1"),
                 *flags, "-std=c++20", "-ffunction-sections", "-fdata-sections",
                 "-c", str(KIT / "runtime" / (unit + ".cpp")),
-                "-o", str(output / "lib" / (unit + ".o")))
+                "-o", str(lib / (unit + ".o")))
     for source, name, standard, extra in (
         ("ps4_runtime.cpp", "kit-core.o", "c++20",
          ["-nostdinc++", "-isystem", str(sysroot / "include/c++/v1"),
@@ -174,13 +188,13 @@ def compile_runtime(output, runtime, *, installed=False):
         ("ps4_thread_dtors.c", "kit-registry.o", "c11", []),
         ("ps4_dlmalloc.c", "kit-heap.o", "gnu11", []),
     ):
-        obj = output / "lib" / name
+        obj = lib / name
         run("clang++-22" if source.endswith(".cpp") else "clang-22",
             *extra, *flags, "-std=" + standard, "-c", str(KIT / "runtime" / source),
             "-o", str(obj))
         require(graphics.link.runtime.read_elf(obj) == 1, "Invalid runtime object")
     # Consumers link kit-core before libc's ENOSYS stubs.
-    core = output / "lib/kit-core.o"
+    core = lib / "kit-core.o"
     with tempfile.TemporaryDirectory(dir=output) as tmp:
         random_obj = Path(tmp) / "random.o"
         combined = Path(tmp) / "core.o"
@@ -194,7 +208,12 @@ def compile_runtime(output, runtime, *, installed=False):
     require(defined.get("getrandom") == "W" and defined.get("getentropy") == "T",
             "Incorrect Orbis entropy provider bindings")
     wraps = sorted(n.removeprefix("__wrap_") for n in defined if n.startswith("__wrap_"))
-    (output / "link-wraps.txt").write_text(" ".join("-Wl,--wrap=" + n for n in wraps) + "\n")
+    policy = " ".join("-Wl,--wrap=" + n for n in wraps) + "\n"
+    path = output / "link-wraps.txt"
+    if mode == "debug":
+        path.write_text(policy)
+    else:
+        require(policy == path.read_text(), "Les modes doivent partager les mêmes wrappers")
 
 def metadata(output, archives):
     names = [Path(name).name for name in archives]
@@ -231,6 +250,8 @@ def metadata(output, archives):
     for token in tokens:
         if token.startswith("-lSce"):
             item = token
+        elif token == "-lps4kit-presenter":
+            item = "@{_ps4kit_root}/lib/@{_kit_variant}libps4kit-presenter.a"
         elif token.startswith("-l"):
             item = "@{_ps4kit_root}/lib/lib" + token[2:] + ".a"
         else:
@@ -310,9 +331,11 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
         require(digest(obj) == sha and graphics.link.runtime.read_elf(obj) == 1,
                 f"Native presenter object differs: {name}")
         objects.append(str(obj))
-    run("llvm-ar-22", "qcD", str(output / "lib/libps4kit-presenter.a"), *objects)
+    run("llvm-ar-22", "qcD", str(output / "lib" / "libps4kit-presenter.a"), *objects)
     run("llvm-ar-22", "sD", str(output / "lib/libps4kit-presenter.a"))
     compile_runtime(output, runtime)
+    copy_file(HERE / "app-mode.cmake", output / "cmake/app-mode.cmake")
+    copy_file(KIT / "runtime/ps4-kit/diagnostics.h", output / "include/ps4-kit/diagnostics.h")
     copy_file(KIT / "toolchain/orbis-sdk-toolchain.cmake", output / "cmake/ps4-kit.cmake")
     copy_file(KIT / "toolchain/orbis-sdk-pkg-config", output / "bin/ps4-kit-pkg-config")
     (output / "bin/ps4-kit-pkg-config").chmod(0o755)

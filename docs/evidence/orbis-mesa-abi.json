@@ -3,10 +3,10 @@
   "status": "ELF_LINKED_NOT_EXECUTED",
   "mesa_tree": "06a591d2fa9bed376c738d8455a70dab1b903e71",
   "patches_replayed": 48,
-  "kit_commit": "c4bcebd0dc2cad0c8e400dabe93782d3ca65a080",
+  "kit_commit": "7a1b944e4415d86b17b1ef643f006ff50d79296c",
   "probe_sha256": "30d4cf6062c8ed86778d420536de057d8402d380d3541949e016b4b590607c6c",
   "lock_sha256": "6f1d5a7a84e3324ba054b813b032afec1e0f9c570209628e1b62f55dc1939248",
-  "build_id": "ca1efb5a0d795795c9a57d3ea1e28cba8b83e4dbe1a837d1762fd0f4b1e048ad",
+  "build_id": "2d7caa1ad25cc8f0bac9808f656ed450681fdd217fb1e9d3fd81dbe1a80d1007",
   "archives": {
     "src/egl/libEGL.a": {
       "sha256": "cc9342d3f3f892d4ff1bf5710b3eb7587af789b23778620985148c8b38849a96",
@@ -612,7 +612,7 @@
   "hardware_execution": "NOT_PERFORMED",
   "native_presentation": "IMPLEMENTED_LINKED_NOT_EXECUTED",
   "native_elf": {
-    "sha256": "23f6a684f3bd221012e827296b3344f533497446cb1d310cfc2213eb4e8440a0",
+    "sha256": "0df0038044457196e51c759aabaef2d48415ab4549e3f819856bba0854ad6044",
     "bytes": 30439440,
     "needed": [
       "libkernel.so",
@@ -1077,7 +1077,7 @@
     },
     "tls_program_header": "TLS            0x1a58be8 0x0000000001a54be8 0x0000000001a54be8 0x000070 0x0011f0 R   0x10"
   },
-  "native_lock_sha256": "91cfd984ecf45649d4c5211151993b8dc550324f19116ac7c70c3b43535a6b29",
+  "native_lock_sha256": "881ef99f8fa064490d0e921148c71d3cf630582d5762f51cf6a69952d35396e0",
   "native_objects_sha256": {
     "presenter-native.o": "892e6be9616757ce5eb37bc6bda22ac89a436462ad355d370878fd490ab85cea",
     "videoout-native.o": "2af591ed3bd540a399cb69f9cfa908b290f9cbd5d2acab3f9bbccab7fa2be98c",

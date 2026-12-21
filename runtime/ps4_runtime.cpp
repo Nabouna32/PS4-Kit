@@ -2988,3 +2988,9 @@ void __wrap_exit(int status) {
     __builtin_unreachable();
 }
 }  // extern "C"
+
+#if defined(PS4_KIT_RELEASE)
+extern "C" const char ps4_kit_release_runtime = 1;
+#elif defined(PS4_KIT_DEBUG)
+extern "C" const char ps4_kit_debug_runtime = 1;
+#endif

@@ -10,6 +10,8 @@
 # spin-lock freeze fix reached 4 of 12 ports). A fix made here reaches every port that builds with it.
 
 set(PS4_KIT_DIR ${CMAKE_CURRENT_LIST_DIR})
+include("${PS4_KIT_DIR}/toolchain/app-mode.cmake")
+add_compile_definitions(PS4_KIT_${_kit_define}=1)
 if (NOT DEFINED OPENORBIS)
     set(OPENORBIS /opt/pacbrew/ps4/openorbis)
 endif ()
@@ -38,6 +40,10 @@ if (PS4_KIT_NETFS)
     list(APPEND PS4_KIT_RUNTIME_SOURCES ${PS4_KIT_DIR}/runtime/ps4_netfs.cpp)
 endif ()
 add_library(ps4kit_runtime OBJECT ${PS4_KIT_RUNTIME_SOURCES})
+if(PS4_KIT_MODE STREQUAL "release")
+    target_sources(ps4kit_runtime PRIVATE ${PS4_KIT_DIR}/runtime/release-log.c)
+    target_link_options(ps4kit_runtime INTERFACE -Wl,--wrap=sceKernelDebugOutText)
+endif()
 target_include_directories(ps4kit_runtime PUBLIC ${PS4_KIT_DIR}/runtime)
 target_include_directories(ps4kit_runtime SYSTEM PRIVATE ${PS4_SYSROOT}/include)  # libsmb2, libnfs
 target_compile_features(ps4kit_runtime PRIVATE cxx_std_20)
