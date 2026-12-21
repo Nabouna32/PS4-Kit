@@ -60,18 +60,42 @@ static int32_t term(void)
     return mode == 11 ? -4 : 0;
 }
 
+static unsigned info_calls;
+static int32_t info(uint32_t id, UsbInfo *out)
+{
+    assert(!out->total && !out->available);
+    ++info_calls;
+    strcpy((char *)out->reserved, "PRIVATE_TEST");
+    out->total = (uint64_t)8192 << 20;
+    out->available = id == 1 ? 0 : (uint64_t)4096 << 20;
+    if (mode == 15 && !id) return -5;
+    if (mode == 16 && !id) out->available = out->total + 1;
+    return 0;
+}
+
 int main(void)
 {
     int can_unload = 1;
     for (mode = 0; mode <= 3; ++mode) {
         assert(check_exports(stdout, &can_unload));
-        assert(calls == 3);
+        assert(calls == 4);
     }
     for (mode = 4; mode <= 13; ++mode) {
         waited = inits = lists = terms = 0;
-        assert(count_devices(stdout, init, list, term, &can_unload));
+        assert(count_devices(stdout, init, list, term, NULL, &can_unload));
         assert(inits == 1 && terms == (mode != 5));
         assert(lists == (mode == 5 ? 0u : mode == 6 || mode == 7 || mode == 9 ? 1u : 6u));
         assert(can_unload == (mode != 11));
     }
+    puts("END_DELAYED");
+    for (mode = 14; mode <= 16; ++mode) {
+        waited = inits = lists = terms = info_calls = 0;
+        assert(count_devices(stdout, init, list, term, info, &can_unload));
+        assert(info_calls == 2 && terms == 1 && can_unload);
+    }
+    const uint32_t duplicate[] = {7, 7};
+    info_calls = 0;
+    assert(describe(stdout, info, duplicate, 2));
+    assert(describe(stdout, info, NULL, 0));
+    assert(info_calls == 0);
 }
