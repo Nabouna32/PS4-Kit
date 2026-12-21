@@ -1,6 +1,6 @@
 # 🧰 PS4 Kit
 
-> Version : 1.14 | Dernière mise à jour : 2026-12-21 08:56 (Europe/Paris)
+> Version : 1.15 | Dernière mise à jour : 2026-12-21 09:06 (Europe/Paris)
 
 SDK communautaire pour développer des applications C et C++ sur PlayStation 4 avec [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
 
@@ -52,6 +52,8 @@ Dans le code, utiliser `PS4_KIT_TRACE("message")` et `PS4_KIT_DEBUG_ONLY(mesurer
 **Qualification** ajoute à Debug la vérification des pixels dans la [sonde Videodec2](samples/videodec2-check/README.md). Les commandes `./ps4-kit build debug`, `./ps4-kit build release` et `./ps4-kit build qualification` sans commande externe produisent cette sonde dans un dossier neuf. Seuls Debug et Release acceptent `-- commande`.
 
 ## 🧭 Compiler avec PS4 Kit
+
+Pour décoder de la vidéo AVC, voir [Videodec2 et la copie NV12](docs/videodec2.md).
 
 Le SDK utilise LLVM 22.1.2 pour toutes les applications. Choisis ensuite les fonctions graphiques nécessaires.
 
