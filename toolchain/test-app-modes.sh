@@ -52,6 +52,7 @@ check() {
 }
 for mode in debug release; do
     export PS4_KIT_MODE=$mode
+    "$sdk/bin/ps4-kit-cc" -std=c11 -ffp-contract=off -Wall -Wextra -Werror "$source_dir/test-audio-mix.c" -o "$mode-mix.elf"
     for driver in ps4-kit-cc ps4-kit-c++; do
         lang=c
         if [[ $driver == ps4-kit-c++ ]]; then lang=c++; fi

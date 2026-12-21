@@ -1,6 +1,6 @@
 # 🔊 AudioOut et horloge PCM
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-21 10:00 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-21 10:29 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -34,3 +34,49 @@ Sur hôte, la simulation de 60 000 demandes de 480 trames espacées de 9 999 µs
 - [ ] Mesurer sur un témoin audio/vidéo synthétique les écarts de présentation et la latence de sortie avec une référence externe adaptée. Relever uniquement compteurs et durées.
 - [ ] Simuler une file vide, interrompre, reprendre et changer de sortie. Vérifier absence de doublons et de mesures périmées.
 - [ ] Ne tester le multicanal ou un port manette qu’après avoir établi un contrat typé et une configuration compatible.
+
+## 🎚️ Mixage et modules audio facultatifs
+
+Étude #223 sur le candidat 0b58abe et [OpenOrbis 0.5.4](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain) vérifié par le verrou du runtime. Aucun ajout au jeu de bibliothèques livré. Le fichier LICENSE de l’archive contient la GPL v3. Les bibliothèques de liaison restent locales. Les droits d’utilisation des codecs et de distribution de chaque composant restent à établir avant toute promotion.
+
+| Fonction | Indice disponible | Décision |
+|---|---|---|
+| Sortie PCM | AudioOut et MAIN, voir #214 | Transport final à mesurer séparément |
+| Décodage | Audiodec nomme AT9, MP3 et M4AAC. Six déclarations typées, structures avec champs inconnus | Vérifier les imports sans appeler le décodeur. Decode2 exclu |
+| Traitement sonore | Ajm et AudiodecCpu, déclarations incomplètes | Aucune répartition CPU ou coprocesseur déduite |
+| Mixage et espace | Ngs2 et Audio3d, signatures insuffisantes | Référence stéréo uniquement. Aucune spatialisation 3D annoncée |
+| Encodage | At9Enc, M4aacEnc et nom de bibliothèque OpusCeltEnc | Aucun encodeur validé. OpusCeltDec ne fournit pas un contrat d’encodage |
+
+Le [test de liaison](../toolchain/test-audiodec-link.sh) contrôle les empreintes, le refus sans Audiodec, la dépendance ELF et six imports en C et C++ Debug et Release. L’archive temporaire et les sorties sont supprimées à la fin. Aucun appel de firmware.
+
+```bash
+bash toolchain/test-audiodec-link.sh "$SDK" "$OPENORBIS_ARCHIVE"
+```
+
+### 📊 Témoin CPU reproductible
+
+Le [mixeur de test](../toolchain/test-audio-mix.c) combine quatre sources mono float32 vers deux canaux entrelacés à gains fixes, avec saturation. Silence, impulsions aux extrémités, écrêtage et 128 blocs pseudo-aléatoires déterministes donnent les mêmes valeurs numériques sur les deux voies. Aucune donnée utilisateur. Un bloc avec entrées, gains et sortie occupe 6 176 octets hors pile de calcul. À 48 kHz, 256 trames représentent 5,333 ms. Aucun retard algorithmique interbloc. Le temps de file et la latence acoustique restent inconnus.
+
+```bash
+tmp=$(mktemp -d)
+clang-22 -std=c11 -O2 -ffp-contract=off toolchain/test-audio-mix.c -o "$tmp/auto"
+clang-22 -std=c11 -O2 -ffp-contract=off -fno-vectorize -fno-slp-vectorize toolchain/test-audio-mix.c -o "$tmp/scalar"
+for i in 1 2 3; do "$tmp/auto" && "$tmp/scalar"; done
+```
+
+WSL, Intel i5-11400H, Clang 22.1.2. Quatre lots de chauffe puis 101 lots alternés de 512 appels sur le même bloc. Plages de trois séries consécutives, temps CPU du fil en ns par bloc. Le p95 porte sur les moyennes par lot. Les tests instrumentés du contrôle général servent à la correction et sont exclus des mesures.
+
+| Compilation | Médiane | p95 |
+|---|---:|---:|
+| C, vectorisation automatique permise | 165–169 | 184–189 |
+| SIMD explicite, mêmes options | 146–150 | 163–172 |
+| C, vectorisation désactivée | 598–614 | 673–701 |
+| SIMD explicite, vectorisation automatique désactivée | 146–149 | 162–164 |
+
+Une première exécution séparée, sans vectorisation automatique, donnait 1 099 et 245 ns. La variabilité du poste interdit une extrapolation au processeur PS4. Conserver la voie portable à ce stade. Le témoin SIMD exécute des instructions CPU et ne mesure aucune unité audio dédiée.
+
+### 🧪 Qualification différée
+
+- [ ] Établir le contrat de mémoire, les états d’erreur et les droits des modules retenus avant tout appel. En leur absence, conserver la limite explicite.
+- [ ] Après accord, rejouer les mêmes signaux et tailles sur la console. Mesurer temps CPU, délai de bout en bout, mémoire, sous-alimentation et écart de sortie à cadence identique.
+- [ ] Pour un décodeur, utiliser un flux de test autorisé, comparer au PCM décodé de référence et corriger le décalage initial avant mesure. Pour le rendu spatial, tester séparément la position des sources. Ne pas comparer un décodage à un simple mixage.
