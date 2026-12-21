@@ -45,10 +45,28 @@ static uint8_t pixels[ROWS * WIDTH];
 #include "blake2s.inc"
 
 typedef struct {
-    uint64_t copy, hash;
+    uint64_t gap, api, read_sync, copy, hash, release_sync, info, debug, disk;
+    unsigned calls, slot;
 } Timings;
 
-static uint64_t time_us(void);
+// Écriture différée sur le fichier uniquement, hors intervalle mesuré.
+static int write_samples(FILE *file, const Timings *samples)
+{
+    for (unsigned i = 0; i < COUNT; ++i) {
+        const Timings *t = &samples[i];
+        uint64_t parts = t->api + t->read_sync + t->copy + t->hash + t->release_sync +
+                         t->info + t->debug + t->disk;
+        if (parts > t->gap) return 0;
+        if (fprintf(file, "A12 %u %u %u %llu %llu %llu %llu %llu %llu %llu %llu %llu %llu\n",
+                    i + 1, t->calls, t->slot, (unsigned long long)t->gap,
+                    (unsigned long long)t->api, (unsigned long long)t->read_sync,
+                    (unsigned long long)t->copy, (unsigned long long)t->hash,
+                    (unsigned long long)t->release_sync, (unsigned long long)t->info,
+                    (unsigned long long)t->debug, (unsigned long long)t->disk,
+                    (unsigned long long)(t->gap - parts)) < 0) return 0;
+    }
+    return fflush(file) == 0;
+}
 
 static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigned index, Timings *times)
 {
@@ -60,6 +78,7 @@ static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigne
         trace(file, "INVALID_LAYOUT", p->width, p->height);
         return 0;
     }
+    uint64_t syncing = time_us();
     sync_lines(p->base, stride * ROWS);
     uint64_t before = time_us();
     for (unsigned row = 0; row < ROWS; ++row)
@@ -68,7 +87,8 @@ static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigne
     uint32_t digest[8];
     hash_pixels(digest);
     uint64_t hashed = time_us();
-    if (!before || copied < before || hashed < copied) return 0;
+    if (!syncing || before < syncing || copied < before || hashed < copied) return 0;
+    times->read_sync = before - syncing;
     times->copy += copied - before;
     times->hash += hashed - copied;
     if (memcmp(digest, expected[index], sizeof digest)) {
@@ -126,14 +146,18 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
         cursor += lengths[i];
     }
     sync_lines(base, pool->bytes);
-    Timings times = {0};
-    _Static_assert(sizeof expected == COUNT * 32 && sizeof positions == sizeof lengths, "A11");
+    static Timings samples[COUNT];
+    memset(samples, 0, sizeof samples);
+    if (!trace(file, "SAMPLE_BYTES", 0, sizeof samples)) return 0;
+    uint64_t copies = 0, hashes = 0;
+    _Static_assert(sizeof expected == COUNT * 32 && sizeof positions == sizeof lengths, "A12");
     if (!trace(file, "STREAM_BYTES", 0, sizeof idr)) return 0;
     if (!trace(file, "SLOT_BYTES", SLOTS, slot) || !trace(file, "INPUT_BYTES", 0, total) ||
         !trace(file, "CPU_COPY_AND_REFERENCE", 0, sizeof pixels + sizeof expected)) return 0;
     uint8_t *frames = base + total;
     unsigned seen = 0, flushes = 0, returns[SLOTS] = {0}, over = 0;
     uint64_t calls = 0, checks = 0, worst = 0;
+    debug_us = file_us = 0;
     uint64_t start = time_us(), previous = start;
     if (!start) return 0;
     enum State { FRESH, PENDING, UNUSED, RETURNED };
@@ -171,6 +195,9 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
             return 0;
         }
         calls += after - before;
+        Timings *t = &samples[seen];
+        ++t->calls;
+        t->api += after - before;
         // Par prudence, conserver aussi les offres non acceptées jusqu’à AVC_DELETE.
         state[selected] = frame.accepted ? PENDING : UNUSED;
         if (!p.valid) {
@@ -185,11 +212,20 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
             trace(file, "UNKNOWN_FRAME", -1, 0);
             return 0;
         }
-        if (!verify_picture(file, &p, slot, seen, &times))
+        if (!verify_picture(file, &p, slot, seen, t))
             return 0;
+        copies += t->copy;
+        hashes += t->hash;
+        uint64_t syncing = time_us();
         sync_lines(p.base, spacing);
+        uint64_t synced = time_us();
         AvcInfo info = {.size = sizeof(info)};
         rc = sceVideodec2GetPictureInfo(&p, &info, NULL);
+        uint64_t got_info = time_us();
+        if (syncing < after || synced < syncing || got_info < synced) return 0;
+        t->release_sync = synced - syncing;
+        t->info = got_info - synced;
+        t->slot = j;
         if (rc || info.size != sizeof(info) || info.valid != 1 || info.pts != 90000 + seen * 3600) {
             trace(file, "PTS_ERROR", rc, info.pts);
             return 0;
@@ -198,9 +234,14 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
         ++returns[j];
         ++seen;
         uint64_t now = time_us();
-        if (now < after) return 0;
+        if (now < got_info) return 0;
         checks += now - after;
         uint64_t gap = now - previous;
+        t->gap = gap;
+        // Les traces après une image sont comprises dans le délai de la suivante.
+        t->debug = debug_us;
+        t->disk = file_us;
+        debug_us = file_us = 0;
         if (gap > worst) worst = gap;
         if (gap > 40000) ++over;
         previous = now;
@@ -220,9 +261,10 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
         if (!trace(file, "SLOT_RETURNS", j, returns[j])) return 0;
         if (returns[j]) recycled += returns[j] - 1;
     }
-    if (checks < times.copy + times.hash) return 0;
-    return trace(file, "COPY_US", 0, times.copy) && trace(file, "HASH_US", 0, times.hash) &&
-           trace(file, "SYNC_AND_INFO_US", 0, checks - times.copy - times.hash) &&
+    if (!write_samples(file, samples)) return 0;
+    if (checks < copies + hashes) return 0;
+    return trace(file, "COPY_US", 0, copies) && trace(file, "HASH_US", 0, hashes) &&
+           trace(file, "SYNC_AND_INFO_US", 0, checks - copies - hashes) &&
            trace(file, "FRAMES", 0, seen) && trace(file, "FLUSHES", 0, flushes) &&
            trace(file, "NV12_BYTES", 0, sizeof pixels * seen) &&
            trace(file, "REOFFERS", 0, reused) && trace(file, "RECYCLED", 0, recycled) &&

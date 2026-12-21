@@ -1,10 +1,10 @@
-# 🎞️ Videodec2 A11
+# 🎞️ Videodec2 A12
 
-> Version : 1.12 | Dernière mise à jour : 2026-12-21 05:17 (Europe/Paris)
+> Version : 1.13 | Dernière mise à jour : 2026-12-21 05:33 (Europe/Paris)
 
 ## 📌 Résumé
 
-KITV00191 décode 510 images 1280 × 720 sur un seul décodeur avec quatre surfaces. Le paquet mesure le débit hors affichage, sans audio ni trafic de test réseau. Pour reproduire les essais UDP de la sonde A09, consulter la révision dc44bea.
+KITV00193 décode 510 images 1280 × 720 sur un seul décodeur avec quatre surfaces. Le paquet mesure le débit hors affichage, sans audio ni trafic de test réseau. Pour reproduire les essais UDP de la sonde A09, consulter la révision dc44bea.
 
 ## 🔧 Reproduction privée
 
@@ -13,7 +13,7 @@ Définir SDK (export PS4 Kit v2 c42a297), OPENORBIS (0.5.4 verrouillé), PKGTOOL
 ```bash
 export FFMPEG=/chemin/vers/ffmpeg
 bash samples/videodec2-check/test.sh
-bash samples/videodec2-check/build.sh /tmp/kit-vd2-a11
+bash samples/videodec2-check/build.sh /tmp/kit-vd2-a12
 ```
 
 Le test hôte conserve les régressions réseau et fichiers. Le paquet est compilé avec VIDEO_ONLY. Deux mires testsrc2 en mouvement opposé sont mélangées et encodées par libx264 en AVC Main 3.1 à 25 images/s. Le flux procédural de 20,4 s contient dix GOP fermés de 51 images (10 IDR, 250 P et 250 B). Le débit mesuré est de 4 036 161 bit/s. Cette charge exerce la prédiction et les changements de GOP, sans reproduire la diversité de films naturels.
@@ -22,10 +22,30 @@ Le [générateur](../../toolchain/test-avc-a11.py) verrouille le flux Annex B et
 
 ## 🧪 Essai PS4
 
-- Après confirmation de disponibilité, installer PS4-Kit-VD2-A11.pkg. Attendre la confirmation de capture klog avant un lancement unique de **PS4 Kit - Videodec2 A11**.
-- Attendre le retour au menu. En cas d’erreur, ne pas relancer. Lire le dernier bloc VD2A11 de `/data/ps4-kit/vd2-191.log` et le corréler à klog.
+- Après confirmation de disponibilité, installer PS4-Kit-VD2-A12.pkg. Attendre la confirmation de capture klog avant un lancement unique de **PS4 Kit - Videodec2 A12**.
+- Attendre le retour au menu. En cas d’erreur, ne pas relancer. Lire le dernier bloc VD2A12 de `/data/ps4-kit/vd2-193.log` et le corréler à klog.
 - Contrôler FRAMES 510, NV12_BYTES 705024000, PTS de 90000 à 1922400 par pas de 3600, puis AVC_DELETE, restitution et END PASS. Le journal échantillonne les PTS, le programme vérifie chaque sortie.
 - Vérifier le compte des sorties après vidange et les retours de chaque allocation. Un drain complet signifie ici que les 510 sorties attendues sont reçues, sans appel supplémentaire après la dernière. Une surface acceptée reste indisponible jusqu’au retour identifié, à la copie compacte, au contrôle des pixels et à la vérification des métadonnées. Une offre non acceptée reste réservée. POOL_EXHAUSTED interrompt la séquence. Aucune libération manuelle en cas de propriété ambiguë.
+
+## ⏱️ Analyse des intervalles
+
+A12 conserve le flux et les traces périodiques de [A11](https://github.com/Nabouna32/PS4-Kit/issues/191). Les détails restent en mémoire pendant la mesure. Après la dernière sortie, la sonde écrit 510 lignes préfixées par `A12 ` dans le fichier uniquement. Les exclure avant comparaison avec klog.
+
+```bash
+python3 -B samples/videodec2-check/analyse.py vd2-193.log
+```
+
+Le script contrôle chaque exécution, les sommes et le nombre d’appels. Il présente le démarrage, le maximum et les intervalles supérieurs à 40 ms. Chaque ligne commence par le numéro de sortie (à partir de 1), le nombre d’appels depuis la précédente et la surface rendue (à partir de 0). Les colonnes suivantes sont en microsecondes.
+
+| Colonnes | Contenu |
+|---|---|
+| gap, api | Intervalle complet et cumul des appels DECODE ou FLUSH, y compris les appels sans sortie. |
+| read, copy, hash | Synchronisation avant lecture, copie compacte et empreinte. |
+| release, info | Synchronisation après contrôle puis interrogation des métadonnées. |
+| debug, disk | Envoi klog et écriture avec vidage du fichier après la sortie précédente. |
+| other | Solde incluant le formatage, les contrôles et les lectures d’horloge. |
+
+Le plus grand écart à la médiane de chaque phase (hors démarrage) indique où le temps a été observé. Une interruption système peut allonger n’importe quelle phase. Le premier intervalle inclut l’amorçage. Les traces postérieures à la dernière image sont hors mesure.
 
 ## 📐 Interprétation
 
@@ -40,11 +60,11 @@ Le [générateur](../../toolchain/test-avc-a11.py) verrouille le flux Annex B et
 
 Les compteurs de durée utilisent sceKernelGetProcessTime. Les PTS représentent une cadence de 25 images/s. Le traitement tourne sans temporisation. Un débit élevé sur ce flux ne démontre ni lecture de film en temps réel ni synchronisation audio/vidéo.
 
-Pour les allocations explicites, additionner la file MAP, les trois zones AVC_MAP du décodeur, le dernier AVC_MAP regroupant entrées et surfaces, et CPU_COPY_AND_REFERENCE. INPUT_BYTES et SLOT_BYTES détaillent le dernier bloc, sans les ajouter une seconde fois. STREAM_BYTES mesure séparément le flux dans le binaire. Ces mesures excluent notamment le binaire, la pile et les allocations internes inconnues. Les entrées restent immuables jusqu’à la destruction. La [suite du parcours](../../docs/video-codecs.md) distingue les limites de cette sonde et les capacités à mesurer.
+Pour les allocations explicites, additionner la file MAP, les trois zones AVC_MAP du décodeur, le dernier AVC_MAP regroupant entrées et surfaces, ainsi que CPU_COPY_AND_REFERENCE et SAMPLE_BYTES. INPUT_BYTES et SLOT_BYTES détaillent le dernier bloc, sans les ajouter une seconde fois. STREAM_BYTES mesure séparément le flux dans le binaire. Ces mesures excluent notamment le binaire, la pile et les allocations internes inconnues. Les entrées restent immuables jusqu’à la destruction. La [suite du parcours](../../docs/video-codecs.md) distingue les limites de cette sonde et les capacités à mesurer.
 
 ## 🔍 Provenance
 
-Empreintes SHA-256 pour A11 avec le SDK c42a297
+Empreintes SHA-256 pour A12 avec le SDK c42a297
 
 - Manifeste SDK `2bf6080f39429aee6c39cdca08785279c93f899ab94550aef87412a9cc86641b`
 - create-fself `eb53bfdddf95f70513eff8c75ea96173423bb7adb229052ea1b19a0755eeae99`
