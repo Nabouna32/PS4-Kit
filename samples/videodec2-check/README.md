@@ -1,10 +1,10 @@
-# 🎞️ Videodec2 A13
+# 🎞️ Videodec2 A14
 
-> Version : 1.15 | Dernière mise à jour : 2026-12-21 08:04 (Europe/Paris)
+> Version : 1.16 | Dernière mise à jour : 2026-12-21 08:12 (Europe/Paris)
 
 ## 📌 Résumé
 
-La sonde décode 510 images 1920 × 1080 sur un seul décodeur avec quatre surfaces. Le paquet mesure le débit hors affichage, sans audio ni trafic de test réseau. Pour reproduire les essais UDP de la sonde A09, consulter la révision dc44bea.
+La sonde décode 510 images 1920 × 1080 sur un seul décodeur avec quatre surfaces. Debug et qualification mesurent le débit hors affichage, sans audio ni trafic de test réseau. Pour reproduire les essais UDP de la sonde A09, consulter la révision dc44bea.
 
 ## 🎛️ Modes de la sonde
 
@@ -12,9 +12,9 @@ Utiliser la [commande build](../../README.md#-modes-de-compilation). Les trois p
 
 | Mode | Identifiant | Suivi vidéo | Pixels |
 |---|---|---|---|
-| release | KITR00197 | Verdict et erreurs sur fichier | Copie |
-| debug | KITD00197 | Klog et intervalles différés | Copie |
-| qualification | KITQ00197 | Klog et intervalles différés | Copie et BLAKE2s |
+| release | KITR00199 | Verdict et erreurs sur fichier | Copie |
+| debug | KITD00199 | Klog et intervalles différés | Copie |
+| qualification | KITQ00199 | Klog et intervalles différés | Copie et BLAKE2s |
 
 Le paquet release exclut les mesures vidéo et désactive la sortie noyau à la liaison, y compris les messages du tas commun. Le canal renvoie `-ENOTSUP`. Les contrôles et les retours du runtime restent actifs. Aucun débit interne ne peut être déduit de ce paquet. Le SDK permanent ne change pas.
 
@@ -25,7 +25,7 @@ Définir SDK (export PS4 Kit v2 c42a297), OPENORBIS (0.5.4 verrouillé), PKGTOOL
 ```bash
 export FFMPEG=/chemin/vers/ffmpeg
 bash samples/videodec2-check/test.sh
-./ps4-kit build qualification /tmp/kit-vd2-a13
+./ps4-kit build qualification /tmp/kit-vd2-a14
 ```
 
 Pour réutiliser les entrées vérifiées, définir `VD2_REFERENCE` avec le chemin absolu du dossier produit par une première compilation. Les deux fichiers sequence.h264 et sequence.inc sont vérifiés par SHA-256. Une divergence bloque la construction.
@@ -41,16 +41,22 @@ Le scénario teste une image codée sur 1088 lignes avec huit lignes masquées e
 ## 🧪 Essai PS4
 
 - Après confirmation de disponibilité, installer le paquet du mode choisi et vérifier son identifiant. En debug ou qualification, attendre la capture klog avant un lancement unique.
-- Attendre le retour au menu. En cas d’erreur, ne pas relancer. Lire le dernier bloc VD2A13 de `/data/ps4-kit/vd2-197.log` du mode choisi et le corréler à klog si actif. En release, vérifier le verdict final et les erreurs.
+- Attendre le retour au menu. En cas d’erreur, ne pas relancer. Lire le dernier bloc VD2A14 de `/data/ps4-kit/vd2-199.log` du mode choisi et le corréler à klog si actif. En release, vérifier le verdict final et les erreurs.
 - En debug et qualification, contrôler FRAMES 510, NV12_BYTES 1586304000, PTS de 90000 à 1922400 par pas de 3600, puis AVC_DELETE, restitution et END PASS. Le journal échantillonne les PTS, le programme vérifie chaque sortie.
-- Vérifier le compte des sorties après vidange et les retours de chaque allocation. Un drain complet signifie ici que les 510 sorties attendues sont reçues, sans appel supplémentaire après la dernière. Une surface acceptée reste indisponible jusqu’au retour identifié, à la copie compacte, au contrôle des pixels et à la vérification des métadonnées. Une offre non acceptée reste réservée. POOL_EXHAUSTED interrompt la séquence. Aucune libération manuelle en cas de propriété ambiguë.
+- Vérifier le compte des sorties après vidange et les retours de chaque allocation. Un drain complet signifie ici que les 510 sorties attendues sont reçues, sans appel supplémentaire après la dernière. Une surface acceptée reste indisponible jusqu’au retour identifié, à la copie compacte et à la vérification des métadonnées. Une offre non acceptée reste réservée. POOL_EXHAUSTED interrompt la séquence. Aucune libération manuelle en cas de propriété ambiguë.
+
+## 🔁 Validation concurrente
+
+En qualification, le décodeur publie chaque copie après vérification du PTS. Un thread dédié valide les empreintes dans l’ordre sans accéder aux surfaces. Les quatre emplacements privés (12 441 600 octets) sont indépendants des quatre surfaces. Le producteur attend la restitution si les quatre copies sont occupées. Il interrompt une réservation bloquée plus de cinq secondes. Le travailleur est attendu avant le verdict, y compris en cas d’échec. La durée de sortie inclut l’attente de place. Le débit final inclut la vidange de la file et la jonction du thread.
+
+Comparer au [témoin séquentiel A13](https://github.com/Nabouna32/PS4-Kit/issues/195) sur la même référence. Debug et release n’ont ni travailleur ni empreinte. La référence du générateur conserve son nom A13.
 
 ## ⏱️ Analyse des intervalles
 
-Après [A12](https://github.com/Nabouna32/PS4-Kit/issues/193), les traces périodiques sont différées jusqu’à la fin du chronométrage. Les détails restent en mémoire pendant la mesure. Après la dernière sortie, la sonde écrit 510 lignes préfixées par `A13 ` dans le fichier uniquement. Les exclure avant comparaison avec klog.
+Après [A12](https://github.com/Nabouna32/PS4-Kit/issues/193), les traces périodiques sont différées jusqu’à la fin du chronométrage. Les détails restent en mémoire pendant la mesure. Après la dernière sortie, la sonde écrit 510 lignes préfixées par `A14 ` dans le fichier uniquement. Les exclure avant comparaison avec klog.
 
 ```bash
-python3 -B samples/videodec2-check/analyse.py vd2-197.log
+python3 -B samples/videodec2-check/analyse.py vd2-199.log
 ```
 
 Fournir au script un bloc complet debug ou qualification, extrait du journal commun. Le script contrôle chaque exécution, les sommes et le nombre d’appels. Il présente les cumuls, le démarrage, la dernière sortie, le maximum et les intervalles supérieurs à deux fois la médiane hors démarrage. Chaque ligne commence par le numéro de sortie (à partir de 1), le nombre d’appels depuis la précédente et la surface rendue (à partir de 0). Les colonnes suivantes sont en microsecondes.
@@ -58,8 +64,9 @@ Fournir au script un bloc complet debug ou qualification, extrait du journal com
 | Colonnes | Contenu |
 |---|---|
 | gap, decode, flush | Intervalle complet et cumuls séparés des appels DECODE et FLUSH, y compris les appels sans sortie. |
-| read, copy, hash | Synchronisation avant lecture, copie compacte et empreinte. |
-| release, info | Synchronisation après contrôle puis interrogation des métadonnées. |
+| read, copy, wait | Synchronisation avant lecture, copie compacte et réservation dans la file. |
+| hash | Temps BLAKE2s en parallèle, exclu de la somme des phases du producteur. |
+| release, info | Synchronisation après copie puis interrogation des métadonnées. |
 | other | Solde incluant les contrôles et les lectures d’horloge. |
 
 Le plus grand écart à la médiane de chaque phase (hors démarrage) indique où le temps a été observé. Une interruption système peut allonger n’importe quelle phase. Le premier intervalle inclut l’amorçage. Les traces postérieures à la dernière image sont hors mesure.
@@ -69,8 +76,11 @@ Le plus grand écart à la médiane de chaque phase (hors démarrage) indique o�
 | Marqueur | Mesure |
 |---|---|
 | ELAPSED_US, MILLI_FPS | Du premier envoi à la dernière image vérifiée, en µs et millièmes d’image/s. |
-| DECODE_US, FLUSH_US, VERIFY_US | Temps cumulé des appels DECODE et FLUSH, puis des contrôles, synchronisations, copies et métadonnées. Le temps des appels ne mesure pas seul le travail matériel asynchrone. |
-| COPY_US, HASH_US, SYNC_AND_INFO_US | Sous-ensembles de VERIFY_US pour copie, empreinte et reste des contrôles avec synchronisations. |
+| DECODE_US, FLUSH_US, OUTPUT_US | Temps cumulé des appels DECODE et FLUSH, puis des contrôles, synchronisations, copies et métadonnées. Le temps des appels ne mesure pas seul le travail matériel asynchrone. |
+| COPY_US, WAIT_US, SYNC_AND_INFO_US | Décomposition de OUTPUT_US en copie, réservation et reste des contrôles. |
+| HASH_US, VALIDATED | Temps cumulé du travailleur et nombre de copies conformes. Exiger 510 en qualification. |
+| QUEUE_PEAK, QUEUE_STALLS | Occupation maximale à la réservation et nombre de réservations trouvant la file pleine. |
+| DRAIN_US | Temps entre la dernière publication et la fin de la jonction. ELAPSED_US est la somme des intervalles et de cette vidange. |
 | MAX_GAP_US, GAPS_OVER_40MS | Plus grand intervalle et nombre d’intervalles supérieurs à 40 ms, premier délai inclus. |
 | SLOT_RETURNS, RECYCLED | Sorties par surface et nombre de retours après son premier usage. |
 | REOFFERS, FLUSHES | Nouvelles propositions de surfaces rendues et appels de vidange. |
@@ -81,7 +91,7 @@ Pour les allocations explicites, additionner la file MAP, les trois zones AVC_MA
 
 ## 🔍 Provenance
 
-Empreintes SHA-256 pour A13 avec le SDK c42a297
+Empreintes SHA-256 pour A14 avec le SDK c42a297
 
 - Manifeste SDK `2bf6080f39429aee6c39cdca08785279c93f899ab94550aef87412a9cc86641b`
 - create-fself `eb53bfdddf95f70513eff8c75ea96173423bb7adb229052ea1b19a0755eeae99`
