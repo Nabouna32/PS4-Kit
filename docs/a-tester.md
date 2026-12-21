@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Vérifications en attente
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-21 11:25 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-21 11:27 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -14,6 +14,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 
 - [ ] **Pixels** — Exécuter [les 16 conversions](../toolchain/test-pixels.c) en debug et release. Attendre un retour nul, des marges intactes et le refus des chevauchements ([#249](https://github.com/Nabouna32/PS4-Kit/issues/249)).
 - [ ] **Mixage** — Exécuter [les 131 blocs et cas limites](../toolchain/test-audio-mix.c). Vérifier l’égalité avec la référence et mesurer séparément le coût CPU ([#251](https://github.com/Nabouna32/PS4-Kit/issues/251)).
+- [ ] **Conversion PCM** — Lancer [le contrôle S16 et F32](../toolchain/test-pcm.c) dans les deux modes. Attendre un code nul pour 65 536 allers-retours, les demi-pas, le raccordement au mixeur et les refus sans écriture ([#254](https://github.com/Nabouna32/PS4-Kit/issues/254)).
 - [ ] **AudioOut** — Contrôler la cadence, les sous-alimentations et la reprise après changement de sortie selon le [guide audio](audio.md) ([#214](https://github.com/Nabouna32/PS4-Kit/issues/214)).
 - [ ] **Cycle de vie** — Suivre les [trois reprises et le changement d’utilisateur](lifecycle.md). Vérifier la libération unique des ressources ([#211](https://github.com/Nabouna32/PS4-Kit/issues/211)).
 - [ ] **AVC** — Sur le nouvel export, contrôler PTS, restitution des quatre surfaces et arrêt propre en 720p et 1080p ([#93](https://github.com/Nabouna32/PS4-Kit/issues/93)). Les sondes A10 à A14 apportent déjà des mesures. L’intégration du lecteur appartient à son mainteneur.
