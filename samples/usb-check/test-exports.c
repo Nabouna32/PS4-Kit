@@ -29,6 +29,8 @@ static int sceKernelDlsym(unsigned handle, const char *name, void **out)
     if (strcmp(name, "sceUsbStorageTerm")) *out = &calls;
     return 0;
 }
+static unsigned waited;
+static unsigned sleep(unsigned seconds) { waited += seconds; return 0; }
 #include "exports.inc"
 static unsigned inits, lists, terms;
 static int32_t init(void *attr)
@@ -39,8 +41,15 @@ static int32_t init(void *attr)
 }
 static int32_t list(uint32_t *ids, int32_t *count)
 {
-    assert(ids && count && *count == 0);
+    const int expected[] = {0, 8, 8, 0, 0, 8};
+    assert(lists < 6 && ids && count && *count == expected[lists]);
+    assert(waited == (lists < 2 ? 0u : lists < 4 ? 2u : 6u));
+    assert(ids[0] == UINT32_MAX);
     ++lists;
+    if (mode == 12) return 0;
+    if (mode == 13 && (!*count || waited < 2)) { *count = 0; return 0; }
+    ids[0] = 0;
+    ids[1] = 1;
     *count = mode == 6 ? -1 : mode == 7 ? 257 : mode == 8 ? 0 : 2;
     if (mode == 9) ids[256] = 0;
     return mode == 10 ? -3 : 0;
@@ -58,10 +67,11 @@ int main(void)
         assert(check_exports(stdout, &can_unload));
         assert(calls == 3);
     }
-    for (mode = 4; mode <= 11; ++mode) {
-        inits = lists = terms = 0;
+    for (mode = 4; mode <= 13; ++mode) {
+        waited = inits = lists = terms = 0;
         assert(count_devices(stdout, init, list, term, &can_unload));
-        assert(inits == 1 && lists == (mode != 5) && terms == lists);
+        assert(inits == 1 && terms == (mode != 5));
+        assert(lists == (mode == 5 ? 0u : mode == 6 || mode == 7 || mode == 9 ? 1u : 6u));
         assert(can_unload == (mode != 11));
     }
 }

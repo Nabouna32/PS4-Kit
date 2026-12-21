@@ -15,13 +15,13 @@ grep "slot=2 .*capacity=-1 changed=-1 fstat=-1 space=-1" "$d/result"
 grep 'slot=1 .*open=20 ' "$d/result"
 grep 'slot=2 stat=2 ' "$d/result"
 grep 'slot=7 .*open=0 close=0 capacity=0' "$d/result"
-grep '^USB268 END$' "$d/result"
+grep '^USB270 END$' "$d/result"
 mv "$d/mnt" "$d/other"
 "$d/check" "$d" > "$d/absent"
-grep '^USB268 /data stat=0 ' "$d/absent"
-grep '^USB268 /mnt stat=2 ' "$d/absent"
-test "$(grep -c '^USB268 slot=.* stat=2 distinct=-1 ' "$d/absent")" = 8
-grep '^USB268 END$' "$d/absent"
+grep '^USB270 /data stat=0 ' "$d/absent"
+grep '^USB270 /mnt stat=2 ' "$d/absent"
+test "$(grep -c '^USB270 slot=.* stat=2 distinct=-1 ' "$d/absent")" = 8
+grep '^USB270 END$' "$d/absent"
 # Reproduire le refus de mesure sans masquer une ouverture réussie.
 cat > "$d/deny.c" <<'C'
 #include <errno.h>
@@ -36,8 +36,8 @@ C
 "${HOST_CC:-clang-22}" -Wall -Wextra -Werror -I runtime samples/usb-check/main.c \
     "$d/deny.c" -Wl,--wrap=fstatvfs -o "$d/deny"
 "$d/deny" "$d" > "$d/denied"
-grep '^USB268 /data stat=0 .*open=0 close=0 capacity=-1 changed=0 fstat=0 space=1 ' "$d/denied"
-grep '^USB268 /usb3 stat=0 ' "$d/absent"
+grep '^USB270 /data stat=0 .*open=0 close=0 capacity=-1 changed=0 fstat=0 space=1 ' "$d/denied"
+grep '^USB270 /usb3 stat=0 ' "$d/absent"
 "${HOST_CC:-clang-22}" -Wall -Wextra -Werror -fsanitize=address,undefined \
     samples/usb-check/test-exports.c -o "$d/exports"
 "$d/exports" > "$d/symbols"
@@ -45,10 +45,15 @@ grep 'sceUsbStorageInit rc=00000000 present=1' "$d/symbols"
 grep 'sceUsbStorageGetDeviceList rc=ffffffff present=0' "$d/symbols"
 grep 'sceUsbStorageTerm rc=00000000 present=0' "$d/symbols"
 grep 'matches=0 infoErrors=256' "$d/symbols"
-grep '^USB268 skip=missing-export$' "$d/symbols"
-grep 'devices=00000000 count=2 valid=1 guard=1' "$d/symbols"
-grep 'devices=00000000 count=0 valid=1 guard=1' "$d/symbols"
-test "$(grep -c 'devices=00000000 count=-1 valid=0 guard=1' "$d/symbols")" = 2
-grep 'devices=00000000 count=-1 valid=0 guard=0' "$d/symbols"
-grep 'devices=fffffffd count=-1 valid=0' "$d/symbols"
+grep '^USB270 skip=missing-export$' "$d/symbols"
+grep -m1 'input=8 devices=00000000 count=2 filled=2 valid=1 guard=1' "$d/symbols"
+grep -m1 'input=8 devices=00000000 count=0 filled=0 valid=1 guard=1' "$d/symbols"
+grep -m1 'input=8 devices=00000000 count=8 filled=0 valid=0 guard=1' "$d/symbols"
+grep 'devices=00000000 count=-1 filled=0 valid=0 guard=1' "$d/symbols"
+grep 'devices=00000000 count=257 filled=0 valid=0 guard=1' "$d/symbols"
+grep 'devices=00000000 count=2 filled=0 valid=0 guard=0' "$d/symbols"
+grep -m1 'devices=fffffffd count=-1 filled=0 valid=0' "$d/symbols"
 grep 'term=fffffffc' "$d/symbols"
+grep ' step=.* devices=' "$d/symbols" | tail -6 > "$d/delayed"
+test "$(grep -c 'input=8 .*count=2 filled=2 valid=1' "$d/delayed")" = 2
+test "$(grep -c 'count=0 filled=0 valid=1' "$d/delayed")" = 4
