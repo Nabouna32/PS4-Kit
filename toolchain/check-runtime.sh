@@ -6,6 +6,15 @@ if (( $# > 1 )); then echo 'Usage: check-runtime.sh [SDK]' >&2; exit 2; fi
 for action in prepare inputs mesa export verify runtime; do ./ps4-kit "$action" --help >/dev/null; done
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
+for lang in c c++; do
+    compiler="${HOST_CC:-clang-22}"
+    standard=c11
+    if [[ $lang == c++ ]]; then compiler="${HOST_CXX:-clang++-22}"; standard=c++17; fi
+    "$compiler" -x "$lang" -std="$standard" -Wall -Wextra -Werror -Iruntime \
+        -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-pixels.c -o "$tmp/pixels"
+    "$tmp/pixels"
+    echo "PASS pixels $lang"
+done
 python3 -B toolchain/test-thread-dtors.py --host-cc "${HOST_CC:-clang-22}"
 "${HOST_CXX:-clang++-22}" -std=c++20 -Wall -Wextra -Werror \
     runtime/ps4_statvfs.cpp toolchain/test-statvfs.cpp -o "$tmp/statvfs"

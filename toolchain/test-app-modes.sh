@@ -59,6 +59,7 @@ for mode in debug release; do
         "$sdk/bin/$driver" -x "$lang" -fsyntax-only "$source_dir/test-capabilities.c"
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-mdns.c" -o "$mode-$driver-mdns.elf"
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-lifecycle.c" -lSceSysmodule -lSceUserService -o "$mode-$driver-lifecycle.elf"
+        "$sdk/bin/$driver" -x "$lang" "$source_dir/test-pixels.c" -o "$mode-$driver-pixels.elf"
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-audio.c" -lSceAudioOut -o "$mode-$driver-audio.elf"
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-volumes.c" -lps4kit-volumes -o "$mode-$driver-volumes.elf"
         for header in Net Http Ssl Keyboard CommonDialog ImeDialog MsgDialog; do
