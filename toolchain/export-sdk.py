@@ -360,6 +360,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     run("llvm-ar-22", "sD", str(output / "lib/libps4kit-presenter.a"))
     compile_runtime(output, runtime)
     copy_file(HERE / "app-mode.cmake", output / "cmake/app-mode.cmake")
+    copy_file(KIT / "runtime/ps4-kit/capabilities.h", output / verifier.CAPABILITY_HEADER)
     copy_file(KIT / "runtime/ps4-kit/videodec2.h", output / "include/ps4-kit/videodec2.h")
     copy_file(KIT / "runtime/ps4-kit/diagnostics.h", output / "include/ps4-kit/diagnostics.h")
     copy_file(KIT / "toolchain/orbis-sdk-toolchain.cmake", output / "cmake/ps4-kit.cmake")
@@ -389,6 +390,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
               "clock_runtime_lock_sha256": digest(HERE / "orbis-clock-runtime.lock.json"),
               "exported_archives": archives, "files": inventory(output),
               "status": "LOCAL_CANDIDATE_NOT_DISTRIBUTED"}
+    record["capabilities"] = verifier.capabilities(record["files"])
     (output / "sdk-manifest.json").write_text(json.dumps(record, indent=2) + "\n")
     return verify(output)
 

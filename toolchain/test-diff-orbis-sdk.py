@@ -42,6 +42,27 @@ class ExportComparison(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 verify(self.old)
 
+    def test_capability_contract(self):
+        self.make(self.old, {})
+        self.assertNotIn("capabilities", verify(self.old))
+        files = [verifier["CAPABILITY_HEADER"], "include/ps4-kit/videodec2.h",
+                 "include/orbis/AudioOut.h", "include/orbis/Net.h",
+                 "lib/libSceVideodec2.so", "lib/libSceNet.so", "lib/libSceAudioOut.so"]
+        self.make(self.new, {name: (b"example", 0o644) for name in files})
+        manifest = self.new / "sdk-manifest.json"
+        data = json.loads(manifest.read_text())
+        with self.assertRaises(ValueError):
+            verify(self.new)
+        data["capabilities"] = verifier["capabilities"](data["files"])
+        manifest.write_text(json.dumps(data))
+        verify(self.new)
+        data["capabilities"]["features"]["network"]["runtime"] = "available"
+        manifest.write_text(json.dumps(data))
+        with self.assertRaises(ValueError):
+            verify(self.new)
+        with self.assertRaises(ValueError):
+            verifier["capabilities"](files[:-1])
+
     def test_equal_export(self):
         for root in (self.old, self.new):
             self.make(root, {"lib/a.a": (b"equal", 0o644)})
