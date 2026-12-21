@@ -38,6 +38,8 @@ echo "PASS audio"
 mkdir "$tmp/clé"
 timeout 10 "$tmp/volumes" "$tmp/clé"
 echo "PASS volumes"
+"${HOST_CXX:-clang++-22}" -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all gpu/test-display.cpp -o "$tmp/display"
+"$tmp/display"
 python3 -B toolchain/test-diff-orbis-sdk.py
 if (( $# )); then
     python3 -B toolchain/test-compiler-selection.py
