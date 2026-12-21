@@ -14,7 +14,7 @@
     "gpu/mesa-orbis-native-patches/0007-Orbis-prefer-cached-readback.patch": "4435abe82386fa6f5e8b34998c8fad07a37e4dcfb4e895adcb6fc9bd02e36407"
   },
   "presenter_sha256": {
-    "gpu/orbis-presenter/mesa_bridge.c": "dd34583322df19634bad0ce67909b853d1b7f00e9716a1b59fa556897a682016",
+    "gpu/orbis-presenter/mesa_bridge.c": "f3b30acc206748d7a2ff3a0eea3e46b80711a28cb0a3ba14b9e401909e7f9290",
     "gpu/orbis-presenter/mesa_bridge.h": "4e89e4d81f0ffaa2f2d203fe8079c62e03ff132c89871393ee9a36506cbae48a",
     "gpu/orbis-presenter/native_probe.c": "65a7703259d3d81174e19c2aa1e821a263cb47d4f6ac56a74de43f9861f6e99c",
     "gpu/orbis-presenter/presenter.c": "e8588c6e39840dcf454e6481c82a8c12d863aeb10f6ee057f45d5b4efed3e185",

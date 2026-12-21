@@ -97,8 +97,10 @@ VkResult kp_mesa_open(void)
     if (!owned && !quarantined) {
         owned = true;
         failed = false;
+#ifndef PS4_KIT_RELEASE
         const char *profile = getenv("PS4_KIT_PRESENT_TIMING");
         profile_timing = profile && strcmp(profile, "1") == 0;
+#endif
         const char *deferred = getenv("PS4_KIT_PRESENT_DEFER_CONFIRM");
         defer_display = deferred && strcmp(deferred, "1") == 0;
         awaiting_display = false;
