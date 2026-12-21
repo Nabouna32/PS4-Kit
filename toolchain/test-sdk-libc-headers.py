@@ -27,3 +27,25 @@ with tempfile.TemporaryDirectory() as tmp:
     else:
         raise AssertionError("SDK declaration must not overwrite a runtime header")
 print("SDK libc: runtime headers preserved; duplicate paths rejected")
+
+export_ipv4 = runpy.run_path(str(here / "export-sdk.py"))["export_ipv4_membership"]
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    original = (here / "libc-overlay/netinet/in.h").read_text()
+    paths = [root / name / "netinet/in.h" for name in ("include", "libc-overlay")]
+    for path in paths:
+        path.parent.mkdir(parents=True)
+        path.write_text(original)
+    export_ipv4(root)
+    for path in paths:
+        header = path.read_text()
+        assert "#define IP_ADD_MEMBERSHIP  12\n" in header
+        assert "#define IP_DROP_MEMBERSHIP 13\n" in header
+        assert "IP_RECVTTL" not in header and "IP_RECVTOS" not in header
+    try:
+        export_ipv4(root)
+    except (ValueError, RuntimeError, SystemExit) as exc:
+        assert "Unexpected multicast declaration" in str(exc)
+    else:
+        raise AssertionError("Une entrée modifiée doit être refusée")
+print("Multicast IPv4 : deux chemins et refus des entrées inattendues vérifiés")

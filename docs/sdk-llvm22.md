@@ -1,10 +1,14 @@
 # 🛠️ Produire un export LLVM 22
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-21 00:54 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-21 02:38 (Europe/Paris)
 
 Construire un SDK candidat dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
 [Compiler une application](profil-llvm22.md) · [Préparer Mesa](mesa-offscreen.md) · [VideoOut](mesa-native.md)
+
+## 📡 Multicast IPv4
+
+Les nouveaux exports natif et stat72 utilisent 12 et 13 pour `IP_ADD_MEMBERSHIP` et `IP_DROP_MEMBERSHIP` dans les deux chemins de recherche. La [sonde A03](https://github.com/Nabouna32/PS4-Kit/issues/161) a confirmé le retour local sur PS4. Les noms Linux `IP_RECVTTL` et `IP_RECVTOS` en conflit sont retirés. Les entrées verrouillées du runtime restent intactes. Régénérer le SDK et recompiler les consommateurs de ces macros. La découverte entre appareils reste à vérifier.
 
 ## Entrées
 
