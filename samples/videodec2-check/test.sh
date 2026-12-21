@@ -57,7 +57,7 @@ static int order;
 static _Alignas(16384) char buffer[65536];
 static _Alignas(16384) char regions[3][16384];
 static int live, allocated, active;
-static _Alignas(16384) unsigned char storage[8 * 1024 * 1024];
+static _Alignas(16384) unsigned char storage[16 * 1024 * 1024];
 static int held;
 static void *offered;
 static unsigned submitted, produced;
@@ -66,22 +66,30 @@ static int produce(Frame *f, Picture *p)
     assert(f->size == 32 && p->size == 56 && f->bytes >= 1382400);
     f->accepted = mode == 45 ? 2 : mode == 46 ? 0 : 1;
     p->valid = p->count = p->codec = 1;
-    p->width = 320;
-    p->height = 240;
-    p->stride = 384;
+    p->width = 1280;
+    p->height = 720;
+    p->stride = 1296;
     p->bytes = f->bytes;
     p->base = mode == 23 ? offered : f->base;
     unsigned char *dst = p->base;
-    for (int y = 0; y < 240; y++)
-        for (int x = 0; x < 320; x++)
-            dst[y * 384 + x] = 32 + (y < 16 && x < 16 ? 8 * produced : 0) + (x / 16) * 8 + y / 16;
-    for (int y = 0; y < 120; y++)
-        for (int x = 0; x < 160; x++) {
-            dst[(240+y)*384 + 2*x] = 64 + y/8;
-            dst[(240+y)*384 + 2*x+1] = 192 - x/8;
-        }
-    if (mode == 24 || (mode == 40 && produced == 6)) dst[239*384+319]++;
-    if (mode == 25) dst[359*384+319]++;
+    static unsigned char image[1080 * 1296];
+    if (!produced) {
+        for (int y = 0; y < 720; y++)
+            for (int x = 0; x < 1280; x++)
+                image[y * 1296 + x] = 32 + (x / 16) * 2 + y / 16;
+        for (int y = 0; y < 360; y++)
+            for (int x = 0; x < 640; x++) {
+                image[(720+y)*1296 + 2*x] = 64 + y/8;
+                image[(720+y)*1296 + 2*x+1] = 192 - x/8;
+            }
+    }
+    unsigned y0 = (produced / 2 * 2) % 192;
+    unsigned y1 = ((produced + 1) / 2 * 2) % 192;
+    for (unsigned y = 0; y < 16; ++y)
+        memset(image + y * 1296, 32 + (y0 + y1) / 2, 16);
+    memcpy(dst, image, sizeof image);
+    if (mode == 24 || (mode == 40 && produced == 300)) dst[719*1296+1279]++;
+    if (mode == 25) dst[1079*1296+1279]++;
     if (mode == 26) p->base = storage;
     if (mode == 27) p->bytes = 115200;
     if (mode == 28) p->format = 1;
@@ -91,12 +99,12 @@ static int produce(Frame *f, Picture *p)
 }
 int sceVideodec2Decode(void *h, Input *in, Frame *f, Picture *p)
 {
-    assert(h == regions && active && held && in->size == 48 && submitted < 7);
+    assert(h == regions && active && held && in->size == 48 && submitted < 301);
     size_t off = 0;
     for (unsigned i = 0; i < submitted; ++i) off += lengths[i];
     assert(in->bytes == lengths[submitted] && !memcmp(in->data, idr + off, in->bytes));
-    static const unsigned pts[] = {90000, 97200, 93600, 104400, 100800, 111600, 108000};
-    assert(in->pts == pts[submitted] && in->dts == 86400 + 3600 * submitted);
+    unsigned pts = 90000 + 3600 * (submitted ? ((submitted - 1) ^ 1) + 1 : 0);
+    assert(in->pts == pts && in->dts == 86400 + 3600 * submitted);
     ++submitted;
     if (mode == 48 && submitted == 1) {
         offered = f->base;
@@ -126,7 +134,7 @@ int sceVideodec2GetPictureInfo(const Picture *p, AvcInfo *info, AvcInfo *second)
 {
     assert(p->valid && !second && info->size == 120);
     info->valid = mode != 35;
-    info->pts = 90000 + 3600 * produced + (mode == 34);
+    info->pts = 90000 + 3600 * produced + (mode == 34 || (mode == 49 && produced == 300));
     ++produced;
     return mode == 36;
 }
@@ -149,7 +157,7 @@ int sceVideodec2QueryDecoderMemoryInfo(const DecoderConfig *c, DecoderMemory *m)
     assert(c->width == 1280 && c->height == 720 && m->size == 72);
     m->cpu_bytes = mode == 16 ? UINT64_MAX : 1024;
     m->gpu_bytes = m->shared_bytes = 16384;
-    m->frame = 1382400;
+    m->frame = 1400000;
     m->alignment = mode == 17 ? 3 : 16384;
     return mode == 15;
 }
@@ -293,7 +301,7 @@ int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *p)
 }
 int main(void)
 {
-    for (mode = 0; mode < 49; ++mode) {
+    for (mode = 0; mode < 50; ++mode) {
         submitted = produced = 0; offered = NULL;
         queries = order = live = allocated = active = held = 0;
         assert(probe_main() == (mode != 0 && mode != 23 && mode != 48 && mode != 39));
@@ -305,20 +313,23 @@ int main(void)
 }
 C
 bash generate.sh "$tmp"
-clang-22 -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=bind,--wrap=sendto -I. -I"$tmp" -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
+clang-22 -O2 -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=bind,--wrap=sendto -I. -I"$tmp" -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
 cd "$tmp"
 ./check
-test "$(grep -c 'END FAIL' vd2-184.log)" = 40
-test "$(grep -c 'END PASS' vd2-184.log)" = 9
-test "$(grep -c "NET_AUTO PASS" vd2-184.log)" = 47
-test "$(grep -c 'PEER_TIMEOUT rc=0xffffffff bytes=2$' vd2-184.log)" = 1
-test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-184.log)" = 47
-test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-184.log)" -ge 2
-test "$(grep -c 'TEST_BIND ' vd2-184.log)" = 288
-test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-184.log)" = 96
-test "$(grep -c 'AUTO_PORT rc=0 ' vd2-184.log)" = 96
-test "$(grep -c 'MATRIX_INCOMPLETE' vd2-184.log)" = 4
-test "$(grep -c 'NATIVE_BIND ' vd2-184.log)" = 282
-test "$(grep -c 'POOL_EXHAUSTED ' vd2-184.log)" = 2
-test "$(grep -c 'UNKNOWN_FRAME ' vd2-184.log)" = 3
-test "$(grep -c 'REOFFERS rc=0 bytes=4$' vd2-184.log)" -ge 2
+test "$(grep -c 'END FAIL' vd2-189.log)" = 41
+test "$(grep -c 'END PASS' vd2-189.log)" = 9
+test "$(grep -c "NET_AUTO PASS" vd2-189.log)" = 48
+test "$(grep -c 'PEER_TIMEOUT rc=0xffffffff bytes=2$' vd2-189.log)" = 1
+test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-189.log)" = 48
+test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-189.log)" -ge 2
+test "$(grep -c 'TEST_BIND ' vd2-189.log)" = 294
+test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-189.log)" = 98
+test "$(grep -c 'AUTO_PORT rc=0 ' vd2-189.log)" = 98
+test "$(grep -c 'MATRIX_INCOMPLETE' vd2-189.log)" = 4
+test "$(grep -c 'NATIVE_BIND ' vd2-189.log)" = 288
+test "$(grep -c 'POOL_EXHAUSTED ' vd2-189.log)" = 2
+test "$(grep -c 'UNKNOWN_FRAME ' vd2-189.log)" = 3
+test "$(grep -c 'REOFFERS rc=0 bytes=298$' vd2-189.log)" -ge 2
+test "$(grep -c 'NV12_BYTES rc=0 bytes=416102400$' vd2-189.log)" -ge 9
+test "$(grep -c 'PTS_ERROR rc=0 bytes=1170001$' vd2-189.log)" = 1
+test "$(grep -c 'PIXEL_MISMATCH rc=0x12c bytes=921599$' vd2-189.log)" = 1
