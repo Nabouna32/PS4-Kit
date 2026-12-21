@@ -10,14 +10,12 @@ cat >"$tmp/toolchain/build-orbis-runtime.sh" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
 test "$#" -eq 1
-test "$PS4_KIT_ORBIS_STAT72" = 1
 printf '%s\n' "$1" >"$RESULT"
 STUB
 
 export RESULT="$tmp/result"
 mkdir "$tmp/fresh" "$tmp/old" "$tmp/compatible"
-# An inherited historical value must not select a different ABI.
-PS4_KIT_ORBIS_STAT72=0 bash "$tmp/ps4-kit" build-runtime "$tmp/fresh"
+bash "$tmp/ps4-kit" build-runtime "$tmp/fresh"
 grep -Fxq "$tmp/fresh" "$RESULT"
 rm "$RESULT"
 

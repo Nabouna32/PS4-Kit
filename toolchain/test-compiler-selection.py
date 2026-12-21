@@ -101,7 +101,7 @@ class CompilerSelectionTest(unittest.TestCase):
 
     def test_retired_sysroot(self):
         (self.root / "sysroot/libc-overlay/bits/stat.h").write_text("mode_t st_mode;")
-        self.configure(error="orbis-stat72")
+        self.configure(error="avec le bon agencement de struct stat")
 
 
 if __name__ == "__main__":

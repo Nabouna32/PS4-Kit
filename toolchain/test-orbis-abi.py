@@ -42,8 +42,8 @@ static_assert(sizeof(wchar_t) == 2, "wchar_t");
 
 def check(root):
     manifest = json.loads((root / "sdk-manifest.json").read_text())
-    if manifest.get("stat_abi") != "orbis-stat72":
-        raise ValueError("Missing or incompatible stat ABI")
+    if manifest.get("schema_version") != 2:
+        raise ValueError("Expected SDK manifest v2")
     subprocess.run(["python3", "-B", root / "bin/verify-orbis-sdk.py"], check=True)
     for lang in ("c", "c++"):
         for first in ("libc-overlay", "include"):
@@ -52,7 +52,7 @@ def check(root):
                             "--sysroot=" + str(root), "-fshort-wchar", "-D_GNU_SOURCE",
                             "-D__ORBIS__", "-isystem", root / first, "-isystem", root / second,
                             "-x", lang, "-fsyntax-only", "-"], input=SOURCE, text=True, check=True)
-    print("stat72: C/C++ x 2 include orders PASS")
+    print("stat ABI: C/C++ x 2 include orders PASS")
 
 
 if __name__ == "__main__":

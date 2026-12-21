@@ -1,12 +1,12 @@
 # 🎞️ Videodec2 A05
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-21 02:51 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-21 03:13 (Europe/Paris)
 
-La sonde KITV00168 mesure séparément les tailles de fichiers, le retour multicast local et trois images AVC successives sans affichage. Elle utilise le profil LLVM 22 avec st_size à 72.
+La sonde KITV00168 mesure séparément les tailles de fichiers, le retour multicast local et trois images AVC successives sans affichage. Elle utilise LLVM 22 avec st_size à 72.
 
 ## 🔧 Reproduction privée
 
-Avec Python 3.14.4 et xxd 2025-11-26, depuis la racine, définir SDK (export LLVM 22 stat72), OPENORBIS (0.5.4 verrouillé), PKGTOOL (LibOrbisPkg .NET 10) et placer create-fself dans le PATH. Utiliser une sortie neuve et un chemin sans espaces.
+Avec Python 3.14.4 et xxd 2025-11-26, depuis la racine, définir SDK (export PS4 Kit v2), OPENORBIS (0.5.4 verrouillé), PKGTOOL (LibOrbisPkg .NET 10) et placer create-fself dans le PATH. Utiliser une sortie neuve et un chemin sans espaces.
 
 ```bash
 bash samples/videodec2-check/test.sh

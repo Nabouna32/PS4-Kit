@@ -223,7 +223,7 @@ static int probe(FILE *file)
 static int check_size(FILE *file)
 {
 #ifdef __ORBIS__
-    _Static_assert(offsetof(struct stat, st_size) == 72, "SDK stat72");
+    _Static_assert(offsetof(struct stat, st_size) == 72, "SDK st_size offset");
 #endif
     const char *path = DIR "/vd2-168.tmp";
     int fd = open(path, O_CREAT | O_EXCL | O_RDWR, 0600);

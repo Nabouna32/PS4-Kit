@@ -11,11 +11,11 @@ export OPENORBIS="${OPENORBIS:-/opt/pacbrew/ps4/openorbis}"
 export PS4_SYSROOT="${PS4_SYSROOT:-$PSB/sysroot}"                    # our libc++, ICU, ... install here
 export PS4_MESA_BUILD="${PS4_MESA_BUILD:-$PSB/build/mesa}"
 export PS4_TARGET="x86_64-pc-freebsd12-elf"
-if [[ ${CLANG_VER-22} != 22 || ${PS4_KIT_ORBIS_STAT72-1} != 1 ]]; then
-    echo "PS4 Kit exige LLVM 22 et orbis-stat72" >&2
+if [[ ${CLANG_VER-22} != 22 ]]; then
+    echo "PS4 Kit exige LLVM 22" >&2
     return 1
 fi
-export CLANG_VER=22 PS4_KIT_ORBIS_STAT72=1
+export CLANG_VER=22
 export PS4_CC="clang-$CLANG_VER"
 export PS4_CXX="clang++-$CLANG_VER"
 export PS4_LD="ld.lld-$CLANG_VER"

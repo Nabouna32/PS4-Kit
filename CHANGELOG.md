@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-21 03:13 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- Le manifeste v2 supprime les identifiants de profil et le sélecteur ABI. [Migrer les consommateurs](docs/sdk-llvm22.md).
 
 | Domaine | Changement |
 |---|---|

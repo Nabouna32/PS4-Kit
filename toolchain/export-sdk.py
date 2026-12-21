@@ -238,7 +238,7 @@ def metadata(output, archives):
 def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None):
     graphics.load_native()
     graphics.verify_inputs(work, runtime, c_inputs, archive, mesa_source)
-    evidence_path = KIT / "docs/evidence/orbis-mesa-stat72.json"
+    evidence_path = KIT / "docs/evidence/orbis-mesa-abi.json"
     evidence = json.loads(evidence_path.read_text())
     require(evidence["native_lock_sha256"] == digest(KIT / "gpu/orbis-mesa-native.lock.json")
             and evidence["mesa_tree"] == graphics.LOCK["mesa"]["patched_tree"],
@@ -247,9 +247,9 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     header_lock = json.loads((HERE / "orbis-sdk-headers.lock.json").read_text())
     require(header_lock["runtime_lock_sha256"] == digest(HERE / "orbis-runtime.lock"),
             "Header lock runtime mismatch")
-    abi_path = HERE / "orbis-stat72.lock.json"
-    require(evidence["stat72_lock_sha256"] == digest(abi_path),
-            "Native proof does not match the stat72 ABI")
+    abi_path = HERE / "orbis-abi.lock.json"
+    require(evidence["headers_lock_sha256"] == digest(abi_path),
+            "Native proof does not match the ABI")
     require(not run("git", "status", "--porcelain").strip(), "Commit SDK recipe before export")
     require(not output.exists(), "Use a fresh export path")
     output.mkdir()
@@ -323,14 +323,13 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     copy_file(work / "mesa-stable/docs/license.rst", output / "licenses/Mesa-license.rst")
     copy_file(work / "zlib-1.3/LICENSE", output / "licenses/zlib-LICENSE")
     metadata(output, archives)
-    record = {"schema_version": 1, "profile": "orbis-llvm22-native",
+    record = {"schema_version": 2,
               "kit_commit": run("git", "rev-parse", "HEAD").strip(),
               "native_proof_sha256": digest(evidence_path), "mesa_tree": evidence["mesa_tree"],
               "openorbis_sha256": digest(archive),
               "runtime_lock_sha256": digest(HERE / "orbis-runtime.lock"),
               "native_lock_sha256": evidence["native_lock_sha256"],
               "headers_lock_sha256": digest(abi_path),
-              "stat72_lock_sha256": digest(abi_path), "stat_abi": "orbis-stat72",
               "name": "PS4 Kit",
               "prepared_runtime": json.loads((runtime / "prepared.json").read_text()),
               "clock_runtime_lock_sha256": digest(HERE / "orbis-clock-runtime.lock.json"),

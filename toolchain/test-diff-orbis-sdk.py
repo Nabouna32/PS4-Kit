@@ -29,17 +29,18 @@ class ExportComparison(unittest.TestCase):
             path.write_bytes(payload)
             path.chmod(mode)
         (root / "sdk-manifest.json").write_text(json.dumps({
-            "schema_version": 1, "profile": "orbis-llvm22-native", "stat_abi": "orbis-stat72",
+            "schema_version": 2, "name": "PS4 Kit", "headers_lock_sha256": "a" * 64,
             "kit_commit": commit, "files": inventory(root)}))
 
     def test_rejects_retired_layout_even_without_pin(self):
         self.make(self.old, {})
         manifest = self.old / "sdk-manifest.json"
         data = json.loads(manifest.read_text())
-        del data["stat_abi"]
-        manifest.write_text(json.dumps(data))
-        with self.assertRaisesRegex(ValueError, "Unexpected stat ABI"):
-            verify(self.old)
+        for key, value in (("schema_version", 1), ("name", "other"), ("headers_lock_sha256", ""),
+                           ("profile", "old"), ("stat_abi", "old"), ("stat72_lock_sha256", "old")):
+            manifest.write_text(json.dumps({**data, key: value}))
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                verify(self.old)
 
     def test_equal_export(self):
         for root in (self.old, self.new):
@@ -75,20 +76,17 @@ class ExportComparison(unittest.TestCase):
         self.make(self.old, {"include/a.h": (b"decl", 0o644)}, commit)
         manifest = self.old / "sdk-manifest.json"
         sha = hashlib.sha256(manifest.read_bytes()).hexdigest()
-        self.assertEqual(verify(self.old, expect_manifest_sha256=sha, expect_kit_commit=commit,
-                                expect_stat_abi="orbis-stat72")["kit_commit"], commit)
+        self.assertEqual(verify(self.old, expect_manifest_sha256=sha, expect_kit_commit=commit)["kit_commit"], commit)
         for option, msg in (
             (dict(expect_manifest_sha256="0" * 64), "Unexpected SDK manifest"),
             (dict(expect_kit_commit="a" * 40), "Unexpected kit commit"),
             (dict(expect_kit_commit="abcd"), "Invalid expected kit commit"),
-            (dict(expect_stat_abi="native"), "Unexpected stat ABI"),
         ):
             with self.subTest(option=option), self.assertRaisesRegex(ValueError, msg):
                 verify(self.old, **option)
         (self.old / "include/a.h").write_bytes(b"tampered")
         with self.assertRaisesRegex(ValueError, "inventory"):
-            verify(self.old, expect_manifest_sha256=sha, expect_kit_commit=commit,
-                   expect_stat_abi="orbis-stat72")
+            verify(self.old, expect_manifest_sha256=sha, expect_kit_commit=commit)
 
     def test_refuses_inventory_tampering(self):
         for root in (self.old, self.new):

@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export PSB="$tmp/port" SEED_SYSROOT="${1:?export PS4 Kit}"
-unset PS4_SYSROOT CLANG_VER PS4_KIT_ORBIS_STAT72
+unset PS4_SYSROOT CLANG_VER
 bash scripts/seed-build-tree.sh
 if PSB="$SEED_SYSROOT/nested" bash scripts/seed-build-tree.sh >"$tmp/error" 2>&1; then exit 1; fi
 grep -q "Sortie imbriquée" "$tmp/error"
