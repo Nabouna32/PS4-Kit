@@ -1,4 +1,4 @@
-# Shared settings for the kit's PS4 toolchain (clang 21 + libc++ 21 on top of the OpenOrbis C
+# Shared settings for the kit's PS4 toolchain (clang 22 + libc++ 22 on top of the OpenOrbis C
 # runtime). Source this from the other scripts.
 #
 # The build tree lives in WSL (~/ps4kit-build), never on the Windows drive: builds there are several
@@ -11,7 +11,11 @@ export OPENORBIS="${OPENORBIS:-/opt/pacbrew/ps4/openorbis}"
 export PS4_SYSROOT="${PS4_SYSROOT:-$PSB/sysroot}"                    # our libc++, ICU, ... install here
 export PS4_MESA_BUILD="${PS4_MESA_BUILD:-$PSB/build/mesa}"
 export PS4_TARGET="x86_64-pc-freebsd12-elf"
-export CLANG_VER="${CLANG_VER:-21}"
+if [[ ${CLANG_VER-22} != 22 || ${PS4_KIT_ORBIS_STAT72-1} != 1 ]]; then
+    echo "PS4 Kit exige LLVM 22 et orbis-stat72" >&2
+    return 1
+fi
+export CLANG_VER=22 PS4_KIT_ORBIS_STAT72=1
 export PS4_CC="clang-$CLANG_VER"
 export PS4_CXX="clang++-$CLANG_VER"
 export PS4_LD="ld.lld-$CLANG_VER"
@@ -21,7 +25,7 @@ export PS4_RANLIB="llvm-ranlib-$CLANG_VER"
 # The OpenOrbis C library is musl; __PS4__ tells our patched libc++ not to take its FreeBSD code paths.
 # -march=btver2: the PS4's CPU (AMD Jaguar: SSE4.2, AVX, BMI1, F16C, MOVBE; no AVX2).
 export PS4_BASE_FLAGS="--target=$PS4_TARGET -D_GNU_SOURCE -D__PS4__ -D__ORBIS__ -D__OPENORBIS__ -fPIC -funwind-tables \
- -march=btver2 --sysroot=$OPENORBIS -isystem $PS4_SYSROOT/libc-overlay -isystem $OPENORBIS/include"
+ -march=btver2 -fshort-wchar --sysroot=$OPENORBIS -isystem $PS4_SYSROOT/libc-overlay -isystem $OPENORBIS/include"
 export PS4_CXX_FLAGS="-nostdinc++ -isystem $PS4_SYSROOT/include/c++/v1"
 
 export JOBS="${JOBS:-$(nproc)}"

@@ -47,12 +47,8 @@ def verify(root, *, expect_manifest_sha256=None, expect_kit_commit=None, expect_
         expected = expected_hex(expect_kit_commit, 40, "kit commit")
         if record.get("kit_commit") != expected:
             raise ValueError("Unexpected kit commit")
-    if expect_stat_abi is not None:
-        if expect_stat_abi not in ("native", "orbis-stat72"):
-            raise ValueError("Invalid expected stat ABI")
-        wanted_abi = None if expect_stat_abi == "native" else expect_stat_abi
-        if record.get("stat_abi") != wanted_abi:
-            raise ValueError("Unexpected stat ABI")
+    if record.get("stat_abi") != "orbis-stat72" or expect_stat_abi not in (None, "orbis-stat72"):
+        raise ValueError("Unexpected stat ABI: PS4 Kit requires orbis-stat72")
     if record["files"] != inventory(root):
         raise ValueError("SDK file inventory or contents changed")
     if manifest.is_symlink() or manifest.read_bytes() != contents:
@@ -63,7 +59,7 @@ def verify(root, *, expect_manifest_sha256=None, expect_kit_commit=None, expect_
 def add_pin_options(parser):
     parser.add_argument("--expect-manifest-sha256", help="Require the SHA-256 of the entire manifest")
     parser.add_argument("--expect-kit-commit", help="Require the full 40-digit SDK commit")
-    parser.add_argument("--expect-stat-abi", choices=("native", "orbis-stat72"),
+    parser.add_argument("--expect-stat-abi", choices=("orbis-stat72",),
                         help="Require the expected stat layout")
 
 

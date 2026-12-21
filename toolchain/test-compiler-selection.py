@@ -28,6 +28,9 @@ class CompilerSelectionTest(unittest.TestCase):
             self.env.pop(key, None)
         self.env.update(OPENORBIS=str(self.base),
                         PS4_SYSROOT=str(self.root / "sysroot"))
+        header = self.root / "sysroot/libc-overlay/bits/stat.h"
+        header.parent.mkdir(parents=True)
+        header.write_text("struct stat { uint16_t st_mode; };")
         self.source = self.root / "src"
         self.source.mkdir()
         (self.source / "CMakeLists.txt").write_text(
@@ -89,23 +92,16 @@ class CompilerSelectionTest(unittest.TestCase):
         self.configure("-DCLANG_VER=22", "-DPS4_MODERN_CC=/bin/false",
                        error="Cached compiler does not match CLANG_VER")
 
-    def test_default_21_selection_without_installing_21(self):
-        # CMake script mode only: these placeholders must never be executed.
-        fake = self.root / "fake"
-        fake.mkdir()
-        for name in ("clang-21", "clang++-21"):
-            (fake / name).symlink_to("/bin/false")
-        script = self.root / "default.cmake"
-        script.write_text((
-            f'set(CMAKE_PROGRAM_PATH "{fake}")\n'
-            f'include("{TOOLCHAIN}")\n'
-            'if (NOT "@{CLANG_VER}" STREQUAL "21")\n'
-            '  message(FATAL_ERROR "Default compiler changed")\n'
-            'endif ()\n'
-            'if (NOT "@{CMAKE_C_COMPILER}" STREQUAL "' + str(fake / "clang-21") + '")\n'
-            '  message(FATAL_ERROR "Incorrect default compiler")\n'
-            'endif ()\n').replace("@{", chr(36) + "{"))
-        self.command("cmake", "-P", str(script))
+    def test_default_build(self):
+        self.configure()
+        self.verify_build()
+
+    def test_retired_compiler(self):
+        self.configure("-DCLANG_VER=21", error="PS4 Kit exige LLVM 22")
+
+    def test_retired_sysroot(self):
+        (self.root / "sysroot/libc-overlay/bits/stat.h").write_text("mode_t st_mode;")
+        self.configure(error="orbis-stat72")
 
 
 if __name__ == "__main__":
