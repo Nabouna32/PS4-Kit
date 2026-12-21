@@ -314,20 +314,20 @@ int main(void)
 C
 bash generate.sh "$tmp" --keep-raw
 for variant in RELEASE DEBUG QUALIFICATION; do
-    clang-22 "-DPS4_KIT_$variant=1" -O2 -fsanitize=address,undefined -fno-sanitize-recover=all \
+    clang-22 "-DPS4_KIT_$variant=1" -pthread -O2 -fsanitize=address,undefined -fno-sanitize-recover=all \
         -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=bind,--wrap=sendto -I. -I"$tmp" \
         -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
     if [[ $variant != QUALIFICATION ]]; then
         (cd "$tmp" && ./check)
-        log="$tmp/vd2-197.log"
+        log="$tmp/vd2-199.log"
         test "$(grep -c 'END PASS' "$log")" = 2
         test "$(grep -c 'END FAIL' "$log")" = 4
         if [[ $variant == RELEASE ]]; then
             test "$(grep -c 'PTS_ERROR rc=0 bytes=' "$log")" = 2
             test "$(grep -c 'INVALID_PICTURE ' "$log")" = 1
-            if grep -Eq '^A13 |DECODE_US|HASH_US|PROGRESS_US' "$log"; then exit 1; fi
+            if grep -Eq '^A14 |DECODE_US|HASH_US|PROGRESS_US' "$log"; then exit 1; fi
         else
-            test "$(grep -c '^A13 ' "$log")" = 1020
+            test "$(grep -c '^A14 ' "$log")" = 1020
             test "$(grep -c 'HASH_US rc=0 bytes=0$' "$log")" = 2
         fi
         mv "$log" "$tmp/$variant.log"
@@ -336,27 +336,27 @@ done
 analyser="$PWD/analyse.py"
 cd "$tmp"
 ./check
-test "$(grep -c 'END FAIL' vd2-197.log)" = 41
-test "$(grep -c 'END PASS' vd2-197.log)" = 9
-test "$(grep -c "NET_AUTO PASS" vd2-197.log)" = 48
-test "$(grep -c 'PEER_TIMEOUT rc=0xffffffff bytes=2$' vd2-197.log)" = 1
-test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-197.log)" = 48
-test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-197.log)" -ge 2
-test "$(grep -c 'TEST_BIND ' vd2-197.log)" = 294
-test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-197.log)" = 98
-test "$(grep -c 'AUTO_PORT rc=0 ' vd2-197.log)" = 98
-test "$(grep -c 'MATRIX_INCOMPLETE' vd2-197.log)" = 4
-test "$(grep -c 'NATIVE_BIND ' vd2-197.log)" = 288
-test "$(grep -c 'POOL_EXHAUSTED ' vd2-197.log)" = 2
-test "$(grep -c 'UNKNOWN_FRAME ' vd2-197.log)" = 3
-test "$(grep -c 'REOFFERS rc=0 bytes=507$' vd2-197.log)" -ge 2
-test "$(grep -c 'NV12_BYTES rc=0 bytes=1586304000$' vd2-197.log)" -ge 9
-test "$(grep -c 'PTS_ERROR rc=0 bytes=1922401$' vd2-197.log)" = 1
-test "$(grep -c 'PIXEL_MISMATCH rc=0x1fd bytes=' vd2-197.log)" = 1
+test "$(grep -c 'END FAIL' vd2-199.log)" = 41
+test "$(grep -c 'END PASS' vd2-199.log)" = 9
+test "$(grep -c "NET_AUTO PASS" vd2-199.log)" = 48
+test "$(grep -c 'PEER_TIMEOUT rc=0xffffffff bytes=2$' vd2-199.log)" = 1
+test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-199.log)" = 48
+test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-199.log)" -ge 2
+test "$(grep -c 'TEST_BIND ' vd2-199.log)" = 294
+test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-199.log)" = 98
+test "$(grep -c 'AUTO_PORT rc=0 ' vd2-199.log)" = 98
+test "$(grep -c 'MATRIX_INCOMPLETE' vd2-199.log)" = 4
+test "$(grep -c 'NATIVE_BIND ' vd2-199.log)" = 288
+test "$(grep -c 'POOL_EXHAUSTED ' vd2-199.log)" = 2
+test "$(grep -c 'UNKNOWN_FRAME ' vd2-199.log)" = 3
+test "$(grep -c 'REOFFERS rc=0 bytes=507$' vd2-199.log)" -ge 2
+test "$(grep -c 'NV12_BYTES rc=0 bytes=1586304000$' vd2-199.log)" -ge 9
+test "$(grep -c 'PTS_ERROR rc=0 bytes=1922401$' vd2-199.log)" = 1
+test "$(grep -c 'PIXEL_MISMATCH rc=0x1fd bytes=' vd2-199.log)" = 1
 # Le premier scénario est le témoin positif. Refuser toute perte ou altération.
-sed '/ END PASS /q' vd2-197.log > first.log
+sed '/ END PASS /q' vd2-199.log > first.log
 python3 -B "$analyser" first.log
-for mutation in '/^A13 17 /d' '/^A13 18 /s/$/1/' '/ ELAPSED_US /s/$/1/' '/ END PASS /d'; do
+for mutation in "/ VALIDATED /d" "/ DRAIN_US /s/$/1/" '/^A14 17 /d' '/^A14 18 /s/$/1/' '/ ELAPSED_US /s/$/1/' '/ END PASS /d'; do
     sed "$mutation" first.log > corrupt.log
     if python3 -B "$analyser" corrupt.log >failure.log 2>&1; then
         echo "Journal altéré accepté : $mutation" >&2
