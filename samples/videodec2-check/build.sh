@@ -17,9 +17,9 @@ if not peer.is_private or peer.is_loopback or peer.is_unspecified or peer.is_res
 (pathlib.Path(sys.argv[1]) / "peer.h").write_text(f"#define PEER_IP {int(peer)}U\n")
 PYTHON
 bash samples/videodec2-check/generate.sh "$d"
-"$SDK/bin/ps4-kit-cc" -I"$d" -include "$d/peer.h" -DBUILD_ID='"VD2A06"' -Wall -Wextra -Werror \
+"$SDK/bin/ps4-kit-cc" -I"$d" -include "$d/peer.h" -DBUILD_ID='"VD2A07"' -Wall -Wextra -Werror \
     samples/videodec2-check/main.c -lSceSysmodule -L"$OPENORBIS/lib" -lSceVideodec2 -o "$d/probe.elf"
 readelf -dW "$d/probe.elf" | grep -F '[libSceVideodec2.so]'
 create-fself -in="$d/probe.elf" -out="$d/probe.oelf" --eboot "$d/stage/eboot.bin" --paid 0x3800000000000055
 cp samples/kit-test/sce_sys/icon0.png "$d/stage/sce_sys/"
-GP4_FILES_MODE=1 NO_RIGHT_SPRX=1 bash scripts/make-pkg.sh "$d/stage" KITV00175 'PS4 Kit - Videodec2 A06' 01.00 VD2PROBE00000006 "$d/out"
+GP4_FILES_MODE=1 NO_RIGHT_SPRX=1 bash scripts/make-pkg.sh "$d/stage" KITV00178 'PS4 Kit - Videodec2 A07' 01.00 VD2PROBE00000007 "$d/out"

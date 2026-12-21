@@ -58,7 +58,7 @@ static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigne
     const uint8_t *pixels = p->base;
     for (unsigned row = 0; row < 360; ++row) {
         for (unsigned x = 0; x < 320; ++x) {
-            unsigned expected = row < 240 ? 32 + (row < 16 && x < index * 16 ? 8 * (1 + x / 16) : 0) + 8 * (x / 16) + row / 16 :
+            unsigned expected = row < 240 ? 32 + (row < 16 && x < 16 ? 8 * index : 0) + 8 * (x / 16) + row / 16 :
                                 (x & 1) ? 192 - x / 16 : 64 + (row - 240) / 8;
             if (pixels[row * stride + x] != expected) {
                 trace(file, "PIXEL_MISMATCH", -1, row * 320 + x);
@@ -110,7 +110,8 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
         int rc;
         if (i < COUNT) {
             Input input = {.size = sizeof(input), .data = base + i * INPUT, .bytes = lengths[i],
-                           .pts = 90000 + i * 3600, .dts = UINT64_MAX};
+                           .pts = i == 1 ? 97200 : i == 2 ? 93600 : 90000, .dts = 86400 + i * 3600};
+            if (!trace(file, "INPUT_PTS", i, input.pts) || !trace(file, "INPUT_DTS", i, input.dts)) return 0;
             rc = sceVideodec2Decode(decoder_handle, &input, &frame, &p);
         } else {
             rc = sceVideodec2Flush(decoder_handle, &frame, &p);

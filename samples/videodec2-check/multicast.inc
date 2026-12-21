@@ -8,12 +8,40 @@ static int net_result(FILE *file, const char *name, int rc)
 
 static struct sockaddr_in endpoint(uint32_t address)
 {
-    struct sockaddr_in addr = {.sin_family = AF_INET, .sin_port = htons(5353)};
+    struct sockaddr_in addr = {.sin_family = AF_INET, .sin_port = htons(55353)};
 #ifdef __ORBIS__
     addr.sin_len = sizeof(addr);
 #endif
     addr.sin_addr.s_addr = htonl(address);
     return addr;
+}
+
+// Mesures indépendantes, sans réutilisation, sans émission ni adhésion.
+static int measure_bind(FILE *file, struct in_addr address, uint16_t port)
+{
+    struct sockaddr_in local = endpoint(INADDR_ANY);
+    local.sin_addr = address;
+    local.sin_port = htons(port);
+    int logged = trace(file, address.s_addr ? "BIND_LOCAL" : "BIND_ANY", 0, port);
+    int fd = socket(AF_INET, SOCK_DGRAM, 0);
+    int opened = net_result(file, "TEST_SOCKET", fd);
+    if (fd < 0) return 0;
+    int rc = bind(fd, (struct sockaddr *)&local, sizeof local);
+    logged &= trace(file, "TEST_BIND", rc, rc < 0 ? errno : 0);
+    // Un refus est un résultat du diagnostic, distinct du verdict sur 55353.
+    return net_result(file, "TEST_CLOSE", close(fd)) && opened && logged;
+}
+
+static int measure_ports(FILE *file, struct in_addr address)
+{
+    static const uint16_t ports[] = {0, 5353, 55353};
+    struct in_addr any = {0};
+    int ok = 1;
+    for (unsigned i = 0; i < sizeof ports / sizeof *ports; ++i) {
+        ok &= measure_bind(file, any, ports[i]);
+        ok &= measure_bind(file, address, ports[i]);
+    }
+    return ok;
 }
 
 static int open_member(FILE *file, int *fd, struct ip_mreq *group, int *joined)
@@ -25,8 +53,6 @@ static int open_member(FILE *file, int *fd, struct ip_mreq *group, int *joined)
     struct sockaddr_in local = endpoint(INADDR_ANY);
     int ok = net_result(file, "REUSEADDR", setsockopt(*fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes));
     ok &= net_result(file, "REUSEPORT", setsockopt(*fd, SOL_SOCKET, SO_REUSEPORT, &yes, sizeof yes));
-    if (!net_result(file, "BIND5353", bind(*fd, (struct sockaddr *)&local, sizeof local)))
-        return 0;
     unsigned char ttl = 255;
 #ifdef __ORBIS__
     // Hypothèse BSD isolée de l'export, à comparer aux valeurs publiques.
@@ -37,6 +63,8 @@ static int open_member(FILE *file, int *fd, struct ip_mreq *group, int *joined)
     ok &= net_result(file, "IF", setsockopt(*fd, IPPROTO_IP, IF_OPT,
                                            &group->imr_interface, sizeof(group->imr_interface)));
     ok &= net_result(file, "TTL255", setsockopt(*fd, IPPROTO_IP, TTL_OPT, &ttl, sizeof ttl));
+    if (!net_result(file, "BIND55353", bind(*fd, (struct sockaddr *)&local, sizeof local)))
+        return 0;
     int rc = setsockopt(*fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, group, sizeof *group);
     *joined = rc == 0;
     return net_result(file, "JOIN", rc) && ok;
@@ -54,7 +82,7 @@ static int exchange(FILE *file, int a, int b, int phase)
 {
     struct sockaddr_in dest = endpoint(0xe00000fbU);
     // Question DNS A pour un nom réservé, distincte pour chaque sens et phase.
-    unsigned char query[] = {0,0,0,0,0,1,0,0,0,0,0,0, 7,'k','i','t','6','q','0','0',
+    unsigned char query[] = {0,0,0,0,0,1,0,0,0,0,0,0, 7,'k','i','t','7','q','0','0',
                              7,'i','n','v','a','l','i','d',0,0,1,0,1};
     query[19] += phase;
     int n = sendto(a, query, sizeof query, 0, (struct sockaddr *)&dest, sizeof dest);
@@ -111,7 +139,8 @@ static int multicast(FILE *file)
     struct ip_mreq group = {.imr_interface = local.sin_addr};
     group.imr_multiaddr.s_addr = htonl(0xe00000fbU);
     int b = -1, jb = 0;
-    ok = trace(file, "OPEN_B", 0, 0);
+    ok = measure_ports(file, local.sin_addr);
+    ok &= trace(file, "OPEN_B", 0, 0);
     int bound = open_member(file, &b, &group, &jb);
     ok &= bound;
     for (int phase = 1; phase <= 2; ++phase) {

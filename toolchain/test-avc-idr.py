@@ -37,21 +37,28 @@ def nal(header, payload):
     return data
 
 
-def stream(index=0):
-    # Baseline niveau 3.0, POC type 2, une référence, image progressive.
-    sps = ue(0) + ue(0) + ue(2) + ue(1) + "0"
+def stream(index=0, sequence=False):
+    # Main, niveau 3.0, POC type 0 sur quatre bits, deux références.
+    sps = ue(0) * 4 + ue(2) + "0"
     sps += ue(WIDTH // 16 - 1) + ue(HEIGHT // 16 - 1) + "1100"
-    # PPS 0, CAVLC, sans pondération, contrôle du filtre de blocs.
     pps = "1100" + ue(0) * 3 + "000" + ue(0) * 3 + "100"
-    # P_SKIP recopie les blocs de la référence précédente, sauf un I_PCM.
-    if index:
-        block = index - 1
-        bits = ue(0) + ue(0) + ue(0) + format(index, "04b") + "000" + ue(0) + ue(1)
-        payload = pack(bits + ue(block) + ue(30))
-        payload += bytes([32 + 8 * block + 8 * index]) * 256
-        payload += bytes([64]) * 64 + bytes([192 - block]) * 64
-        return nal(0x61, payload + pack(ue(299 - block) + "1"))
-    bits = ue(0) + ue(2) + ue(0) + "0000" + ue(0) + "00" + ue(0) + ue(1)
+    # Ordre de décodage IDR, P, B. Ordre de présentation IDR, B, P.
+    bits = ue(0) + ue((2, 0, 1)[index]) + ue(0) + format(index, "04b")
+    bits += (ue(0) if not index else "") + format((0, 4, 2)[index], "04b")
+    if index == 2:
+        # B_Bi_16x16, deux vecteurs nuls, aucun résidu. Moyenne des deux références.
+        bits += "1000" + ue(0) + ue(1)
+        block = ue(0) + ue(3) + ue(0) * 5
+        return nal(0x01, pack(bits + block * 300 + "1"))
+    if index == 1:
+        bits += "000" + ue(0) + ue(1)
+        payload = pack(bits + ue(0) + ue(30))
+        payload += bytes([48]) * 256 + bytes([64]) * 64 + bytes([192]) * 64
+        return nal(0x61, payload + pack(ue(299) + "1"))
+    bits += "00" + ue(0) + ue(1)
+    if not sequence:
+        sps = ue(0) + ue(0) + ue(2) + ue(1) + "0" + ue(19) + ue(14) + "1100"
+        bits = ue(0) + ue(2) + ue(0) + "0000" + ue(0) + "00" + ue(0) + ue(1)
     payload = bytearray()
     for row in range(HEIGHT // 16):
         for col in range(WIDTH // 16):
@@ -61,7 +68,7 @@ def stream(index=0):
             payload.extend(bytes([64 + row]) * 64)
             payload.extend(bytes([192 - col]) * 64)
     payload.append(0x80)
-    return (nal(0x67, bytes([66, 0xC0, 30]) + pack(sps + "1"))
+    return (nal(0x67, bytes([77, 0, 30] if sequence else [66, 0xC0, 30]) + pack(sps + "1"))
             + nal(0x68, pack(pps + "1")) + nal(0x65, payload))
 
 
@@ -71,7 +78,7 @@ def verify(frame, index=0):
         raise ValueError(f"Taille NV12 incorrecte ({len(frame)} octets)")
     # Référence en ordre de balayage, indépendante du découpage de la tranche.
     y = bytes(32 + 8 * (x // 16) + r // 16 +
-              (8 * (1 + x // 16) if r < 16 and x < index * 16 else 0)
+              (8 * index if r < 16 and x < 16 else 0)
               for r in range(HEIGHT) for x in range(WIDTH))
     uv = bytes(v for r in range(HEIGHT // 2) for x in range(WIDTH // 2)
                for v in (64 + r // 8, 192 - x // 8))
@@ -94,11 +101,11 @@ def main():
     if args.check:
         verify(args.check.read_bytes())
         return
-    units = [stream(i) for i in range(3 if args.sequence else 1)]
+    units = [stream(i, args.sequence) for i in range(3 if args.sequence else 1)]
     data = b"".join(units)
-    if hashlib.sha256(units[0]).hexdigest() != AVC_SHA256:
+    if not args.sequence and hashlib.sha256(units[0]).hexdigest() != AVC_SHA256:
         raise ValueError("Le flux AVC diffère du témoin qualifié")
-    if args.sequence and hashlib.sha256(data).hexdigest() != "3b5b6922b591d7d8cc7ef6fd3b200970a1e78dda5883b8f13afa2b4bd2dfc10e":
+    if args.sequence and hashlib.sha256(data).hexdigest() != "7287389df9ef92eebfd7a3233554509b4f3c021bd7fc70a76af2afecaff5ec2c":
         raise ValueError("La séquence AVC diffère du témoin qualifié")
     print("AVC", hashlib.sha256(data).hexdigest())
     if args.emit:

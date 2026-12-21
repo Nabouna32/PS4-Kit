@@ -23,7 +23,7 @@ public static class KitWitness
     static byte[] Packet(int phase, bool reply)
     {
         return System.Text.Encoding.ASCII.GetBytes(
-            "\0\0\0\0\0\u0001\0\0\0\0\0\0\u0007kit6" + (reply ? "r" : "q") +
+            "\0\0\0\0\0\u0001\0\0\0\0\0\0\u0007kit7" + (reply ? "r" : "q") +
             "0" + phase + "\u0007invalid\0\0\u0001\0\u0001");
     }
 
@@ -35,8 +35,8 @@ public static class KitWitness
         if (!test && local.Equals(source)) throw new ArgumentException();
         using var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         s.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
-        s.Bind(new IPEndPoint(test ? local : IPAddress.Any, test ? 0 : 5353));
-        var target = test ? (IPEndPoint)s.LocalEndPoint : new IPEndPoint(IPAddress.Parse("224.0.0.251"), 5353);
+        s.Bind(new IPEndPoint(test ? local : IPAddress.Any, test ? 0 : 55353));
+        var target = test ? (IPEndPoint)s.LocalEndPoint : new IPEndPoint(IPAddress.Parse("224.0.0.251"), 55353);
         if (!test) {
             s.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.AddMembership,
                               new MulticastOption(target.Address, local));
@@ -54,7 +54,7 @@ public static class KitWitness
         try {
             var data = new Buffer {Size=3840, Data=memory+256};
             Marshal.StructureToPtr(data, memory, false);
-            Console.WriteLine("A06 READY");
+            Console.WriteLine("A07 READY");
             var timer = System.Diagnostics.Stopwatch.StartNew();
             int mask = 0;
             if (test) for (int i=1; i<=2; ++i) s.SendTo(Packet(i,false),target);
@@ -79,13 +79,13 @@ public static class KitWitness
                     Marshal.ReadInt32(c,8) != 0 || Marshal.ReadInt32(c,12) != 4)
                     throw new InvalidOperationException("TTL absent");
                 int ttl = Marshal.ReadInt32(c,16);
-                Console.WriteLine($"A06 phase={phase} TTL={ttl}");
+                Console.WriteLine($"A07 phase={phase} TTL={ttl}");
                 if (ttl != 255) throw new InvalidOperationException("TTL incorrect");
                 if (s.SendTo(Packet(phase,true),target) != size) throw new InvalidOperationException();
                 mask |= 1 << (phase-1);
             }
             if (mask != 3) throw new TimeoutException("Échange incomplet");
-            Console.WriteLine(test ? "A06 SELFTEST PASS" : "A06 WITNESS PASS");
+            Console.WriteLine(test ? "A07 SELFTEST PASS" : "A07 WITNESS PASS");
         } finally { Marshal.FreeHGlobal(memory); }
     }
 }

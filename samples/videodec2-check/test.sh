@@ -35,7 +35,7 @@ static int produce(Frame *f, Picture *p)
     unsigned char *dst = p->base;
     for (int y = 0; y < 240; y++)
         for (int x = 0; x < 320; x++)
-            dst[y * 384 + x] = 32 + (y < 16 && (unsigned)x < 16 * produced ? 8 * (1 + x / 16) : 0) + (x / 16) * 8 + y / 16;
+            dst[y * 384 + x] = 32 + (y < 16 && x < 16 ? 8 * produced : 0) + (x / 16) * 8 + y / 16;
     for (int y = 0; y < 120; y++)
         for (int x = 0; x < 160; x++) {
             dst[(240+y)*384 + 2*x] = 64 + y/8;
@@ -56,7 +56,8 @@ int sceVideodec2Decode(void *h, Input *in, Frame *f, Picture *p)
     size_t off = 0;
     for (unsigned i = 0; i < submitted; ++i) off += lengths[i];
     assert(in->bytes == lengths[submitted] && !memcmp(in->data, idr + off, in->bytes));
-    assert(in->pts == 90000 + 3600 * submitted);
+    static const unsigned pts[] = {90000, 97200, 93600};
+    assert(in->pts == pts[submitted] && in->dts == 86400 + 3600 * submitted);
     ++submitted;
     if (mode == 23 || mode == 32 || mode == 37) {
         void *previous = offered;
@@ -199,6 +200,15 @@ ssize_t __wrap_sendto(int fd, const void *buf, size_t n, int flags, const struct
     if (mode == 38 && reply[19] == '2') reply[19] = '1';
     return __real_sendto(fd, reply, n, flags, dst, len);
 }
+int __real_bind(int, const struct sockaddr *, socklen_t);
+int __wrap_bind(int fd, const struct sockaddr *addr, socklen_t length)
+{
+    if (mode == 39 && ((const struct sockaddr_in *)addr)->sin_port == htons(5353)) {
+        errno = EACCES;
+        return -1;
+    }
+    return __real_bind(fd, addr, length);
+}
 int __real_socket(int, int, int);
 int __wrap_socket(int a, int b, int c)
 {
@@ -221,10 +231,10 @@ int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *p)
 }
 int main(void)
 {
-    for (mode = 0; mode < 39; ++mode) {
+    for (mode = 0; mode < 40; ++mode) {
         submitted = produced = 0; offered = NULL;
         queries = order = live = allocated = active = held = 0;
-        assert(probe_main() == (mode != 0 && mode != 23 && mode != 37));
+        assert(probe_main() == (mode != 0 && mode != 23 && mode != 37 && mode != 39));
         assert(queries == (mode != 1));
         const int expected[] = {6,0,0,0,0,0,1,6,6,4,5,6,3,6,0,6,6,6,6,3,6,3,6};
         assert(order == (mode < 23 ? expected[mode] : 6));
@@ -232,11 +242,13 @@ int main(void)
 }
 C
 bash generate.sh "$tmp"
-clang-22 -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=sendto -I. -I"$tmp" -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
+clang-22 -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=bind,--wrap=sendto -I. -I"$tmp" -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
 cd "$tmp"
 ./check
-test "$(grep -c 'END FAIL' vd2-175.log)" = 34
-test "$(grep -c 'END PASS' vd2-175.log)" = 5
-test "$(grep -c "NET PASS" vd2-175.log)" = 37
-test "$(grep -c 'PEER_MASK rc=0x2 bytes=0$' vd2-175.log)" = 1
-test "$(grep -c 'PEER_MASK rc=0x2 bytes=3$' vd2-175.log)" = 37
+test "$(grep -c 'END FAIL' vd2-178.log)" = 34
+test "$(grep -c 'END PASS' vd2-178.log)" = 6
+test "$(grep -c "NET55353 PASS" vd2-178.log)" = 38
+test "$(grep -c 'PEER_MASK rc=0x2 bytes=0$' vd2-178.log)" = 1
+test "$(grep -c 'PEER_MASK rc=0x2 bytes=3$' vd2-178.log)" = 38
+test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-178.log)" -ge 2
+test "$(grep -c 'TEST_BIND ' vd2-178.log)" = 234
