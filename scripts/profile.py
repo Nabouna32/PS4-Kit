@@ -29,7 +29,7 @@ import re
 import subprocess
 import sys
 
-SYMBOLIZER = os.environ.get("PS4_SYMBOLIZER", "llvm-symbolizer-21")
+SYMBOLIZER = os.environ.get("PS4_SYMBOLIZER", "llvm-symbolizer-22")
 NM = SYMBOLIZER.replace("symbolizer", "nm")
 # libkernel entry points where a thread waits rather than works
 WAITS = {"_umtx_op", "nanosleep", "usleep", "sceKernelUsleep", "sceKernelNanosleep", "pthread_cond_wait",

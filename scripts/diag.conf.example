@@ -47,4 +47,4 @@ PS4_GPU_DIR=gpu
 # A JIT's map of translated code ("address size name" lines, inside the data folder) for profile.py.
 # PS4_JIT_MAP=jit.map
 
-PS4_SYMBOLIZER=llvm-symbolizer-21
+PS4_SYMBOLIZER=llvm-symbolizer-22

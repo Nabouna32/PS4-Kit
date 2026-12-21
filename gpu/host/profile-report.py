@@ -36,7 +36,7 @@ def main():
             for o in offs:
                 names[(mod, o)] = "?" + o
             continue
-        out = subprocess.run(["llvm-symbolizer-21", "--obj=" + mod, "--functions=short", "--no-inlines"],
+        out = subprocess.run(["llvm-symbolizer-22", "--obj=" + mod, "--functions=short", "--no-inlines"],
                              input="\n".join("0x" + o for o in offs), capture_output=True, text=True).stdout
         blocks = [b.split("\n") for b in out.strip().split("\n\n")]
         short = mod.rsplit("/", 1)[-1]
