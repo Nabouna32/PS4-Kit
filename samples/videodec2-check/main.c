@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "mode.h"
 #include <fcntl.h>
 #include <errno.h>
 #include <stddef.h>
@@ -32,11 +33,16 @@ extern int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *);
 
 static int trace(FILE *file, const char *stage, int32_t rc, uint64_t bytes)
 {
+#if !MEASURE
+    if (!rc && strcmp(stage, "END PASS") && strcmp(stage, "END FAIL")) return 1;
+#endif
     char line[192];
-    snprintf(line, sizeof(line), "VD2-195 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
+    snprintf(line, sizeof(line), "VD2-197 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
              (long long)time(NULL), stage, (unsigned)rc, (unsigned long long)bytes);
 #ifdef __ORBIS__
+#if MEASURE
     sceKernelDebugOutText(0, line);
+#endif
 #else
     fputs(line, stderr);
 #endif
@@ -156,7 +162,7 @@ static int check_size(FILE *file)
 #ifdef __ORBIS__
     _Static_assert(offsetof(struct stat, st_size) == 72, "SDK st_size offset");
 #endif
-    const char *path = DIR "/vd2-195.tmp";
+    const char *path = DIR "/vd2-197.tmp";
     int fd = open(path, O_CREAT | O_EXCL | O_RDWR, 0600);
     if (fd < 0) {
         trace(file, "STAT_OPEN", errno, 0);
@@ -188,7 +194,7 @@ int main(void)
         trace(NULL, "MKDIR_FAIL", errno, 0);
         return 1;
     }
-    FILE *file = fopen(DIR "/vd2-195.log", "a");
+    FILE *file = fopen(DIR "/vd2-197.log", "a");
     if (!file) {
         trace(NULL, "OPEN_FAIL", errno, 0);
         return 1;
