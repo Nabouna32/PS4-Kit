@@ -43,14 +43,14 @@ static int parse_entries(const unsigned char *p, size_t left, Summary *out)
 static int inspect_root(FILE *log, const DirectoryOps *ops, uint32_t id, int index)
 {
     if (!ops || !ops->open_dir || !ops->read_dir || !ops->close_dir)
-        return record(log, "USB274 skip=missing-getdents\n");
+        return record(log, "USB276 skip=missing-getdents\n");
     char line[240];
-    snprintf(line, sizeof line, "USB274 stage=dir-open index=%d\n", index);
+    snprintf(line, sizeof line, "USB276 stage=dir-open index=%d\n", index);
     if (!record(log, line)) return 0;
     int32_t fd = -1;
     uint64_t size = 0;
     int32_t rc = ops->open_dir(id, &fd, &size);
-    snprintf(line, sizeof line, "USB274 index=%d dirOpen=%08x size=%llu handle=%d\n",
+    snprintf(line, sizeof line, "USB276 index=%d dirOpen=%08x size=%llu handle=%d\n",
              index, (unsigned)rc, (unsigned long long)size, fd >= 0);
     int ok = record(log, line);
     if (rc || fd < 0) return ok;
@@ -79,7 +79,7 @@ static int inspect_root(FILE *log, const DirectoryOps *ops, uint32_t id, int ind
     }
     int32_t closed = ops->close_dir(fd);
     snprintf(line, sizeof line,
-             "USB274 index=%d result=%s read=%08x close=%08x pages=%u dirs=%u files=%u pkg=%u video=%u other=%u\n",
+             "USB276 index=%d result=%s read=%08x close=%08x pages=%u dirs=%u files=%u pkg=%u video=%u other=%u\n",
              index, status, (unsigned)rc, (unsigned)closed, pages, totals.dirs, totals.files,
              totals.packages, totals.videos, totals.other);
     return record(log, line) && ok && intact && !closed;

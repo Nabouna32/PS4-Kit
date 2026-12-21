@@ -11,18 +11,31 @@ static int sceKernelGetModuleList(unsigned *out, size_t limit, size_t *count)
 {
     assert(limit == 256);
     *count = mode == 3 ? 257 : 2;
+    if (mode == 20) *count = 3;
+    if (mode == 22 || mode == 23) *count = 1;
     out[0] = 1;
+    out[1] = 2;
+    out[2] = 3;
     return mode == 2 ? -1 : 0;
 }
 static int sceKernelGetModuleInfo(unsigned handle, OrbisKernelModuleInfo *info)
 {
     assert(info->size == sizeof *info);
     if (mode == 3) return -1;
-    strcpy(info->name, handle && mode == 0 ? "/libSceUsbStorage.sprx" : "libSceUsbStorageAux.sprx");
+    strcpy(info->name, handle == 1 && (mode == 0 || mode >= 17) ? "/libSceUsbStorage.sprx" : "libSceUsbStorageAux.sprx");
     return 0;
 }
 static int sceKernelDlsym(unsigned handle, const char *name, void **out)
 {
+    if (mode >= 17) {
+        assert(mode != 20);
+        ++calls;
+        if ((mode == 17 || mode == 23) && handle == 1) return -1;
+        if (mode == 18 && handle == 2) return -1;
+        if (mode == 19 && ((handle == 1) == !!strstr(name, "Open"))) return -1;
+        *out = &calls;
+        return 0;
+    }
     assert(handle == 1 && mode == 0);
     ++calls;
     if (!strcmp(name, "sceUsbStorageGetDeviceList")) return -1;
@@ -78,7 +91,7 @@ int main(void)
     int can_unload = 1;
     for (mode = 0; mode <= 3; ++mode) {
         assert(check_exports(stdout, &can_unload));
-        assert(calls == 7);
+        assert(calls == 4);
     }
     for (mode = 4; mode <= 13; ++mode) {
         waited = inits = lists = terms = 0;
@@ -98,4 +111,14 @@ int main(void)
     assert(describe(stdout, info, duplicate, 2, NULL));
     assert(describe(stdout, info, NULL, 0, NULL));
     assert(info_calls == 0);
+    for (mode = 17; mode <= 23; ++mode) {
+        DirectoryOps ops;
+        calls = 0;
+        assert(select_directory(stdout, &ops));
+        assert(calls == (mode == 20 ? 0u : mode >= 22 ? 3u : 6u));
+        if (mode == 19 || mode == 20 || mode == 23)
+            assert(!ops.open_dir && !ops.read_dir && !ops.close_dir);
+        else
+            assert(ops.open_dir && ops.read_dir && ops.close_dir);
+    }
 }
