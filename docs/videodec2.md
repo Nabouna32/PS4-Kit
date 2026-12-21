@@ -1,12 +1,14 @@
 # 🎞️ Videodec2 AVC pour Orbis
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-21 09:06 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-21 09:38 (Europe/Paris)
 
 ## 📌 Résumé
 
 Interface C optionnelle utilisable en C++ avec les pilotes LLVM 22. Le lecteur garde la main sur les allocations, les horodatages, la synchronisation et la restitution des surfaces. Le kit fournit les déclarations, les contrôles de disposition et la copie NV12 compacte.
 
 ## 🔧 Intégration
+
+Dans les exports issus de #208, `<orbis/Videodec2.h>` redirige vers le contrat typé unique. Les déclarations sans paramètres de OpenOrbis 0.5.4 pour HEVC et Reset sont retirées faute de signature validée. Recréer le SDK et les objets. Avec un ancien export, inclure uniquement le fichier du kit.
 
 Inclure `<ps4-kit/videodec2.h>` depuis un nouvel export. Ajouter `-lSceVideodec2 -lSceSysmodule` après les objets avec les pilotes du kit ou utiliser CMake avec la toolchain de cet export.
 
