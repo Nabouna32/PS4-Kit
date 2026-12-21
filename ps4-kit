@@ -19,6 +19,7 @@ case "$action" in
         esac
         export PS4_KIT_MODE_FLAG="-DPS4_KIT_${PS4_KIT_MODE^^}=1"
         if [[ ${1-} == -- ]]; then
+            [[ $PS4_KIT_MODE != qualification ]] || { echo "Qualification réservée à la sonde" >&2; exit 2; }
             shift
             (( $# )) || { echo "$usage" >&2; exit 2; }
             exec "$@"

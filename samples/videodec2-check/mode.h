@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
-#if (defined(PS4_KIT_RELEASE) + defined(PS4_KIT_DEBUG) + defined(PS4_KIT_QUALIFICATION)) != 1
+#if (defined(PS4_KIT_RELEASE) + defined(PS4_KIT_DEBUG)) != 1 || (defined(PS4_KIT_RELEASE) && defined(PS4_KIT_QUALIFICATION))
 #error "Choisir un seul mode de compilation PS4 Kit"
 #endif
 #ifdef PS4_KIT_RELEASE

@@ -314,7 +314,9 @@ int main(void)
 C
 bash generate.sh "$tmp" --keep-raw
 for variant in RELEASE DEBUG QUALIFICATION; do
-    clang-22 "-DPS4_KIT_$variant=1" -pthread -O2 -fsanitize=address,undefined -fno-sanitize-recover=all \
+    extra=()
+    if [[ $variant == QUALIFICATION ]]; then extra=(-DPS4_KIT_DEBUG=1); fi
+    clang-22 "${extra[@]}" "-DPS4_KIT_$variant=1" -pthread -O2 -fsanitize=address,undefined -fno-sanitize-recover=all \
         -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=bind,--wrap=sendto -I. -I"$tmp" \
         -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
     if [[ $variant != QUALIFICATION ]]; then

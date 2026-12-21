@@ -207,8 +207,17 @@ void loadOptions() {
 
 // --- Logging -------------------------------------------------------------------------------------
 
+#ifdef PS4_KIT_RELEASE
+constexpr bool kDiagnostics = false;
+#else
+constexpr bool kDiagnostics = true;
+#endif
+
 // sceKernelDebugOutText doesn't format its arguments; vsnprintf doesn't allocate.
 __attribute__((format(printf, 1, 2))) void heapLog(const char* fmt, ...) {
+    if (!kDiagnostics) {
+        return;
+    }
     char line[288];
     int len = snprintf(line, sizeof(line), "[%s] ", g_opt.log_tag);
     if (len < 0 || len >= static_cast<int>(sizeof(line)))
@@ -218,13 +227,16 @@ __attribute__((format(printf, 1, 2))) void heapLog(const char* fmt, ...) {
     vsnprintf(line + len, sizeof(line) - len, fmt, args);
     va_end(args);
     ps4k_sceKernelDebugOutText(0, line);
-    if (ps4_boot_trace)
+    if (kDiagnostics && ps4_boot_trace)
         ps4_boot_trace(line);
 }
 
 // The first 32 events of a kind, then every 256th: xemu maps its coroutine stacks through mmap, and
 // a log line (a file write) for each slowed its disk I/O down further (xemu v00.09).
 bool sampledLog(std::atomic<unsigned>& counter, unsigned* number) {
+    if (!kDiagnostics) {
+        return false;
+    }
     const unsigned n = counter.fetch_add(1, std::memory_order_relaxed);
     *number = n;
     return n < 32 || n % 256 == 0;
@@ -289,6 +301,9 @@ int stackWords(const uintptr_t* stack, int limit) {
 
 // Logs the code addresses on the current stack (no frame pointers in release builds).
 void logStack() {
+    if (!kDiagnostics) {
+        return;
+    }
     const uintptr_t base = reinterpret_cast<uintptr_t>(__text_start), end = codeEnd();
     const auto* stack = static_cast<const uintptr_t*>(__builtin_frame_address(0));
     const int words = stackWords(stack, 512);
@@ -873,6 +888,9 @@ void forgetSample(ProfilerTables* t, const void* p) {
 }
 
 void sampleChunk(const void* p, size_t size, int64_t sign) {
+    if (!kDiagnostics) {
+        return;
+    }
     ProfilerTables* t = g_prof.load(std::memory_order_acquire);
     if (!t || t_inSampler)
         return;
@@ -892,6 +910,9 @@ void sampleChunk(const void* p, size_t size, int64_t sign) {
 
 // The sites holding the most sampled live memory
 void reportHeapProfile() {
+    if (!kDiagnostics) {
+        return;
+    }
     ProfilerTables* t = g_prof.load(std::memory_order_acquire);
     if (!t)
         return;
@@ -1607,12 +1628,17 @@ size_t ps4_heap_in_use_mib(int* overflowHeaps) {
 // memory back; every minute, the heap profile (when on).
 void ps4_heap_trim(void) {
     trimOverflowHeaps();
+    if (!kDiagnostics) return;
     static int s_calls = 0;
     if (++s_calls % 12 == 0 && g_profilerOn.load(std::memory_order_relaxed))
         reportHeapProfile();
 }
 
 void ps4_kit_set_heap_profiler(int on) {
+    if (!kDiagnostics) {
+        errno = ENOTSUP;
+        return;
+    }
     if (on && !g_prof.load(std::memory_order_acquire)) {
         static SleepLock s_mapping;
         s_mapping.lock();
@@ -2518,7 +2544,7 @@ int __wrap_pthread_create(pthread_t* thread, const pthread_attr_t* attr, void* (
         attr = &local;
     }
     static std::atomic<bool> s_logged{false};
-    if (!s_logged.exchange(true) && ps4_boot_trace) {
+    if (kDiagnostics && !s_logged.exchange(true) && ps4_boot_trace) {
         uint64_t mask = 0;
         ps4k_scePthreadGetaffinity(ps4k_scePthreadSelf(), &mask);
         char line[160];
@@ -2553,7 +2579,7 @@ int __wrap_pthread_create(pthread_t* thread, const pthread_attr_t* attr, void* (
             g_lazyStacks[index].ended = 0;   // free for the next one at once: no thread ran on it
             g_lazyStacks[index].state.store(2, std::memory_order_release);
         }
-        if (result != 0 && ps4_boot_trace) {
+        if (kDiagnostics && result != 0 && ps4_boot_trace) {
             static std::atomic<unsigned> s_lazyFailures{0};
             if (s_lazyFailures.fetch_add(1) < 5) {
                 char line[128];
@@ -2600,7 +2626,7 @@ int __wrap_pthread_create(pthread_t* thread, const pthread_attr_t* attr, void* (
         } else if (block) {
             free(block);
         }
-        if (result != 0 && ps4_boot_trace) {
+        if (kDiagnostics && result != 0 && ps4_boot_trace) {
             static std::atomic<unsigned> s_heapFailures{0};
             if (s_heapFailures.fetch_add(1) < 5) {
                 char line[128];
@@ -2622,7 +2648,7 @@ int __wrap_pthread_create(pthread_t* thread, const pthread_attr_t* attr, void* (
     // A thread the system would not start: why, in the boot trace (Wisp v00.06's web process died on
     // one, its garbage collector's helper, with nothing said: the flexible memory pool its stack comes
     // from had run dry)
-    if (result != 0 && ps4_boot_trace) {
+    if (kDiagnostics && result != 0 && ps4_boot_trace) {
         static std::atomic<unsigned> s_failures{0};
         if (s_failures.fetch_add(1) < 20) {
             size_t want = 0, available = 0;
@@ -2773,6 +2799,10 @@ void tscProbeCore(int core, double ticksPerUs, char* out, size_t size) {
 extern "C" {
 
 void ps4_tsc_probe(void) {
+    if (!kDiagnostics) {
+        errno = ENOTSUP;
+        return;
+    }
     std::thread([] {
         char line[400];
         int len = snprintf(line, sizeof(line), "tsc: offsets from core 0 (us):");
@@ -2829,6 +2859,11 @@ unsigned ps4_kit_cpu_mhz(void) {
 // 50, kernel clock 777, sched_yield 8755, lock xadd 10, mutex 60, mulsd 2.6, CVTSD2SS+CVTSS2SD 9.5,
 // mulss 1.3.
 void ps4_timer_bench(char* out, size_t size) {
+    if (!kDiagnostics) {
+        if (out && size) out[0] = 0;
+        errno = ENOTSUP;
+        return;
+    }
     volatile uint64_t sink = 0;
     int len = snprintf(out, size, "bench (ns per call):");
     auto run = [&](const char* name, int count, auto&& body) {
@@ -2933,7 +2968,7 @@ __attribute__((noreturn)) void ps4_kit_exit(int status) {
         fflush(nullptr);
         _exit(status);  // libkernel's: this process only, no teardown
     }
-    if (ps4_boot_trace) {
+    if (kDiagnostics && ps4_boot_trace) {
         char line[64];
         snprintf(line, sizeof line, "exit(%d): asking the shell to close the app", status);
         ps4_boot_trace(line);
@@ -2953,3 +2988,9 @@ void __wrap_exit(int status) {
     __builtin_unreachable();
 }
 }  // extern "C"
+
+#if defined(PS4_KIT_RELEASE)
+extern "C" const char ps4_kit_release_runtime = 1;
+#elif defined(PS4_KIT_DEBUG)
+extern "C" const char ps4_kit_debug_runtime = 1;
+#endif
