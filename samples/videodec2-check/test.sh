@@ -305,22 +305,34 @@ int main(void)
 C
 bash generate.sh "$tmp" --keep-raw
 clang-22 -O2 -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=bind,--wrap=sendto -I. -I"$tmp" -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
+analyser="$PWD/analyse.py"
 cd "$tmp"
 ./check
-test "$(grep -c 'END FAIL' vd2-191.log)" = 41
-test "$(grep -c 'END PASS' vd2-191.log)" = 9
-test "$(grep -c "NET_AUTO PASS" vd2-191.log)" = 48
-test "$(grep -c 'PEER_TIMEOUT rc=0xffffffff bytes=2$' vd2-191.log)" = 1
-test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-191.log)" = 48
-test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-191.log)" -ge 2
-test "$(grep -c 'TEST_BIND ' vd2-191.log)" = 294
-test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-191.log)" = 98
-test "$(grep -c 'AUTO_PORT rc=0 ' vd2-191.log)" = 98
-test "$(grep -c 'MATRIX_INCOMPLETE' vd2-191.log)" = 4
-test "$(grep -c 'NATIVE_BIND ' vd2-191.log)" = 288
-test "$(grep -c 'POOL_EXHAUSTED ' vd2-191.log)" = 2
-test "$(grep -c 'UNKNOWN_FRAME ' vd2-191.log)" = 3
-test "$(grep -c 'REOFFERS rc=0 bytes=507$' vd2-191.log)" -ge 2
-test "$(grep -c 'NV12_BYTES rc=0 bytes=705024000$' vd2-191.log)" -ge 9
-test "$(grep -c 'PTS_ERROR rc=0 bytes=1922401$' vd2-191.log)" = 1
-test "$(grep -c 'PIXEL_MISMATCH rc=0x1fd bytes=' vd2-191.log)" = 1
+test "$(grep -c 'END FAIL' vd2-193.log)" = 41
+test "$(grep -c 'END PASS' vd2-193.log)" = 9
+test "$(grep -c "NET_AUTO PASS" vd2-193.log)" = 48
+test "$(grep -c 'PEER_TIMEOUT rc=0xffffffff bytes=2$' vd2-193.log)" = 1
+test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-193.log)" = 48
+test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-193.log)" -ge 2
+test "$(grep -c 'TEST_BIND ' vd2-193.log)" = 294
+test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-193.log)" = 98
+test "$(grep -c 'AUTO_PORT rc=0 ' vd2-193.log)" = 98
+test "$(grep -c 'MATRIX_INCOMPLETE' vd2-193.log)" = 4
+test "$(grep -c 'NATIVE_BIND ' vd2-193.log)" = 288
+test "$(grep -c 'POOL_EXHAUSTED ' vd2-193.log)" = 2
+test "$(grep -c 'UNKNOWN_FRAME ' vd2-193.log)" = 3
+test "$(grep -c 'REOFFERS rc=0 bytes=507$' vd2-193.log)" -ge 2
+test "$(grep -c 'NV12_BYTES rc=0 bytes=705024000$' vd2-193.log)" -ge 9
+test "$(grep -c 'PTS_ERROR rc=0 bytes=1922401$' vd2-193.log)" = 1
+test "$(grep -c 'PIXEL_MISMATCH rc=0x1fd bytes=' vd2-193.log)" = 1
+# Le premier scénario est le témoin positif. Refuser toute perte ou altération.
+sed '/ END PASS /q' vd2-193.log > first.log
+python3 -B "$analyser" first.log
+for mutation in '/^A12 17 /d' '/^A12 18 /s/$/1/' '/ ELAPSED_US /s/$/1/' '/ END PASS /d'; do
+    sed "$mutation" first.log > corrupt.log
+    if python3 -B "$analyser" corrupt.log >failure.log 2>&1; then
+        echo "Journal altéré accepté : $mutation" >&2
+        exit 1
+    fi
+    grep -q 'ValueError:' failure.log
+done

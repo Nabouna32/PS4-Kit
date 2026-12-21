@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Recouper les intervalles A12 avec les compteurs de la sonde."""
+import argparse
+from pathlib import Path
+import re
+from statistics import median
+
+FIELDS = "image calls slot gap api read copy hash release info debug disk other".split()
+STAGES = FIELDS[4:]
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def analyse(lines):
+    rows = []
+    counters = {}
+    for line in lines:
+        if line.startswith("A12 "):
+            parts = line.split()[1:]
+            require(len(parts) == len(FIELDS) and all(x.isdecimal() for x in parts), line)
+            row = dict(zip(FIELDS, map(int, parts)))
+            require(row["image"] == len(rows) + 1 and row["slot"] < 4, line)
+            require(sum(row[k] for k in STAGES) == row["gap"], line)
+            rows.append(row)
+        match = re.fullmatch(r"VD2-193 \S+ \d+ (\w+) rc=0 bytes=(\d+)", line)
+        if match:
+            name, value = match.groups()
+            counters.setdefault(name, []).append(int(value))
+
+    require(len(rows) == 510, "Nombre de mesures incorrect")
+    gaps = [r["gap"] for r in rows]
+    checks = {"FRAMES": 510, "NV12_BYTES": 705024000, "ELAPSED_US": sum(gaps),
+              "MAX_GAP_US": max(gaps), "GAPS_OVER_40MS": sum(t > 40000 for t in gaps)}
+    for stage in ("api", "copy", "hash"):
+        checks[stage.upper() + "_US"] = sum(r[stage] for r in rows)
+    for name, value in checks.items():
+        require(counters.get(name) == [value], name)
+    require(len(counters.get("FLUSHES", [])) == 1, "FLUSHES")
+    calls = 0
+    for row in rows:
+        calls += row["calls"]
+        require(row["calls"] > 0 and calls >= row["image"], "Appels manquants")
+    require(calls == 510 + counters["FLUSHES"][0], "Total des appels")
+    return rows
+
+
+def report(rows):
+    baseline = {k: median(r[k] for r in rows[1:]) for k in STAGES}
+    print("Médianes hors démarrage (µs)", baseline)
+    worst = max(r["gap"] for r in rows)
+    print(" ".join(FIELDS), "plus_grand_écart")
+    for row in rows:
+        if row["image"] == 1 or row["gap"] > 40000 or row["gap"] == worst:
+            stage = max(STAGES, key=lambda k: row[k] - baseline[k])
+            print(*row.values(), stage)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("log", type=Path)
+    args = parser.parse_args()
+    lines = args.log.read_text().splitlines()
+    starts = [i for i, line in enumerate(lines) if " BEGIN rc=" in line]
+    require(starts, "Journal sans début")
+    for n, start in enumerate(starts, 1):
+        block = lines[start:starts[n] if n < len(starts) else len(lines)]
+        require(block[-1].endswith(" END PASS rc=0 bytes=0"), "Exécution incomplète ou en échec")
+        print("Essai", n)
+        report(analyse(block))

@@ -30,17 +30,27 @@ _Static_assert(sizeof(ComputeInfo) == 24, "ABI Videodec2");
 extern int32_t sceSysmoduleLoadModule(uint32_t);
 extern int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *);
 
+static uint64_t time_us(void);
+static uint64_t debug_us, file_us;
+
 static int trace(FILE *file, const char *stage, int32_t rc, uint64_t bytes)
 {
     char line[192];
-    snprintf(line, sizeof(line), "VD2-191 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
+    snprintf(line, sizeof(line), "VD2-193 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
              (long long)time(NULL), stage, (unsigned)rc, (unsigned long long)bytes);
+    uint64_t begin = time_us();
 #ifdef __ORBIS__
     sceKernelDebugOutText(0, line);
 #else
     fputs(line, stderr);
 #endif
-    return file && fputs(line, file) >= 0 && fflush(file) == 0;
+    uint64_t sent = time_us();
+    int ok = file && fputs(line, file) >= 0 && fflush(file) == 0;
+    uint64_t written = time_us();
+    if (!begin || sent < begin || written < sent) return 0;
+    debug_us += sent - begin;
+    file_us += written - sent;
+    return ok;
 }
 
 #ifndef VIDEO_ONLY
@@ -156,7 +166,7 @@ static int check_size(FILE *file)
 #ifdef __ORBIS__
     _Static_assert(offsetof(struct stat, st_size) == 72, "SDK st_size offset");
 #endif
-    const char *path = DIR "/vd2-191.tmp";
+    const char *path = DIR "/vd2-193.tmp";
     int fd = open(path, O_CREAT | O_EXCL | O_RDWR, 0600);
     if (fd < 0) {
         trace(file, "STAT_OPEN", errno, 0);
@@ -188,7 +198,7 @@ int main(void)
         trace(NULL, "MKDIR_FAIL", errno, 0);
         return 1;
     }
-    FILE *file = fopen(DIR "/vd2-191.log", "a");
+    FILE *file = fopen(DIR "/vd2-193.log", "a");
     if (!file) {
         trace(NULL, "OPEN_FAIL", errno, 0);
         return 1;
