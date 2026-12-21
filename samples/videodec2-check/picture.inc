@@ -81,7 +81,8 @@ extern int sceVideodec2GetPictureInfo(const Picture *, AvcInfo *, AvcInfo *);
 
 static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t frame_size)
 {
-    enum { COUNT = 3, SLOTS = 6, INPUT = 131072 };
+    enum { COUNT = 7, SLOTS = 2 * COUNT, INPUT = 131072 };
+    static const unsigned display_order[COUNT] = {0, 2, 1, 4, 3, 6, 5};
     _Static_assert(sizeof(lengths) / sizeof(*lengths) == COUNT, "AVC units");
     const size_t slot = (frame_size + 16383) & ~(size_t)16383;
     // Une page séparée après chaque surface pour les métadonnées AVC.
@@ -110,7 +111,7 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
         int rc;
         if (i < COUNT) {
             Input input = {.size = sizeof(input), .data = base + i * INPUT, .bytes = lengths[i],
-                           .pts = i == 1 ? 97200 : i == 2 ? 93600 : 90000, .dts = 86400 + i * 3600};
+                           .pts = 90000 + display_order[i] * 3600, .dts = 86400 + i * 3600};
             if (!trace(file, "INPUT_PTS", i, input.pts) || !trace(file, "INPUT_DTS", i, input.dts)) return 0;
             rc = sceVideodec2Decode(decoder_handle, &input, &frame, &p);
         } else {
