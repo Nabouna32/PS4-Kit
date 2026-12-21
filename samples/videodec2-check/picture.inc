@@ -40,36 +40,55 @@ static void sync_lines(void *base, size_t bytes)
 #endif
 }
 
+enum { WIDTH = 1280, HEIGHT = 720, ROWS = HEIGHT * 3 / 2, COUNT = 301, SLOTS = 4 };
+static uint8_t expected[ROWS * WIDTH], pixels[ROWS * WIDTH];
+
+static void reference(void)
+{
+    for (unsigned row = 0; row < ROWS; ++row)
+        for (unsigned x = 0; x < WIDTH; ++x)
+            expected[row * WIDTH + x] = row < HEIGHT ? 32 + 2 * (x / 16) + row / 16 :
+                (x & 1) ? 192 - x / 16 : 64 + (row - HEIGHT) / 8;
+}
+
 static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigned index)
 {
     size_t stride = p->stride ? p->stride : p->pitch;
-    int logged = trace(file, "WIDTH", 0, p->width);
-    logged &= trace(file, "PITCH", 0, p->pitch);
-    logged &= trace(file, "RAW_STRIDE", 0, p->stride);
-    logged &= trace(file, "HEIGHT", 0, p->height);
-    logged &= trace(file, "STRIDE", 0, stride);
-    logged &= trace(file, "FORMAT", p->format, p->bytes);
-    if (!logged || p->size != sizeof(*p) || p->valid != 1 || p->error ||
-        p->count != 1 || p->codec != 1 || p->format != 0 ||
-        p->width != 320 || p->height != 240 || stride < 320 ||
-        p->bytes > capacity || stride > p->bytes / 360)
+    if (p->size != sizeof(*p) || p->valid != 1 || p->error || p->count != 1 ||
+        p->codec != 1 || p->format != 0 || p->width != WIDTH || p->height != HEIGHT ||
+        stride < WIDTH || p->bytes > capacity || stride > p->bytes / ROWS) {
+        trace(file, "INVALID_PICTURE", p->format, index);
+        trace(file, "INVALID_LAYOUT", p->width, p->height);
         return 0;
-    sync_lines(p->base, stride * 360);
-    // Copie compacte indépendante avant toute nouvelle présentation au décodeur.
-    static uint8_t pixels[320 * 360];
-    for (unsigned row = 0; row < 360; ++row)
-        memcpy(pixels + row * 320, (const uint8_t *)p->base + row * stride, 320);
-    for (unsigned row = 0; row < 360; ++row) {
-        for (unsigned x = 0; x < 320; ++x) {
-            unsigned expected = row < 240 ? 32 + (row < 16 && x < 16 ? 8 * index : 0) + 8 * (x / 16) + row / 16 :
-                                (x & 1) ? 192 - x / 16 : 64 + (row - 240) / 8;
-            if (pixels[row * 320 + x] != expected) {
-                trace(file, "PIXEL_MISMATCH", -1, row * 320 + x);
-                return 0;
-            }
-        }
     }
-    return trace(file, "NV12_PASS", 0, 115200);
+    sync_lines(p->base, stride * ROWS);
+    for (unsigned row = 0; row < ROWS; ++row)
+        memcpy(pixels + row * WIDTH, (const uint8_t *)p->base + row * stride, WIDTH);
+    // Les B interpolent aussi la transition de 222 à 32.
+    unsigned value = index == 191 ? 127 : 32 + index % 192;
+    for (unsigned y = 0; y < 16; ++y)
+        memset(expected + y * WIDTH, value, 16);
+    if (memcmp(pixels, expected, sizeof pixels)) {
+        size_t pos = 0;
+        while (pos < sizeof pixels && pixels[pos] == expected[pos]) ++pos;
+        trace(file, "PIXEL_MISMATCH", index, pos);
+        return 0;
+    }
+    return 1;
+}
+
+#ifdef __ORBIS__
+extern uint64_t sceKernelGetProcessTime(void);
+#endif
+static uint64_t time_us(void)
+{
+#ifdef __ORBIS__
+    return sceKernelGetProcessTime();
+#else
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts)) return 0;
+    return (uint64_t)ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
+#endif
 }
 
 typedef struct {
@@ -84,30 +103,36 @@ extern int sceVideodec2GetPictureInfo(const Picture *, AvcInfo *, AvcInfo *);
 
 static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t frame_size)
 {
-    enum { COUNT = 7, SLOTS = 4, INPUT = 131072 };
-    static const unsigned display_order[COUNT] = {0, 2, 1, 4, 3, 6, 5};
     _Static_assert(sizeof(lengths) / sizeof(*lengths) == COUNT, "AVC units");
     const size_t slot = (frame_size + 16383) & ~(size_t)16383;
-    // Une page séparée après chaque surface pour les métadonnées AVC.
     const size_t spacing = slot + 16384;
-    pool->bytes = COUNT * INPUT + SLOTS * spacing;
-    if (!reserve(file, pool, 2))
-        return 0;
-    uint8_t *base = pool->base;
-    memset(base, 0, pool->bytes);
-    size_t cursor = 0;
+    // Unités immuables, alignées séparément et conservées jusqu’à AVC_DELETE.
+    size_t offsets[COUNT], total = 0, cursor = 0;
     for (unsigned i = 0; i < COUNT; ++i) {
-        if (lengths[i] > INPUT - 64 || lengths[i] > sizeof(idr) - cursor)
-            return 0;
-        memcpy(base + i * INPUT, idr + cursor, lengths[i]);
+        if (!lengths[i] || lengths[i] > sizeof(idr) - cursor) return 0;
+        offsets[i] = total;
+        total += (lengths[i] + 64u + 16383u) & ~(size_t)16383;
         cursor += lengths[i];
     }
-    if (cursor != sizeof(idr))
-        return 0;
+    if (cursor != sizeof(idr) || total > 16 * 1024 * 1024) return 0;
+    pool->bytes = total + SLOTS * spacing;
+    if (!reserve(file, pool, 2)) return 0;
+    uint8_t *base = pool->base;
+    memset(base, 0, pool->bytes);
+    cursor = 0;
+    for (unsigned i = 0; i < COUNT; ++i) {
+        memcpy(base + offsets[i], idr + cursor, lengths[i]);
+        cursor += lengths[i];
+    }
     sync_lines(base, pool->bytes);
-    unsigned seen = 0;
-    if (!trace(file, "SLOT_BYTES", SLOTS, slot)) return 0;
-    uint8_t *frames = base + COUNT * INPUT;
+    reference();
+    if (!trace(file, "SLOT_BYTES", SLOTS, slot) || !trace(file, "INPUT_BYTES", 0, total) ||
+        !trace(file, "CPU_COPY_AND_REFERENCE", 0, sizeof pixels + sizeof expected)) return 0;
+    uint8_t *frames = base + total;
+    unsigned seen = 0, flushes = 0, returns[SLOTS] = {0}, over = 0;
+    uint64_t calls = 0, checks = 0, worst = 0;
+    uint64_t start = time_us(), previous = start;
+    if (!start) return 0;
     enum State { FRESH, PENDING, UNUSED, RETURNED };
     enum State state[SLOTS] = {FRESH};
     unsigned next = 0, reused = 0;
@@ -121,27 +146,28 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
             trace(file, "POOL_EXHAUSTED", -1, i);
             return 0;
         }
-        if (state[selected] == RETURNED) {
-            if (!trace(file, "REOFFER", i, selected)) return 0;
-            ++reused;
-        }
+        if (state[selected] == RETURNED) ++reused;
         next = (selected + 1) % SLOTS;
         Frame frame = {.size = sizeof(frame), .base = frames + selected * spacing, .bytes = slot};
-        if (!trace(file, "OFFER", i, selected)) return 0;
         Picture p = {.size = sizeof(p)};
         int rc;
+        uint64_t before = time_us();
         if (i < COUNT) {
-            Input input = {.size = sizeof(input), .data = base + i * INPUT, .bytes = lengths[i],
-                           .pts = 90000 + display_order[i] * 3600, .dts = 86400 + i * 3600};
-            if (!trace(file, "INPUT_PTS", i, input.pts) || !trace(file, "INPUT_DTS", i, input.dts)) return 0;
+            unsigned position = !i ? 0 : (i & 1) ? i + 1 : i - 1;
+            Input input = {.size = sizeof(input), .data = base + offsets[i], .bytes = lengths[i],
+                           .pts = 90000 + position * 3600, .dts = 86400 + i * 3600};
             rc = sceVideodec2Decode(decoder_handle, &input, &frame, &p);
         } else {
+            ++flushes;
             rc = sceVideodec2Flush(decoder_handle, &frame, &p);
         }
-        int logged = trace(file, i < COUNT ? "DECODE" : "FLUSH", rc, frame.accepted);
-        logged &= trace(file, "PICTURE", p.error, p.valid);
-        if (!logged || rc || p.error || frame.accepted > 1)
+        uint64_t after = time_us();
+        if (before < previous || after < before || rc || p.error || frame.accepted > 1) {
+            trace(file, i < COUNT ? "DECODE_ERROR" : "FLUSH_ERROR", rc, i);
+            trace(file, "PICTURE_ERROR", p.error, frame.accepted);
             return 0;
+        }
+        calls += after - before;
         // Par prudence, conserver aussi les offres non acceptées jusqu’à AVC_DELETE.
         state[selected] = frame.accepted ? PENDING : UNUSED;
         if (!p.valid) {
@@ -156,19 +182,46 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
             trace(file, "UNKNOWN_FRAME", -1, 0);
             return 0;
         }
-        if (!trace(file, "SURFACE", i, j)) return 0;
         if (!verify_picture(file, &p, slot, seen))
             return 0;
         sync_lines(p.base, spacing);
         AvcInfo info = {.size = sizeof(info)};
         rc = sceVideodec2GetPictureInfo(&p, &info, NULL);
-        if (!trace(file, "PTS", rc, info.pts) || rc || info.size != sizeof(info) ||
-            info.valid != 1 || info.pts != 90000 + seen * 3600)
+        if (rc || info.size != sizeof(info) || info.valid != 1 || info.pts != 90000 + seen * 3600) {
+            trace(file, "PTS_ERROR", rc, info.pts);
             return 0;
+        }
         state[j] = RETURNED;
-        if (!trace(file, "RETURNED", i, j)) return 0;
+        ++returns[j];
         ++seen;
+        uint64_t now = time_us();
+        if (now < after) return 0;
+        checks += now - after;
+        uint64_t gap = now - previous;
+        if (gap > worst) worst = gap;
+        if (gap > 40000) ++over;
+        previous = now;
+        if (seen == 1 && (!trace(file, "PITCH", 0, p.pitch) || !trace(file, "STRIDE", 0, p.stride)))
+            return 0;
+        if ((seen == 1 || seen % 50 == 0 || seen == COUNT) &&
+            (!trace(file, "PTS", seen, info.pts) || !trace(file, "PROGRESS_US", seen, now - start)))
+            return 0;
     }
-    if (!trace(file, "REOFFERS", reused ? 0 : -1, reused) || !reused) return 0;
-    return trace(file, "FRAMES", seen == COUNT ? 0 : -1, seen) && seen == COUNT;
+    uint64_t elapsed = previous - start;
+    if (!elapsed || seen != COUNT) {
+        trace(file, "INCOMPLETE", -1, seen);
+        return 0;
+    }
+    unsigned recycled = 0;
+    for (unsigned j = 0; j < SLOTS; ++j) {
+        if (!trace(file, "SLOT_RETURNS", j, returns[j])) return 0;
+        if (returns[j]) recycled += returns[j] - 1;
+    }
+    return trace(file, "FRAMES", 0, seen) && trace(file, "FLUSHES", 0, flushes) &&
+           trace(file, "NV12_BYTES", 0, sizeof pixels * seen) &&
+           trace(file, "REOFFERS", 0, reused) && trace(file, "RECYCLED", 0, recycled) &&
+           trace(file, "API_US", 0, calls) && trace(file, "VERIFY_US", 0, checks) &&
+           trace(file, "ELAPSED_US", 0, elapsed) && trace(file, "MAX_GAP_US", 0, worst) &&
+           trace(file, "GAPS_OVER_40MS", 0, over) &&
+           trace(file, "MILLI_FPS", 0, 1000000000ULL * seen / elapsed) && recycled > 0;
 }

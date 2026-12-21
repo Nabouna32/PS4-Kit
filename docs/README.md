@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.9 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
+> Version : 1.10 | Dernière mise à jour : 2026-12-21 04:47 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149)
 
@@ -14,6 +14,7 @@ Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique
 | Compiler avec PS4 Kit | [Premier exécutable](profil-llvm22.md) · [Construire un export](sdk-llvm22.md) |
 | Comprendre le rendu natif ou hors écran | [EGL natif](mesa-native.md) · [Rendu hors écran](mesa-offscreen.md) |
 | Utiliser la présentation sur PS4 | [VideoOut et durée de vie des images](videoout.md) |
+| Qualifier les codecs et la 4K | [Parcours vidéo](video-codecs.md) |
 | Travailler sur les surfaces ou les performances | [Plans NV12](nv12.md) · [Mesures GPU](gpu-thread-performance.md) |
 | Retrouver l’origine d’une décision | [Retours ReXGlue](rexglue-ports.md) · [Notes historiques](archive/merge-notes/) |
 
