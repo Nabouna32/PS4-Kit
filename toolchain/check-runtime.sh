@@ -43,7 +43,10 @@ echo "PASS volumes"
 "${HOST_CC:-clang-22}" -std=c11 -O1 -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-audio-mix.c -o "$tmp/mix"
 timeout 15 "$tmp/mix"
 python3 -B toolchain/test-diff-orbis-sdk.py
+"${HOST_CC:-clang-22}" -std=c11 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-resource-budget.c -o "$tmp/resources"
+timeout 10 "$tmp/resources"
 if (( $# )); then
+    PS4_KIT_MODE=debug "$1/bin/ps4-kit-cc" -DKIT_NATIVE toolchain/test-resource-budget.c -o "$tmp/native-resources"
     python3 -B toolchain/test-compiler-selection.py
     python3 -B toolchain/test-orbis-abi.py "$1"
     bash toolchain/test-unified-sdk.sh "$1"
