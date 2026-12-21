@@ -67,6 +67,8 @@ static int write_samples(FILE *file, const Timings *samples)
     return fflush(file) == 0;
 }
 
+static uint64_t time_us(void);
+
 static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigned index, Timings *times)
 {
     size_t stride = p->stride ? p->stride : p->pitch;
@@ -200,7 +202,13 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
         }
         Timings *t = &samples[seen];
         ++t->calls;
-        t->decode + t->flush += after - before;
+        if (i < COUNT) {
+            t->decode += after - before;
+            decode += after - before;
+        } else {
+            t->flush += after - before;
+            flush += after - before;
+        }
         // Par prudence, conserver aussi les offres non acceptées jusqu’à AVC_DELETE.
         state[selected] = frame.accepted ? PENDING : UNUSED;
         if (!p.valid) {
