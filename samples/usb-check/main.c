@@ -5,55 +5,92 @@
 #include <string.h>
 
 #ifdef __ORBIS__
+#include <orbis/libkernel.h>
+#include <orbis/Sysmodule.h>
 #define LOG_DIR "/data/ps4-kit"
-extern int sceKernelDebugOutText(int, const char *);
 #endif
 
 static int record(FILE *log, const char *line)
 {
 #ifdef __ORBIS__
-    sceKernelDebugOutText(0, line);
+    sceKernelDebugOutText(0, "%s", line);
 #endif
     return log && fputs(line, log) >= 0 && fflush(log) == 0;
+}
+
+typedef struct {
+    struct stat posix, native;
+    int posix_rc, native_rc;
+} Identity;
+
+static int inspect(FILE *log, const char *path, const char *label,
+                   const Identity *parent, Identity *id)
+{
+    char line[320];
+    const int flags = O_RDONLY | O_NONBLOCK | O_DIRECTORY | O_NOFOLLOW;
+    id->posix_rc = stat(path, &id->posix) ? errno : 0;
+    int fd = open(path, flags, 0);
+    int access_error = fd < 0 ? errno : 0;
+    int close_error = fd >= 0 && close(fd) ? errno : 0;
+    Ps4KitVolume volume;
+    int capacity = ps4_kit_volume_probe(path, &volume);
+    int distinct = !parent || parent->posix_rc || id->posix_rc ? -1 :
+                   id->posix.st_dev != parent->posix.st_dev;
+    int changed = id->posix_rc || capacity ? -1 : volume.device != (uint64_t)id->posix.st_dev;
+    snprintf(line, sizeof line,
+             "USB262 %s stat=%d distinct=%d open=%d close=%d capacity=%d changed=%d MiB=%llu\n",
+             label, id->posix_rc, distinct, access_error, close_error, capacity, changed,
+             capacity ? 0ULL : (unsigned long long)(volume.total_bytes >> 20));
+    int ok = record(log, line);
+#ifdef __ORBIS__
+    id->native_rc = sceKernelStat(path, &id->native);
+    int handle = sceKernelOpen(path, flags, 0);
+    int closed = handle < 0 ? 0 : sceKernelClose(handle);
+    int native_distinct = !parent || parent->native_rc || id->native_rc ? -1 :
+                          id->native.st_dev != parent->native.st_dev;
+    snprintf(line, sizeof line,
+             "USB262 %s kstat=%08x distinct=%d kopen=%08x kclose=%08x\n",
+             label, (unsigned)id->native_rc, native_distinct,
+             handle < 0 ? (unsigned)handle : 0u, (unsigned)closed);
+    ok &= record(log, line);
+#endif
+    return ok;
 }
 
 int main(int argc, char **argv)
 {
 #ifdef __ORBIS__
     (void)argc; (void)argv;
-    const char *root = "/mnt";
+    const char *root = "";
     if (mkdir(LOG_DIR, 0777) && errno != EEXIST) return 1;
-    FILE *log = fopen(LOG_DIR "/usb-260.log", "a");
+    FILE *log = fopen(LOG_DIR "/usb-262.log", "a");
 #else
     if (argc != 2 || argv[1][0] != '/' || strlen(argv[1]) > 220) return 2;
     const char *root = argv[1];
     FILE *log = stdout;
 #endif
-    char line[192];
-    struct stat parent;
-    int base = stat(root, &parent) ? errno : 0;
-    snprintf(line, sizeof line, "USB260 BEGIN time=%lld parent=%d\n",
-             (long long)time(NULL), base);
+    char line[128], path[256];
+    snprintf(line, sizeof line, "USB262 BEGIN time=%lld\n", (long long)time(NULL));
     int ok = record(log, line);
-    for (int i = 0; i < 8; ++i) {
-        char path[256];
-        snprintf(path, sizeof path, "%s/usb%d", root, i);
-        struct stat slot;
-        int status = stat(path, &slot) ? errno : 0;
-        int distinct = base || status ? -1 : slot.st_dev != parent.st_dev;
-        int fd = open(path, O_RDONLY | O_NONBLOCK | O_DIRECTORY | O_NOFOLLOW, 0);
-        int access_error = fd < 0 ? errno : 0;
-        int close_error = fd >= 0 && close(fd) ? errno : 0;
-        Ps4KitVolume volume;
-        int capacity = ps4_kit_volume_probe(path, &volume);
-        int changed = status || capacity ? -1 : volume.device != (uint64_t)slot.st_dev;
-        snprintf(line, sizeof line,
-                 "USB260 slot=%d stat=%d distinct=%d open=%d close=%d capacity=%d changed=%d MiB=%llu\n",
-                 i, status, distinct, access_error, close_error, capacity, changed,
-                 capacity ? 0ULL : (unsigned long long)(volume.total_bytes >> 20));
-        ok &= record(log, line);
+    Identity base, slot, control;
+    const char *controls[] = {"/", "/data", "/app0"};
+    for (size_t i = 0; i < sizeof controls / sizeof *controls; ++i) {
+        snprintf(path, sizeof path, "%s%s", root, controls[i]);
+        ok &= inspect(log, path, controls[i], NULL, &control);
     }
-    ok &= record(log, "USB260 END\n");
+    snprintf(path, sizeof path, "%s/mnt", root);
+    ok &= inspect(log, path, "/mnt", NULL, &base);
+    for (int i = 0; i < 8; ++i) {
+        snprintf(path, sizeof path, "%s/mnt/usb%d", root, i);
+        snprintf(line, sizeof line, "slot=%d", i);
+        ok &= inspect(log, path, line, &base, &slot);
+    }
+#ifdef __ORBIS__
+    int module = sceSysmoduleIsLoaded(ORBIS_SYSMODULE_USB_STORAGE);
+    snprintf(line, sizeof line, "USB262 UsbStorage=%08x\n", (unsigned)module);
+    ok &= record(log, line);
+#endif
+    ok &= record(log, "USB262 END\n");
     if (log && fclose(log)) ok = 0;
     return ok ? 0 : 1;
 }
