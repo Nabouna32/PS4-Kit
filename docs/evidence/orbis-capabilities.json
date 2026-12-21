@@ -1,0 +1,1188 @@
+{
+  "archive": [
+    "MicrosoftCSharp.so",
+    "MonoCSharp.so",
+    "MonoCairo.so",
+    "MonoDataSqlite.so",
+    "MonoDataTds.so",
+    "MonoDynamicInterpreter.so",
+    "MonoSecurity.so",
+    "SMDiagnostics.so",
+    "ScePlayStationCore.so",
+    "ScePlayStationHighLevelUI2.so",
+    "ScePlayStationHighLevelUI2Platform.so",
+    "ScePlayStationIme.so",
+    "ScePlayStationJson.so",
+    "ScePlayStationOrbis.so",
+    "ScePlayStationOrbisSpeech.so",
+    "SceVsh.so",
+    "SceVshAccessor.so",
+    "SceVshAccessorDb.so",
+    "SceVshAccessorDbNotify.so",
+    "SceVshAppDbWrapper.so",
+    "SceVshAppInstUtilWrapper.so",
+    "SceVshAutoMounterWrapper.so",
+    "SceVshBackupRestoreUtil.so",
+    "SceVshDataTransfer.so",
+    "SceVshDbPreparationWrapper.so",
+    "SceVshDbRecoveryUtilityWrapper.so",
+    "SceVshDbShared.so",
+    "SceVshErrorDialogUtilWrapper.so",
+    "SceVshEventServiceWrapper.so",
+    "SceVshFileSelector.so",
+    "SceVshFriend.so",
+    "SceVshGameListRetrieverWrapper.so",
+    "SceVshGlsGlsSharedMediaView.so",
+    "SceVshGlsNativeCall.so",
+    "SceVshGriefReportStorage.so",
+    "SceVshJsExtension.so",
+    "SceVshKernelSysWrapper.so",
+    "SceVshLx.so",
+    "SceVshMarlinDownloaderWrapper.so",
+    "SceVshMessagesDbAccessLib.so",
+    "SceVshMimeType.so",
+    "SceVshMorpheusUpdWrapper.so",
+    "SceVshMyGameList.so",
+    "SceVshNpAppInfo.so",
+    "SceVshNpAsm.so",
+    "SceVshNpAuCheck.so",
+    "SceVshNpCommon.so",
+    "SceVshNpIdMapper.so",
+    "SceVshNpManager.so",
+    "SceVshNpPapc.so",
+    "SceVshNpRifManager.so",
+    "SceVshNpServiceChecker.so",
+    "SceVshNpServiceChecker2.so",
+    "SceVshNpSns.so",
+    "SceVshNpTmdb.so",
+    "SceVshNpTrophy.so",
+    "SceVshNpUds.so",
+    "SceVshNpWebapi.so",
+    "SceVshOrbisAbstractStorage.so",
+    "SceVshOrbisBgft.so",
+    "SceVshOrbisContentManager.so",
+    "SceVshPartyCommon.so",
+    "SceVshPasscode.so",
+    "SceVshPatchCheckerClientWrapper.so",
+    "SceVshProfileCache.so",
+    "SceVshPsnMessageUtil.so",
+    "SceVshPsnUtil.so",
+    "SceVshRegistry.so",
+    "SceVshRequestShareScreen.so",
+    "SceVshRequestShareStorageWrapper.so",
+    "SceVshSQLite.so",
+    "SceVshSQLiteAux.so",
+    "SceVshSessionInvitation.so",
+    "SceVshShareGuideScene.so",
+    "SceVshShareServerPostWrapper.so",
+    "SceVshShellCoreUtilWrapper.so",
+    "SceVshStickerStickerLibAccessor.so",
+    "SceVshSysUtilWrapper.so",
+    "SceVshSyscallWrapper.so",
+    "SceVshSysfileUtilWrapper.so",
+    "SceVshSystemLoggerUtilWrapper.so",
+    "SceVshSystemLoggerWrapper.so",
+    "SceVshTheme.so",
+    "SceVshUpdateServiceWrapper.so",
+    "SceVshUsbStorageScene.so",
+    "SceVshUserServiceWrapper.so",
+    "SceVshVideoPlayer.so",
+    "SceVshVideoServiceWrapper.so",
+    "SceVshVoiceMsgVoiceMsgWrapper.so",
+    "SceVshVrEnvironment.so",
+    "SceVshWebBrowser.so",
+    "SceVshWebViewDialog.so",
+    "SceVshWebbrowserXdbWrapper.so",
+    "SceVshWebbrowserXutilWrapper.so",
+    "System.so",
+    "SystemComponentModelComposition.so",
+    "SystemComponentModelDataAnnotations.so",
+    "SystemCore.so",
+    "SystemData.so",
+    "SystemDataServicesClient.so",
+    "SystemIOCompression.so",
+    "SystemIOCompressionFileSystem.so",
+    "SystemNet.so",
+    "SystemNetHttp.so",
+    "SystemNetHttpWebRequest.so",
+    "SystemNumerics.so",
+    "SystemRuntimeSerialization.so",
+    "SystemServiceModel.so",
+    "SystemServiceModelInternals.so",
+    "SystemServiceModelWeb.so",
+    "SystemTransactions.so",
+    "SystemWebServices.so",
+    "SystemWindows.so",
+    "SystemXml.so",
+    "SystemXmlLinq.so",
+    "SystemXmlSerialization.so",
+    "WebAppBundle.so",
+    "libSceAbstractDailymotion.so",
+    "libSceAbstractFacebook.so",
+    "libSceAbstractLocal.so",
+    "libSceAbstractStorage.so",
+    "libSceAbstractTwitter.so",
+    "libSceAbstractYoutube.so",
+    "libSceAjm.so",
+    "libSceAppContent.so",
+    "libSceAppContentIro.so",
+    "libSceAppContentSc.so",
+    "libSceAppInstUtil.so",
+    "libSceAppMessaging.so",
+    "libSceAt9Enc.so",
+    "libSceAudio3d.so",
+    "libSceAudioDeviceControl.so",
+    "libSceAudioIn.so",
+    "libSceAudioOut.so",
+    "libSceAudioOutDeviceService.so",
+    "libSceAudioOutSparkControl.so",
+    "libSceAudiodec.so",
+    "libSceAudiodecCpu.so",
+    "libSceAudiodecCpuDdp.so",
+    "libSceAudiodecCpuDtsHdLbr.so",
+    "libSceAudiodecCpuHevag.so",
+    "libSceAudiodecCpuM4aac.so",
+    "libSceAutoMounterClient.so",
+    "libSceAvPlayer.so",
+    "libSceAvPlayerStreaming.so",
+    "libSceAvSetting.so",
+    "libSceAvSettingDebug.so",
+    "libSceAvcap.so",
+    "libSceBackupRestoreUtil.so",
+    "libSceBeisobmf.so",
+    "libSceBemp2sys.so",
+    "libSceBgft.so",
+    "libSceBluetoothHid.so",
+    "libSceCamera.so",
+    "libSceCdlgUtilServer.so",
+    "libSceClSysCallWrapper.so",
+    "libSceCommonDialog.so",
+    "libSceCompanionHttpd.so",
+    "libSceCompanionUtil.so",
+    "libSceComposite.so",
+    "libSceContentBinder.so",
+    "libSceContentDelete.so",
+    "libSceContentExport.so",
+    "libSceContentSearch.so",
+    "libSceConvertKeycode.so",
+    "libSceCoredump.so",
+    "libSceCoredump_debug.so",
+    "libSceCustomMusicCore.so",
+    "libSceCustomMusicService.so",
+    "libSceDataTransfer.so",
+    "libSceDbgAudioOut.so",
+    "libSceDbgKeyboard.so",
+    "libSceDbgPlayGo.so",
+    "libSceDbgVideoOut.so",
+    "libSceDepth.so",
+    "libSceDeviceService.so",
+    "libSceDiscId.so",
+    "libSceDiscMap.so",
+    "libSceDtcpIp.so",
+    "libSceEditMp4.so",
+    "libSceErrorDialog.so",
+    "libSceFiber.so",
+    "libSceFios2.so",
+    "libSceFont.so",
+    "libSceFontFt.so",
+    "libSceFreeType.so",
+    "libSceFreeTypeHinter.so",
+    "libSceFreeTypeOptOl.so",
+    "libSceFreeTypeSubFunc.so",
+    "libSceGameCustomDataDialog.so",
+    "libSceGameCustomDataDialogCompat.so",
+    "libSceGameLiveStreaming.so",
+    "libSceGameLiveStreamingCompat.so",
+    "libSceGameLiveStreaming_debug.so",
+    "libSceGameUpdate.so",
+    "libSceGnmDebugModuleReset.so",
+    "libSceGnmDebugReset.so",
+    "libSceGnmDriver.so",
+    "libSceGnmDriverCompat.so",
+    "libSceGnmDriverResourceRegistration.so",
+    "libSceGvMp4Parser.so",
+    "libSceHidControl.so",
+    "libSceHmd.so",
+    "libSceHmdDistortion.so",
+    "libSceHmdSetupDialog.so",
+    "libSceHttp.so",
+    "libSceIduUtil.so",
+    "libSceIme.so",
+    "libSceImeBackend.so",
+    "libSceImeDialog.so",
+    "libSceInjectedBundle.so",
+    "libSceInvitationDialog.so",
+    "libSceInvitationDialogCompat.so",
+    "libSceIpmi.so",
+    "libSceIpmiDbg.so",
+    "libSceJitBridge.so",
+    "libSceJpegDec.so",
+    "libSceJpegDec_jvm.so",
+    "libSceJpegEnc.so",
+    "libSceJpegParser.so",
+    "libSceJson2.so",
+    "libSceKbEmulate.so",
+    "libSceKeyboard.so",
+    "libSceLibcInternal.so",
+    "libSceLibcInternalExt.so",
+    "libSceLibreSSL.so",
+    "libSceLncUtil.so",
+    "libSceLoginDialog.so",
+    "libSceLoginService.so",
+    "libSceM4aacEnc.so",
+    "libSceMbus.so",
+    "libSceMbusDebug.so",
+    "libSceMetadataReaderWriter.so",
+    "libSceMouse.so",
+    "libSceMove.so",
+    "libSceMoveTracker.so",
+    "libSceMsgDialog.so",
+    "libSceMusicCoreServerClient.so",
+    "libSceMusicCoreServerClientJsEx.so",
+    "libSceMusicPlayerService.so",
+    "libSceNet.so",
+    "libSceNetBwe.so",
+    "libSceNetCtl.so",
+    "libSceNetCtlAp.so",
+    "libSceNetCtlApDialog.so",
+    "libSceNetCtlApIpcInt.so",
+    "libSceNetCtlForNpToolkit.so",
+    "libSceNetCtlV6.so",
+    "libSceNetDebug.so",
+    "libSceNgs2.so",
+    "libSceNpAuth.so",
+    "libSceNpAuthCompat.so",
+    "libSceNpCommerce.so",
+    "libSceNpCommon.so",
+    "libSceNpCommonCompat.so",
+    "libSceNpFriendListDialog.so",
+    "libSceNpFriendListDialogCompat.so",
+    "libSceNpGriefReport.so",
+    "libSceNpManager.so",
+    "libSceNpManagerCompat.so",
+    "libSceNpManagerForToolkit.so",
+    "libSceNpManagerIsPlusMember.so",
+    "libSceNpMatching2.so",
+    "libSceNpMatching2Compat.so",
+    "libSceNpParty.so",
+    "libSceNpPartyCompat.so",
+    "libSceNpProfileDialog.so",
+    "libSceNpProfileDialogCompat.so",
+    "libSceNpScore.so",
+    "libSceNpScoreCompat.so",
+    "libSceNpSignaling.so",
+    "libSceNpSignalingCompat.so",
+    "libSceNpSnsDailymotionDialog.so",
+    "libSceNpSnsFacebookDialog.so",
+    "libSceNpSnsTwitchDialog.so",
+    "libSceNpSnsYouTubeDialog.so",
+    "libSceNpTrophy.so",
+    "libSceNpTus.so",
+    "libSceNpTusCompat.so",
+    "libSceNpUniversalDataSystem.so",
+    "libSceNpUtility.so",
+    "libSceNpUtilityCompat.so",
+    "libSceNpWebApi.so",
+    "libSceNpWebApiCompat.so",
+    "libSceOpenPsId.so",
+    "libSceOpusCeltDec.so",
+    "libSceOpusCeltEnc.so",
+    "libSceOrbisCompatForVideoService.so",
+    "libScePad.so",
+    "libScePadTracker.so",
+    "libScePatchCheckerClient.so",
+    "libScePigletv2VSH.so",
+    "libScePlayGo.so",
+    "libScePlayGoDialog.so",
+    "libScePlayReady.so",
+    "libScePngDec.so",
+    "libScePngDec_jvm.so",
+    "libScePngEnc.so",
+    "libScePosix.so",
+    "libScePrecompiledShaders.so",
+    "libSceProfileCacheExternal.so",
+    "libScePs2EmuMenuDialog.so",
+    "libScePsm.so",
+    "libScePsmKitSystem.so",
+    "libScePsmUtil.so",
+    "libSceRandom.so",
+    "libSceRazorCpu.so",
+    "libSceRegMgr.so",
+    "libSceRemoteplay.so",
+    "libSceRnpsInjectedBundle.so",
+    "libSceRtc.so",
+    "libSceRudp.so",
+    "libSceSaveData.so",
+    "libSceSaveDataDialog.so",
+    "libSceScm.so",
+    "libSceScreenShot.so",
+    "libSceScreenShotDrc.so",
+    "libSceShareFactoryUtil.so",
+    "libSceSharePlay.so",
+    "libSceSharePlayCompat.so",
+    "libSceShareUtility.so",
+    "libSceShellCoreUtil.so",
+    "libSceSigninDialog.so",
+    "libSceSocialScreen.so",
+    "libSceSocialScreenDialog.so",
+    "libSceSpSysCallWrapper.so",
+    "libSceSrcUtl.so",
+    "libSceSsl.so",
+    "libSceSysCore.so",
+    "libSceSysUtil.so",
+    "libSceSysmodule.so",
+    "libSceSystemGesture.so",
+    "libSceSystemLogger.so",
+    "libSceSystemService.so",
+    "libSceSystemServiceActivateHevc.so",
+    "libSceSystemServiceActivateHevcSoft.so",
+    "libSceSystemServiceActivateMpeg2.so",
+    "libSceSystemServiceAppLaunchLink.so",
+    "libSceSystemServiceClosedCaption.so",
+    "libSceSystemServiceDbg.so",
+    "libSceSystemServiceEyeToEyeDistance.so",
+    "libSceSystemServiceForShellCoreOnly.so",
+    "libSceSystemServicePartyVoice.so",
+    "libSceSystemServicePlatformPrivacy.so",
+    "libSceSystemServicePowerControl.so",
+    "libSceSystemServicePowerSaveLevel.so",
+    "libSceSystemServicePs2Emu.so",
+    "libSceSystemServicePsmKit.so",
+    "libSceSystemServiceStore.so",
+    "libSceSystemServiceSuspend.so",
+    "libSceSystemServiceTelemetry.so",
+    "libSceSystemServiceTournamentMlg.so",
+    "libSceSystemServiceUdsApp.so",
+    "libSceSystemServiceVideoServiceWebApp.so",
+    "libSceSystemServiceVoiceRecognition.so",
+    "libSceSystemServiceWebApp.so",
+    "libSceSystemServiceWebBrowser.so",
+    "libSceSystemService_jvm.so",
+    "libSceSystemStateMgr.so",
+    "libSceTextToSpeech.so",
+    "libSceUlt.so",
+    "libSceUpdateService.so",
+    "libSceUsbStorage.so",
+    "libSceUsbStorageAux.so",
+    "libSceUsbStorageDialog.so",
+    "libSceUsbd.so",
+    "libSceUserService.so",
+    "libSceUserServiceForNpToolkit.so",
+    "libSceUserServiceForShellCore.so",
+    "libSceVdecCore.so",
+    "libSceVdecSavc.so",
+    "libSceVdecSavc2.so",
+    "libSceVdecShevc.so",
+    "libSceVdecsw.so",
+    "libSceVdecwrap.so",
+    "libSceVideoCoreInterface.so",
+    "libSceVideoCoreServerInterface.so",
+    "libSceVideoDecoderArbitration.so",
+    "libSceVideoNativeExtEssential.so",
+    "libSceVideoOut.so",
+    "libSceVideoOutAniso.so",
+    "libSceVideoOutBaseMode4k.so",
+    "libSceVideoOutExtra.so",
+    "libSceVideoOutHdr.so",
+    "libSceVideoOutRawEdid.so",
+    "libSceVideoRecording.so",
+    "libSceVideodec.so",
+    "libSceVideodec2.so",
+    "libSceVoice.so",
+    "libSceVoiceQoS.so",
+    "libSceVrServiceDialog.so",
+    "libSceVrTracker.so",
+    "libSceVrTrackerDeviceRejection.so",
+    "libSceVrTrackerFourDeviceAllowed.so",
+    "libSceWebBrowserDialog.so",
+    "libSceWebBrowserInjectedBundle.so",
+    "libSceWebCdlgInjectedBundle.so",
+    "libSceWkFontConfig.so",
+    "libSceXml.so",
+    "libSceZlib.so",
+    "libc_setjmp.so",
+    "libkernel.so",
+    "libkernel_avlfmem.so",
+    "libkernel_cpumode.so",
+    "libkernel_dmem_aliasing.so",
+    "libkernel_dmem_aliasing2.so",
+    "libkernel_dmem_aliasing2_for_dev.so",
+    "libkernel_exception.so",
+    "libkernel_jvm.so",
+    "libkernel_module_info.so",
+    "libkernel_module_load_check.so",
+    "libkernel_pre250mmap.so",
+    "libkernel_ps2emu.so",
+    "libkernel_psmkit.so",
+    "libkernel_qadisc.so",
+    "libkernel_sys.so",
+    "libkernel_sysc_se.so",
+    "libkernel_unity.so",
+    "libmonosgen.so",
+    "libsceHmdReprojectionMultilayer.so",
+    "libsceNpEulaDialog.so",
+    "mscorlib.so"
+  ],
+  "export": [
+    "libSceAudioOut.so",
+    "libSceGnmDriver.so",
+    "libSceLibcInternal.so",
+    "libSceNet.so",
+    "libSceNetCtl.so",
+    "libScePad.so",
+    "libSceSysmodule.so",
+    "libSceSystemService.so",
+    "libSceUserService.so",
+    "libSceVideoOut.so",
+    "libSceVideodec2.so",
+    "libkernel.so"
+  ],
+  "headers": {
+    "orbis/AbstractFacebook.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/AbstractLocal.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/AbstractStorage.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/AbstractTwitter.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/AbstractYoutube.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Ajm.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/AppContent.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/AppInstUtil.h": {
+      "c": "unknown type name 'bool'",
+      "cpp": "OK"
+    },
+    "orbis/AppMessaging.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/At9Enc.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Audio3d.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/AudioIn.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/AudioOut.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Audiodec.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/AudiodecCpu.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/AudiodecCpuHevag.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/AvPlayer.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/AvPlayerStreaming.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/AvSetting.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/BackupRestoreUtil.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Bgft.h": {
+      "c": "unknown type name 'size_t'",
+      "cpp": "unknown type name 'size_t'"
+    },
+    "orbis/BluetoothHid.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Camera.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/CommonDialog.h": {
+      "c": "unknown type name 'size_t'",
+      "cpp": "unknown type name 'size_t'"
+    },
+    "orbis/CompanionHttpd.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/CompanionUtil.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Composite.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/ContentDelete.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/ContentExport.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/ConvertKeycode.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/CoreIPC.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/DataTransfer.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/DbgKeyboard.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/DbgPlayGo.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/DbgVideoOut.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Depth.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/DeviceService.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/DiscMap.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/EditMp4.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/ErrorDialog.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Fiber.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Fios2.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Font.h": {
+      "c": "'orbis/_types/font.h' file not found",
+      "cpp": "'orbis/_types/font.h' file not found"
+    },
+    "orbis/FontFt.h": {
+      "c": "'orbis/_types/font.h' file not found",
+      "cpp": "'orbis/_types/font.h' file not found"
+    },
+    "orbis/GameCustomDataDialog.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/GameLiveStreaming.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/GnmDriver.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/HidControl.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Hmd.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/HmdSetupDialog.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Http.h": {
+      "c": "unknown type name 'bool'",
+      "cpp": "OK"
+    },
+    "orbis/ImageUtil.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Ime.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/ImeBackend.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/ImeDialog.h": {
+      "c": "unknown type name 'uint64_t'",
+      "cpp": "unknown type name 'uint64_t'"
+    },
+    "orbis/InjectedBundle.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/InvitationDialog.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Ipmi.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/JitBridge.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/JpegDec.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/JpegEnc.h": {
+      "c": "unknown type name 'OrbisJpgEncOutputInfo'; did you mean 'OrbisJpegEncOutputInfo'?",
+      "cpp": "unknown type name 'OrbisJpgEncOutputInfo'; did you mean 'OrbisJpegEncOutputInfo'?"
+    },
+    "orbis/JscCompiler.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Json.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Json2.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/KbEmulate.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Keyboard.h": {
+      "c": "unknown type name 'bool'",
+      "cpp": "OK"
+    },
+    "orbis/LibcInternal.h": {
+      "c": "cannot redeclare builtin function '__sync_fetch_and_add_16'",
+      "cpp": "cannot redeclare builtin function '__sync_fetch_and_add_16'"
+    },
+    "orbis/LoginDialog.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/LoginService.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/M4aacEnc.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/ManxWtf.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/MetadataReaderWriter.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Mouse.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Move.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/MoveTracker.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/MsgDialog.h": {
+      "c": "unknown type name 'size_t'",
+      "cpp": "unknown type name 'size_t'"
+    },
+    "orbis/MusicCoreServerClient.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/MusicCoreServerClientJsEx.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Net.h": {
+      "c": "unknown type name 'size_t'",
+      "cpp": "unknown type name 'size_t'"
+    },
+    "orbis/NetCtl.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/NetCtlApDialog.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Ngs2.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/NpAuth.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/NpCommerce.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/NpCommon.h": {
+      "c": "unknown type name 'size_t'",
+      "cpp": "unknown type name 'size_t'"
+    },
+    "orbis/NpFriendListDialog.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/NpManager.h": {
+      "c": "unknown type name 'size_t'",
+      "cpp": "unknown type name 'size_t'"
+    },
+    "orbis/NpMatching2.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/NpParty.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/NpProfileDialog.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/NpScore.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/NpSignaling.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/NpSns.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/NpSnsFacebookDialog.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/NpTrophy.h": {
+      "c": "unknown type name 'size_t'",
+      "cpp": "unknown type name 'size_t'"
+    },
+    "orbis/NpTus.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/NpUtility.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/NpWebApi.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/OrbisCompat.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/OrbisCompatForVideoService.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Pad.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/PadTracker.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Pigletv2VSH.h": {
+      "c": "unknown type name 'uint32_t'",
+      "cpp": "unknown type name 'uint32_t'"
+    },
+    "orbis/PlayGoDialog.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/PlayReady.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/PngDec.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/PngEnc.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Psm.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/PsmKitSystem.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/PsmUtil.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Random.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/RegMgr.h": {
+      "c": "unknown type name 'size_t'",
+      "cpp": "unknown type name 'size_t'"
+    },
+    "orbis/Remoteplay.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Rtc.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Rudp.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/SaveData.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/SaveDataDialog.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Scm.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/ScreenShot.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/ShareFactoryUtil.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/SharePlay.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/ShareUtility.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/ShellUIUtil.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/SigninDialog.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/SocialScreen.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/SocialScreenDialog.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Ssl.h": {
+      "c": "unknown type name 'size_t'",
+      "cpp": "unknown type name 'size_t'"
+    },
+    "orbis/SysCore.h": {
+      "c": "unknown type name 'OrbisAppInfo'",
+      "cpp": "unknown type name 'OrbisAppInfo'"
+    },
+    "orbis/SysUtil.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Sysmodule.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/SystemGesture.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/SystemService.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Ult.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/UpdateService.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/UsbStorage.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Usbd.h": {
+      "c": "'libusb.h' file not found",
+      "cpp": "'libusb.h' file not found"
+    },
+    "orbis/UserService.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/VdecCore.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/VideoCoreServerInterface.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/VideoOut.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/VideoRecording.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Videodec.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Videodec2.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Voice.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/VoiceQoS.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/VrServiceDialog.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/VrTracker.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/WebAppBundle.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/WebBrowserDialog.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/WebBrowserInjectedBundle.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/WebCdlgInjectedBundle.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/WebKit2.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/WebKit2ForVideoService.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/WebKit2Secure.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/WkFontConfig.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Xml.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/Zlib.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/libc.h": {
+      "c": "cannot redeclare builtin function '__sync_fetch_and_add_16'",
+      "cpp": "cannot redeclare builtin function '__sync_fetch_and_add_16'"
+    },
+    "orbis/libkernel.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/libmonocompiler.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/libmonocompilerbridge.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "orbis/libmonovm.h": {
+      "c": "must use 'struct' tag to refer to type 'MonoClass'",
+      "cpp": "OK"
+    },
+    "orbis/libmonovmbridge.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "ps4-kit/diagnostics.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "ps4-kit/nv12-copy.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "ps4-kit/nv12.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "ps4-kit/p010.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "ps4-kit/videodec2.h": {
+      "c": "OK",
+      "cpp": "OK"
+    },
+    "ps4-kit/window.h": {
+      "c": "OK",
+      "cpp": "OK"
+    }
+  },
+  "kit": "92ad830d899196f1ab09c0ac976e5eddc69e4e6b",
+  "links": {
+    "sceAudioOutInit": {
+      "debug/c": "OK",
+      "debug/cpp": "OK",
+      "release/c": "OK",
+      "release/cpp": "OK"
+    },
+    "sceGnmAreSubmitsAllowed": {
+      "debug/c": "OK",
+      "debug/cpp": "OK",
+      "release/c": "OK",
+      "release/cpp": "OK"
+    },
+    "sceKernelGetProcessTime": {
+      "debug/c": "OK",
+      "debug/cpp": "OK",
+      "release/c": "OK",
+      "release/cpp": "OK"
+    },
+    "sceNetCtlGetInfo": {
+      "debug/c": "OK",
+      "debug/cpp": "OK",
+      "release/c": "OK",
+      "release/cpp": "OK"
+    },
+    "sceNetSocket": {
+      "debug/c": "OK",
+      "debug/cpp": "OK",
+      "release/c": "OK",
+      "release/cpp": "OK"
+    },
+    "scePadInit": {
+      "debug/c": "OK",
+      "debug/cpp": "OK",
+      "release/c": "OK",
+      "release/cpp": "OK"
+    },
+    "sceSysmoduleIsLoaded": {
+      "debug/c": "OK",
+      "debug/cpp": "OK",
+      "release/c": "OK",
+      "release/cpp": "OK"
+    },
+    "sceSystemServiceParamGetInt": {
+      "debug/c": "OK",
+      "debug/cpp": "OK",
+      "release/c": "OK",
+      "release/cpp": "OK"
+    },
+    "sceUserServiceGetInitialUser": {
+      "debug/c": "OK",
+      "debug/cpp": "OK",
+      "release/c": "OK",
+      "release/cpp": "OK"
+    },
+    "sceVideoOutOpen": {
+      "debug/c": "OK",
+      "debug/cpp": "OK",
+      "release/c": "OK",
+      "release/cpp": "OK"
+    },
+    "sceVideodec2Decode": {
+      "debug/c": "OK",
+      "debug/cpp": "OK",
+      "release/c": "OK",
+      "release/cpp": "OK"
+    }
+  },
+  "manifest": "35783fc4388b9dff6aca8be646a086b0f8a70d1d5461478066a7e275e599c2d2"
+}

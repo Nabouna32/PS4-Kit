@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.10 | Dernière mise à jour : 2026-12-21 04:47 (Europe/Paris)
+> Version : 1.11 | Dernière mise à jour : 2026-12-21 09:30 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149)
 
@@ -10,6 +10,7 @@ Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique
 
 | Je veux… | Lire |
 |---|---|
+| Choisir les interfaces natives | [Capacités Orbis et preuves](capacites-orbis.md) |
 | Intégrer le SDK à une application | [CMake et OpenOrbis](integration.md) |
 | Compiler avec PS4 Kit | [Premier exécutable](profil-llvm22.md) · [Construire un export](sdk-llvm22.md) |
 | Comprendre le rendu natif ou hors écran | [EGL natif](mesa-native.md) · [Rendu hors écran](mesa-offscreen.md) |
