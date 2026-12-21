@@ -1,6 +1,6 @@
-# 🔊 AudioOut et horloge PCM
+# 🔊 AudioOut, mixage et horloge PCM
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-21 10:29 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-21 11:11 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -53,14 +53,30 @@ Le [test de liaison](../toolchain/test-audiodec-link.sh) contrôle les empreinte
 bash toolchain/test-audiodec-link.sh "$SDK" "$OPENORBIS_ARCHIVE"
 ```
 
+### 🎚️ Mixer des voix mono
+
+```c
+#include <ps4-kit/mixer.h>
+
+int mix(const float *music, const float *effect, float *output)
+{
+    Ps4KitMonoVoice voices[] = {{music, 256, .6f, .6f}, {effect, 256, .25f, .8f}};
+    return ps4_kit_mix_stereo(voices, 2, output, 256, 256);
+}
+```
+
+Chaque voix fournit un pointeur, une longueur en trames et deux gains. Fournir des sources synchronisées à la même fréquence. Échantillons et gains finis dans [−1, 1]. Compiler sans fast-math pour préserver les contrôles flottants. Les deux derniers paramètres sont la capacité de sortie et le nombre de trames demandé. Prévoir deux floats par trame, gauche puis droite. La sortie doit être distincte des sources et des descripteurs.
+
+Succès 1, refus 0 avant écriture. Les capacités déclarées doivent correspondre à la mémoire accessible. Une demande vide est refusée. Zéro voix produit du silence. Les sommes sont écrêtées après mixage. Aucune allocation, conversion de fréquence ou ouverture de périphérique. Les blocs incomplets sont traités jusqu’à la dernière trame.
+
 ### 📊 Témoin CPU reproductible
 
-Le [mixeur de test](../toolchain/test-audio-mix.c) combine quatre sources mono float32 vers deux canaux entrelacés à gains fixes, avec saturation. Silence, impulsions aux extrémités, écrêtage et 128 blocs pseudo-aléatoires déterministes donnent les mêmes valeurs numériques sur les deux voies. Aucune donnée utilisateur. Un bloc avec entrées, gains et sortie occupe 6 176 octets hors pile de calcul. À 48 kHz, 256 trames représentent 5,333 ms. Aucun retard algorithmique interbloc. Le temps de file et la latence acoustique restent inconnus.
+Le [test du mixeur public](../toolchain/test-audio-mix.c) combine quatre sources mono float32 vers deux canaux entrelacés à gains fixes, avec saturation. Silence, impulsions aux extrémités, écrêtage et 128 blocs pseudo-aléatoires déterministes donnent les mêmes valeurs numériques sur les deux voies. Aucune donnée utilisateur. Un bloc avec entrées, gains et sortie occupe 6 176 octets hors pile de calcul. À 48 kHz, 256 trames représentent 5,333 ms. Aucun retard algorithmique interbloc. Le temps de file et la latence acoustique restent inconnus.
 
 ```bash
 tmp=$(mktemp -d)
-clang-22 -std=c11 -O2 -ffp-contract=off toolchain/test-audio-mix.c -o "$tmp/auto"
-clang-22 -std=c11 -O2 -ffp-contract=off -fno-vectorize -fno-slp-vectorize toolchain/test-audio-mix.c -o "$tmp/scalar"
+clang-22 -Iruntime -std=c11 -O2 -ffp-contract=off toolchain/test-audio-mix.c -o "$tmp/auto"
+clang-22 -Iruntime -std=c11 -O2 -ffp-contract=off -fno-vectorize -fno-slp-vectorize toolchain/test-audio-mix.c -o "$tmp/scalar"
 for i in 1 2 3; do "$tmp/auto" && "$tmp/scalar"; done
 ```
 
@@ -68,12 +84,12 @@ WSL, Intel i5-11400H, Clang 22.1.2. Quatre lots de chauffe puis 101 lots altern�
 
 | Compilation | Médiane | p95 |
 |---|---:|---:|
-| C, vectorisation automatique permise | 165–169 | 184–189 |
-| SIMD explicite, mêmes options | 146–150 | 163–172 |
-| C, vectorisation désactivée | 598–614 | 673–701 |
-| SIMD explicite, vectorisation automatique désactivée | 146–149 | 162–164 |
+| Référence C sans contrôles | 165 | 179–180 |
+| API SIMD avec contrôles | 256–258 | 281–285 |
+| Référence C sans vectorisation automatique | 598–611 | 628–656 |
+| API SIMD sans vectorisation automatique | 257–262 | 275–291 |
 
-Une première exécution séparée, sans vectorisation automatique, donnait 1 099 et 245 ns. La variabilité du poste interdit une extrapolation au processeur PS4. Conserver la voie portable à ce stade. Le témoin SIMD exécute des instructions CPU et ne mesure aucune unité audio dédiée.
+La référence utilise quatre voix fixes sans validation. L’API vérifie les échantillons avant écriture et accepte un nombre variable de voix. Les mesures comparent ces deux parcours complets. Elles ne permettent ni d’isoler le coût du SIMD ni de prédire le temps sur PS4.
 
 ### 🧪 Qualification différée
 

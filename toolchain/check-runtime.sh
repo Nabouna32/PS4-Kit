@@ -49,7 +49,7 @@ timeout 10 "$tmp/volumes" "$tmp/clé"
 echo "PASS volumes"
 "${HOST_CXX:-clang++-22}" -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all gpu/test-display.cpp -o "$tmp/display"
 "$tmp/display"
-"${HOST_CC:-clang-22}" -std=c11 -O1 -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-audio-mix.c -o "$tmp/mix"
+"${HOST_CC:-clang-22}" -Iruntime -std=c11 -O1 -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-audio-mix.c -o "$tmp/mix"
 timeout 15 "$tmp/mix"
 python3 -B toolchain/test-diff-orbis-sdk.py
 python3 -B toolchain/test-network-contract.py
