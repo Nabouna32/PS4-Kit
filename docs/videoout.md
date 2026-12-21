@@ -1,6 +1,6 @@
 # Présentation des images avec VideoOut
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-20 23:49 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-21 10:25 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -177,3 +177,28 @@ En mode différé, le temps de confirmation est observé lors de l'appel
 suivant, pas nécessairement au moment où le périphérique a affiché
 l'image. Un gain HDMI reste à démontrer ; ne pas activer ce mode par
 défaut sur la foi de la simulation.
+
+## 🌈 Modes, couleur et cadence
+
+Le [témoin #222](../gpu/test-display.cpp) s’exécute sur hôte via `./ps4-kit check`. Le contrôle avec SDK lie aussi le témoin Orbis à VideoOut. Aucun changement de mode n’est effectué. Les décisions simulées ne sont pas un pilote HDMI.
+
+| Étape | Observation | Limite |
+|---|---|---|
+| Source | Taille, pas, plage, profondeur, matrice et transfert fournis par le lecteur | Un P010 peut être SDR |
+| Rendu | Dimensions de la cible et conversion des plans | Une image UHD peut être réduite |
+| Présentateur | Deux tampons 1920 × 1080 A8B8G8R8 sRGB | Pas de voie 10 bits, UHD ou PQ dans ce présentateur |
+| Signal HDMI | À observer sur la chaîne physique et dans les informations système | La résolution déclarée ne confirme ni le transfert ni la profondeur |
+
+Sony décrit les prérequis du [HDR10 sur PS4](https://www.playstation.com/fr-fr/support/hardware/ps4-how-to-enable-hdr/) et de la [sortie 2160p sur PS4 Pro](https://www.playstation.com/fr-fr/support/hardware/ps4-pro-4k-and-hdr-guide/). Distinguer modèle standard, Slim et Pro lors du relevé. L’API typée sceVideoOutGetResolutionStatus est liée, structure de 48 octets avec refreshRate à l’octet 16. Conserver la valeur brute tant que son unité est inconnue. Les indicateurs non documentés ne prouvent aucun support HDR.
+
+### 🧪 Mires numériques
+
+- Rampes de codes SDR en plage pleine et limitée. Les niveaux de noir et blanc limités valent 16 et 235 en 8 bits, 64 et 940 en 10 bits. Les 10 bits réduits vers RGBA8 produisent au plus 256 niveaux par composante.
+- Huit barres RGB vérifient les coefficients de luma BT.709 et BT.2020 sans simuler la réponse du téléviseur. Le rouge limité donne 63 contre 74 en 8 bits, 250 contre 294 en 10 bits. Aucune conversion PQ vers SDR implicite.
+- À 60 Hz idéaux sur une seconde, une mire 24 images/s tient 12 images sur deux rafraîchissements et 12 sur trois. À 25 images/s, les nombres sont 15 et 10. Les cas 30, 50 et 60 sont également vérifiés. Comparer ensuite les confirmations réelles dans #112.
+
+### 📺 Essai matériel différé
+
+- [ ] Après accord, relever modèle, réglage système, signal indiqué par l’écran et format demandé. Mesurer les confirmations avec la même chaîne HDMI.
+- [ ] Comparer rampes, barres, noirs et blancs en SDR. Un mode inconnu reste non vérifié. Refuser toute demande HDR ou UHD du présentateur actuel.
+- [ ] Si une voie HDR documentée et un écran compatible deviennent disponibles, vérifier la transition et le retour SDR. Ne déclarer le retour réussi qu’après confirmation de la plage, du transfert, de la profondeur et de la résolution attendus. Relever tout écran noir ou délai anormal.
