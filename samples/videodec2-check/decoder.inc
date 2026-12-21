@@ -91,7 +91,7 @@ static enum Outcome decoder(FILE *file, void *queue)
 {
     const DecoderConfig config = {
         .size = sizeof(config), .resource = 1, .codec = 1, .profile = 100, .level = 51,
-        .width = 1280, .height = 720, .references = 4, .depth = 1,
+        .width = WIDTH, .height = HEIGHT, .references = 4, .depth = 1,
         .queue = queue, .affinity = 0x3f, .priority = 490, .progressive = 1
     };
     DecoderMemory memory = {.size = sizeof(memory)};
@@ -102,14 +102,14 @@ static enum Outcome decoder(FILE *file, void *queue)
     const char *names[] = {"AVC_CPU", "AVC_GPU", "AVC_SHARED"};
     Block blocks[3] = {0};
     for (int i = 0; i < 3; ++i) {
-        if (!trace(file, names[i], 0, sizes[i]) || sizes[i] > 32 * 1024 * 1024)
+        if (!trace(file, names[i], 0, sizes[i]) || sizes[i] > 64 * 1024 * 1024)
             return FAILED;
         blocks[i].bytes = (sizes[i] + 16383) & ~(size_t)16383;
     }
     if (!trace(file, "AVC_ALIGN", 0, memory.alignment) || memory.size != sizeof(memory) ||
         memory.cpu || memory.gpu || memory.shared || !memory.alignment ||
         (memory.alignment & (memory.alignment - 1)) || memory.alignment > 16384 || memory.frame > 8 * 1024 * 1024 ||
-        memory.frame < 1280 * 720 * 3 / 2)
+        memory.frame < WIDTH * CODED * 3 / 2)
         return FAILED;
     Block pool = {0};
     int ok = 0;

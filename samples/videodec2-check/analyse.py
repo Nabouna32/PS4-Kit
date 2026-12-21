@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Recouper les intervalles A12 avec les compteurs de la sonde."""
+"""Recouper les intervalles A13 avec les compteurs de la sonde."""
 import argparse
 from pathlib import Path
 import re
 from statistics import median
 
-FIELDS = "image calls slot gap api read copy hash release info debug disk other".split()
+FIELDS = "image calls slot gap decode flush read copy hash release info other".split()
 STAGES = FIELDS[4:]
 
 
@@ -19,23 +19,23 @@ def analyse(lines):
     rows = []
     counters = {}
     for line in lines:
-        if line.startswith("A12 "):
+        if line.startswith("A13 "):
             parts = line.split()[1:]
             require(len(parts) == len(FIELDS) and all(x.isdecimal() for x in parts), line)
             row = dict(zip(FIELDS, map(int, parts)))
             require(row["image"] == len(rows) + 1 and row["slot"] < 4, line)
             require(sum(row[k] for k in STAGES) == row["gap"], line)
             rows.append(row)
-        match = re.fullmatch(r"VD2-193 \S+ \d+ (\w+) rc=0 bytes=(\d+)", line)
+        match = re.fullmatch(r"VD2-195 \S+ \d+ (\w+) rc=0 bytes=(\d+)", line)
         if match:
             name, value = match.groups()
             counters.setdefault(name, []).append(int(value))
 
     require(len(rows) == 510, "Nombre de mesures incorrect")
     gaps = [r["gap"] for r in rows]
-    checks = {"FRAMES": 510, "NV12_BYTES": 705024000, "ELAPSED_US": sum(gaps),
+    checks = {"FRAMES": 510, "NV12_BYTES": 1586304000, "ELAPSED_US": sum(gaps),
               "MAX_GAP_US": max(gaps), "GAPS_OVER_40MS": sum(t > 40000 for t in gaps)}
-    for stage in ("api", "copy", "hash"):
+    for stage in ("decode", "flush", "copy", "hash"):
         checks[stage.upper() + "_US"] = sum(r[stage] for r in rows)
     for name, value in checks.items():
         require(counters.get(name) == [value], name)
@@ -50,11 +50,14 @@ def analyse(lines):
 
 def report(rows):
     baseline = {k: median(r[k] for r in rows[1:]) for k in STAGES}
+    print("Cumuls (µs)", {k: sum(r[k] for r in rows) for k in STAGES})
     print("Médianes hors démarrage (µs)", baseline)
+    gaps = [r["gap"] for r in rows[1:]]
+    threshold = 2 * median(gaps)
     worst = max(r["gap"] for r in rows)
     print(" ".join(FIELDS), "plus_grand_écart")
     for row in rows:
-        if row["image"] == 1 or row["gap"] > 40000 or row["gap"] == worst:
+        if row["image"] in (1, 510) or row["gap"] == worst or row["gap"] > threshold:
             stage = max(STAGES, key=lambda k: row[k] - baseline[k])
             print(*row.values(), stage)
 

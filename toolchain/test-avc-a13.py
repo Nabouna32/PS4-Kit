@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Construire la charge A11 et associer les unités Annex B aux sorties FFmpeg."""
+"""Construire la charge A13 et associer les unités Annex B aux sorties FFmpeg."""
 import argparse
 import hashlib
 import os
@@ -9,9 +9,9 @@ import re
 import subprocess
 
 FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
-GOP, COUNT, SIZE = 51, 510, 1280 * 720 * 3 // 2
-SOURCE = ("testsrc2=s=1280x720:r=25,scroll=h=0.007:v=0.003[a];"
-          "testsrc2=s=1280x720:r=25,scroll=h=-0.011:v=-0.005,hflip[b];"
+GOP, COUNT, SIZE = 51, 510, 1920 * 1080 * 3 // 2
+SOURCE = ("testsrc2=s=1920x1080:r=25,scroll=h=0.007:v=0.003[a];"
+          "testsrc2=s=1920x1080:r=25,scroll=h=-0.011:v=-0.005,hflip[b];"
           "[a][b]blend=all_mode=average")
 PARAMS = ("threads=1:lookahead-threads=1:asm=0:aud=1:repeat-headers=1:"
           "keyint=51:scenecut=0:bframes=1:b-adapt=0:ref=2:open-gop=0")
@@ -26,16 +26,16 @@ def build(root, keep):
     stream = root / "sequence.h264"
     raw = root / "frames.nv12"
     run("-f", "lavfi", "-i", SOURCE, "-frames:v", str(COUNT), "-c:v", "libx264",
-        "-preset", "veryfast", "-profile:v", "main", "-level:v", "3.1",
-        "-b:v", "4M", "-maxrate", "6M", "-bufsize", "8M", "-x264-params", PARAMS,
+        "-preset", "veryfast", "-profile:v", "main", "-level:v", "4.0",
+        "-b:v", "8M", "-maxrate", "12M", "-bufsize", "16M", "-x264-params", PARAMS,
         "-f", "h264", stream)
     data = stream.read_bytes()
     starts = [m.start() for m in re.finditer(b"\x00\x00\x00\x01\x09", data)]
     rate = len(data) * 8 * 25 // COUNT
     print(hashlib.sha256(data).hexdigest(), len(data), rate, "bit/s")
-    if hashlib.sha256(data).hexdigest() != "cf00346c45e9ba96c011f3f9e3eeeaa3a7d2ddae62b2276180d4d8090fd63227":
-        raise ValueError("Flux A11 différent de la référence")
-    if len(starts) != COUNT or starts[0] or not 3000000 <= rate <= 5000000:
+    if hashlib.sha256(data).hexdigest() != "b71a5ae94916139dce067d24735bd26acad9a14e09939209986fe6563afa9b38":
+        raise ValueError("Flux A13 différent de la référence")
+    if len(starts) != COUNT or starts[0] or not 7000000 <= rate <= 9000000:
         raise ValueError("Nombre d’unités ou débit inattendu")
     log = run("-threads", "1", "-err_detect", "explode", "-i", stream,
               "-vf", "showinfo,format=nv12", "-fps_mode", "passthrough", "-f", "rawvideo", raw)
@@ -65,7 +65,7 @@ def build(root, keep):
             hashes.append(hashlib.blake2s(src.read(SIZE)).digest())
     if len(set(hashes)) != COUNT:
         raise ValueError("Sorties identiques")
-    if hashlib.sha256(b"".join(hashes)).hexdigest() != "659f4a7ff301523494850abbebac60ff35e8263304793b8c7085acbde522ab51":
+    if hashlib.sha256(b"".join(hashes)).hexdigest() != "39f377aeb2a90f71c569a28a3f32aaeedc5fe2e26dc277403f9d754b5465d423":
         raise ValueError("Empreintes NV12 différentes de la référence")
     if not keep:
         raw.unlink()
