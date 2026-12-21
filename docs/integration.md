@@ -1,12 +1,12 @@
 # Intégrer PS4 Kit
 
-> Version : 1.8 | Dernière mise à jour : 2026-12-20 22:17 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
 ## 🧩 Fonctionnalités
 
-- **Chaîne de compilation** : Clang 21 et libc++ 21 sur le runtime C OpenOrbis (musl), avec `-march=btver2` pour le processeur AMD Jaguar. Fichier CMake de toolchain et couche de compatibilité des en-têtes libc.
+- **Chaîne de compilation** : Clang 22 et libc++ 22 sur le runtime C OpenOrbis (musl), avec `-march=btver2` pour le processeur AMD Jaguar. Fichier CMake de toolchain et couche de compatibilité des en-têtes libc.
 - **Runtime** : tas dlmalloc avec verrous, arènes par thread et tas de débordement ; E/S standard thread-safe ; couche fichiers avec appels `*at`, répertoire courant et normalisation des chemins ; DNS, partages SMB/NFS sous `/net` ; piles de threads à allocation différée ; priorités par nom, ordonnancement round-robin et protection contre la famine.
 - **Diagnostics** : journal de crash, profileur par échantillonnage, profileur des fonctions chaudes, dumps de threads et état noyau des threads. Chaque diagnostic peut être désactivé.
 - **Vulkan** : Mesa 26.0.8 avec RADV pour le GPU PS4 (GCN 1.1, Liverpool), patches PS4 et swapchain Vulkan sur VideoOut.
@@ -79,7 +79,7 @@ Voir [l'index documentaire](README.md).
 
 - **Hôte** : Linux ou WSL 2. Construire dans le système de fichiers Linux de WSL est nettement plus rapide que sur un lecteur Windows.
 - **OpenOrbis** : emplacement attendu par défaut : `/opt/pacbrew/ps4/openorbis`. Remplacer avec `OPENORBIS` si nécessaire.
-- **Outils** : Clang/LLD/LLVM 21, CMake, Ninja, `glslangValidator` et Python 3. Mesa requiert aussi Meson, Mako et PyYAML.
+- **Outils** : Clang/LLD/LLVM 22.1.2, CMake, Ninja, `glslangValidator` et Python 3. Mesa requiert aussi Meson, Mako et PyYAML.
 - **Console** : PS4 compatible homebrew avec serveur FTP. Port par défaut : 2121 ; réglage par `PS4_FTP_PORT`.
 
 ## 🚀 Préparer et construire
@@ -87,12 +87,14 @@ Voir [l'index documentaire](README.md).
 Depuis la racine du dépôt :
 
 ```bash
+export SEED_SYSROOT=/chemin/vers/export
+export PSB="$HOME/ps4kit-build"
 bash scripts/seed-build-tree.sh
 bash gpu/build-mesa.sh
 KIT_TEST_VERSION=00.01 bash samples/kit-test/build.sh
 ```
 
-Le script de préparation crée par défaut `~/ps4kit-build` et le lien `~/ps4-kit`. Il copie un sysroot existant ; `SEED_SYSROOT` permet de préciser sa source. Pour reconstruire le sysroot, consulter `toolchain/prepare-sysroot.sh` et `toolchain/build-libcxx.sh`.
+Le script vérifie [l’export](sdk-llvm22.md) puis le copie dans `$PSB/sysroot`. Choisir un autre dossier PSB si la destination est occupée. Conserver les dépendances applicatives dans un préfixe distinct. Les ports nécessitant des bibliothèques supplémentaires doivent les reconstruire avant la compilation.
 
 Le paquet de test est généré sous `out/`. Le transfert FTP doit être lancé depuis Windows (Git Bash), pas depuis WSL : des transferts envoyés depuis WSL ont déjà été annulés par la console. L'adresse de la console est obligatoire :
 
@@ -115,14 +117,8 @@ ps4_kit_app(app)         # runtime, linker wraps et eboot.bin
 
 Configurer avec `-DCMAKE_TOOLCHAIN_FILE=~/ps4-kit/toolchain/ps4-kit-toolchain.cmake`, ou utiliser `ps4_cmake` depuis `toolchain/env.sh`. Les réglages du tas et des diagnostics sont documentés dans les en-têtes du runtime ; les profileurs sont désactivés par défaut.
 
-## Choisir le compilateur
+## 🧰 Compilation
 
-LLVM 21 est sélectionné par défaut. Pour utiliser une autre version installée,
-définir `CLANG_VER` avant de charger `toolchain/env.sh` ou passer
-`-DCLANG_VER=22` à CMake. Les deux valeurs doivent correspondre.
+Suivre le [guide de migration](sdk-llvm22.md). Le point d’entrée historique `toolchain/build-libcxx.sh` délègue à `./ps4-kit build-runtime` et requiert un répertoire PSB préparé avec `./ps4-kit prepare`, distinct de celui du port.
 
-En changeant de version, utiliser un nouveau répertoire de compilation
-et des bibliothèques C++ compatibles. Le choix de Clang ne remplace
-pas automatiquement libc++, libc++abi ni libunwind.
-
-[Compiler une application avec LLVM 22](profil-llvm22.md)
+[Compiler une application](profil-llvm22.md)

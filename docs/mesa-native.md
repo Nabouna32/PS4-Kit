@@ -1,6 +1,6 @@
 # Mesa EGL natif
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-21 00:54 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -75,8 +75,4 @@ et alterne neuf clear rouge/vert/bleu avec contrôle de retour de
 
 ## 🔍 Cohérence des preuves
 
-La CI vérifie que les preuves versionnées du profil natif et de stat72
-correspondent aux verrous consommés par l’export. Si le présentateur ou
-ses entrées verrouillées changent, refaire et publier les deux preuves
-dans le même changement. La comparaison d’empreintes ne remplace ni la
-qualification hôte et la liaison Orbis ni un test sur console.
+La CI vérifie la preuve Mesa du SDK et les verrous actuels. Après modification des entrées, régénérer uniquement cette preuve. La preuve historique reste figée à son empreinte d’origine. Vérifier séparément la liaison et l’exécution sur console.

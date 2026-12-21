@@ -1,6 +1,6 @@
 # 🤖 AGENTS.md — Règles de travail de l'agent
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-18 13:27 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -149,7 +149,7 @@ Lire ce fichier intégralement. Le socle général est autonome ; la partie spé
 | Élément | Chemin / commande | État observé |
 |---|---|---|
 | Checkout PS4 Kit | Racine du dépôt courant | `git rev-parse --show-toplevel` |
-| Préparation PS4 Kit | `scripts/seed-build-tree.sh` | crée `~/ps4kit-build` et le lien `~/ps4-kit` ; absents lors du relevé |
+| Préparation PS4 Kit | `scripts/seed-build-tree.sh` | copie un export vérifié dans un répertoire neuf |
 | Construction Mesa/RADV | `gpu/build-mesa.sh` | arbre attendu : `~/ps4kit-build` |
 | Exemple et paquet de test | `samples/kit-test/build.sh` | génère le PKG de test |
 | Packaging | `scripts/make-pkg.sh` | appelé par les scripts de build |
@@ -161,13 +161,13 @@ Lire ce fichier intégralement. Le socle général est autonome ; la partie spé
 ### 🖥️ Environnement et validation
 
 - Lire [README.md](README.md), les scripts, verrous et preuves versionnés avant intervention. Identifier le checkout existant, la toolchain et les caches réellement accessibles (Linux ou WSL2). Ne pas créer un second checkout ni installer de nouveaux outils par réflexe. Les chemins personnels ci-dessous sont une fiche de repérage du poste de Benjamin, pas des prérequis pour les autres contributeurs.
-- Conserver le profil historique LLVM 21 par défaut. Le candidat Orbis LLVM 22 doit rester explicitement sélectionné et attribué aux versions et empreintes de [toolchain/orbis-runtime.lock](toolchain/orbis-runtime.lock) et aux preuves actuelles. Ne pas mélanger sysroots, ABI ou bibliothèques incompatibles ; réutiliser les environnements compatibles et isoler logiquement les sorties par profil. Ne pas présumer un candidat promu en production.
+- Maintenir un seul SDK public, PS4 Kit. Utiliser LLVM 22.1.2, wchar_t 16 bits et la disposition Orbis validée par [A05](https://github.com/Nabouna32/PS4-Kit/issues/168). Suivre les [verrous du runtime](toolchain/orbis-runtime.lock) et le [guide de migration](docs/sdk-llvm22.md). Ne jamais mélanger des objets ou caches incompatibles.
 - Choisir les contrôles selon le changement : par exemple `python3 -B toolchain/test-compiler-selection.py`, `python3 -B toolchain/test-thread-dtors.py`, `python3 -B toolchain/test-orbis-runtime.py`, `python3 -B toolchain/test-orbis-link.py` ; vérifier leurs prérequis réels. Pour Mesa, suivre [la qualification hors écran](docs/mesa-offscreen.md) et les commandes/tests versionnés pertinents. Attribuer le test au SHA exact, au profil et aux artefacts. Ne pas imposer un build complet pour un changement purement documentaire.
 - Lire les protections et workflows réellement présents avant chaque fusion. La qualification locale pertinente est la référence ; aucune règle CI propre à un projet consommateur n'est implicitement importée. Aucun test non exécuté ne doit être déclaré réussi.
 
 ### 🏗️ Architecture, provenance et licences
 
-- Respecter les interfaces publiques du kit et le profil historique ; tester la compatibilité des autres ports lorsque le contrat partagé change. Pour LLVM 22, préserver le contrat wchar_t à 16 bits et les invariants C/C++ prouvés ; ne pas changer les contrats ABI des autres profils sans décision argumentée.
+- Préserver les interfaces communes aux applications. Tester les compilations C et C++, l’intégrité des exports et les refus des anciens contrats avec `./ps4-kit check "$SDK"`. Toute modification de l’ABI exige une décision documentée et des preuves de compatibilité.
 - Préférer une seule Mesa et un seul propriétaire de la présentation VideoOut ; évaluer EGL/GLES/Zink/RADV selon les usages Orbis et les preuves, sans doublon de renderer ni shim factice. Distinguer liaison hors écran, présentation réelle, intégration Orbis et performance mesurée. Garder la référence v1 côté application tant que la bascule n'est pas qualifiée.
 - Respecter [LICENSE](LICENSE) (licence MIT du kit) et les licences propres aux composants et adaptations tierces. Préserver notices, versions, provenance et empreintes ; ne reprendre que les sources dont les droits sont établis. Ne pas assimiler licence du dépôt, disponibilité d'une archive et droit de redistribution d'un SDK ou binaire.
 

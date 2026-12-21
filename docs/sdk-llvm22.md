@@ -1,14 +1,14 @@
-# 🛠️ Produire un export LLVM 22
+# 🛠️ Produire un export PS4 Kit
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-21 02:38 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
 
-Construire un SDK candidat dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
+Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
 [Compiler une application](profil-llvm22.md) · [Préparer Mesa](mesa-offscreen.md) · [VideoOut](mesa-native.md)
 
 ## 📡 Multicast IPv4
 
-Les nouveaux exports natif et stat72 utilisent 12 et 13 pour `IP_ADD_MEMBERSHIP` et `IP_DROP_MEMBERSHIP` dans les deux chemins de recherche. La [sonde A03](https://github.com/Nabouna32/PS4-Kit/issues/161) a confirmé le retour local sur PS4. Les noms Linux `IP_RECVTTL` et `IP_RECVTOS` en conflit sont retirés. Les entrées verrouillées du runtime restent intactes. Régénérer le SDK et recompiler les consommateurs de ces macros. La découverte entre appareils reste à vérifier.
+Les exports utilisent 12 et 13 pour `IP_ADD_MEMBERSHIP` et `IP_DROP_MEMBERSHIP` dans les deux chemins de recherche. La [sonde A03](https://github.com/Nabouna32/PS4-Kit/issues/161) a confirmé le retour local sur PS4. Les noms Linux `IP_RECVTTL` et `IP_RECVTOS` en conflit sont retirés. Les entrées verrouillées du runtime restent intactes. Régénérer le SDK et recompiler les consommateurs de ces macros. La découverte entre appareils reste à vérifier.
 
 ## Entrées
 
@@ -26,7 +26,16 @@ La commande `build-runtime` choisit le contrat de métadonnées des fichiers
 d’Orbis pour LLVM 22, sans option graphique. Réutiliser un runtime déjà
 compatible pour les itérations. Si le dossier provient d’une ancienne
 disposition, préparer un nouveau chemin ; ne pas mélanger ses archives.
-Le chemin historique LLVM 21 reste inchangé.
+
+## 🔄 Migrer une application
+
+PS4 Kit conserve un seul contrat de compilation. LLVM 22.1.2 utilise un `wchar_t` de 16 bits. Le champ `st_size` de `struct stat` commence à l’octet 72. [A05](https://github.com/Nabouna32/PS4-Kit/issues/168) a confirmé la taille d’un fichier par `stat`, `fstat` et la position de fin sur PS4.
+
+1. Préparer un export dans une sortie neuve. Conserver les anciens artefacts isolés pour pouvoir revenir à leur révision.
+2. Retirer les sélections de LLVM 21. Recompiler les dépendances du port et retirer les anciennes surcharges de liaison `PS4_CRT1`, `PS4_APP_LDFLAGS`, `PS4_APP_LDFLAGS_END`, `PS4_RT_LIB` et `PS4_LINK_SCRIPT` avant de passer au pilote commun.
+3. Vérifier le manifeste, compiler et lier l’application dans un répertoire neuf. Mettre à jour son verrou uniquement après ses propres essais.
+
+Le champ public `name` vaut `PS4 Kit`. Les identifiants techniques `profile=orbis-llvm22-native` et `stat_abi=orbis-stat72` préservent les contrats des consommateurs. Le premier désigne la cible graphique native. Le second est obligatoire même pour une application sans rendu. Les anciens exports sans ce contrat sont refusés. Les anciennes preuves restent consultables dans Git.
 
 ## Construire et vérifier
 
@@ -95,10 +104,9 @@ créer un artefact factice.
 
 La commande `./ps4-kit verify --output /chemin/vers/export` accepte
 les options `--expect-manifest-sha256`, `--expect-kit-commit` et
-`--expect-stat-abi native|orbis-stat72`. Les valeurs attendues
+`--expect-stat-abi orbis-stat72`. Les valeurs attendues
 proviennent du verrou d’une application, pas de l’export qu’on veut
-contrôler. Sans ces options, la vérification d’inventaire habituelle
-reste inchangée. Un contrôle d’intégrité ne remplace pas une signature.
+contrôler. Le contrat de fichiers est vérifié même sans ces options. Un contrôle d’intégrité ne remplace pas une signature.
 
 ## Comparer deux exports vérifiés
 

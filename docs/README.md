@@ -1,17 +1,17 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.8 | Dernière mise à jour : 2026-12-21 00:54 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149)
 
-Commencez par le profil de compilation de votre application. Ajoutez la couche graphique uniquement si vous avez besoin de rendu.
+Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique uniquement si vous avez besoin de rendu.
 
 ## 🧭 Guides par usage
 
 | Je veux… | Lire |
 |---|---|
 | Intégrer le SDK à une application | [CMake et OpenOrbis](integration.md) |
-| Tester le candidat LLVM 22 | [Premier exécutable](profil-llvm22.md) · [Construire un export](sdk-llvm22.md) |
+| Compiler avec PS4 Kit | [Premier exécutable](profil-llvm22.md) · [Construire un export](sdk-llvm22.md) |
 | Comprendre le rendu natif ou hors écran | [EGL natif](mesa-native.md) · [Rendu hors écran](mesa-offscreen.md) |
 | Utiliser la présentation sur PS4 | [VideoOut et durée de vie des images](videoout.md) |
 | Travailler sur les surfaces ou les performances | [Plans NV12](nv12.md) · [Mesures GPU](gpu-thread-performance.md) |
