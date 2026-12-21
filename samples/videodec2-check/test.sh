@@ -61,7 +61,7 @@ static _Alignas(16384) unsigned char storage[48 * 1024 * 1024];
 static int held;
 static void *offered;
 static unsigned submitted, produced;
-static int produce(Frame *f, Picture *p)
+static int produce(Ps4KitVd2Frame *f, Ps4KitVd2Picture *p)
 {
     assert(f->size == 32 && p->size == 56 && f->bytes >= 3110400);
     f->accepted = mode == 45 ? 2 : mode == 46 ? 0 : 1;
@@ -87,7 +87,7 @@ static int produce(Frame *f, Picture *p)
     if (mode == 30) p->stride = UINT32_MAX;
     return mode == 31;
 }
-int sceVideodec2Decode(void *h, Input *in, Frame *f, Picture *p)
+int sceVideodec2Decode(void *h, Ps4KitVd2Input *in, Ps4KitVd2Frame *f, Ps4KitVd2Picture *p)
 {
     assert(h == regions && active && held && in->size == 48 && submitted < COUNT);
     size_t off = 0;
@@ -121,7 +121,7 @@ int sceVideodec2Decode(void *h, Input *in, Frame *f, Picture *p)
     }
     return produce(f, p);
 }
-int sceVideodec2GetPictureInfo(const Picture *p, AvcInfo *info, AvcInfo *second)
+int sceVideodec2GetPictureInfo(const Ps4KitVd2Picture *p, Ps4KitVd2AvcInfo *info, Ps4KitVd2AvcInfo *second)
 {
     assert(p->valid && !second && info->size == 120);
     info->valid = mode != 35;
@@ -129,7 +129,7 @@ int sceVideodec2GetPictureInfo(const Picture *p, AvcInfo *info, AvcInfo *second)
     ++produced;
     return mode == 36;
 }
-int sceVideodec2Flush(void *h, Frame *f, Picture *p)
+int sceVideodec2Flush(void *h, Ps4KitVd2Frame *f, Ps4KitVd2Picture *p)
 {
     assert(h == regions && active && held && f->base != offered);
     return mode == 32 ? 0 : produce(f, p);
@@ -142,7 +142,7 @@ int sceKernelMapNamedFlexibleMemory(void **p, size_t n, int prot, int flags, con
     live = 1;
     return 0;
 }
-int sceVideodec2QueryDecoderMemoryInfo(const DecoderConfig *c, DecoderMemory *m)
+int sceVideodec2QueryDecoderMemoryInfo(const Ps4KitVd2DecoderConfig *c, Ps4KitVd2DecoderMemory *m)
 {
     assert(order == 3 && c->queue == buffer && c->codec == 1 && c->profile == 100);
     assert(c->width == 1920 && c->height == 1080 && m->size == 72);
@@ -152,7 +152,7 @@ int sceVideodec2QueryDecoderMemoryInfo(const DecoderConfig *c, DecoderMemory *m)
     m->alignment = mode == 17 ? 3 : 16384;
     return mode == 15;
 }
-int sceVideodec2CreateDecoder(const DecoderConfig *c, const DecoderMemory *m, void **p)
+int sceVideodec2CreateDecoder(const Ps4KitVd2DecoderConfig *c, const Ps4KitVd2DecoderMemory *m, void **p)
 {
     assert(c->queue == buffer && live == 7 && allocated == 6);
     assert(m->cpu == regions[0] && m->gpu == regions[1] && m->shared == regions[2]);
@@ -198,7 +198,7 @@ int sceKernelMapDirectMemory(void **p, size_t n, int prot, int flags, off_t off,
     order = 2;
     return mode == 7;
 }
-int sceVideodec2AllocateComputeQueue(const QueueConfig *c, const ComputeInfo *m, void **p)
+int sceVideodec2AllocateComputeQueue(const Ps4KitVd2QueueConfig *c, const Ps4KitVd2ComputeInfo *m, void **p)
 {
     assert(order == 2 && c->size == 16 && !c->pipe && !c->queue);
     assert(m->address == buffer && m->bytes == sizeof(buffer));
@@ -281,7 +281,7 @@ int32_t sceSysmoduleLoadModule(uint32_t id)
     assert(id == 0xcf);
     return mode == 1 ? -1 : 0;
 }
-int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *p)
+int32_t sceVideodec2QueryComputeMemoryInfo(Ps4KitVd2ComputeInfo *p)
 {
     queries++;
     assert(p->size == 24 && !p->bytes && !p->address);
@@ -292,7 +292,7 @@ int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *p)
 }
 int main(void)
 {
-    Picture short_frame = {.size = sizeof(Picture), .valid = 1, .count = 1, .codec = 1,
+    Ps4KitVd2Picture short_frame = {.size = sizeof(Ps4KitVd2Picture), .valid = 1, .count = 1, .codec = 1,
         .width = WIDTH, .height = HEIGHT, .stride = WIDTH, .base = storage, .bytes = WIDTH * ROWS};
     Timings sample = {0};
     assert(!verify_picture(stderr, &short_frame, sizeof storage, 0, &sample));
@@ -317,7 +317,7 @@ for variant in RELEASE DEBUG QUALIFICATION; do
     extra=()
     if [[ $variant == QUALIFICATION ]]; then extra=(-DPS4_KIT_DEBUG=1); fi
     clang-22 "${extra[@]}" "-DPS4_KIT_$variant=1" -pthread -O2 -fsanitize=address,undefined -fno-sanitize-recover=all \
-        -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=bind,--wrap=sendto -I. -I"$tmp" \
+        -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=bind,--wrap=sendto -I. -I../../runtime -I"$tmp" \
         -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
     if [[ $variant != QUALIFICATION ]]; then
         (cd "$tmp" && ./check)

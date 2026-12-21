@@ -21,7 +21,7 @@ verifier_spec = importlib.util.spec_from_file_location("verify_sdk", HERE / "ver
 verifier = importlib.util.module_from_spec(verifier_spec)
 verifier_spec.loader.exec_module(verifier)
 inventory, verify = verifier.inventory, verifier.verify
-EXTRA = ("libSceNet.so", "libSceNetCtl.so", "libSceAudioOut.so", "libScePad.so",
+EXTRA = ("libSceVideodec2.so", "libSceNet.so", "libSceNetCtl.so", "libSceAudioOut.so", "libScePad.so",
          "libSceUserService.so", "libSceSysmodule.so", "libSceGnmDriver.so", "libSceVideoOut.so")
 
 
@@ -132,6 +132,9 @@ def extract_extra(archive, output, evidence):
             target = output / ("licenses" if name.endswith("LICENSE") else "lib") / name
             with target.open("xb") as stream:
                 stream.write(source.extractfile(member).read())
+            if name == "libSceVideodec2.so":
+                require(digest(target) == "ce337199daa267e6595514ed0732abd403c07f56043f6696d9ad078939c324da",
+                        "Interface OpenOrbis Videodec2 différente")
             if name in evidence["extra_interfaces_sha256"]:
                 require(digest(target) == evidence["extra_interfaces_sha256"][name],
                         f"Graphics interface differs: {name}")
@@ -258,7 +261,13 @@ def metadata(output, archives):
         else:
             item = token
         lines.append('    "' + item + '"')
-    lines += ["  )", "endif()", ""]
+    lines += ["  )", "endif()",
+              "if(NOT TARGET PS4Kit::Videodec2)",
+              "  add_library(PS4Kit::Videodec2 INTERFACE IMPORTED)",
+              '  set_target_properties(PS4Kit::Videodec2 PROPERTIES',
+              '    INTERFACE_INCLUDE_DIRECTORIES "@{_ps4kit_root}/include"',
+              '    INTERFACE_LINK_LIBRARIES "-lSceVideodec2;-lSceSysmodule")',
+              "endif()", ""]
     (cmake_dir / "PS4KitConfig.cmake").write_text("\n".join(lines).replace("@{", chr(36) + "{"))
 
 
@@ -336,6 +345,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     run("llvm-ar-22", "sD", str(output / "lib/libps4kit-presenter.a"))
     compile_runtime(output, runtime)
     copy_file(HERE / "app-mode.cmake", output / "cmake/app-mode.cmake")
+    copy_file(KIT / "runtime/ps4-kit/videodec2.h", output / "include/ps4-kit/videodec2.h")
     copy_file(KIT / "runtime/ps4-kit/diagnostics.h", output / "include/ps4-kit/diagnostics.h")
     copy_file(KIT / "toolchain/orbis-sdk-toolchain.cmake", output / "cmake/ps4-kit.cmake")
     copy_file(KIT / "toolchain/orbis-sdk-pkg-config", output / "bin/ps4-kit-pkg-config")

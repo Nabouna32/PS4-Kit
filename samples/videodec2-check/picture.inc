@@ -2,30 +2,6 @@
 #include "idr.inc"
 #include "sequence.inc"
 
-typedef struct {
-    uint64_t size;
-    void *data;
-    uint64_t bytes, pts, dts, tag;
-} Input;
-typedef struct {
-    uint64_t size;
-    void *base;
-    uint64_t bytes;
-    uint8_t accepted, reserved[7];
-} Frame;
-typedef struct {
-    uint64_t size;
-    uint8_t valid, error, count, padding;
-    uint32_t codec, width, pitch, height, reserved;
-    void *base;
-    uint64_t bytes;
-    uint32_t format, stride;
-} Picture;
-
-_Static_assert(sizeof(Input) == 48 && sizeof(Frame) == 32, "AVC input");
-_Static_assert(sizeof(Picture) == 56 && offsetof(Picture, base) == 32, "AVC output");
-extern int sceVideodec2Decode(void *, Input *, Frame *, Picture *);
-extern int sceVideodec2Flush(void *, Frame *, Picture *);
 
 static void sync_lines(void *base, size_t bytes)
 {
@@ -77,12 +53,10 @@ static uint64_t time_us(void);
 #endif
 
 #endif
-static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigned index, Timings *times)
+static int verify_picture(FILE *file, const Ps4KitVd2Picture *p, size_t capacity, unsigned index, Timings *times)
 {
     size_t stride = p->stride ? p->stride : p->pitch;
-    if (p->size != sizeof(*p) || p->valid != 1 || p->error || p->count != 1 ||
-        p->codec != 1 || p->format != 0 || p->width != WIDTH || (p->height != HEIGHT && p->height != CODED) ||
-        stride < WIDTH || p->bytes > capacity || stride > p->bytes / (CODED * 3 / 2)) {
+    if (!ps4_kit_vd2_valid_nv12(p, capacity, WIDTH, HEIGHT, CODED)) {
         trace(file, "INVALID_PICTURE", p->format, index);
         trace(file, "INVALID_LAYOUT", p->width, p->height);
         return 0;
@@ -101,11 +75,8 @@ static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigne
 #if MEASURE
     uint64_t before = time_us();
 #endif
-    // Le SPS retire huit lignes en bas. Le plan UV suit les 1088 lignes codées.
-    for (unsigned row = 0; row < ROWS; ++row) {
-        size_t source = row < HEIGHT ? row : row + CODED - HEIGHT;
-        memcpy(pixels + row * WIDTH, (const uint8_t *)p->base + source * stride, WIDTH);
-    }
+    if (!ps4_kit_vd2_copy_nv12(p, capacity, WIDTH, HEIGHT, CODED, pixels, FRAME_BYTES))
+        return 0;
 #if MEASURE
     uint64_t copied = time_us();
     if (!syncing || before < syncing || copied < before) return 0;
@@ -135,15 +106,6 @@ static uint64_t time_us(void)
 }
 
 #endif
-typedef struct {
-    uint64_t size;
-    uint8_t valid, pad[7];
-    uint64_t pts, dts, tag;
-    uint8_t metadata[80];
-} AvcInfo;
-
-_Static_assert(sizeof(AvcInfo) == 120 && offsetof(AvcInfo, pts) == 16, "AVC PTS");
-extern int sceVideodec2GetPictureInfo(const Picture *, AvcInfo *, AvcInfo *);
 
 static int run_sequence(FILE *file, void *decoder_handle, Block *pool, size_t frame_size)
 {
@@ -206,15 +168,15 @@ static int run_sequence(FILE *file, void *decoder_handle, Block *pool, size_t fr
         }
         if (state[selected] == RETURNED) ++reused;
         next = (selected + 1) % SLOTS;
-        Frame frame = {.size = sizeof(frame), .base = frames + selected * spacing, .bytes = slot};
-        Picture p = {.size = sizeof(p)};
+        Ps4KitVd2Frame frame = {.size = sizeof(frame), .base = frames + selected * spacing, .bytes = slot};
+        Ps4KitVd2Picture p = {.size = sizeof(p)};
         int rc;
 #if MEASURE
         uint64_t before = time_us();
 #endif
         if (i < COUNT) {
             unsigned position = positions[i];
-            Input input = {.size = sizeof(input), .data = base + offsets[i], .bytes = lengths[i],
+            Ps4KitVd2Input input = {.size = sizeof(input), .data = base + offsets[i], .bytes = lengths[i],
                            .pts = 90000 + position * 3600, .dts = 86400 + i * 3600};
             rc = sceVideodec2Decode(decoder_handle, &input, &frame, &p);
         } else {
@@ -275,7 +237,7 @@ static int run_sequence(FILE *file, void *decoder_handle, Block *pool, size_t fr
 #if MEASURE
         uint64_t synced = time_us();
 #endif
-        AvcInfo info = {.size = sizeof(info)};
+        Ps4KitVd2AvcInfo info = {.size = sizeof(info)};
         rc = sceVideodec2GetPictureInfo(&p, &info, NULL);
 #if MEASURE
         uint64_t got_info = time_us();
