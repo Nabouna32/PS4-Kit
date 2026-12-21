@@ -40,18 +40,17 @@ static void sync_lines(void *base, size_t bytes)
 #endif
 }
 
-enum { WIDTH = 1280, HEIGHT = 720, ROWS = HEIGHT * 3 / 2, COUNT = 301, SLOTS = 4 };
-static uint8_t expected[ROWS * WIDTH], pixels[ROWS * WIDTH];
+enum { WIDTH = 1280, HEIGHT = 720, ROWS = HEIGHT * 3 / 2, COUNT = 510, SLOTS = 4 };
+static uint8_t pixels[ROWS * WIDTH];
+#include "blake2s.inc"
 
-static void reference(void)
-{
-    for (unsigned row = 0; row < ROWS; ++row)
-        for (unsigned x = 0; x < WIDTH; ++x)
-            expected[row * WIDTH + x] = row < HEIGHT ? 32 + 2 * (x / 16) + row / 16 :
-                (x & 1) ? 192 - x / 16 : 64 + (row - HEIGHT) / 8;
-}
+typedef struct {
+    uint64_t copy, hash;
+} Timings;
 
-static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigned index)
+static uint64_t time_us(void);
+
+static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigned index, Timings *times)
 {
     size_t stride = p->stride ? p->stride : p->pitch;
     if (p->size != sizeof(*p) || p->valid != 1 || p->error || p->count != 1 ||
@@ -62,16 +61,18 @@ static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigne
         return 0;
     }
     sync_lines(p->base, stride * ROWS);
+    uint64_t before = time_us();
     for (unsigned row = 0; row < ROWS; ++row)
         memcpy(pixels + row * WIDTH, (const uint8_t *)p->base + row * stride, WIDTH);
-    // Les B interpolent aussi la transition de 222 à 32.
-    unsigned value = index == 191 ? 127 : 32 + index % 192;
-    for (unsigned y = 0; y < 16; ++y)
-        memset(expected + y * WIDTH, value, 16);
-    if (memcmp(pixels, expected, sizeof pixels)) {
-        size_t pos = 0;
-        while (pos < sizeof pixels && pixels[pos] == expected[pos]) ++pos;
-        trace(file, "PIXEL_MISMATCH", index, pos);
+    uint64_t copied = time_us();
+    uint32_t digest[8];
+    hash_pixels(digest);
+    uint64_t hashed = time_us();
+    if (!before || copied < before || hashed < copied) return 0;
+    times->copy += copied - before;
+    times->hash += hashed - copied;
+    if (memcmp(digest, expected[index], sizeof digest)) {
+        trace(file, "PIXEL_MISMATCH", index, digest[0]);
         return 0;
     }
     return 1;
@@ -114,7 +115,7 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
         total += (lengths[i] + 64u + 16383u) & ~(size_t)16383;
         cursor += lengths[i];
     }
-    if (cursor != sizeof(idr) || total > 16 * 1024 * 1024) return 0;
+    if (cursor != sizeof(idr) || total > 32 * 1024 * 1024) return 0;
     pool->bytes = total + SLOTS * spacing;
     if (!reserve(file, pool, 2)) return 0;
     uint8_t *base = pool->base;
@@ -125,7 +126,9 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
         cursor += lengths[i];
     }
     sync_lines(base, pool->bytes);
-    reference();
+    Timings times = {0};
+    _Static_assert(sizeof expected == COUNT * 32 && sizeof positions == sizeof lengths, "A11");
+    if (!trace(file, "STREAM_BYTES", 0, sizeof idr)) return 0;
     if (!trace(file, "SLOT_BYTES", SLOTS, slot) || !trace(file, "INPUT_BYTES", 0, total) ||
         !trace(file, "CPU_COPY_AND_REFERENCE", 0, sizeof pixels + sizeof expected)) return 0;
     uint8_t *frames = base + total;
@@ -153,7 +156,7 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
         int rc;
         uint64_t before = time_us();
         if (i < COUNT) {
-            unsigned position = !i ? 0 : (i & 1) ? i + 1 : i - 1;
+            unsigned position = positions[i];
             Input input = {.size = sizeof(input), .data = base + offsets[i], .bytes = lengths[i],
                            .pts = 90000 + position * 3600, .dts = 86400 + i * 3600};
             rc = sceVideodec2Decode(decoder_handle, &input, &frame, &p);
@@ -182,7 +185,7 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
             trace(file, "UNKNOWN_FRAME", -1, 0);
             return 0;
         }
-        if (!verify_picture(file, &p, slot, seen))
+        if (!verify_picture(file, &p, slot, seen, &times))
             return 0;
         sync_lines(p.base, spacing);
         AvcInfo info = {.size = sizeof(info)};
@@ -217,7 +220,10 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
         if (!trace(file, "SLOT_RETURNS", j, returns[j])) return 0;
         if (returns[j]) recycled += returns[j] - 1;
     }
-    return trace(file, "FRAMES", 0, seen) && trace(file, "FLUSHES", 0, flushes) &&
+    if (checks < times.copy + times.hash) return 0;
+    return trace(file, "COPY_US", 0, times.copy) && trace(file, "HASH_US", 0, times.hash) &&
+           trace(file, "SYNC_AND_INFO_US", 0, checks - times.copy - times.hash) &&
+           trace(file, "FRAMES", 0, seen) && trace(file, "FLUSHES", 0, flushes) &&
            trace(file, "NV12_BYTES", 0, sizeof pixels * seen) &&
            trace(file, "REOFFERS", 0, reused) && trace(file, "RECYCLED", 0, recycled) &&
            trace(file, "API_US", 0, calls) && trace(file, "VERIFY_US", 0, checks) &&
