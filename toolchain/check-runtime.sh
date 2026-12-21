@@ -18,4 +18,5 @@ if (( $# )); then
     bash toolchain/test-unified-sdk.sh "$1"
     python3 -B toolchain/test-local-runtime.py --sdk "$1"
     bash toolchain/test-llvm22-app.sh "$1"
+    bash toolchain/test-app-modes.sh "$1"
 fi

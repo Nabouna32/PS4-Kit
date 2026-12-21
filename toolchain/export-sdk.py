@@ -169,6 +169,7 @@ def compile_variant(output, runtime, installed, mode, lib):
             obj = lib / (Path(source).stem + "-native.o")
             cpp = source.endswith(".cpp")
             run("clang++-22" if cpp else "clang-22", *flags,
+                "-isystem", str((runtime if installed else output) / "include"),
                 "-std=c++20" if cpp else "-std=c11", "-Wall", "-Wextra", "-Werror",
                 "-c", str(presenter / source), "-o", str(obj))
             objects.append(str(obj))
