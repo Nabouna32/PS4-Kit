@@ -132,7 +132,7 @@ static enum Outcome decoder(FILE *file, void *queue)
         goto cleanup;
     }
     if (ok)
-        ok = decode_idr(file, handle, &pool, memory.frame);
+        ok = decode_sequence(file, handle, &pool, memory.frame);
     rc = sceVideodec2DeleteDecoder(handle);
     ok &= trace(file, "AVC_DELETE", rc, 0);
     if (rc)

@@ -37,33 +37,36 @@ def nal(header, payload):
     return data
 
 
-def stream():
+def stream(index=0):
     # Baseline niveau 3.0, POC type 2, une référence, image progressive.
     sps = ue(0) + ue(0) + ue(2) + ue(1) + "0"
     sps += ue(WIDTH // 16 - 1) + ue(HEIGHT // 16 - 1) + "1100"
     # PPS 0, CAVLC, sans pondération, contrôle du filtre de blocs.
     pps = "1100" + ue(0) * 3 + "000" + ue(0) * 3 + "100"
-    # Tranche I, frame_num et idr_pic_id nuls, filtre désactivé.
-    bits = ue(0) + ue(2) + ue(0) + "0000" + ue(0) + "00" + ue(0) + ue(1)
+    # Une IDR puis deux tranches I de référence, sans changement de PPS.
+    bits = ue(0) + ue(2) + ue(0) + format(index, "04b")
+    bits += (ue(0) + "00" if not index else "0") + ue(0) + ue(1)
     payload = bytearray()
     for row in range(HEIGHT // 16):
         for col in range(WIDTH // 16):
             payload.extend(pack(bits + ue(25)))  # I_PCM
             bits = ""
-            payload.extend(bytes([32 + 8 * col + row]) * 256)
+            payload.extend(bytes([32 + 8 * col + row + index * 8]) * 256)
             payload.extend(bytes([64 + row]) * 64)
             payload.extend(bytes([192 - col]) * 64)
     payload.append(0x80)
+    if index:
+        return nal(0x61, payload)
     return (nal(0x67, bytes([66, 0xC0, 30]) + pack(sps + "1"))
             + nal(0x68, pack(pps + "1")) + nal(0x65, payload))
 
 
-def verify(frame):
+def verify(frame, index=0):
     size = WIDTH * HEIGHT
     if len(frame) != size * 3 // 2:
         raise ValueError(f"Taille NV12 incorrecte ({len(frame)} octets)")
     # Référence en ordre de balayage, indépendante du découpage de la tranche.
-    y = bytes(32 + x // 16 * 8 + r // 16 for r in range(HEIGHT) for x in range(WIDTH))
+    y = bytes(32 + 8 * index + x // 16 * 8 + r // 16 for r in range(HEIGHT) for x in range(WIDTH))
     uv = bytes(v for r in range(HEIGHT // 2) for x in range(WIDTH // 2)
                for v in (64 + r // 8, 192 - x // 8))
     for name, actual, expected in (("Y", frame[:size], y), ("UV", frame[size:], uv)):
@@ -78,23 +81,37 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--emit", type=Path, help="créer un fichier AVC sans écraser un fichier existant")
     mode.add_argument("--check", type=Path, help="contrôler une image NV12 de 320 × 240")
+    parser.add_argument("--sequence", action="store_true", help="trois images successives")
     args = parser.parse_args()
+    if args.sequence and args.check:
+        parser.error("--check accepte une seule image")
     if args.check:
         verify(args.check.read_bytes())
         return
-    data = stream()
-    if hashlib.sha256(data).hexdigest() != AVC_SHA256:
+    units = [stream(i) for i in range(3 if args.sequence else 1)]
+    data = b"".join(units)
+    if hashlib.sha256(units[0]).hexdigest() != AVC_SHA256:
         raise ValueError("Le flux AVC diffère du témoin qualifié")
-    print("AVC", AVC_SHA256)
+    if args.sequence and hashlib.sha256(data).hexdigest() != "c047927f902287fba3d332d44ac533ee17163f6922ddd681a1b5c76004fb9874":
+        raise ValueError("La séquence AVC diffère du témoin qualifié")
+    print("AVC", hashlib.sha256(data).hexdigest())
     if args.emit:
         with args.emit.open("xb") as output:
             output.write(data)
+        if args.sequence:
+            with args.emit.with_suffix(".inc").open("x") as header:
+                header.write("static const unsigned lengths[] = {" +
+                             ", ".join(str(len(unit)) for unit in units) + "};\n")
         return
     result = subprocess.run(
         ["ffmpeg", "-v", "error", "-xerror", "-f", "h264", "-i", "pipe:0",
          "-pix_fmt", "nv12", "-f", "rawvideo", "pipe:1"],
         input=data, stdout=subprocess.PIPE, check=True, timeout=15)
-    verify(result.stdout)
+    size = WIDTH * HEIGHT * 3 // 2
+    if len(result.stdout) != len(units) * size:
+        raise ValueError("Nombre ou taille des images incorrect")
+    for i in range(len(units)):
+        verify(result.stdout[i * size:(i + 1) * size], i)
 
 
 if __name__ == "__main__":
