@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.14 | Dernière mise à jour : 2026-12-21 10:00 (Europe/Paris)
+> Version : 1.15 | Dernière mise à jour : 2026-12-21 10:05 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149)
 
@@ -11,6 +11,7 @@ Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique
 | Je veux… | Lire |
 |---|---|
 | Choisir les interfaces natives | [Capacités Orbis et preuves](capacites-orbis.md) |
+| Examiner les volumes en lecture seule | [Guide applicatif](volumes.md) |
 | Mesurer les files audio | [Guide applicatif](audio.md) |
 | Gérer suspension et reprise | [Guide applicatif](lifecycle.md) |
 | Gérer les entrées | [Clavier, souris et Bluetooth](entrees-orbis.md) |
