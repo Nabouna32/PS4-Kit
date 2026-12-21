@@ -33,7 +33,7 @@ extern int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *);
 static int trace(FILE *file, const char *stage, int32_t rc, uint64_t bytes)
 {
     char line[192];
-    snprintf(line, sizeof(line), "VD2-180 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
+    snprintf(line, sizeof(line), "VD2-184 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
              (long long)time(NULL), stage, (unsigned)rc, (unsigned long long)bytes);
 #ifdef __ORBIS__
     sceKernelDebugOutText(0, line);
@@ -153,7 +153,7 @@ static int check_size(FILE *file)
 #ifdef __ORBIS__
     _Static_assert(offsetof(struct stat, st_size) == 72, "SDK st_size offset");
 #endif
-    const char *path = DIR "/vd2-180.tmp";
+    const char *path = DIR "/vd2-184.tmp";
     int fd = open(path, O_CREAT | O_EXCL | O_RDWR, 0600);
     if (fd < 0) {
         trace(file, "STAT_OPEN", errno, 0);
@@ -183,14 +183,16 @@ int main(void)
         trace(NULL, "MKDIR_FAIL", errno, 0);
         return 1;
     }
-    FILE *file = fopen(DIR "/vd2-180.log", "a");
+    FILE *file = fopen(DIR "/vd2-184.log", "a");
     if (!file) {
         trace(NULL, "OPEN_FAIL", errno, 0);
         return 1;
     }
     int sizes = check_size(file);
     sizes &= trace(file, sizes ? "SIZE PASS" : "SIZE FAIL", sizes ? 0 : -1, 0);
-    int net = multicast(file);
+    int measured = 0;
+    int net = multicast(file, &measured);
+    int diagnostic = trace(file, measured ? "MATRIX_COMPLETE" : "MATRIX_INCOMPLETE", measured ? 0 : -1, 0);
     int report = trace(file, net ? "NET_AUTO PASS" : "NET_AUTO FAIL", net ? 0 : -1, 0);
 #ifdef __ORBIS__
     _Static_assert(IP_MULTICAST_IF == 9 && IP_MULTICAST_TTL == 10, "SDK multicast IPv4");
@@ -199,5 +201,5 @@ int main(void)
     int ok = probe(file);
     int logged = trace(file, ok ? "END PASS" : "END FAIL", ok ? 0 : -1, 0);
     int closed = fclose(file);
-    return !(sizes && net && report && ok && logged && !closed);
+    return !(sizes && measured && diagnostic && net && report && ok && logged && !closed);
 }

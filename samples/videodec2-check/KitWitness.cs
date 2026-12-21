@@ -23,7 +23,7 @@ public static class KitWitness
     static byte[] Packet(int phase, bool reply)
     {
         return System.Text.Encoding.ASCII.GetBytes(
-            "\0\0\0\0\0\u0001\0\0\0\0\0\0\u0007kit8" + (reply ? "r" : "q") +
+            "\0\0\0\0\0\u0001\0\0\0\0\0\0\u0007kit9" + (reply ? "r" : "q") +
             "0" + phase + "\u0007invalid\0\0\u0001\0\u0001");
     }
 
@@ -72,7 +72,7 @@ public static class KitWitness
         try {
             var data = new Buffer {Size=3840, Data=memory+256};
             Marshal.StructureToPtr(data, memory, false);
-            Console.WriteLine("A08 READY");
+            Console.WriteLine("A09 READY");
             var timer = System.Diagnostics.Stopwatch.StartNew();
             int mask = 0;
             if (test) {
@@ -101,7 +101,7 @@ public static class KitWitness
                     Marshal.ReadInt32(c,8) != 0 || Marshal.ReadInt32(c,12) != 4)
                     throw new InvalidOperationException("TTL absent");
                 int ttl = Marshal.ReadInt32(c,16);
-                Console.WriteLine($"A08 phase={phase} TTL={ttl} port={port}");
+                Console.WriteLine($"A09 phase={phase} TTL={ttl} port={port}");
                 if (ttl != 255) throw new InvalidOperationException("TTL incorrect");
                 if (s.SendTo(Packet(phase,true), new IPEndPoint(target.Address, port)) != size) throw new InvalidOperationException();
                 mask |= 1 << (phase-1);
@@ -111,7 +111,7 @@ public static class KitWitness
                 CheckReply(first, 1);
                 CheckReply(second, 2);
             }
-            Console.WriteLine(test ? "A08 SELFTEST PASS" : "A08 WITNESS PASS");
+            Console.WriteLine(test ? "A09 SELFTEST PASS" : "A09 WITNESS PASS");
         } finally { Marshal.FreeHGlobal(memory); }
     }
 }

@@ -9,10 +9,43 @@ cat > "$tmp/mock.c" <<'C'
 #include <assert.h>
 #include <string.h>
 #define PEER_IP INADDR_LOOPBACK
+#include <unistd.h>
+#include <netinet/in.h>
+typedef struct sockaddr OrbisNetSockaddr;
+typedef socklen_t OrbisNetSocklen_t;
+typedef int OrbisNetId;
+#define ORBIS_NET_AF_INET AF_INET
+#define ORBIS_NET_SOCK_DGRAM SOCK_DGRAM
+static int mode, initialized, native_live;
+static int sceNetInit(void) { assert(!initialized); return mode == 42 ? -1 : !(initialized = 1); }
+static void sceNetTerm(void) { assert(initialized && !native_live); initialized = 0; }
+static int sceNetSocket(const char *name, int family, int type, int protocol)
+{
+    assert(initialized && name && !native_live);
+    int fd = socket(family, type, protocol);
+    native_live = fd >= 0;
+    return fd;
+}
+static int sceNetSocketClose(int fd)
+{
+    assert(native_live);
+    native_live = 0;
+    return close(fd);
+}
+static int sceNetBind(int fd, const struct sockaddr *addr, socklen_t len)
+{
+    if (mode == 43 && !((const struct sockaddr_in *)addr)->sin_port) return -1;
+    return bind(fd, addr, len);
+}
+static int sceNetGetsockname(int fd, struct sockaddr *addr, socklen_t *len)
+{
+    int rc = getsockname(fd, addr, len);
+    if (mode == 44) *len = 0;
+    return rc;
+}
 #define main probe_main
 #include "main.c"
 #undef main
-static int mode;
 static int queries;
 static int order;
 static _Alignas(16384) char buffer[65536];
@@ -242,10 +275,11 @@ int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *p)
 }
 int main(void)
 {
-    for (mode = 0; mode < 42; ++mode) {
+    for (mode = 0; mode < 45; ++mode) {
         submitted = produced = 0; offered = NULL;
         queries = order = live = allocated = active = held = 0;
         assert(probe_main() == (mode != 0 && mode != 23 && mode != 37 && mode != 39));
+        assert(!initialized && !native_live);
         assert(queries == (mode != 1));
         const int expected[] = {6,0,0,0,0,0,1,6,6,4,5,6,3,6,0,6,6,6,6,3,6,3,6};
         assert(order == (mode < 23 ? expected[mode] : 6));
@@ -256,12 +290,14 @@ bash generate.sh "$tmp"
 clang-22 -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=bind,--wrap=sendto -I. -I"$tmp" -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
 cd "$tmp"
 ./check
-test "$(grep -c 'END FAIL' vd2-180.log)" = 36
-test "$(grep -c 'END PASS' vd2-180.log)" = 6
-test "$(grep -c "NET_AUTO PASS" vd2-180.log)" = 40
-test "$(grep -c 'PEER_TIMEOUT rc=0xffffffff bytes=2$' vd2-180.log)" = 1
-test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-180.log)" = 40
-test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-180.log)" -ge 2
-test "$(grep -c 'TEST_BIND ' vd2-180.log)" = 246
-test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-180.log)" = 82
-test "$(grep -c 'AUTO_PORT rc=0 ' vd2-180.log)" = 82
+test "$(grep -c 'END FAIL' vd2-184.log)" = 36
+test "$(grep -c 'END PASS' vd2-184.log)" = 9
+test "$(grep -c "NET_AUTO PASS" vd2-184.log)" = 43
+test "$(grep -c 'PEER_TIMEOUT rc=0xffffffff bytes=2$' vd2-184.log)" = 1
+test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-184.log)" = 43
+test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-184.log)" -ge 2
+test "$(grep -c 'TEST_BIND ' vd2-184.log)" = 264
+test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-184.log)" = 88
+test "$(grep -c 'AUTO_PORT rc=0 ' vd2-184.log)" = 88
+test "$(grep -c 'MATRIX_INCOMPLETE' vd2-184.log)" = 4
+test "$(grep -c 'NATIVE_BIND ' vd2-184.log)" = 258
