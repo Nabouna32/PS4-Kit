@@ -34,7 +34,7 @@ Add-Type -Path ./KitWitness.cs
 
 - SIZE PASS exige 4 099 octets via écriture, position de fin, stat et fstat, gardes intactes.
 - Entrées I-P-B-P-B-P-B, PTS 90000, 97200, 93600, 104400, 100800, 111600, 108000. DTS croissants de 86400 à 108000 par pas de 3600.
-- Contrôler AVC_CREATE, sept DECODE et jusqu’à sept FLUSH pour récupérer les trois sorties du [témoin IDR-B-P-B-P-B-P](../../docs/avc-idr.md). Chaque NV12_PASS vérifie 115 200 octets visibles, PTS de 90000 à 111600 par pas de 3600. Contrôler FRAMES 7, AVC_DELETE, restitution puis END PASS.
+- Contrôler AVC_CREATE, sept DECODE et jusqu’à sept FLUSH pour récupérer les sept sorties du [témoin IDR-B-P-B-P-B-P](../../docs/avc-idr.md). Chaque NV12_PASS vérifie 115 200 octets visibles, PTS de 90000 à 111600 par pas de 3600. Contrôler FRAMES 7, AVC_DELETE, restitution puis END PASS.
 - Relever AVC_ALIGN, SLOT_BYTES, PITCH, RAW_STRIDE et STRIDE. SURFACE associe l’appel (rc, depuis zéro) à la surface rendue (bytes). Quatorze surfaces distinctes arrondies à 16 Kio avec une page supplémentaire chacune et sept entrées restent réservées jusqu’à destruction du décodeur. Aucune libération manuelle en cas de propriété ambiguë.
 - Les limites restent de 16 Mio pour la file, 32 Mio par zone du décodeur et 8 Mio par surface avant arrondi. Le minimum de surfaces, le recyclage anticipé, le drain à vide, les chaînes de B, la recherche temporelle et la lecture prolongée restent inconnus. A07 reste reproductible à la révision 519f4ee.
 
@@ -43,7 +43,7 @@ Add-Type -Path ./KitWitness.cs
 Empreintes SHA-256 utilisées pour A08
 
 - Manifeste SDK `834dfda7ae83602547c40cd67281bd7fc1201ec79d7cd5d95ae80c3013184bfe`
-- create-fself `eb53bfdddf95f70513eff8c75ea96173423bb7adb229052ea1b19a0855eeae99`
+- create-fself `eb53bfdddf95f70513eff8c75ea96173423bb7adb229052ea1b19a0755eeae99`
 - PkgTool.Core.dll `141135718309b1a7713573bbdd0a7c1093a857eb9644dc37bb902bbde39afc70`
 
 La disposition candidate de 24 octets est recoupée avec [shadPS4](https://github.com/shadps4-emu/shadPS4/blob/620a7e1348746cca129265ced1e489e5c127bc5a/src/core/libraries/videodec/videodec2.h) et [OpenNOW](https://github.com/iHaiDeeZ/OpenNOW-PS4/blob/099731268c328c829e56b88ba9ffef5ad2d14f0c/src/stream/ps4_video_decoder.cpp). Le module 0xCF figure dans OpenOrbis. Le lien seul ne prouve pas cette interface.
