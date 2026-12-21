@@ -33,7 +33,7 @@ extern int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *);
 static int trace(FILE *file, const char *stage, int32_t rc, uint64_t bytes)
 {
     char line[192];
-    snprintf(line, sizeof(line), "VD2-168 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
+    snprintf(line, sizeof(line), "VD2-175 " BUILD_ID " %lld %s rc=%#x bytes=%llu\n",
              (long long)time(NULL), stage, (unsigned)rc, (unsigned long long)bytes);
 #ifdef __ORBIS__
     sceKernelDebugOutText(0, line);
@@ -75,7 +75,7 @@ static int multicast(FILE *file, int join, int leave)
     if (!trace(file, "JOIN", 0, 0))
         goto done;
     local.sin_addr = group.imr_multiaddr;
-    const char message[] = "KIT-VD2-A05";
+    const char message[] = "KIT-VD2-A06";
     char received[sizeof(message) + 1];
     step = "SEND";
     ssize_t n = sendto(fd, message, sizeof(message), 0, (struct sockaddr *)&local, length);
@@ -225,7 +225,7 @@ static int check_size(FILE *file)
 #ifdef __ORBIS__
     _Static_assert(offsetof(struct stat, st_size) == 72, "SDK st_size offset");
 #endif
-    const char *path = DIR "/vd2-168.tmp";
+    const char *path = DIR "/vd2-175.tmp";
     int fd = open(path, O_CREAT | O_EXCL | O_RDWR, 0600);
     if (fd < 0) {
         trace(file, "STAT_OPEN", errno, 0);
@@ -255,7 +255,7 @@ int main(void)
         trace(NULL, "MKDIR_FAIL", errno, 0);
         return 1;
     }
-    FILE *file = fopen(DIR "/vd2-168.log", "a");
+    FILE *file = fopen(DIR "/vd2-175.log", "a");
     if (!file) {
         trace(NULL, "OPEN_FAIL", errno, 0);
         return 1;

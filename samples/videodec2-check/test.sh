@@ -34,7 +34,7 @@ static int produce(Frame *f, Picture *p)
     unsigned char *dst = p->base;
     for (int y = 0; y < 240; y++)
         for (int x = 0; x < 320; x++)
-            dst[y * 384 + x] = 32 + 8 * produced + (x / 16) * 8 + y / 16;
+            dst[y * 384 + x] = 32 + (y < 16 && (unsigned)x < 16 * produced ? 8 * (1 + x / 16) : 0) + (x / 16) * 8 + y / 16;
     for (int y = 0; y < 120; y++)
         for (int x = 0; x < 160; x++) {
             dst[(240+y)*384 + 2*x] = 64 + y/8;
@@ -57,10 +57,10 @@ int sceVideodec2Decode(void *h, Input *in, Frame *f, Picture *p)
     assert(in->bytes == lengths[submitted] && !memcmp(in->data, idr + off, in->bytes));
     assert(in->pts == 90000 + 3600 * submitted);
     ++submitted;
-    if (mode == 23 || mode == 32) {
+    if (mode == 23 || mode == 32 || mode == 37) {
         void *previous = offered;
         offered = f->base;
-        if (submitted == 1 || mode == 32) return 0;
+        if (mode == 37 || submitted == 1 || mode == 32) return 0;
         void *next = offered;
         offered = previous;
         int rc = produce(f, p);
@@ -209,10 +209,10 @@ int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *p)
 }
 int main(void)
 {
-    for (mode = 0; mode < 37; ++mode) {
+    for (mode = 0; mode < 38; ++mode) {
         submitted = produced = 0; offered = NULL;
         queries = order = live = allocated = active = held = 0;
-        assert(probe_main() == (mode != 0 && mode != 23));
+        assert(probe_main() == (mode != 0 && mode != 23 && mode != 37));
         assert(queries == (mode != 1));
         const int expected[] = {6,0,0,0,0,0,1,6,6,4,5,6,3,6,0,6,6,6,6,3,6,3,6};
         assert(order == (mode < 23 ? expected[mode] : 6));
@@ -223,6 +223,6 @@ bash generate.sh "$tmp"
 clang-22 -Wall -Wextra -Werror -Wl,--wrap=socket -I. -I"$tmp" -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
 cd "$tmp"
 ./check
-test "$(grep -c 'END FAIL' vd2-168.log)" = 34
-test "$(grep -c 'END PASS' vd2-168.log)" = 3
-test "$(grep -c "NET PASS" vd2-168.log)" = 36
+test "$(grep -c 'END FAIL' vd2-175.log)" = 34
+test "$(grep -c 'END PASS' vd2-175.log)" = 4
+test "$(grep -c "NET PASS" vd2-175.log)" = 37

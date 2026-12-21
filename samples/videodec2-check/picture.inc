@@ -44,6 +44,8 @@ static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigne
 {
     size_t stride = p->stride ? p->stride : p->pitch;
     int logged = trace(file, "WIDTH", 0, p->width);
+    logged &= trace(file, "PITCH", 0, p->pitch);
+    logged &= trace(file, "RAW_STRIDE", 0, p->stride);
     logged &= trace(file, "HEIGHT", 0, p->height);
     logged &= trace(file, "STRIDE", 0, stride);
     logged &= trace(file, "FORMAT", p->format, p->bytes);
@@ -56,7 +58,7 @@ static int verify_picture(FILE *file, const Picture *p, size_t capacity, unsigne
     const uint8_t *pixels = p->base;
     for (unsigned row = 0; row < 360; ++row) {
         for (unsigned x = 0; x < 320; ++x) {
-            unsigned expected = row < 240 ? 32 + 8 * index + 8 * (x / 16) + row / 16 :
+            unsigned expected = row < 240 ? 32 + (row < 16 && x < index * 16 ? 8 * (1 + x / 16) : 0) + 8 * (x / 16) + row / 16 :
                                 (x & 1) ? 192 - x / 16 : 64 + (row - 240) / 8;
             if (pixels[row * stride + x] != expected) {
                 trace(file, "PIXEL_MISMATCH", -1, row * 320 + x);
@@ -100,6 +102,7 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
         return 0;
     sync_lines(base, pool->bytes);
     unsigned seen = 0;
+    if (!trace(file, "SLOT_BYTES", SLOTS, slot)) return 0;
     uint8_t *frames = base + COUNT * INPUT;
     for (unsigned i = 0; i < SLOTS && seen < COUNT; ++i) {
         Frame frame = {.size = sizeof(frame), .base = frames + i * spacing, .bytes = slot};
@@ -128,6 +131,7 @@ static int decode_sequence(FILE *file, void *decoder_handle, Block *pool, size_t
             trace(file, "UNKNOWN_FRAME", -1, 0);
             return 0;
         }
+        if (!trace(file, "SURFACE", i, j)) return 0;
         if (!verify_picture(file, &p, slot, seen))
             return 0;
         sync_lines(p.base, spacing);
