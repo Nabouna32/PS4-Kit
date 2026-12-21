@@ -17,7 +17,13 @@ typedef int OrbisNetId;
 #define ORBIS_NET_AF_INET AF_INET
 #define ORBIS_NET_SOCK_DGRAM SOCK_DGRAM
 static int mode, initialized, native_live;
-static int sceNetInit(void) { assert(!initialized); return mode == 42 ? -1 : !(initialized = 1); }
+static int sceNetInit(void)
+{
+    assert(!initialized);
+    if (mode == 42) return -1;
+    initialized = 1;
+    return 0;
+}
 static void sceNetTerm(void) { assert(initialized && !native_live); initialized = 0; }
 static int sceNetSocket(const char *name, int family, int type, int protocol)
 {
@@ -51,14 +57,14 @@ static int order;
 static _Alignas(16384) char buffer[65536];
 static _Alignas(16384) char regions[3][16384];
 static int live, allocated, active;
-static _Alignas(16384) unsigned char storage[24 * 1024 * 1024];
+static _Alignas(16384) unsigned char storage[8 * 1024 * 1024];
 static int held;
 static void *offered;
 static unsigned submitted, produced;
 static int produce(Frame *f, Picture *p)
 {
     assert(f->size == 32 && p->size == 56 && f->bytes >= 1382400);
-    f->accepted = 1;
+    f->accepted = mode == 45 ? 2 : mode == 46 ? 0 : 1;
     p->valid = p->count = p->codec = 1;
     p->width = 320;
     p->height = 240;
@@ -92,7 +98,19 @@ int sceVideodec2Decode(void *h, Input *in, Frame *f, Picture *p)
     static const unsigned pts[] = {90000, 97200, 93600, 104400, 100800, 111600, 108000};
     assert(in->pts == pts[submitted] && in->dts == 86400 + 3600 * submitted);
     ++submitted;
+    if (mode == 48 && submitted == 1) {
+        offered = f->base;
+        return 0;
+    }
+    if (mode == 48) assert(f->base != offered);
+    if (mode == 47 && submitted == 1) offered = f->base;
+    if (mode == 47 && submitted == 2) {
+        int rc = produce(f, p);
+        p->base = offered;
+        return rc;
+    }
     if (mode == 23 || mode == 32 || mode == 37) {
+        if (mode == 23 || mode == 37) f->accepted = 1;
         void *previous = offered;
         offered = f->base;
         if (mode == 37 || submitted == 1 || mode == 32) return 0;
@@ -151,7 +169,7 @@ int sceVideodec2DeleteDecoder(void *p)
     active = 0;
     return 0;
 }
-size_t sceKernelGetDirectMemorySize(void) { return mode == 41 ? 1 << 24 : 1 << 25; }
+size_t sceKernelGetDirectMemorySize(void) { return mode == 41 ? 1 << 22 : 1 << 25; }
 int sceKernelAllocateDirectMemory(off_t a, off_t b, size_t n, size_t align, int t, off_t *p)
 {
     if (active) { assert(n <= sizeof(storage) && !t); *p = 65536; return mode == 33; }
@@ -275,10 +293,10 @@ int32_t sceVideodec2QueryComputeMemoryInfo(ComputeInfo *p)
 }
 int main(void)
 {
-    for (mode = 0; mode < 45; ++mode) {
+    for (mode = 0; mode < 49; ++mode) {
         submitted = produced = 0; offered = NULL;
         queries = order = live = allocated = active = held = 0;
-        assert(probe_main() == (mode != 0 && mode != 23 && mode != 37 && mode != 39));
+        assert(probe_main() == (mode != 0 && mode != 23 && mode != 48 && mode != 39));
         assert(!initialized && !native_live);
         assert(queries == (mode != 1));
         const int expected[] = {6,0,0,0,0,0,1,6,6,4,5,6,3,6,0,6,6,6,6,3,6,3,6};
@@ -287,17 +305,20 @@ int main(void)
 }
 C
 bash generate.sh "$tmp"
-clang-22 -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=bind,--wrap=sendto -I. -I"$tmp" -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
+clang-22 -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=bind,--wrap=sendto -I. -I"$tmp" -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
 cd "$tmp"
 ./check
-test "$(grep -c 'END FAIL' vd2-184.log)" = 36
+test "$(grep -c 'END FAIL' vd2-184.log)" = 40
 test "$(grep -c 'END PASS' vd2-184.log)" = 9
-test "$(grep -c "NET_AUTO PASS" vd2-184.log)" = 43
+test "$(grep -c "NET_AUTO PASS" vd2-184.log)" = 47
 test "$(grep -c 'PEER_TIMEOUT rc=0xffffffff bytes=2$' vd2-184.log)" = 1
-test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-184.log)" = 43
+test "$(grep -c 'PEER_OK rc=0 bytes=2$' vd2-184.log)" = 47
 test "$(grep -c 'TEST_BIND rc=0xffffffff bytes=13' vd2-184.log)" -ge 2
-test "$(grep -c 'TEST_BIND ' vd2-184.log)" = 264
-test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-184.log)" = 88
-test "$(grep -c 'AUTO_PORT rc=0 ' vd2-184.log)" = 88
+test "$(grep -c 'TEST_BIND ' vd2-184.log)" = 288
+test "$(grep -c 'PORT_WIRE rc=0 bytes=5353$' vd2-184.log)" = 96
+test "$(grep -c 'AUTO_PORT rc=0 ' vd2-184.log)" = 96
 test "$(grep -c 'MATRIX_INCOMPLETE' vd2-184.log)" = 4
-test "$(grep -c 'NATIVE_BIND ' vd2-184.log)" = 258
+test "$(grep -c 'NATIVE_BIND ' vd2-184.log)" = 282
+test "$(grep -c 'POOL_EXHAUSTED ' vd2-184.log)" = 2
+test "$(grep -c 'UNKNOWN_FRAME ' vd2-184.log)" = 3
+test "$(grep -c 'REOFFERS rc=0 bytes=4$' vd2-184.log)" -ge 2
