@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.12 | Dernière mise à jour : 2026-12-22 21:53 (Europe/Paris)
+> Version : 1.13 | Dernière mise à jour : 2026-12-22 22:11 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -164,3 +164,14 @@ bash toolchain/test-xiph.sh "$SDK" "$ARCHIVES" "$PORTS"
 La commande vérifie les SHA-256 et affiche les cinq préfixes. La [sonde](../samples/xiph/main.c) utilise les sept archives statiques. Le script de test montre les options de liaison et nécessite create-fself dans le PATH. Il contrôle le cache, la conversion Orbis et deux refus. Aucun décodage sur console n’est qualifié.
 
 Le cache distingue les sources et dépendances de chaque composant. Conserver les notices COPYING et COPYING.Xiph de chaque préfixe lors de la redistribution. Opusfile est limité aux fichiers locaux, FLAC à la bibliothèque C. Les programmes amont sont exclus.
+
+### 🧩 Cibles CMake
+
+Utiliser le [module Xiph](../toolchain/PS4KitXiph.cmake) après `project()` avec la chaîne du Kit. Définir `KIT_SOURCE` sur la racine du dépôt, `XIPH_ARCHIVES` sur le dossier des sources et `XIPH_PORTS` sur le cache dédié. Utiliser des chemins absolus.
+
+```cmake
+include("${KIT_SOURCE}/toolchain/PS4KitXiph.cmake")
+target_link_libraries(mon_application PRIVATE PS4Kit::opusfile PS4Kit::vorbisfile PS4Kit::FLAC)
+```
+
+Le module prépare les cinq composants en Debug. Chaque cible propage ses en-têtes et bibliothèques nécessaires. Les autres cibles disponibles sont `PS4Kit::ogg`, `PS4Kit::opus`, `PS4Kit::vorbis` et `PS4Kit::vorbisenc`. La [sonde CMake](../samples/xiph/CMakeLists.txt) vérifie la liaison. Reconfigurer pour contrôler tout le cache avant une livraison.
