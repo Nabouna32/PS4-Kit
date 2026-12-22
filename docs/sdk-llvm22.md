@@ -1,8 +1,12 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.6 | Dernière mise à jour : 2026-12-21 09:41 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2026-12-22 09:59 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
+
+## 📦 Interfaces OpenOrbis
+
+L’export reprend les 422 bibliothèques de liaison de lib/*.so de l’archive OpenOrbis 0.5.4 verrouillée. Une collision avec une entrée du runtime exige des octets identiques. Chaque fichier est contrôlé par le manifeste. La présence d’une interface autorise la liaison, sans garantir les signatures, les droits ou la disponibilité sur console. Les archives statiques et objets de démarrage relèvent du runtime LLVM 22 et de contrôles distincts.
 
 [Compiler une application](profil-llvm22.md) · [Préparer Mesa](mesa-offscreen.md) · [VideoOut](mesa-native.md)
 

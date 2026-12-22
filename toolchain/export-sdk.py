@@ -21,7 +21,7 @@ verifier_spec = importlib.util.spec_from_file_location("verify_sdk", HERE / "ver
 verifier = importlib.util.module_from_spec(verifier_spec)
 verifier_spec.loader.exec_module(verifier)
 inventory, verify = verifier.inventory, verifier.verify
-EXTRA = ("libSceKeyboard.so", "libSceVideodec2.so", "libSceNet.so", "libSceNetCtl.so", "libSceAudioOut.so", "libScePad.so",
+REQUIRED_STUBS = ("libSceUsbStorage.so", "libSceUsbStorageAux.so", "libSceKeyboard.so", "libSceVideodec2.so", "libSceNet.so", "libSceNetCtl.so", "libSceAudioOut.so", "libScePad.so",
          "libSceUserService.so", "libSceSysmodule.so", "libSceGnmDriver.so", "libSceVideoOut.so")
 
 
@@ -128,19 +128,34 @@ def export_archive(source, dest, build_root, expected):
     return actual
 
 
-def extract_extra(archive, output, evidence):
-    wanted = {graphics.link.PREFIX + "lib/" + name: name for name in EXTRA}
-    wanted[graphics.link.PREFIX + "LICENSE"] = "OpenOrbis-LICENSE"
+def extract_interfaces(archive, output, evidence, expected_count=422):
+    # L’empreinte de l’archive complète est vérifiée par graphics.verify_inputs.
+    prefix = graphics.link.PREFIX
+    libraries = prefix + "lib/"
     seen = set()
+    license_seen = False
     with tarfile.open(archive, "r|gz") as source:
         for member in source:
-            if member.name not in wanted:
+            if member.name == prefix + "LICENSE":
+                require(member.isfile() and not license_seen, "Invalid OpenOrbis license")
+                with (output / "licenses/OpenOrbis-LICENSE").open("xb") as stream:
+                    stream.write(source.extractfile(member).read())
+                license_seen = True
                 continue
-            name = wanted[member.name]
-            require(member.isfile() and name not in seen, "Invalid archive member")
-            target = output / ("licenses" if name.endswith("LICENSE") else "lib") / name
-            with target.open("xb") as stream:
-                stream.write(source.extractfile(member).read())
+            if not member.name.startswith(libraries) or not member.name.endswith(".so"):
+                continue
+            name = member.name[len(libraries):]
+            require(member.isfile() and "/" not in name and "\\" not in name
+                    and name not in seen, f"Invalid OpenOrbis interface: {name}")
+            target = output / "lib" / name
+            data = source.extractfile(member).read()
+            # Les entrées du runtime déjà qualifiées doivent être identiques.
+            if target.exists() or target.is_symlink():
+                require(not target.is_symlink() and target.is_file() and target.read_bytes() == data,
+                        f"OpenOrbis interface conflict: {name}")
+            else:
+                with target.open("xb") as stream:
+                    stream.write(data)
             if name == "libSceKeyboard.so":
                 require(digest(target) == "cd991739a40611f1e80c037b2105390e2d250f2c43114440e98346736c7f3ce8",
                         "Interface OpenOrbis Keyboard différente")
@@ -151,7 +166,9 @@ def extract_extra(archive, output, evidence):
                 require(digest(target) == evidence["extra_interfaces_sha256"][name],
                         f"Graphics interface differs: {name}")
             seen.add(name)
-    require(seen == set(wanted.values()), "Missing required archive members")
+    require(license_seen, "Missing OpenOrbis license")
+    require(len(seen) == expected_count and set(REQUIRED_STUBS) <= seen,
+            f"Incomplete OpenOrbis interfaces: {len(seen)}/{expected_count}")
 
 
 def compile_runtime(output, runtime, *, installed=False):
@@ -361,7 +378,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
             write_link_script(c_inputs / name, output / name)
         else:
             copy_file(c_inputs / name, output / name)
-    extract_extra(archive, output, evidence)
+    extract_interfaces(archive, output, evidence)
     for name in graphics.LOCK["zlib"]["outputs_sha256"]:
         copy_file(work / "target-zlib" / name, output / name)
     build_root = work / "build-mesa-native"
