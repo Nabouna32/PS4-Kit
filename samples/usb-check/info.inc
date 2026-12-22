@@ -9,15 +9,15 @@ typedef int32_t (*UsbGetInfo)(uint32_t, UsbInfo *);
 static int describe(FILE *log, UsbGetInfo get_info, const uint32_t *ids, int count, const DirectoryOps *ops)
 {
     char line[192];
-    if (!get_info) return record(log, "USB276 skip=missing-info\n");
-    if (count < 1 || count > 8) return record(log, "USB276 skip=no-usable-list\n");
+    if (!get_info) return record(log, "USB279 skip=missing-info\n");
+    if (count < 1 || count > 8) return record(log, "USB279 skip=no-usable-list\n");
     for (int i = 0; i < count; ++i) {
         for (int j = 0; j < i; ++j)
-            if (ids[i] == ids[j]) return record(log, "USB276 skip=duplicate-id\n");
+            if (ids[i] == ids[j]) return record(log, "USB279 skip=duplicate-id\n");
     }
     for (int i = 0; i < count; ++i) {
         // Indice local à cette liste, sans supposer de correspondance avec usbN.
-        snprintf(line, sizeof line, "USB276 stage=info index=%d\n", i);
+        snprintf(line, sizeof line, "USB279 stage=info index=%d\n", i);
         if (!record(log, line)) return 0;
         struct {
             UsbInfo value;
@@ -31,7 +31,7 @@ static int describe(FILE *log, UsbGetInfo get_info, const uint32_t *ids, int cou
         for (size_t j = 0; j < sizeof data.value; ++j) raw[j] = 0;
         int valid = !rc && intact && total && available <= total;
         snprintf(line, sizeof line,
-                 "USB276 info=%08x index=%d valid=%d guard=%d totalMiB=%llu availableMiB=%llu\n",
+                 "USB279 info=%08x index=%d valid=%d guard=%d totalMiB=%llu availableMiB=%llu\n",
                  (unsigned)rc, i, valid, intact, valid ? (unsigned long long)(total >> 20) : 0ULL,
                  valid ? (unsigned long long)(available >> 20) : 0ULL);
         if (!record(log, line) || !intact) return 0;

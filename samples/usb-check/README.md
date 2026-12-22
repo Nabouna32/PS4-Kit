@@ -1,9 +1,9 @@
-# 💾 Sonde USB V9
+# 💾 Sonde USB V10
 
-> Version : 9.0 | Dernière mise à jour : 2026-12-21 23:23 (Europe/Paris)
+> Version : 10.0 | Dernière mise à jour : 2026-12-22 09:53 (Europe/Paris)
 
 ## 📌 Résumé
-Sonde Debug KITD00260, version 01.08 de la sonde 260. Examine les deux séries de huit candidats du [relevé de volumes](../../docs/volumes.md) et tente de compter les entrées des racines sans ouvrir les fichiers. Aucun montage, aucune écriture USB. Journal interne ajouté à chaque lancement dans `/data/ps4-kit/usb-276.log`.
+Sonde Debug KITD00260, version 01.09 de la sonde 260. Examine les deux séries de huit candidats du [relevé de volumes](../../docs/volumes.md) et tente de compter les entrées des racines sans ouvrir les fichiers. Aucun montage, aucune écriture USB. Journal interne ajouté à chaque lancement dans `/data/ps4-kit/usb-279.log`.
 
 ## 🧪 Vérification
 Depuis la racine, lancer `bash samples/usb-check/test.sh`. Pour le PKG, définir SDK (export LLVM 22), OPENORBIS (0.5.4), PKGTOOL et ajouter create-fself au PATH. Lancer `bash samples/usb-check/build.sh /chemin/absolu/neuf`. Valider le PKG avec pkg_validate.
@@ -51,7 +51,10 @@ Par volume, au maximum 16 lectures de 64 Kio. Refuser les tailles incohérentes,
 
 Exiger result=end et close=00000000 pour interpréter le relevé complet. limit signale une troncature, format une entrée incompatible. Les catégories pkg et video concernent uniquement les entrées de type fichier régulier. other regroupe les types inconnus ou différents. En cas de fermeture en erreur ou de témoin altéré, arrêter les inspections et relever le dernier marqueur.
 
-## 🔎 Fournisseur auxiliaire V9 (#276)
-Les trois symboles Getdents figurent dans la bibliothèque de liaison OpenOrbis libSceUsbStorageAux.so. Le relevé du processus distingue le module principal (matches) et son auxiliaire (aux) avant chargement, avant initialisation puis après le sixième appel de liste. Aucune demande de chargement auxiliaire.
+## 🔎 Liaison auxiliaire V10 (#279)
 
-Exiger une liste complète, un seul module principal, au plus un auxiliaire et aucune erreur de métadonnées. Résoudre chaque trio indépendamment. Si le trio auxiliaire est complet, directory=aux. Sinon, utiliser uniquement un trio principal complet, signalé par directory=main. Les résultats individuels restent visibles. Si aucun trio ne convient, directory=unavailable et aucune ouverture. L’absence de module auxiliaire dans le processus ne démontre pas son absence du système.
+La V9 (#276) ne voyait aucun module auxiliaire séparé et ne résolvait pas les trois noms sur le module principal. [create-fself](https://github.com/OpenOrbis/create-fself/blob/f2da6229684ce320f673c06fceac9c218f621788/pkg/oelf/OELFStrangeLibs.go#L112) associe la bibliothèque libSceUsbStorageAux au module libSceUsbStorage. La V10 importe directement le trio depuis OpenOrbis 0.5.4. Les signatures expérimentales restent celles du modèle V8. Aucune modification du SDK exporté.
+
+Le contrôle de construction compare les trois identifiants du modèle shadPS4 cité plus haut et exige le même couple bibliothèque/module dans le fichier Orbis. Le chargeur peut refuser le paquet avant BEGIN. Dans ce cas relever le message, sans relancer. Un inventaire avec aux=0 reste compatible avec la liaison. directory=linked-aux indique le mode choisi, sans garantir que le premier appel réussisse.
+
+Sur les deux supports déjà branchés, relever le dernier marqueur de /data/ps4-kit/usb-279.log, dirOpen, result, close, pkg et video par index. Une vidéo en sous-dossier ne sera pas comptée. Ne jamais interpréter une erreur comme une racine vide.
