@@ -1,9 +1,9 @@
-# 💾 Sonde USB V12
+# 💾 Sonde USB V13
 
-> Version : 12.0 | Dernière mise à jour : 2026-12-22 10:19 (Europe/Paris)
+> Version : 13.0 | Dernière mise à jour : 2026-12-22 10:42 (Europe/Paris)
 
 ## 📌 Résumé
-Sonde Debug KITD00260 01.11. Lecture seule sur les clés. Journal interne /data/ps4-kit/usb-288.log.
+Sonde Debug KITD00260 01.12. Lecture seule sur les clés. Journal interne /data/ps4-kit/usb-291.log.
 
 ## 🧪 Vérification
 Depuis la racine, lancer `bash samples/usb-check/test.sh`. Pour le PKG, définir SDK (export LLVM 22), OPENORBIS (0.5.4), PKGTOOL et ajouter create-fself au PATH. Lancer `bash samples/usb-check/build.sh /chemin/absolu/neuf`. Valider le PKG avec pkg_validate.
@@ -16,7 +16,7 @@ Comparer les témoins /, /data et /app0 aux chemins candidats /usb, /mnt, /mnt/u
 Sur le même descripteur, fstat mesure l’identité, space le retour de fstatvfs et capacity la validité des compteurs. Les erreurs sont indépendantes. Lire MiB uniquement si capacity vaut zéro. Aucun format ni droit dans une autre application ne peut être déduit.
 
 ## 🔬 Module applicatif
-Après la première série, relever sceSysmoduleIsLoaded pour UsbStorage et AutoMounterClient. Zéro confirme le chargement. Si UsbStorage renvoie une valeur non nulle et que le journal fonctionne, demander une fois sceSysmoduleLoadModule. Sur succès, contrôler les exports puis libérer uniquement la référence acquise si la terminaison le permet. Un échec est enregistré sans nouvelle tentative. Aucun chargement demandé pour AutoMounterClient. Les signatures incomplètes de UsbStorage.h ne sont pas utilisées. La V12 compare deux portées de mappage.
+Après la première série, relever sceSysmoduleIsLoaded pour UsbStorage et AutoMounterClient. Zéro confirme le chargement. Si UsbStorage renvoie une valeur non nulle et que le journal fonctionne, demander une fois sceSysmoduleLoadModule. Sur succès, contrôler les exports puis libérer uniquement la référence acquise si la terminaison le permet. Un échec est enregistré sans nouvelle tentative. Aucun chargement demandé pour AutoMounterClient. Les signatures incomplètes de UsbStorage.h ne sont pas utilisées. La V13 compare deux portées de mappage.
 
 ## 🔍 Analyse Ghidra et V4 (#266)
 Ghidra 12.1.4 en mode sans interface sur libSceUsbStorage.so OpenOrbis 0.5.4 (SHA-256 `3aee3935e4d03be81b30a1aac40eefd0aaa03d9f3210c287987a262f2213ba1c`). Les onze fonctions sceUsbStorage, dont Init, GetDeviceList, GetDeviceInfo et RequestMap, occupent chacune dix octets et terminent par un saut sur place. Cette bibliothèque de liaison ne permet pas de déduire les paramètres, tailles des structures ou conditions de montage. Ne jamais exécuter ces substituts.
@@ -66,3 +66,9 @@ La V11 a renvoyé 0x80F40014 sur la racine avant toute opération de fichier. La
 Comparer scope=root et scope=child du même index. La sonde demande la racine puis le premier dossier admissible, avec les options à zéro. Elle exclut les noms cachés, les dossiers système courants et les chemins ambigus. Si la clé vidéo ne présente aucun dossier admissible, elle signale ce manque et effectue la comparaison sur la seconde clé si possible. Aucun nom collecté. La sonde ouvre seulement les chemins USB reconnus. Elle lit au plus 4096 octets de la vidéo si sa racine est accessible. Aucune création ni suppression USB.
 
 Un refus de mappage est une mesure. Un succès impose une libération sur la même requête. Toute anomalie de garde, de lecture ou de libération arrête la comparaison. Contrôler map, accepted, directory-open, videoBytes, unmap et END. Un code identique ne suffit pas à en déduire la cause.
+
+## 🔎 V13 — comparaison des deux supports (#291)
+
+Après deux inventaires complets et une vidéo unique, la sonde traite chaque support dans l’ordre du relevé. Elle demande sa racine puis le premier dossier admissible, si disponible. Les deux appels conservent les mêmes options. Aucun nom ni contenu enregistré. La sonde lit au plus 4 Kio de vidéo si sa racine est accessible. Aucune écriture USB.
+
+Les indicateurs pathChanged et featuresChanged comparent les sorties à des témoins, sans interpréter leur contenu. terminated signale un octet nul dans le tampon, guard contrôle les deux limites. Un refus ne donne jamais lieu à une ouverture de chemin. comparison=complete signale la fin de la série, pas le succès du mappage. Contrôler ensuite term, unload si nécessaire et END.

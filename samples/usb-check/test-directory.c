@@ -62,6 +62,9 @@ int32_t sceUsbStorageRequestMap(uint32_t id, const char *path, int32_t lock, uin
     assert(!lock && !opts && features);
     ++maps;
     assert(!strcmp(path, "/") || !strcmp(path, "/PRIVATE_TEST"));
+    if (id == 4) return (int32_t)0x80f40014;
+    if (id == 5) { features[1] = 0; return -1; }
+    *features = 0;
     strcpy(out, "/data");
     if (id == 3) out[4096] = 0;
     return id == 1 || id == 3 ? (int32_t)0x80f40014 : 0;
@@ -85,6 +88,18 @@ int main(int argc, char **argv)
     assert(compare_maps(stdout, 1, 0, &sample) && maps == 2 && !releases);
     assert(!compare_maps(stdout, 2, 0, &sample) && maps == 3 && releases == 1);
     assert(!compare_maps(stdout, 3, 0, &sample) && maps == 4 && releases == 1);
+    Summary roots[2] = {{.complete = 1, .child = "PRIVATE_TEST"},
+                        {.complete = 1, .videos = 1, .child = "PRIVATE_TEST"}};
+    uint32_t ids[] = {4, 1};
+    assert(compare_devices(stdout, ids, roots) && maps == 8 && releases == 1);
+    roots[1].complete = 0;
+    assert(compare_devices(stdout, ids, roots) && maps == 8);
+    roots[1].complete = 1;
+    roots[0].videos = 1;
+    assert(compare_devices(stdout, ids, roots) && maps == 8);
+    roots[0].videos = 0;
+    ids[0] = 5;
+    assert(!compare_devices(stdout, ids, roots) && maps == 9 && releases == 1);
     assert(!read_video(stdout, ".", "../clip.mp4"));
     assert(!read_video(stdout, ".", "empty.mp4"));
     assert(!read_video(stdout, ".", "alias.mp4"));

@@ -13,10 +13,10 @@ static int count_devices(FILE *log, UsbInit init, UsbList list, UsbTerm term,
 {
     char line[160];
     if (!init || !list || !term)
-        return record(log, "USB288 skip=missing-export\n");
-    if (!record(log, "USB288 stage=init\n")) return 0;
+        return record(log, "USB291 skip=missing-export\n");
+    if (!record(log, "USB291 stage=init\n")) return 0;
     int32_t rc = init(NULL);
-    snprintf(line, sizeof line, "USB288 init=%08x\n", (unsigned)rc);
+    snprintf(line, sizeof line, "USB291 init=%08x\n", (unsigned)rc);
     int ok = record(log, line);
     if (rc) return ok;
     *can_unload = 0;
@@ -29,11 +29,11 @@ static int count_devices(FILE *log, UsbInit init, UsbList list, UsbTerm term,
         if (i == 2 || i == 4) {
             unsigned delay = i == 2 ? 2 : 4;
             if (sleep(delay)) {
-                ok = record(log, "USB288 interrupted=1\n");
+                ok = record(log, "USB291 interrupted=1\n");
                 break;
             }
         }
-        snprintf(line, sizeof line, "USB288 stage=list step=%u input=%d\n", i, inputs[i]);
+        snprintf(line, sizeof line, "USB291 stage=list step=%u input=%d\n", i, inputs[i]);
         if (!(ok = record(log, line))) break;
         for (int j = 0; j <= SLOTS; ++j) ids[j] = UINT32_MAX;
         int32_t count = inputs[i];
@@ -48,7 +48,7 @@ static int count_devices(FILE *log, UsbInit init, UsbList list, UsbTerm term,
         int valid = !rc && intact && in_range && filled == count &&
                     (!inputs[i] || count <= inputs[i]);
         snprintf(line, sizeof line,
-                 "USB288 step=%u input=%d devices=%08x count=%d filled=%d valid=%d guard=%d\n",
+                 "USB291 step=%u input=%d devices=%08x count=%d filled=%d valid=%d guard=%d\n",
                  i, inputs[i], (unsigned)rc, rc ? -1 : (int)count, filled, valid, intact);
         ok = record(log, line);
         if (!rc && !in_range) intact = 0;
@@ -63,6 +63,6 @@ static int count_devices(FILE *log, UsbInit init, UsbList list, UsbTerm term,
 #endif
     rc = term();
     *can_unload = rc == 0;
-    snprintf(line, sizeof line, "USB288 term=%08x\n", (unsigned)rc);
+    snprintf(line, sizeof line, "USB291 term=%08x\n", (unsigned)rc);
     return record(log, line) && ok;
 }
