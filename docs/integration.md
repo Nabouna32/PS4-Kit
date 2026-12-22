@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.10 | Dernière mise à jour : 2026-12-22 11:18 (Europe/Paris)
+> Version : 1.11 | Dernière mise à jour : 2026-12-22 17:13 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -15,6 +15,26 @@
 
 > [!NOTE]
 > Une fonctionnalité présente dans le dépôt n'est pas nécessairement qualifiée sur matériel. Distinguer compilation, liaison, exécution locale et validation sur PS4.
+
+## 📐 GLM 1.0.3 en C++17 et C++20
+
+Ce composant facultatif du Kit fournit les vecteurs, matrices et quaternions de [GLM](https://github.com/g-truc/glm/releases/tag/1.0.3). Le Kit utilise l’option MIT et conserve la notice complète dans `licenses/glm/copying.txt`. Conserver cette notice à la redistribution.
+
+Depuis le dépôt, définir `SDK` avec le chemin absolu de l’export LLVM 22. Placer [le ZIP officiel](https://github.com/g-truc/glm/releases/download/1.0.3/glm-1.0.3.zip) dans le cache indiqué. La [recette](../toolchain/install-port.py) vérifie le SHA-256 avant extraction.
+
+```bash
+archive="$HOME/.cache/ps4-kit/glm-1.0.3.zip"
+port="$HOME/.cache/ps4-kit/ports/glm-1.0.3"
+./ps4-kit port glm --archive "$archive" --output "$port"
+PS4_KIT_MODE=debug cmake -S samples/glm -B build/glm -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" \
+  -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_STANDARD=20 -DGLM_PORT="$port"
+cmake --build build/glm
+```
+
+Dans une application, inclure `include("${GLM_PORT}/glmConfig.cmake")` puis utiliser `target_link_libraries(mon_application PRIVATE glm::glm)`. Seules les cibles qui le demandent voient les en-têtes. L’installation préserve le manifeste du SDK. Un second passage contrôle les fichiers sans les réécrire et refuse une destination altérée.
+
+La [sonde](../toolchain/test-port-glm.sh) prend en arguments le SDK, le ZIP et le chemin de create-fself. Elle exécute les calculs sur hôte, lie en Debug pour Orbis, vérifie les segments et les refus. Aucune exécution sur console.
 
 ## Limites de Direct3D 9
 

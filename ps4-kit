@@ -71,8 +71,9 @@ case "$action" in
         exec bash "$root/toolchain/build-orbis-runtime.sh" "$workspace" ;;
     inputs) exec python3 -B "$root/toolchain/link_tools.py" "$@" ;;
     mesa) exec python3 -B "$root/gpu/qualify-mesa.py" "$@" ;;
+    port) exec python3 -B "$root/toolchain/install-port.py" "$@" ;;
     export|verify|runtime) exec python3 -B "$root/toolchain/export-sdk.py" "$action" "$@" ;;
     diff) exec python3 -B "$root/toolchain/diff-orbis-sdk.py" "$@" ;;
-    -h|--help) echo 'Usage: ./ps4-kit {build MODE|check [SDK]|check-interfaces SDK|prepare|build-runtime|inputs|mesa|export|verify|runtime|diff}' ;;
+    -h|--help) echo 'Usage: ./ps4-kit {build MODE|check [SDK]|check-interfaces SDK|prepare|build-runtime|inputs|mesa|export|verify|runtime|port|diff}' ;;
     *) echo "Commande inconnue $action" >&2; exit 2 ;;
 esac
