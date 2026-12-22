@@ -82,3 +82,26 @@ if (( $# )); then
     done
     echo "PASS OpenOrbis SDL2, SDL2_image, FreeType, stb, C/C++ Debug/Release"
 fi
+
+# Un seul pilote cible. Les deux normes sont des modes du même compilateur.
+printf media >"$tmp/standard-media"
+for standard in c++17 c++20; do
+    flags=(-std="$standard" -Wall -Wextra -Werror)
+    "${HOST_CXX:-clang++-22}" "${flags[@]}" -fsanitize=address,undefined \
+        -fno-sanitize-recover=all toolchain/test-standard-cxx.cpp -o "$tmp/standard-host"
+    timeout 10 "$tmp/standard-host" "$tmp/standard-media"
+    if "$tmp/standard-host" "$tmp/absent"; then
+        echo "Échec : fichier absent accepté" >&2
+        exit 1
+    else
+        test "$?" -eq 7
+    fi
+    echo "PASS hôte $standard, ressources mémoire, recherche et fichiers"
+    if (( $# )); then
+        for mode in debug release; do
+            PS4_KIT_MODE=$mode "$1/bin/ps4-kit-c++" "${flags[@]}" \
+                toolchain/test-standard-cxx.cpp -o "$tmp/standard-$mode"
+        done
+        echo "PASS liaison Orbis $standard Debug/Release"
+    fi
+done
