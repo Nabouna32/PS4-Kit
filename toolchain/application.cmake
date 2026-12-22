@@ -15,3 +15,32 @@ function(ps4_kit_add_eboot target)
     DEPENDS ${target} "${check}" "${PS4_KIT_FSELF}" VERBATIM)
   add_custom_target(${target}_eboot_files ALL DEPENDS "${dir}/eboot.bin" "${dir}/${target}.oelf")
 endfunction()
+
+function(ps4_kit_link_mesa target)
+    find_package(PS4Kit CONFIG REQUIRED PATHS "${PS4_KIT_ROOT}/lib/cmake/PS4Kit" NO_DEFAULT_PATH)
+    set(gpu "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../gpu")
+    target_sources(${target} PRIVATE "${gpu}/ps4_vk_wsi.cpp")
+    target_include_directories(${target} PRIVATE "${gpu}" "${gpu}/../runtime")
+    target_link_libraries(${target} PRIVATE PS4Kit::Graphics)
+endfunction()
+
+function(ps4_kit_link_d3d9 target)
+    find_program(PS4_GLSLANG glslangValidator REQUIRED)
+    set(_dir ${CMAKE_CURRENT_BINARY_DIR}/${target}_d3d9)
+    set(_headers)
+    foreach (shader rhw.vert solid.frag rhw_tex.vert textured.frag)
+        set(_out ${_dir}/${shader}.h)
+        string(REPLACE "." "_" _var ${shader})
+        add_custom_command(
+            OUTPUT ${_out}
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${_dir}
+            COMMAND ${PS4_GLSLANG} -V --quiet --vn ${_var} -o ${_out} ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../gpu/d3d9-shaders/${shader}
+            DEPENDS ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../gpu/d3d9-shaders/${shader}
+            VERBATIM)
+        list(APPEND _headers ${_out})
+    endforeach ()
+    target_sources(${target} PRIVATE ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../gpu/ps4_d3d9.cpp ${_headers})
+    target_include_directories(${target} PRIVATE ${_dir})
+    target_compile_features(${target} PRIVATE cxx_std_20)
+    ps4_kit_link_mesa(${target})
+endfunction()

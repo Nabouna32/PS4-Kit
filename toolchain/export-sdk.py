@@ -428,6 +428,12 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     copy_file(HERE / "app-mode.cmake", output / "cmake/app-mode.cmake")
     for module in ("application.cmake", "check-oelf.cmake"):
         copy_file(HERE / module, output / "cmake" / module)
+    for name in ("ps4_vk_wsi.cpp", "ps4_vk_wsi.h", "ps4_d3d9.cpp", "ps4_d3d9.h", "ps4_d3d9_caps.h"):
+        copy_file(KIT / "gpu" / name, output / "gpu" / name)
+    for name in ("rhw.vert", "solid.frag", "rhw_tex.vert", "textured.frag"):
+        copy_file(KIT / "gpu/d3d9-shaders" / name, output / "gpu/d3d9-shaders" / name)
+    for name in ("ps4_kit.h", "ps4_kit_diag.h"):
+        copy_file(KIT / "runtime" / name, output / "runtime" / name)
     copy_file(KIT / "runtime/ps4-kit/lifecycle.h", output / "include/ps4-kit/lifecycle.h")
     copy_file(KIT / "runtime/ps4-kit/audio.h", output / "include/ps4-kit/audio.h")
     copy_file(KIT / "runtime/ps4-kit/mixer.h", output / "include/ps4-kit/mixer.h")
