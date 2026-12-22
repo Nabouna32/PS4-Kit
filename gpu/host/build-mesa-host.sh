@@ -8,14 +8,15 @@
 # Needs libdrm for the PC (HOST_LIBDRM, default Crema's ~/cemups4-build/host-radv/prefix).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-source "$HERE/../../toolchain/env.sh"
+: "${PSB:?workspace hôte}"
+JOBS=${JOBS:-$(nproc)}"
 SRC="$PSB/src/mesa"
 B="$PSB/build/mesa-host"
 LIBDRM="${HOST_LIBDRM:-$HOME/cemups4-build/host-radv/prefix}"
 export PATH="$PSB/host-tools/bin:$PSB/mesa-venv/bin:$PATH"
 export PKG_CONFIG_PATH="$LIBDRM/lib/x86_64-linux-gnu/pkgconfig"
-export CC=clang-$CLANG_VER CXX=clang++-$CLANG_VER
-[ -d "$SRC/.git" ] || { echo "no $SRC: run gpu/build-mesa.sh first" >&2; exit 1; }
+export CC=clang-22 CXX=clang++-22
+[ -d "$SRC/.git" ] || { echo "no $SRC: préparer les sources Mesa verrouillées" >&2; exit 1; }
 
 if [ ! -f "$B/build.ninja" ]; then
     # btver2 without SSE4a (Intel CPUs lack it): the console's code generation, near enough.

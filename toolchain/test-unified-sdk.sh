@@ -11,15 +11,13 @@ if PSB="$SEED_SYSROOT/nested" bash scripts/seed-build-tree.sh >"$tmp/error" 2>&1
 grep -q "Sortie imbriquée" "$tmp/error"
 if bash scripts/seed-build-tree.sh >"$tmp/error" 2>&1; then exit 1; fi
 grep -q 'déjà présent' "$tmp/error"
-if CLANG_VER=21 toolchain/bin/ps4-cc --version >"$tmp/error" 2>&1; then exit 1; fi
-grep -q 'LLVM 22' "$tmp/error"
-if toolchain/bin/ps4-cc -shared -o "$tmp/empty.so" >"$tmp/error" 2>&1; then exit 1; fi
+if "$PSB/sysroot/bin/ps4-kit-cc" -shared -o "$tmp/empty.so" >"$tmp/error" 2>&1; then exit 1; fi
 grep -q 'Unsupported link mode' "$tmp/error"
 test ! -e "$tmp/empty.so"
 for lang in c c++; do
-    driver=ps4-cc
-    if [[ $lang == c++ ]]; then driver=ps4-c++; fi
-    "toolchain/bin/$driver" -x "$lang" -c - -o "$tmp/$lang.o" <<'SRC'
+    driver=ps4-kit-cc
+    if [[ $lang == c++ ]]; then driver=ps4-kit-c++; fi
+    "$PSB/sysroot/bin/$driver" -x "$lang" -c - -o "$tmp/$lang.o" <<'SRC'
 #include <stddef.h>
 #include <sys/stat.h>
 #include <netinet/in.h>
