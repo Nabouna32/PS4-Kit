@@ -426,6 +426,8 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     run("llvm-ar-22", "sD", str(output / "lib/libps4kit-presenter.a"))
     compile_runtime(output, runtime)
     copy_file(HERE / "app-mode.cmake", output / "cmake/app-mode.cmake")
+    for module in ("application.cmake", "check-oelf.cmake"):
+        copy_file(HERE / module, output / "cmake" / module)
     copy_file(KIT / "runtime/ps4-kit/lifecycle.h", output / "include/ps4-kit/lifecycle.h")
     copy_file(KIT / "runtime/ps4-kit/audio.h", output / "include/ps4-kit/audio.h")
     copy_file(KIT / "runtime/ps4-kit/mixer.h", output / "include/ps4-kit/mixer.h")

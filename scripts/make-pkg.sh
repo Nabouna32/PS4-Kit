@@ -18,7 +18,7 @@
 #               "Playgo Chunk hash file was not allocated enough space".
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-OPENORBIS="${OPENORBIS:-/opt/pacbrew/ps4/openorbis}"
+: "${OPENORBIS:?ressources OpenOrbis requises}"
 PSB="${PSB:-$HOME/ps4kit-build}"
 
 STAGE="$(readlink -f "$1")"; TITLE_ID="$2"; TITLE="$3"; VERSION="$4"; LABEL="$5"; OUT="$(readlink -f "$6")"
