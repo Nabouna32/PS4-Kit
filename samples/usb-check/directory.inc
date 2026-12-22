@@ -8,6 +8,7 @@ typedef struct {
 } DirectoryOps;
 
 typedef struct {
+    char video_name[256];
     unsigned dirs, files, packages, videos, other;
 } Summary;
 
@@ -30,7 +31,10 @@ static int parse_entries(const unsigned char *p, size_t left, Summary *out)
                 const char *ext = strrchr(name, '.');
                 if (ext && !strcasecmp(ext, ".pkg")) ++next.packages;
                 for (size_t j = 0; ext && j < sizeof video / sizeof *video; ++j)
-                    if (!strcasecmp(ext, video[j])) ++next.videos;
+                    if (!strcasecmp(ext, video[j])) {
+                        ++next.videos;
+                        memcpy(next.video_name, name, n + 1);
+                    }
             } else ++next.other;
         }
         p += length;
@@ -40,17 +44,21 @@ static int parse_entries(const unsigned char *p, size_t left, Summary *out)
     return 1;
 }
 
-static int inspect_root(FILE *log, const DirectoryOps *ops, uint32_t id, int index)
+#ifdef __ORBIS__
+#include "file-test.inc"
+#endif
+
+static int inspect_root(FILE *log, const DirectoryOps *ops, uint32_t id, int index, Summary *summary)
 {
     if (!ops || !ops->open_dir || !ops->read_dir || !ops->close_dir)
-        return record(log, "USB279 skip=missing-getdents\n");
+        return record(log, "USB284 skip=missing-getdents\n");
     char line[240];
-    snprintf(line, sizeof line, "USB279 stage=dir-open index=%d\n", index);
+    snprintf(line, sizeof line, "USB284 stage=dir-open index=%d\n", index);
     if (!record(log, line)) return 0;
     int32_t fd = -1;
     uint64_t size = 0;
     int32_t rc = ops->open_dir(id, &fd, &size);
-    snprintf(line, sizeof line, "USB279 index=%d dirOpen=%08x size=%llu handle=%d\n",
+    snprintf(line, sizeof line, "USB284 index=%d dirOpen=%08x size=%llu handle=%d\n",
              index, (unsigned)rc, (unsigned long long)size, fd >= 0);
     int ok = record(log, line);
     if (rc || fd < 0) return ok;
@@ -79,8 +87,10 @@ static int inspect_root(FILE *log, const DirectoryOps *ops, uint32_t id, int ind
     }
     int32_t closed = ops->close_dir(fd);
     snprintf(line, sizeof line,
-             "USB279 index=%d result=%s read=%08x close=%08x pages=%u dirs=%u files=%u pkg=%u video=%u other=%u\n",
+             "USB284 index=%d result=%s read=%08x close=%08x pages=%u dirs=%u files=%u pkg=%u video=%u other=%u\n",
              index, status, (unsigned)rc, (unsigned)closed, pages, totals.dirs, totals.files,
              totals.packages, totals.videos, totals.other);
-    return record(log, line) && ok && intact && !closed;
+    if (!record(log, line) || !ok || !intact || closed) return 0;
+    if (summary && !strcmp(status, "end")) *summary = totals;
+    return 1;
 }
