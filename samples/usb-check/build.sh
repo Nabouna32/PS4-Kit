@@ -7,7 +7,7 @@ d=${1:?répertoire absolu neuf}
 export OO_PS4_TOOLCHAIN="${OPENORBIS:?}"
 mkdir -p "$d/stage/sce_sys" "$d/out"
 PS4_KIT_MODE=debug "$SDK/bin/ps4-kit-cc" -Wall -Wextra -Werror samples/usb-check/main.c \
-    -lps4kit-volumes -lSceSysmodule -L"$OPENORBIS/lib" -lSceUsbStorageAux -o "$d/probe.elf"
+    -lps4kit-volumes -lSceSysmodule -lSceUsbStorageAux -o "$d/probe.elf"
 create-fself -in="$d/probe.elf" -out="$d/probe.oelf" --eboot "$d/stage/eboot.bin" --paid 0x3800000000000055
 # Contrôler les imports après conversion, avant toute création de paquet.
 LC_ALL=C strings "$d/probe.oelf" > "$d/imports.txt"
