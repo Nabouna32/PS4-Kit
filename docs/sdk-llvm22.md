@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.10 | Dernière mise à jour : 2026-12-22 10:48 (Europe/Paris)
+> Version : 1.11 | Dernière mise à jour : 2026-12-22 10:54 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -172,3 +172,16 @@ L’archive OpenOrbis 0.5.4 `libc++experimental.a` contient uniquement `memory_r
 | experimental/coroutine | `<coroutine>` et types dans `std` | C++20 |
 
 Les deux normes passent par la même chaîne LLVM. Les tests exécutent le consommateur sur hôte et vérifient la liaison Orbis Debug et Release. Ils ne certifient pas le comportement sur console. L’ancienne bibliothèque C++ et les anciens objets de démarrage ne sont pas liés. Les en-têtes internes et adaptations destinées à d’autres systèmes ne constituent pas une API applicative. Le démarrage de modules dynamiques via `crtlib.o` reste distinct du démarrage des exécutables et n’est pas pris en charge par ce pilote.
+
+## 🧪 Vérifier chaque bibliothèque de liaison
+
+Avec LLVM 22.1.2, GNU readelf et create-fself (révision f2da6229684ce320f673c06fceac9c218f621788) dans le PATH, lancer depuis la racine du dépôt les commandes suivantes.
+
+```bash
+./ps4-kit check-interfaces "$SDK" --jobs 4 > interfaces.tsv
+diff -u docs/evidence/llvm22-interface-links.tsv interfaces.tsv
+```
+
+Le [relevé par bibliothèque](evidence/llvm22-interface-links.tsv) couvre l’export 9bb7939. Pour chaque bibliothèque, un symbole témoin est référencé sans appel en Debug et Release. Le contrôle vérifie la provenance dans la trace du lieur, la dépendance ELF, le symbole importé, la création de l’eboot et le nom de bibliothèque après conversion. Seul l’export fournit les bibliothèques au pilote et au convertisseur. Les outils hôtes et les ressources de création du PKG restent séparés.
+
+Ces 844 contrôles ne valident ni chaque fonction, ni les permissions ou modules disponibles au lancement sur PS4. Certaines interfaces correspondent à des métadonnées. Le test multimédia couvre séparément les archives SDL et les en-têtes stb. La sonde USB et la sonde vidéo utilisent aussi l’export pour la résolution des bibliothèques par create-fself.

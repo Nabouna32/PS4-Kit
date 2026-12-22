@@ -1,6 +1,6 @@
 # 🎞️ Videodec2 A14
 
-> Version : 1.17 | Dernière mise à jour : 2026-12-21 08:56 (Europe/Paris)
+> Version : 1.18 | Dernière mise à jour : 2026-12-22 10:54 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -20,7 +20,7 @@ Le paquet release exclut les mesures vidéo et désactive la sortie noyau à la 
 
 ## 🔧 Reproduction privée
 
-Définir SDK (export PS4 Kit v2 avec les deux modes applicatifs), OPENORBIS (0.5.4 verrouillé), PKGTOOL (LibOrbisPkg .NET 10) et placer create-fself dans le PATH. Utiliser Python 3.14.4, FFmpeg 7.0.2, xxd 2025-11-26 et une sortie neuve sans espaces. Le contrôle FFmpeg écrit temporairement 1 586 304 000 octets.
+Définir SDK (export PS4 Kit v2 avec les deux modes applicatifs), OPENORBIS (0.5.4 pour les ressources et outils du PKG, bibliothèques résolues dans SDK), PKGTOOL (LibOrbisPkg .NET 10) et placer create-fself dans le PATH. Utiliser Python 3.14.4, FFmpeg 7.0.2, xxd 2025-11-26 et une sortie neuve sans espaces. Le contrôle FFmpeg écrit temporairement 1 586 304 000 octets.
 
 ```bash
 export FFMPEG=/chemin/vers/ffmpeg

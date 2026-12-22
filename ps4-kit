@@ -34,6 +34,7 @@ case "$action" in
             mkdir -- "$out"
         fi
         exec bash "$root/samples/videodec2-check/build.sh" "$out" ;;
+    check-interfaces) exec python3 -B "$root/toolchain/test-interface-links.py" "$@" ;;
     check)
         if (( $# > 1 )); then check_usage >&2; exit 2; fi
         if (( $# == 1 )); then
@@ -72,6 +73,6 @@ case "$action" in
     mesa) exec python3 -B "$root/gpu/qualify-mesa.py" "$@" ;;
     export|verify|runtime) exec python3 -B "$root/toolchain/export-sdk.py" "$action" "$@" ;;
     diff) exec python3 -B "$root/toolchain/diff-orbis-sdk.py" "$@" ;;
-    -h|--help) echo 'Usage: ./ps4-kit {build MODE|check [SDK]|prepare|build-runtime|inputs|mesa|export|verify|runtime|diff}' ;;
+    -h|--help) echo 'Usage: ./ps4-kit {build MODE|check [SDK]|check-interfaces SDK|prepare|build-runtime|inputs|mesa|export|verify|runtime|diff}' ;;
     *) echo "Commande inconnue $action" >&2; exit 2 ;;
 esac

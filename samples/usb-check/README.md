@@ -1,12 +1,12 @@
 # 💾 Sonde USB V13
 
-> Version : 13.0 | Dernière mise à jour : 2026-12-22 10:42 (Europe/Paris)
+> Version : 13.1 | Dernière mise à jour : 2026-12-22 10:54 (Europe/Paris)
 
 ## 📌 Résumé
 Sonde Debug KITD00260 01.12. Lecture seule sur les clés. Journal interne /data/ps4-kit/usb-291.log.
 
 ## 🧪 Vérification
-Depuis la racine, lancer `bash samples/usb-check/test.sh`. Pour le PKG, définir SDK (export LLVM 22), OPENORBIS (0.5.4), PKGTOOL et ajouter create-fself au PATH. Lancer `bash samples/usb-check/build.sh /chemin/absolu/neuf`. Valider le PKG avec pkg_validate.
+Depuis la racine, lancer `bash samples/usb-check/test.sh`. Pour le PKG, définir SDK (export LLVM 22), OPENORBIS (0.5.4 pour les ressources et outils du PKG, bibliothèques résolues dans SDK), PKGTOOL et ajouter create-fself au PATH. Lancer `bash samples/usb-check/build.sh /chemin/absolu/neuf`. Valider le PKG avec pkg_validate.
 
 Après accord, installer et lancer avec le disque déjà connecté. Attendre la sortie. Repérer le dernier BEGIN, les paires de lignes pour les témoins et les seize candidats et END. Aucun retrait en cours de test.
 

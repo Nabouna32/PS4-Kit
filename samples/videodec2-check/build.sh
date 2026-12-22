@@ -11,7 +11,7 @@ case "${PS4_KIT_MODE:?utiliser ./ps4-kit build}" in
     *) exit 2 ;;
 esac
 [[ "$PS4_KIT_MODE_FLAG" == "-DPS4_KIT_${PS4_KIT_MODE^^}=1" ]] || exit 2
-export OO_PS4_TOOLCHAIN="$OPENORBIS"
+export OO_PS4_TOOLCHAIN="${SDK:?export LLVM 22}"
 [[ "$d" == /* && ! -e "$d/stage" && ! -e "$d/out" ]] || { echo "Sortie occupée ou relative" >&2; exit 1; }
 mkdir -p "$d/stage/sce_sys" "$d/out"
 bash samples/videodec2-check/generate.sh "$d"
