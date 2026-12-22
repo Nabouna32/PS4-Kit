@@ -464,6 +464,10 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
               "clock_runtime_lock_sha256": digest(HERE / "orbis-clock-runtime.lock.json"),
               "exported_archives": archives, "files": inventory(output),
               "status": "LOCAL_CANDIDATE_NOT_DISTRIBUTED"}
+    coverage_spec = importlib.util.spec_from_file_location("coverage_orbis", HERE / "inventory-openorbis.py")
+    coverage = importlib.util.module_from_spec(coverage_spec)
+    coverage_spec.loader.exec_module(coverage)
+    coverage.check_coverage(coverage.compare(archive, record))
     record["capabilities"] = verifier.capabilities(record["files"])
     (output / "sdk-manifest.json").write_text(json.dumps(record, indent=2) + "\n")
     return verify(output)

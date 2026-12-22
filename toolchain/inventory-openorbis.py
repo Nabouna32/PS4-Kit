@@ -10,8 +10,11 @@ import sys
 import tarfile
 
 
-def compare(archive, sdk):
-    manifest = json.loads((sdk / "sdk-manifest.json").read_text())
+REFERENCE = Path(__file__).resolve().parents[1] / "docs/evidence/openorbis-0.5.4.tsv"
+COLUMNS = ("État", "Chemin OpenOrbis 0.5.4", "Chemin PS4 Kit")
+
+
+def compare(archive, manifest):
     with archive.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != manifest["openorbis_sha256"]:
             raise ValueError("Archive différente de celle utilisée pour cet export")
@@ -41,11 +44,27 @@ def compare(archive, sdk):
     return sorted(rows.values())
 
 
+def check_coverage(rows, reference=REFERENCE):
+    with reference.open(encoding="utf-8", newline="") as stream:
+        reader = csv.reader(stream, delimiter="\t")
+        if tuple(next(reader, ())) != COLUMNS:
+            raise ValueError("En-tête de référence OpenOrbis incorrect")
+        expected = [tuple(row) for row in reader]
+    if len({path for _, path, _ in expected}) != len(expected):
+        raise ValueError("Chemin OpenOrbis dupliqué dans la référence")
+    if sorted(expected) != sorted(rows):
+        changes = sorted(set(expected) ^ set(rows))
+        sample = ", ".join(sorted({row[1] for row in changes})[:8])
+        raise ValueError(f"Couverture OpenOrbis différente ({len(expected)} attendus, "
+                         f"{len(rows)} observés) {sample}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("sdk", type=Path)
     args = parser.parse_args()
     writer = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
-    writer.writerow(("État", "Chemin OpenOrbis 0.5.4", "Chemin PS4 Kit"))
-    writer.writerows(compare(args.archive, args.sdk))
+    writer.writerow(COLUMNS)
+    manifest = json.loads((args.sdk / "sdk-manifest.json").read_text())
+    writer.writerows(compare(args.archive, manifest))
