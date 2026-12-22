@@ -1,42 +1,28 @@
 #!/usr/bin/env bash
-# vkd3d (D3D12 on Vulkan, WineHQ's, LGPL-2.1) for the PS4: the static libraries ps4_kit_link_vkd3d links,
-# for ports of D3D12 renderers onto the kit's RADV (gpu/ps4_d3d12.c adds D3D12CreateDevice on RADV and
-# a DXGI swap chain on VideoOut).
-#
-#   libvkd3d.a        the D3D12 implementation (libs/vkd3d) + vkd3d-common's blob.c
-#   libvkd3d-utils.a  D3DCreateBlob, D3DCompile2, D3DReflect, D3D12SerializeRootSignature, ... (its
-#                     D3D12CreateDevice and D3DCompile renamed vkd3d_utils_*: ps4_d3d12.c's device and
-#                     ps4_d3dcompile.c's D3DCompile are the ones)
-#   libvkd3d-shader.a DXBC/HLSL -> SPIR-V, prebuilt: the archive SSBU/TTT2 built from the same source
-#                     (its HLSL parsers need bison/flex output and SPIR-V headers the kit doesn't carry)
-#
-# Source: vkd3d 2.1 at ~/ps4kit-build/src/vkd3d-2.1 (VKD3D_TARBALL=<vkd3d-2.1.tar.*>: unpacked there when
-# missing). Output: ~/ps4kit-build/build/vkd3d.
-#
-#   gpu/build-vkd3d.sh
-#
-# vkd3d's TRACE and WARN messages are compiled out (VKD3D_NO_TRACE_MESSAGES, VKD3D_NO_DEBUG_MESSAGES):
-# they cost a getenv-checked call on every D3D12 call. ERR and FIXME stay (to stderr).
+# VKD3D 2.1 WineHQ (LGPL), compilation intégrale avec le Kit.
 set -euo pipefail
-HERE="$(cd "$(dirname "$0")" && pwd)"
-source "$HERE/../toolchain/env.sh"
-SRC="${VKD3D_SRC:-$PSB/src/vkd3d-2.1}"
-OUT="${PS4_VKD3D_BUILD:-$PSB/build/vkd3d}"
-SHADER_LIB="${VKD3D_SHADER_LIB:-$PSB/build/vkd3d-prebuilt/vkd3d-build/libvkd3d-shader.a}"
-MESA_SRC="${PS4_MESA_SRC:-$PSB/src/mesa}"
-need "$PS4_CC" "$PS4_AR"
-
-if [ ! -d "$SRC/libs/vkd3d" ]; then
-    [ -n "${VKD3D_TARBALL:-}" ] || { echo "vkd3d source missing at $SRC (set VKD3D_TARBALL to a vkd3d-2.1 tarball)" >&2; exit 1; }
-    mkdir -p "$(dirname "$SRC")"
-    tar -xf "$VKD3D_TARBALL" -C "$(dirname "$SRC")" vkd3d-2.1
-fi
-[ -f "$SHADER_LIB" ] || { echo "libvkd3d-shader.a missing ($SHADER_LIB; VKD3D_SHADER_LIB=...)" >&2; exit 1; }
-[ -f "$MESA_SRC/include/vulkan/vulkan.h" ] || { echo "Vulkan headers missing ($MESA_SRC/include)" >&2; exit 1; }
-
+OUT=$(realpath "${1:?répertoire de travail neuf}")
+[[ ! -e $OUT/src ]] || { echo "Sources déjà présentes" >&2; exit 1; }
+case ${PS4_KIT_MODE:?mode requis} in debug|release) ;; *) exit 2 ;; esac
+PS4_CC="${SDK:?export LLVM 22}/bin/ps4-kit-cc"
+PS4_AR=llvm-ar-22
+python3 -B "$SDK/bin/verify-orbis-sdk.py"
+printf '%s  %s\n' 7510146aff2adfb4ae07ab890701a607e5ff7c66e57100cfc9f630ec92eeda6a "${VKD3D_TARBALL:?archive WineHQ}" \
+    80b93d4d792fe9195b38db8992370ea025302edc8d220e763a50e294c0d49f73 "${SPIRV_DEB:?paquet Ubuntu spirv-headers}" | sha256sum -c -
+mkdir -p "$OUT/src"
+tar -xf "$VKD3D_TARBALL" -C "$OUT/src"
+dpkg-deb -x "$SPIRV_DEB" "$OUT/src/headers"
+SRC="$OUT/src/vkd3d-2.1"
+for parser in hlsl preproc; do
+    base="$SRC/libs/vkd3d-shader/$parser"
+    bison -d -o "$base.tab.c" "$base.y"
+    flex -o "$base.yy.c" "$base.l"
+done
 mkdir -p "$OUT/include" "$OUT/obj"
 cat > "$OUT/include/config.h" <<'CONFIG'
 /* vkd3d 2.1 on the PS4 (ps4-kit gpu/build-vkd3d.sh) */
+#define HAVE_SPIRV_UNIFIED1_SPIRV_H 1
+#define HAVE_SPIRV_UNIFIED1_GLSL_STD_450_H 1
 #define HAVE_ATOMIC_EXCHANGE_N 1
 #define HAVE_BUILTIN_ADD_OVERFLOW 1
 #define HAVE_BUILTIN_CLZ 1
@@ -70,9 +56,9 @@ CONFIG
 echo '#define VKD3D_VCS_ID " (ps4-kit)"' > "$OUT/include/vkd3d_version.h"
 
 # shellcheck disable=SC2206
-CFLAGS=($PS4_BASE_FLAGS -O2 -std=gnu11 -DVKD3D_NO_TRACE_MESSAGES -DVKD3D_NO_DEBUG_MESSAGES
-        -I"$OUT/include" -I"$SRC/include" -I"$SRC/include/private" -I"$MESA_SRC/include"
-        -Wno-everything)
+CFLAGS=(-std=gnu11
+        -I"$OUT/include" -I"$SRC/include" -I"$SRC/include/private" -I"$OUT/src/headers/usr/include"
+        -Wno-unused-parameter)
 
 compile() {   # <archive> <defines> <sources...>
     local lib="$1" defs="$2"; shift 2
@@ -88,23 +74,20 @@ compile() {   # <archive> <defines> <sources...>
     for p in "${pids[@]}"; do wait "$p" || failed=1; done
     [ $failed = 0 ] || { echo "$lib: compile failed" >&2; exit 1; }
     for o in "${objs[@]}"; do
-        for sym in $RENAME; do "llvm-objcopy-$CLANG_VER" --redefine-sym "$sym=vkd3d_utils_$sym" "$o"; done
-        for pair in ${REDIRECT:-}; do "llvm-objcopy-$CLANG_VER" --redefine-sym "$pair" "$o"; done
+        for sym in $RENAME; do "llvm-objcopy-22" --redefine-sym "$sym=vkd3d_utils_$sym" "$o"; done
+        for pair in ${REDIRECT:-}; do "llvm-objcopy-22" --redefine-sym "$pair" "$o"; done
     done
     rm -f "$OUT/$lib"
     "$PS4_AR" rcs "$OUT/$lib" "${objs[@]}"
     echo "$lib: ${#objs[@]} objects"
 }
 
-# vkd3d names its threads through vkd3d-common's vkd3d_set_thread_name, which (in the prebuilt shader library,
-# no pthread_setname_np configured) names nothing: libvkd3d's calls go to ps4_d3d12.c's ps4_vkd3d_set_thread_name
-# instead (the kernel's name for each thread; its fence workers at the kit's boost priority).
-RENAME="" REDIRECT="vkd3d_set_thread_name=ps4_vkd3d_set_thread_name" compile libvkd3d.a "-DLIBVKD3D_SOURCE" \
-    libs/vkd3d/cache.c libs/vkd3d/command.c libs/vkd3d/device.c libs/vkd3d/resource.c libs/vkd3d/state.c \
-    libs/vkd3d/utils.c libs/vkd3d/vkd3d_main.c libs/vkd3d-common/blob.c
-# (its D3D12CreateDevice loads Vulkan with dlopen, its D3DCompile is vkd3d's HLSL compiler only: renamed in
-# the objects; ps4_d3d12.c and ps4_d3dcompile.c define the real ones)
+
+cd "$SRC"
+RENAME="" compile libvkd3d-shader.a "-DLIBVKD3D_SHADER_SOURCE -DVKD3D_DEBUG_ENV=VKD3D_SHADER_DEBUG" \
+    libs/vkd3d-common/*.c libs/vkd3d-shader/*.c
+RENAME="" REDIRECT="vkd3d_set_thread_name=ps4_vkd3d_set_thread_name" compile libvkd3d.a "-DLIBVKD3D_SOURCE -DVKD3D_NO_TRACE_MESSAGES -DVKD3D_NO_DEBUG_MESSAGES" libs/vkd3d/*.c
 RENAME="D3D12CreateDevice D3DCompile" compile libvkd3d-utils.a "-DLIBVKD3D_UTILS_SOURCE" \
     libs/vkd3d-utils/reflection.c libs/vkd3d-utils/vkd3d_utils_main.c
-cp "$SHADER_LIB" "$OUT/libvkd3d-shader.a"
-echo "-> $OUT"
+sha256sum "$SDK/sdk-manifest.json" | cut -d' ' -f1 > "$OUT/sdk.sha256"
+echo "$PS4_KIT_MODE" > "$OUT/mode"

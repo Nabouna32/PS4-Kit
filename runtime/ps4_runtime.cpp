@@ -131,6 +131,18 @@ __attribute__((weak)) void ps4_watch_thread(const char*) {}                  // 
 __attribute__((weak)) void ps4_profile_thread_begin(void) {}                 // ps4_profile.cpp
 __attribute__((weak)) void ps4_kit_configure_heap(ps4_kit_heap_options*) {}  // the app (ps4_kit.h)
 
+int ps4k_scePthreadRename(void*, const char*) __asm__("scePthreadRename");
+void ps4_kit_name_thread(const char* name) {
+    if (!name) return;
+    char k[17];
+    size_t n = strlen(name);
+    if (n > 16) n = 16;
+    memcpy(k, name, n);
+    k[n] = 0;
+    ps4k_scePthreadRename(ps4k_scePthreadSelf(), k);
+    ps4_watch_thread(name);
+}
+
 // The real functions behind the wraps (the linker's --wrap binds them).
 void* __real_mmap(void* addr, size_t len, int prot, int flags, int fd, off_t offset);
 int __real_munmap(void* addr, size_t len);

@@ -3,7 +3,6 @@
 #   samples/mic-test/build.sh
 cmake_minimum_required(VERSION 3.20)
 project(mic_test C CXX ASM)
-include(${CMAKE_CURRENT_LIST_DIR}/../../ps4-kit.cmake)
 
 set(MIC_TEST_VERSION "00.00" CACHE STRING "Version shown on screen")
 

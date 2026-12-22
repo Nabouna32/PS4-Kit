@@ -3,12 +3,11 @@
 #   samples/kit-test/build.sh
 cmake_minimum_required(VERSION 3.20)
 project(kit_test C CXX ASM)
-include(${CMAKE_CURRENT_LIST_DIR}/../../ps4-kit.cmake)
 
 set(KIT_TEST_VERSION "00.00" CACHE STRING "Version shown in the results")
 
 # SPIR-V for the test's shaders, as C arrays.
-find_program(GLSLANG glslangValidator HINTS $ENV{HOME}/ps4kit-build/host-tools/bin REQUIRED)
+find_program(GLSLANG glslangValidator REQUIRED)
 set(_shader_headers)
 foreach (shader quad.vert quad.frag quad2.frag quad_vb.vert quad_ubo.frag)
     set(_out ${CMAKE_CURRENT_BINARY_DIR}/${shader}.h)

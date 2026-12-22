@@ -870,14 +870,3 @@ void ps4_guard_report(char* out, size_t size, int top) {
     memcpy(out, l.text, n);
     out[n] = 0;
 }
-
-void ps4_kit_name_thread(const char* name) {
-    if (!name) return;
-    char k[17];
-    size_t n = strlen(name);
-    if (n > 16) n = 16;
-    memcpy(k, name, n);
-    k[n] = 0;
-    ps4ks_scePthreadRename(ps4ks_scePthreadSelf(), k);
-    ps4_watch_thread(name);
-}

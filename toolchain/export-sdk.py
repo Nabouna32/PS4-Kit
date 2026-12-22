@@ -275,6 +275,7 @@ def compile_variant(output, runtime, installed, mode, lib):
     require(defined.get("getrandom") == "W" and defined.get("getentropy") == "T",
             "Incorrect Orbis entropy provider bindings")
     wraps = sorted(n.removeprefix("__wrap_") for n in defined if n.startswith("__wrap_"))
+    require("exit" in wraps, "Contrat de sortie absent du runtime applicatif")
     policy = " ".join("-Wl,--wrap=" + n for n in wraps) + "\n"
     path = output / "link-wraps.txt"
     if mode == "debug":
@@ -408,6 +409,9 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
             write_link_script(c_inputs / name, output / name)
         else:
             copy_file(c_inputs / name, output / name)
+    inet = subprocess.check_output(["llvm-ar-22", "p", output / "lib/libc.a", "inet_aton.lo"])
+    require(inet.startswith(b"\x7fELF"), "Membre inet_aton.lo absent de la libc")
+    (output / "lib/inet_aton.o").write_bytes(inet)
     extract_interfaces(archive, output, evidence)
     for name in graphics.LOCK["zlib"]["outputs_sha256"]:
         copy_file(work / "target-zlib" / name, output / name)
@@ -426,6 +430,20 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     run("llvm-ar-22", "sD", str(output / "lib/libps4kit-presenter.a"))
     compile_runtime(output, runtime)
     copy_file(HERE / "app-mode.cmake", output / "cmake/app-mode.cmake")
+    for module in ("application.cmake", "check-oelf.cmake"):
+        copy_file(HERE / module, output / "cmake" / module)
+    copy_tree(KIT / "gpu/include/d3d", output / "gpu/include/d3d")
+    for name in ("ps4_d3d12.c", "ps4_d3d12.h", "ps4_d3dcompile.c"):
+        copy_file(KIT / "gpu" / name, output / "gpu" / name)
+    for name in ("ps4_vk_wsi.cpp", "ps4_vk_wsi.h", "ps4_d3d9.cpp", "ps4_d3d9.h", "ps4_d3d9_caps.h"):
+        copy_file(KIT / "gpu" / name, output / "gpu" / name)
+    for name in ("rhw.vert", "solid.frag", "rhw_tex.vert", "textured.frag"):
+        copy_file(KIT / "gpu/d3d9-shaders" / name, output / "gpu/d3d9-shaders" / name)
+    for name in ("ps4_kit.h", "ps4_kit_diag.h", "ps4_kit_io.h", "ps4_modules.cpp",
+                 "ps4_crashlog.cpp", "ps4_sampler.cpp", "ps4_profile.cpp", "ps4_net.cpp",
+                 "ps4_fileat.cpp", "ps4_statvfs.cpp", "ps4_stdio.cpp", "ps4_kstate.c",
+                 "ps4_string.c", "ps4_bsd.c", "ps4_netfs.cpp"):
+        copy_file(KIT / "runtime" / name, output / "runtime" / name)
     copy_file(KIT / "runtime/ps4-kit/lifecycle.h", output / "include/ps4-kit/lifecycle.h")
     copy_file(KIT / "runtime/ps4-kit/audio.h", output / "include/ps4-kit/audio.h")
     copy_file(KIT / "runtime/ps4-kit/mixer.h", output / "include/ps4-kit/mixer.h")

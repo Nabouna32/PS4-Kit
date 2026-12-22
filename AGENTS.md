@@ -1,6 +1,6 @@
 # 🤖 AGENTS.md — Règles de travail de l'agent
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-22 11:18 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -150,19 +150,18 @@ Lire ce fichier intégralement. Le socle général est autonome ; la partie spé
 |---|---|---|
 | Checkout PS4 Kit | Racine du dépôt courant | `git rev-parse --show-toplevel` |
 | Préparation PS4 Kit | `scripts/seed-build-tree.sh` | copie un export vérifié dans un répertoire neuf |
-| Construction Mesa/RADV | `gpu/build-mesa.sh` | arbre attendu : `~/ps4kit-build` |
+| Construction Mesa/RADV | [Guide Mesa](docs/mesa-native.md) | Archives de l’export |
 | Exemple et paquet de test | `samples/kit-test/build.sh` | génère le PKG de test |
 | Packaging | `scripts/make-pkg.sh` | appelé par les scripts de build |
 | Transfert FTP | `scripts/upload.sh` | à exécuter depuis Windows/Git Bash, pas WSL |
-| Environnement de compilation | `toolchain/env.sh` | définit `PS4_KIT`, `PSB`, `OPENORBIS` et les outils |
-| OpenOrbis par défaut | `/opt/pacbrew/ps4/openorbis` | chemin attendu par `env.sh`, absent lors du relevé ; vérifier `OPENORBIS` avant build |
+| Compilation applicative | `$SDK/cmake/ps4-kit.cmake` et pilotes de l’export | [Intégration](docs/integration.md) |
 
 
 ### 🖥️ Environnement et validation
 
 - Lire [README.md](README.md), les scripts, verrous et preuves versionnés avant intervention. Identifier le checkout existant, la toolchain et les caches réellement accessibles (Linux ou WSL2). Ne pas créer un second checkout ni installer de nouveaux outils par réflexe. Les chemins personnels ci-dessous sont une fiche de repérage du poste de Benjamin, pas des prérequis pour les autres contributeurs.
 - Maintenir un seul SDK public, PS4 Kit. Utiliser LLVM 22.1.2, wchar_t 16 bits et la disposition Orbis validée par [A05](https://github.com/Nabouna32/PS4-Kit/issues/168). Suivre les [verrous du runtime](toolchain/orbis-runtime.lock) et le [guide de migration](docs/sdk-llvm22.md). Ne jamais mélanger des objets ou caches incompatibles.
-- Choisir les contrôles selon le changement : par exemple `python3 -B toolchain/test-compiler-selection.py`, `python3 -B toolchain/test-thread-dtors.py`, `python3 -B toolchain/test-orbis-runtime.py`, `python3 -B toolchain/test-orbis-link.py` ; vérifier leurs prérequis réels. Pour Mesa, suivre [la qualification hors écran](docs/mesa-offscreen.md) et les commandes/tests versionnés pertinents. Attribuer le test au SHA exact, au profil et aux artefacts. Ne pas imposer un build complet pour un changement purement documentaire.
+- Choisir les contrôles selon le changement : par exemple `python3 -B toolchain/test-compiler-selection.py "$SDK"`, `python3 -B toolchain/test-thread-dtors.py`, `python3 -B toolchain/test-orbis-runtime.py`, `python3 -B toolchain/test-orbis-link.py` ; vérifier leurs prérequis réels. Pour Mesa, suivre [la qualification hors écran](docs/mesa-offscreen.md) et les commandes/tests versionnés pertinents. Attribuer le test au SHA exact, au profil et aux artefacts. Ne pas imposer un build complet pour un changement purement documentaire.
 - Lire les protections et workflows réellement présents avant chaque fusion. La qualification locale pertinente est la référence ; aucune règle CI propre à un projet consommateur n'est implicitement importée. Aucun test non exécuté ne doit être déclaré réussi.
 
 ### 🏗️ Architecture, provenance et licences

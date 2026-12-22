@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 """ELF and startup checks shared by PS4 Kit tools."""
 import hashlib
-import re
 from pathlib import Path
 import subprocess
 
@@ -61,17 +60,6 @@ def verify_exit_wrap(sdk, runtime_object, output):
     after = run("llvm-nm-22", "--undefined-only", str(wrapped)).split()
     if "__wrap_exit" not in after or "exit" in after:
         raise ValueError("Linker --wrap=exit did not redirect the CRT exit reference")
-
-    cmake = (KIT / "ps4-kit.cmake").read_text()
-    def wrapped_symbols(variable):
-        match = re.search(rf"set\({variable}\s+(.*?)\)", cmake, re.DOTALL)
-        if not match:
-            raise ValueError(f"Missing {variable} in ps4-kit.cmake")
-        return match.group(1).split()
-    if "exit" in wrapped_symbols("PS4_KIT_WRAPS"):
-        raise ValueError("exit must not wrap generic SDK probe executables")
-    if "exit" not in wrapped_symbols("PS4_KIT_APP_WRAPS"):
-        raise ValueError("Application linker flags do not wrap exit")
 
     source = (KIT / "runtime/ps4_runtime.cpp").read_text()
     for required in ("void __wrap_exit(int status)", "ps4_kit_exit(status)",

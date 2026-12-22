@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.9 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
+> Version : 1.10 | Dernière mise à jour : 2026-12-22 11:18 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -65,8 +65,8 @@ Suivre la validation de la présentation dans [#91](https://github.com/Nabouna32
 
 | Chemin | Contenu |
 |---|---|
-| `ps4-kit.cmake` | Entrées CMake : `ps4_kit_app`, `ps4_kit_link_mesa`, `ps4_kit_link_vkd3d`, `ps4_kit_link_d3d9` |
-| `toolchain/` | Toolchain, `env.sh`, couche libc, sysroot et scripts libc++ |
+| `$SDK/cmake/ps4-kit.cmake` | Compilation des applications et conversion eboot |
+| `toolchain/` | Fabrication et vérification de l’export |
 | `runtime/` | Runtime et API publiques `ps4_kit.h`, `ps4_kit_diag.h`, `ps4_kit_io.h` |
 | `gpu/` | Mesa/vkd3d, patches Mesa, WSI Vulkan et couches Direct3D |
 | `scripts/` | Préparation du build, packaging, transfert, crash logs et profilage |
@@ -78,7 +78,7 @@ Voir [l'index documentaire](README.md).
 ## 🖥️ Prérequis
 
 - **Hôte** : Linux ou WSL 2. Construire dans le système de fichiers Linux de WSL est nettement plus rapide que sur un lecteur Windows.
-- **OpenOrbis** : emplacement attendu par défaut : `/opt/pacbrew/ps4/openorbis`. Remplacer avec `OPENORBIS` si nécessaire.
+- **Paquets** : définir OPENORBIS sur les ressources 0.5.4 et PKGTOOL sur la commande de packaging compatible. Ajouter create-fself au PATH.
 - **Outils** : Clang/LLD/LLVM 22.1.2, CMake, Ninja, `glslangValidator` et Python 3. Mesa requiert aussi Meson, Mako et PyYAML.
 - **Console** : PS4 compatible homebrew avec serveur FTP. Port par défaut : 2121 ; réglage par `PS4_FTP_PORT`.
 
@@ -87,38 +87,47 @@ Voir [l'index documentaire](README.md).
 Depuis la racine du dépôt :
 
 ```bash
-export SEED_SYSROOT=/chemin/vers/export
-export PSB="$HOME/ps4kit-build"
-bash scripts/seed-build-tree.sh
-bash gpu/build-mesa.sh
-KIT_TEST_VERSION=00.01 bash samples/kit-test/build.sh
+export SDK=/chemin/absolu/vers/export
+./ps4-kit verify --output "$SDK"
+cmake -S samples/d3d9-test -B build/d3d9-debug -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/d3d9-debug
+bash samples/kit-test/build.sh Release build/kit-release
+bash samples/mic-test/build.sh Debug build/mic-debug
 ```
 
-Le script vérifie [l’export](sdk-llvm22.md) puis le copie dans `$PSB/sysroot`. Choisir un autre dossier PSB si la destination est occupée. Conserver les dépendances applicatives dans un préfixe distinct. Les ports nécessitant des bibliothèques supplémentaires doivent les reconstruire avant la compilation.
+Utiliser un dossier distinct par export et mode. Les scripts impriment le chemin du PKG. Conserver le dossier pour retrouver les symboles ELF et OELF. Vérifier le paquet avec `pkg_validate` avant tout transfert autorisé. Aucun transfert automatique.
 
-Le paquet de test est généré sous `out/`. Le transfert FTP doit être lancé depuis Windows (Git Bash), pas depuis WSL : des transferts envoyés depuis WSL ont déjà été annulés par la console. L'adresse de la console est obligatoire :
-
-```bash
-scripts/upload.sh out/PS4Kit-Test-v00.01.pkg <adresse-ip-console>
-```
-
-> [!WARNING]
-> Le transfert et l'installation sont des opérations réelles. Vérifier le paquet, la cible et la disponibilité de la console. Le script peut remplacer les anciennes versions du même paquet, mais ne touche pas aux paquets des autres applications.
-
-## 🔌 Intégrer PS4 Kit dans un portage
+## 🔌 Intégrer une application
 
 ```cmake
-include(~/ps4-kit/ps4-kit.cmake)
-
-add_executable(app ...)
-ps4_kit_link_mesa(app)   # si l'application utilise Vulkan
-ps4_kit_app(app)         # runtime, linker wraps et eboot.bin
+cmake_minimum_required(VERSION 3.20)
+project(app C CXX)
+add_executable(app main.cpp)
+ps4_kit_link_mesa(app)
+ps4_kit_app(app)
 ```
 
-Configurer avec `-DCMAKE_TOOLCHAIN_FILE=~/ps4-kit/toolchain/ps4-kit-toolchain.cmake`, ou utiliser `ps4_cmake` depuis `toolchain/env.sh`. Les réglages du tas et des diagnostics sont documentés dans les en-têtes du runtime ; les profileurs sont désactivés par défaut.
+Le runtime de base et le démarrage sont automatiques. Utiliser `ps4_kit_add_eboot(app)` seul pour une conversion minimale. `ps4_kit_app` ajoute les extensions de fichiers, réseau et diagnostics puis demande cette conversion. Pour les partages, définir PS4_KIT_NETFS=ON et PS4_KIT_NETFS_PREFIX sur le préfixe Orbis contenant les en-têtes et archives de libsmb2 et libnfs. Sans ce choix, les partages sont désactivés.
 
-## 🧰 Compilation
+Omettre la ligne Mesa pour un rendu CPU. Pour D3D9 ou D3D12, la remplacer par `ps4_kit_link_d3d9(app)` ou `ps4_kit_link_vkd3d(app)`. Ces fonctions utilisent la Mesa du Kit. La construction de modules dynamiques avec crtlib.o reste hors du contrat des exécutables.
 
-Suivre le [guide de migration](sdk-llvm22.md). Le point d’entrée historique `toolchain/build-libcxx.sh` délègue à `./ps4-kit build-runtime` et requiert un répertoire PSB préparé avec `./ps4-kit prepare`, distinct de celui du port.
+## 🎨 VKD3D
 
-[Compiler une application](profil-llvm22.md)
+La recette optionnelle vérifie les empreintes des [sources WineHQ 2.1](https://dl.winehq.org/vkd3d/source/vkd3d-2.1.tar.xz) et des en-têtes SPIR-V Ubuntu. Elle extrait les fichiers localement, sans installation système. Bison 3.8.2 et Flex 2.6.4 génèrent les analyseurs. Conserver les obligations LGPL de VKD3D, notamment pour la liaison statique, avant toute diffusion.
+
+```bash
+apt-get download spirv-headers=1.6.1+1.4.341.0-1
+export SPIRV_DEB="$PWD/spirv-headers_1.6.1+1.4.341.0-1_all.deb"
+export VKD3D_TARBALL=/chemin/vkd3d-2.1.tar.xz
+export PS4_KIT_MODE=debug
+bash gpu/build-vkd3d.sh "$PWD/build/vkd3d-debug"
+cmake -S samples/d3d12-test -B build/d3d12-debug -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" -DCMAKE_BUILD_TYPE=Debug \
+  -DPS4_VKD3D_BUILD="$PWD/build/vkd3d-debug"
+cmake --build build/d3d12-debug
+```
+
+Le test D3D12 valide la liaison et la conversion. Il ne dessine aucune image.
+
+[Produire le SDK](sdk-llvm22.md) · [Compiler une application](profil-llvm22.md)

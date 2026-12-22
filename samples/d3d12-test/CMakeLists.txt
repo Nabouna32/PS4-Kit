@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.20)
+project(d3d12_test C CXX)
+add_executable(d3d12_test main.cpp)
+target_compile_features(d3d12_test PRIVATE cxx_std_20)
+ps4_kit_link_vkd3d(d3d12_test)
+ps4_kit_add_eboot(d3d12_test)
