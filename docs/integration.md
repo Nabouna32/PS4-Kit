@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.13 | Dernière mise à jour : 2026-12-22 22:11 (Europe/Paris)
+> Version : 1.14 | Dernière mise à jour : 2026-12-22 22:13 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -175,3 +175,16 @@ target_link_libraries(mon_application PRIVATE PS4Kit::opusfile PS4Kit::vorbisfil
 ```
 
 Le module prépare les cinq composants en Debug. Chaque cible propage ses en-têtes et bibliothèques nécessaires. Les autres cibles disponibles sont `PS4Kit::ogg`, `PS4Kit::opus`, `PS4Kit::vorbis` et `PS4Kit::vorbisenc`. La [sonde CMake](../samples/xiph/CMakeLists.txt) vérifie la liaison. Reconfigurer pour contrôler tout le cache avant une livraison.
+
+## 🎵 SDL2_mixer 2.8.2
+
+Définir les mêmes chemins que pour Xiph et fournir `SDL_MIXER_ARCHIVE` avec le chemin absolu du [tar.gz officiel](https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.2/SDL2_mixer-2.8.2.tar.gz). La [recette](../toolchain/prepare-mixer.py) contrôle son empreinte et conserve les fichiers nécessaires dans le dossier de compilation.
+
+```cmake
+include("${KIT_SOURCE}/toolchain/PS4KitMixer.cmake")
+target_link_libraries(mon_application PRIVATE PS4Kit::SDL2_mixer)
+```
+
+Le profil Debug statique utilise la SDL2 du Kit pour WAV, Vorbis, Opus, FLAC et MP3. Il exclut MIDI et MOD. Redistribuer les notices Xiph ainsi que les fichiers SDL2_mixer.txt (zlib) et minimp3.txt (CC0) du dossier licenses produit par CMake.
+
+Pour tester la [sonde](../samples/mixer/main.c), lancer `bash toolchain/test-mixer.sh "$SDK" "$ARCHIVES" "$PORTS" "$SDL_MIXER_ARCHIVE"` avec create-fself dans le PATH. La liaison et la conversion Orbis ne qualifient pas le rendu sonore sur console.
