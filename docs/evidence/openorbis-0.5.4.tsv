@@ -1,0 +1,2596 @@
+État	Chemin OpenOrbis 0.5.4	Chemin PS4 Kit
+annexe stb	include/stb/.travis.yml	—
+annexe stb	include/stb/README.md	—
+annexe stb	include/stb/data/atari_8bit_font_revised.png	—
+annexe stb	include/stb/data/easy_font_raw.png	—
+annexe stb	include/stb/data/herringbone/license.txt	—
+annexe stb	include/stb/data/herringbone/template_caves_limit_connectivity.png	—
+annexe stb	include/stb/data/herringbone/template_caves_tiny_corridors.png	—
+annexe stb	include/stb/data/herringbone/template_corner_caves.png	—
+annexe stb	include/stb/data/herringbone/template_horizontal_corridors_v1.png	—
+annexe stb	include/stb/data/herringbone/template_horizontal_corridors_v2.png	—
+annexe stb	include/stb/data/herringbone/template_horizontal_corridors_v3.png	—
+annexe stb	include/stb/data/herringbone/template_limit_connectivity_fat.png	—
+annexe stb	include/stb/data/herringbone/template_limited_connectivity.png	—
+annexe stb	include/stb/data/herringbone/template_maze_2_wide.png	—
+annexe stb	include/stb/data/herringbone/template_maze_plus_2_wide.png	—
+annexe stb	include/stb/data/herringbone/template_open_areas.png	—
+annexe stb	include/stb/data/herringbone/template_ref2_corner_caves.png	—
+annexe stb	include/stb/data/herringbone/template_rooms_and_corridors.png	—
+annexe stb	include/stb/data/herringbone/template_rooms_and_corridors_2_wide_diagonal_bias.png	—
+annexe stb	include/stb/data/herringbone/template_rooms_limit_connectivity.png	—
+annexe stb	include/stb/data/herringbone/template_round_rooms_diagonal_corridors.png	—
+annexe stb	include/stb/data/herringbone/template_sean_dungeon.png	—
+annexe stb	include/stb/data/herringbone/template_simple_caves_2_wide.png	—
+annexe stb	include/stb/data/herringbone/template_square_rooms_with_random_rects.png	—
+annexe stb	include/stb/data/map_01.png	—
+annexe stb	include/stb/data/map_02.png	—
+annexe stb	include/stb/data/map_03.png	—
+annexe stb	include/stb/deprecated/stb_image.c	—
+annexe stb	include/stb/deprecated/stretchy_buffer.txt	—
+annexe stb	include/stb/docs/other_libs.md	—
+annexe stb	include/stb/docs/stb_howto.txt	—
+annexe stb	include/stb/docs/stb_voxel_render_interview.md	—
+annexe stb	include/stb/docs/why_public_domain.md	—
+annexe stb	include/stb/stb_vorbis.c	—
+annexe stb	include/stb/tests/Makefile	—
+annexe stb	include/stb/tests/c_lexer_test.c	—
+annexe stb	include/stb/tests/c_lexer_test.dsp	—
+annexe stb	include/stb/tests/caveview/README.md	—
+annexe stb	include/stb/tests/caveview/cave_main.c	—
+annexe stb	include/stb/tests/caveview/cave_mesher.c	—
+annexe stb	include/stb/tests/caveview/cave_parse.c	—
+annexe stb	include/stb/tests/caveview/cave_parse.h	—
+annexe stb	include/stb/tests/caveview/cave_render.c	—
+annexe stb	include/stb/tests/caveview/caveview.dsp	—
+annexe stb	include/stb/tests/caveview/caveview.dsw	—
+annexe stb	include/stb/tests/caveview/caveview.h	—
+annexe stb	include/stb/tests/caveview/glext.h	—
+annexe stb	include/stb/tests/caveview/glext_list.h	—
+annexe stb	include/stb/tests/caveview/main.c	—
+annexe stb	include/stb/tests/caveview/stb_gl.h	—
+annexe stb	include/stb/tests/caveview/stb_glprog.h	—
+annexe stb	include/stb/tests/grid_reachability.c	—
+annexe stb	include/stb/tests/herringbone.dsp	—
+annexe stb	include/stb/tests/herringbone_generator.c	—
+annexe stb	include/stb/tests/herringbone_map.c	—
+annexe stb	include/stb/tests/herringbone_map.dsp	—
+annexe stb	include/stb/tests/image_test.c	—
+annexe stb	include/stb/tests/image_test.dsp	—
+annexe stb	include/stb/tests/image_write_test.c	—
+annexe stb	include/stb/tests/oversample/README.md	—
+annexe stb	include/stb/tests/oversample/main.c	—
+annexe stb	include/stb/tests/oversample/oversample.dsp	—
+annexe stb	include/stb/tests/oversample/oversample.dsw	—
+annexe stb	include/stb/tests/oversample/oversample.exe	—
+annexe stb	include/stb/tests/oversample/stb_wingraph.h	—
+annexe stb	include/stb/tests/pg_test/pg_test.c	—
+annexe stb	include/stb/tests/pngsuite/16bit/basi0g16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/basi2c16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/basi4a16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/basi6a16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/basn0g16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/basn2c16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/basn4a16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/basn6a16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/bgai4a16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/bgan6a16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/bggn4a16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/bgyn6a16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/oi1n0g16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/oi1n2c16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/oi2n0g16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/oi2n2c16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/oi4n0g16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/oi4n2c16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/oi9n0g16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/oi9n2c16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/tbbn2c16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/tbgn2c16.png	—
+annexe stb	include/stb/tests/pngsuite/16bit/tbwn0g16.png	—
+annexe stb	include/stb/tests/pngsuite/PngSuite.LICENSE	—
+annexe stb	include/stb/tests/pngsuite/corrupt/xc1n0g08.png	—
+annexe stb	include/stb/tests/pngsuite/corrupt/xc9n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/corrupt/xcrn0g04.png	—
+annexe stb	include/stb/tests/pngsuite/corrupt/xcsn0g01.png	—
+annexe stb	include/stb/tests/pngsuite/corrupt/xd0n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/corrupt/xd3n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/corrupt/xd9n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/corrupt/xdtn0g01.png	—
+annexe stb	include/stb/tests/pngsuite/corrupt/xhdn0g08.png	—
+annexe stb	include/stb/tests/pngsuite/corrupt/xlfn0g04.png	—
+annexe stb	include/stb/tests/pngsuite/corrupt/xs1n0g01.png	—
+annexe stb	include/stb/tests/pngsuite/corrupt/xs2n0g01.png	—
+annexe stb	include/stb/tests/pngsuite/corrupt/xs4n0g01.png	—
+annexe stb	include/stb/tests/pngsuite/corrupt/xs7n0g01.png	—
+annexe stb	include/stb/tests/pngsuite/iphone/iphone_basi0g01.png	—
+annexe stb	include/stb/tests/pngsuite/iphone/iphone_basi0g02.png	—
+annexe stb	include/stb/tests/pngsuite/iphone/iphone_basi3p02.png	—
+annexe stb	include/stb/tests/pngsuite/iphone/iphone_bgwn6a08.png	—
+annexe stb	include/stb/tests/pngsuite/iphone/iphone_bgyn6a16.png	—
+annexe stb	include/stb/tests/pngsuite/iphone/iphone_tbyn3p08.png	—
+annexe stb	include/stb/tests/pngsuite/iphone/iphone_z06n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basi0g01.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basi0g02.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basi0g04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basi0g08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basi2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basi3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basi3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basi3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basi3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basi4a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basi6a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basn0g01.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basn0g02.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basn0g04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basn0g08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basn2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basn3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basn3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basn3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basn3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basn4a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/basn6a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/bgai4a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/bgan6a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/bgbn4a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/bgwn6a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s01i3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s01n3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s02i3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s02n3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s03i3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s03n3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s04i3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s04n3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s05i3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s05n3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s06i3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s06n3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s07i3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s07n3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s08i3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s08n3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s09i3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s09n3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s32i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s32n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s33i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s33n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s34i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s34n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s35i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s35n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s36i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s36n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s37i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s37n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s38i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s38n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s39i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s39n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s40i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/s40n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/tbbn0g04.png	—
+annexe stb	include/stb/tests/pngsuite/primary/tbbn3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/tbgn3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/tbrn2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/tbwn3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/tbyn3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/tm3n3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary/tp0n0g08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/tp0n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/tp0n3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/tp1n3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/z00n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/z03n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/z06n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary/z09n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basi0g01.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basi0g02.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basi0g04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basi0g08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basi2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basi3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basi3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basi3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basi3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basi4a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basi6a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basn0g01.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basn0g02.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basn0g04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basn0g08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basn2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basn3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basn3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basn3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basn3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basn4a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/basn6a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/bgai4a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/bgan6a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/bgbn4a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/bgwn6a08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s01i3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s01n3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s02i3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s02n3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s03i3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s03n3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s04i3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s04n3p01.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s05i3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s05n3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s06i3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s06n3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s07i3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s07n3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s08i3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s08n3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s09i3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s09n3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s32i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s32n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s33i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s33n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s34i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s34n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s35i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s35n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s36i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s36n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s37i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s37n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s38i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s38n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s39i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s39n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s40i3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/s40n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/tbbn0g04.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/tbbn3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/tbgn3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/tbrn2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/tbwn3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/tbyn3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/tm3n3p02.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/tp0n0g08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/tp0n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/tp0n3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/tp1n3p08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/z00n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/z03n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/z06n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/primary_check/z09n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/ccwn2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/ccwn3p08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/cdfn2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/cdhn2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/cdsn2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/cdun2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/ch1n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/ch2n3p08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/cm0n0g04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/cm7n0g04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/cm9n0g04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/cs3n2c16.png	—
+annexe stb	include/stb/tests/pngsuite/unused/cs3n3p08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/cs5n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/cs5n3p08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/cs8n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/cs8n3p08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/ct0n0g04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/ct1n0g04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/cten0g04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/ctfn0g04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/ctgn0g04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/cthn0g04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/ctjn0g04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/ctzn0g04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/f00n0g08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/f00n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/f01n0g08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/f01n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/f02n0g08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/f02n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/f03n0g08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/f03n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/f04n0g08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/f04n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/f99n0g04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g03n0g16.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g03n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g03n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g04n0g16.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g04n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g04n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g05n0g16.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g05n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g05n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g07n0g16.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g07n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g07n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g10n0g16.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g10n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g10n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g25n0g16.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g25n2c08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/g25n3p04.png	—
+annexe stb	include/stb/tests/pngsuite/unused/pp0n2c16.png	—
+annexe stb	include/stb/tests/pngsuite/unused/pp0n6a08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/ps1n0g08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/ps1n2c16.png	—
+annexe stb	include/stb/tests/pngsuite/unused/ps2n0g08.png	—
+annexe stb	include/stb/tests/pngsuite/unused/ps2n2c16.png	—
+annexe stb	include/stb/tests/prerelease/stb_lib.h	—
+annexe stb	include/stb/tests/resample_test.cpp	—
+annexe stb	include/stb/tests/resample_test_c.c	—
+annexe stb	include/stb/tests/resize.dsp	—
+annexe stb	include/stb/tests/sdf/sdf_test.c	—
+annexe stb	include/stb/tests/sdf/sdf_test_arial_16.png	—
+annexe stb	include/stb/tests/sdf/sdf_test_times_16.png	—
+annexe stb	include/stb/tests/sdf/sdf_test_times_50.png	—
+annexe stb	include/stb/tests/stb.c	—
+annexe stb	include/stb/tests/stb.dsp	—
+annexe stb	include/stb/tests/stb.dsw	—
+annexe stb	include/stb/tests/stb_cpp.cpp	—
+annexe stb	include/stb/tests/stb_cpp.dsp	—
+annexe stb	include/stb/tests/stb_png.dict	—
+annexe stb	include/stb/tests/stb_png_read_fuzzer.cpp	—
+annexe stb	include/stb/tests/stb_png_read_fuzzer.options	—
+annexe stb	include/stb/tests/stb_static.c	—
+annexe stb	include/stb/tests/stblib.dsp	—
+annexe stb	include/stb/tests/stblib_test.c	—
+annexe stb	include/stb/tests/stblib_test_companion.c	—
+annexe stb	include/stb/tests/stretch_test.c	—
+annexe stb	include/stb/tests/stretch_test.dsp	—
+annexe stb	include/stb/tests/stretchy_buffer_test.c	—
+annexe stb	include/stb/tests/test.sbm	—
+annexe stb	include/stb/tests/test_c_compilation.c	—
+annexe stb	include/stb/tests/test_c_lexer.c	—
+annexe stb	include/stb/tests/test_cpp_compilation.cpp	—
+annexe stb	include/stb/tests/test_ds.c	—
+annexe stb	include/stb/tests/test_ds_cpp.cpp	—
+annexe stb	include/stb/tests/test_dxt.c	—
+annexe stb	include/stb/tests/test_easyfont.c	—
+annexe stb	include/stb/tests/test_image.c	—
+annexe stb	include/stb/tests/test_image_write.c	—
+annexe stb	include/stb/tests/test_perlin.c	—
+annexe stb	include/stb/tests/test_siphash.c	—
+annexe stb	include/stb/tests/test_sprintf.c	—
+annexe stb	include/stb/tests/test_truetype.c	—
+annexe stb	include/stb/tests/test_vorbis.c	—
+annexe stb	include/stb/tests/test_voxel.c	—
+annexe stb	include/stb/tests/textedit_sample.c	—
+annexe stb	include/stb/tests/tilemap_editor_integration_example.c	—
+annexe stb	include/stb/tests/vorbseek/vorbseek.c	—
+annexe stb	include/stb/tests/vorbseek/vorbseek.dsp	—
+annexe stb	include/stb/tools/README.footer.md	—
+annexe stb	include/stb/tools/README.header.md	—
+annexe stb	include/stb/tools/README.list	—
+annexe stb	include/stb/tools/build_matrix.c	—
+annexe stb	include/stb/tools/easy_font_maker.c	—
+annexe stb	include/stb/tools/make_readme.c	—
+annexe stb	include/stb/tools/make_readme.dsp	—
+annexe stb	include/stb/tools/mr.bat	—
+annexe stb	include/stb/tools/trailing_whitespace.c	—
+annexe stb	include/stb/tools/unicode.c	—
+annexe stb	include/stb/tools/unicode/unicode.dsp	—
+différent	include/EGL/egl.h	include/EGL/egl.h
+différent	include/EGL/eglext.h	include/EGL/eglext.h
+différent	include/EGL/eglplatform.h	include/EGL/eglplatform.h
+différent	include/GLES2/gl2.h	include/GLES2/gl2.h
+différent	include/GLES2/gl2ext.h	include/GLES2/gl2ext.h
+différent	include/GLES2/gl2platform.h	include/GLES2/gl2platform.h
+différent	include/KHR/khrplatform.h	include/KHR/khrplatform.h
+différent	include/bits/stat.h	include/bits/stat.h
+différent	include/c++/v1/__bit_reference	include/c++/v1/__bit_reference
+différent	include/c++/v1/__config	include/c++/v1/__config
+différent	include/c++/v1/__cxxabi_config.h	include/c++/v1/__cxxabi_config.h
+différent	include/c++/v1/__hash_table	include/c++/v1/__hash_table
+différent	include/c++/v1/__locale	include/c++/v1/__locale
+différent	include/c++/v1/__node_handle	include/c++/v1/__node_handle
+différent	include/c++/v1/__split_buffer	include/c++/v1/__split_buffer
+différent	include/c++/v1/__tree	include/c++/v1/__tree
+différent	include/c++/v1/__undef_macros	include/c++/v1/__undef_macros
+différent	include/c++/v1/algorithm	include/c++/v1/algorithm
+différent	include/c++/v1/any	include/c++/v1/any
+différent	include/c++/v1/array	include/c++/v1/array
+différent	include/c++/v1/atomic	include/c++/v1/atomic
+différent	include/c++/v1/barrier	include/c++/v1/barrier
+différent	include/c++/v1/bit	include/c++/v1/bit
+différent	include/c++/v1/bitset	include/c++/v1/bitset
+différent	include/c++/v1/cassert	include/c++/v1/cassert
+différent	include/c++/v1/ccomplex	include/c++/v1/ccomplex
+différent	include/c++/v1/cctype	include/c++/v1/cctype
+différent	include/c++/v1/cerrno	include/c++/v1/cerrno
+différent	include/c++/v1/cfenv	include/c++/v1/cfenv
+différent	include/c++/v1/cfloat	include/c++/v1/cfloat
+différent	include/c++/v1/charconv	include/c++/v1/charconv
+différent	include/c++/v1/chrono	include/c++/v1/chrono
+différent	include/c++/v1/cinttypes	include/c++/v1/cinttypes
+différent	include/c++/v1/ciso646	include/c++/v1/ciso646
+différent	include/c++/v1/climits	include/c++/v1/climits
+différent	include/c++/v1/clocale	include/c++/v1/clocale
+différent	include/c++/v1/cmath	include/c++/v1/cmath
+différent	include/c++/v1/codecvt	include/c++/v1/codecvt
+différent	include/c++/v1/compare	include/c++/v1/compare
+différent	include/c++/v1/complex	include/c++/v1/complex
+différent	include/c++/v1/complex.h	include/c++/v1/complex.h
+différent	include/c++/v1/concepts	include/c++/v1/concepts
+différent	include/c++/v1/condition_variable	include/c++/v1/condition_variable
+différent	include/c++/v1/csetjmp	include/c++/v1/csetjmp
+différent	include/c++/v1/csignal	include/c++/v1/csignal
+différent	include/c++/v1/cstdarg	include/c++/v1/cstdarg
+différent	include/c++/v1/cstdbool	include/c++/v1/cstdbool
+différent	include/c++/v1/cstddef	include/c++/v1/cstddef
+différent	include/c++/v1/cstdint	include/c++/v1/cstdint
+différent	include/c++/v1/cstdio	include/c++/v1/cstdio
+différent	include/c++/v1/cstdlib	include/c++/v1/cstdlib
+différent	include/c++/v1/cstring	include/c++/v1/cstring
+différent	include/c++/v1/ctgmath	include/c++/v1/ctgmath
+différent	include/c++/v1/ctime	include/c++/v1/ctime
+différent	include/c++/v1/ctype.h	include/c++/v1/ctype.h
+différent	include/c++/v1/cwchar	include/c++/v1/cwchar
+différent	include/c++/v1/cwctype	include/c++/v1/cwctype
+différent	include/c++/v1/cxxabi.h	include/c++/v1/cxxabi.h
+différent	include/c++/v1/deque	include/c++/v1/deque
+différent	include/c++/v1/errno.h	include/c++/v1/errno.h
+différent	include/c++/v1/exception	include/c++/v1/exception
+différent	include/c++/v1/execution	include/c++/v1/execution
+différent	include/c++/v1/experimental/iterator	include/c++/v1/experimental/iterator
+différent	include/c++/v1/experimental/propagate_const	include/c++/v1/experimental/propagate_const
+différent	include/c++/v1/experimental/simd	include/c++/v1/experimental/simd
+différent	include/c++/v1/experimental/type_traits	include/c++/v1/experimental/type_traits
+différent	include/c++/v1/experimental/utility	include/c++/v1/experimental/utility
+différent	include/c++/v1/ext/__hash	include/c++/v1/ext/__hash
+différent	include/c++/v1/ext/hash_map	include/c++/v1/ext/hash_map
+différent	include/c++/v1/ext/hash_set	include/c++/v1/ext/hash_set
+différent	include/c++/v1/fenv.h	include/c++/v1/fenv.h
+différent	include/c++/v1/filesystem	include/c++/v1/filesystem
+différent	include/c++/v1/float.h	include/c++/v1/float.h
+différent	include/c++/v1/forward_list	include/c++/v1/forward_list
+différent	include/c++/v1/fstream	include/c++/v1/fstream
+différent	include/c++/v1/functional	include/c++/v1/functional
+différent	include/c++/v1/future	include/c++/v1/future
+différent	include/c++/v1/initializer_list	include/c++/v1/initializer_list
+différent	include/c++/v1/inttypes.h	include/c++/v1/inttypes.h
+différent	include/c++/v1/iomanip	include/c++/v1/iomanip
+différent	include/c++/v1/ios	include/c++/v1/ios
+différent	include/c++/v1/iosfwd	include/c++/v1/iosfwd
+différent	include/c++/v1/iostream	include/c++/v1/iostream
+différent	include/c++/v1/istream	include/c++/v1/istream
+différent	include/c++/v1/iterator	include/c++/v1/iterator
+différent	include/c++/v1/latch	include/c++/v1/latch
+différent	include/c++/v1/limits	include/c++/v1/limits
+différent	include/c++/v1/list	include/c++/v1/list
+différent	include/c++/v1/locale	include/c++/v1/locale
+différent	include/c++/v1/map	include/c++/v1/map
+différent	include/c++/v1/math.h	include/c++/v1/math.h
+différent	include/c++/v1/memory	include/c++/v1/memory
+différent	include/c++/v1/module.modulemap	include/c++/v1/module.modulemap
+différent	include/c++/v1/mutex	include/c++/v1/mutex
+différent	include/c++/v1/new	include/c++/v1/new
+différent	include/c++/v1/numbers	include/c++/v1/numbers
+différent	include/c++/v1/numeric	include/c++/v1/numeric
+différent	include/c++/v1/optional	include/c++/v1/optional
+différent	include/c++/v1/ostream	include/c++/v1/ostream
+différent	include/c++/v1/queue	include/c++/v1/queue
+différent	include/c++/v1/random	include/c++/v1/random
+différent	include/c++/v1/ratio	include/c++/v1/ratio
+différent	include/c++/v1/regex	include/c++/v1/regex
+différent	include/c++/v1/scoped_allocator	include/c++/v1/scoped_allocator
+différent	include/c++/v1/semaphore	include/c++/v1/semaphore
+différent	include/c++/v1/set	include/c++/v1/set
+différent	include/c++/v1/shared_mutex	include/c++/v1/shared_mutex
+différent	include/c++/v1/span	include/c++/v1/span
+différent	include/c++/v1/sstream	include/c++/v1/sstream
+différent	include/c++/v1/stack	include/c++/v1/stack
+différent	include/c++/v1/stddef.h	include/c++/v1/stddef.h
+différent	include/c++/v1/stdexcept	include/c++/v1/stdexcept
+différent	include/c++/v1/stdio.h	include/c++/v1/stdio.h
+différent	include/c++/v1/stdlib.h	include/c++/v1/stdlib.h
+différent	include/c++/v1/streambuf	include/c++/v1/streambuf
+différent	include/c++/v1/string	include/c++/v1/string
+différent	include/c++/v1/string.h	include/c++/v1/string.h
+différent	include/c++/v1/string_view	include/c++/v1/string_view
+différent	include/c++/v1/strstream	include/c++/v1/strstream
+différent	include/c++/v1/system_error	include/c++/v1/system_error
+différent	include/c++/v1/tgmath.h	include/c++/v1/tgmath.h
+différent	include/c++/v1/thread	include/c++/v1/thread
+différent	include/c++/v1/tuple	include/c++/v1/tuple
+différent	include/c++/v1/type_traits	include/c++/v1/type_traits
+différent	include/c++/v1/typeindex	include/c++/v1/typeindex
+différent	include/c++/v1/typeinfo	include/c++/v1/typeinfo
+différent	include/c++/v1/unordered_map	include/c++/v1/unordered_map
+différent	include/c++/v1/unordered_set	include/c++/v1/unordered_set
+différent	include/c++/v1/utility	include/c++/v1/utility
+différent	include/c++/v1/valarray	include/c++/v1/valarray
+différent	include/c++/v1/variant	include/c++/v1/variant
+différent	include/c++/v1/vector	include/c++/v1/vector
+différent	include/c++/v1/version	include/c++/v1/version
+différent	include/c++/v1/wchar.h	include/c++/v1/wchar.h
+différent	include/c++/v1/wctype.h	include/c++/v1/wctype.h
+différent	include/netinet/in.h	include/netinet/in.h
+différent	include/orbis/CommonDialog.h	include/orbis/CommonDialog.h
+différent	include/orbis/Http.h	include/orbis/Http.h
+différent	include/orbis/ImeDialog.h	include/orbis/ImeDialog.h
+différent	include/orbis/Keyboard.h	include/orbis/Keyboard.h
+différent	include/orbis/MsgDialog.h	include/orbis/MsgDialog.h
+différent	include/orbis/Net.h	include/orbis/Net.h
+différent	include/orbis/Ssl.h	include/orbis/Ssl.h
+différent	include/orbis/Videodec2.h	include/orbis/Videodec2.h
+différent	lib/libc++.a	lib/libc++.a
+différent	lib/libc++abi.a	lib/libc++abi.a
+différent	lib/libunwind.a	lib/libunwind.a
+différent	link.x	link.x
+hors export	CHANGELOG.md	—
+hors export	CONTRIBUTING.md	—
+hors export	DOCKER.md	—
+hors export	Dockerfile	—
+hors export	README.md	—
+hors export	bin/linux/.gitkeep	—
+hors export	bin/linux/LICENSE.txt	—
+hors export	bin/linux/PkgTool.Core	—
+hors export	bin/linux/README.md	—
+hors export	bin/linux/create-fself	—
+hors export	bin/linux/create-gp4	—
+hors export	bin/linux/readoelf	—
+hors export	bin/macos/.gitkeep	—
+hors export	bin/macos/LICENSE.txt	—
+hors export	bin/macos/PkgTool.Core	—
+hors export	bin/macos/README.md	—
+hors export	bin/macos/create-fself-macos	—
+hors export	bin/macos/create-gp4	—
+hors export	bin/macos/readoelf	—
+hors export	bin/windows/.gitkeep	—
+hors export	bin/windows/LICENSE.txt	—
+hors export	bin/windows/LibOrbisPkg.Core.dll	—
+hors export	bin/windows/LibOrbisPkg.dll	—
+hors export	bin/windows/PkgEditor.exe	—
+hors export	bin/windows/PkgTool.Core.dll	—
+hors export	bin/windows/PkgTool.Core.exe	—
+hors export	bin/windows/PkgTool.Core.runtimeconfig.json	—
+hors export	bin/windows/README.md	—
+hors export	bin/windows/create-fself.exe	—
+hors export	bin/windows/create-gp4.exe	—
+hors export	bin/windows/readoelf.exe	—
+hors export	build/Dockerfile	—
+hors export	build/build.sh	—
+hors export	docs/MD/Building Homebrew.md	—
+hors export	docs/MD/MiraLib/C# Library Listing.md	—
+hors export	docs/MD/MiraLib/C# RPC Listing.md	—
+hors export	docs/MD/OELF Specification/PS4 ELF Specification - Dynlib Data.md	—
+hors export	docs/MD/OELF Specification/PS4 ELF Specification.md	—
+hors export	docs/MD/PS4 Libraries/Libkernel.md	—
+hors export	docs/MD/PS4 Libraries/Pad.md	—
+hors export	docs/MD/PS4 Libraries/Sysmodule.md	—
+hors export	docs/MD/PS4 Libraries/UserService.md	—
+hors export	docs/MD/PS4 Libraries/VideoOut.md	—
+hors export	docs/MD/Sample Helper Classes/PNG.md	—
+hors export	docs/MD/Sample Helper Classes/Scene2D.md	—
+hors export	extra/OpenOrbis PS4 SELF Project.zip	—
+hors export	extra/OpenOrbis PS4 SPRX Project.zip	—
+hors export	extra/OpenOrbis PS4 Toolchain.pkg	—
+hors export	extra/icon0.psd	—
+hors export	extra/installer-wizard-large.bmp	—
+hors export	extra/installer-wizard-small.bmp	—
+hors export	extra/installer.iss	—
+hors export	extra/logo.ico	—
+hors export	extra/macos_pkg_files/OpenOrbis PS4 Toolchain.pkgproj	—
+hors export	extra/macos_pkg_files/README.md	—
+hors export	extra/macos_pkg_files/installer.png	—
+hors export	extra/macos_pkg_files/logo_pkg.png	—
+hors export	extra/macos_pkg_files/post_install_script.sh	—
+hors export	extra/macos_pkg_files/pre_install_script.sh	—
+hors export	extra/macos_pkg_files/readme.txt	—
+hors export	extra/readme.txt	—
+hors export	extra/setup-project.sh	—
+hors export	extra/setup-toolchain.sh	—
+hors export	lib/README.md	—
+hors export	logo.png	—
+hors export	samples/SDL2/Makefile	—
+hors export	samples/SDL2/README.md	—
+hors export	samples/SDL2/SDL2.sln	—
+hors export	samples/SDL2/SDL2/Color.h	—
+hors export	samples/SDL2/SDL2/Enemy.cpp	—
+hors export	samples/SDL2/SDL2/Enemy.h	—
+hors export	samples/SDL2/SDL2/Game.cpp	—
+hors export	samples/SDL2/SDL2/Game.h	—
+hors export	samples/SDL2/SDL2/HUD.cpp	—
+hors export	samples/SDL2/SDL2/HUD.h	—
+hors export	samples/SDL2/SDL2/Player.cpp	—
+hors export	samples/SDL2/SDL2/Player.h	—
+hors export	samples/SDL2/SDL2/Projectile.cpp	—
+hors export	samples/SDL2/SDL2/Projectile.h	—
+hors export	samples/SDL2/SDL2/SDL2.vcxproj	—
+hors export	samples/SDL2/SDL2/SDL2.vcxproj.filters	—
+hors export	samples/SDL2/SDL2/TTF.cpp	—
+hors export	samples/SDL2/SDL2/TTF.h	—
+hors export	samples/SDL2/SDL2/build.bat	—
+hors export	samples/SDL2/SDL2/main.cpp	—
+hors export	samples/SDL2/assets/audio/.gitkeep	—
+hors export	samples/SDL2/assets/fonts/.gitkeep	—
+hors export	samples/SDL2/assets/fonts/Bebas-Regular.ttf	—
+hors export	samples/SDL2/assets/fonts/VeraMono.ttf	—
+hors export	samples/SDL2/assets/images/.gitkeep	—
+hors export	samples/SDL2/assets/images/enemy.tga	—
+hors export	samples/SDL2/assets/images/player.tga	—
+hors export	samples/SDL2/assets/images/projectile.tga	—
+hors export	samples/SDL2/assets/misc/.gitkeep	—
+hors export	samples/SDL2/assets/videos/.gitkeep	—
+hors export	samples/SDL2/sce_module/.gitkeep	—
+hors export	samples/SDL2/sce_module/libSceFios2.prx	—
+hors export	samples/SDL2/sce_module/libc.prx	—
+hors export	samples/SDL2/sce_sys/about/.gitkeep	—
+hors export	samples/SDL2/sce_sys/about/right.sprx	—
+hors export	samples/SDL2/sce_sys/icon0.png	—
+hors export	samples/SDL2/video.mp4	—
+hors export	samples/_common/README.md	—
+hors export	samples/_common/glm/common.hpp	—
+hors export	samples/_common/glm/detail/_features.hpp	—
+hors export	samples/_common/glm/detail/_fixes.hpp	—
+hors export	samples/_common/glm/detail/_noise.hpp	—
+hors export	samples/_common/glm/detail/_swizzle.hpp	—
+hors export	samples/_common/glm/detail/_swizzle_func.hpp	—
+hors export	samples/_common/glm/detail/_vectorize.hpp	—
+hors export	samples/_common/glm/detail/compute_common.hpp	—
+hors export	samples/_common/glm/detail/compute_vector_relational.hpp	—
+hors export	samples/_common/glm/detail/func_common.inl	—
+hors export	samples/_common/glm/detail/func_common_simd.inl	—
+hors export	samples/_common/glm/detail/func_exponential.inl	—
+hors export	samples/_common/glm/detail/func_exponential_simd.inl	—
+hors export	samples/_common/glm/detail/func_geometric.inl	—
+hors export	samples/_common/glm/detail/func_geometric_simd.inl	—
+hors export	samples/_common/glm/detail/func_integer.inl	—
+hors export	samples/_common/glm/detail/func_integer_simd.inl	—
+hors export	samples/_common/glm/detail/func_matrix.inl	—
+hors export	samples/_common/glm/detail/func_matrix_simd.inl	—
+hors export	samples/_common/glm/detail/func_packing.inl	—
+hors export	samples/_common/glm/detail/func_packing_simd.inl	—
+hors export	samples/_common/glm/detail/func_trigonometric.inl	—
+hors export	samples/_common/glm/detail/func_trigonometric_simd.inl	—
+hors export	samples/_common/glm/detail/func_vector_relational.inl	—
+hors export	samples/_common/glm/detail/func_vector_relational_simd.inl	—
+hors export	samples/_common/glm/detail/glm.cpp	—
+hors export	samples/_common/glm/detail/qualifier.hpp	—
+hors export	samples/_common/glm/detail/setup.hpp	—
+hors export	samples/_common/glm/detail/type_float.hpp	—
+hors export	samples/_common/glm/detail/type_half.hpp	—
+hors export	samples/_common/glm/detail/type_half.inl	—
+hors export	samples/_common/glm/detail/type_mat2x2.hpp	—
+hors export	samples/_common/glm/detail/type_mat2x2.inl	—
+hors export	samples/_common/glm/detail/type_mat2x3.hpp	—
+hors export	samples/_common/glm/detail/type_mat2x3.inl	—
+hors export	samples/_common/glm/detail/type_mat2x4.hpp	—
+hors export	samples/_common/glm/detail/type_mat2x4.inl	—
+hors export	samples/_common/glm/detail/type_mat3x2.hpp	—
+hors export	samples/_common/glm/detail/type_mat3x2.inl	—
+hors export	samples/_common/glm/detail/type_mat3x3.hpp	—
+hors export	samples/_common/glm/detail/type_mat3x3.inl	—
+hors export	samples/_common/glm/detail/type_mat3x4.hpp	—
+hors export	samples/_common/glm/detail/type_mat3x4.inl	—
+hors export	samples/_common/glm/detail/type_mat4x2.hpp	—
+hors export	samples/_common/glm/detail/type_mat4x2.inl	—
+hors export	samples/_common/glm/detail/type_mat4x3.hpp	—
+hors export	samples/_common/glm/detail/type_mat4x3.inl	—
+hors export	samples/_common/glm/detail/type_mat4x4.hpp	—
+hors export	samples/_common/glm/detail/type_mat4x4.inl	—
+hors export	samples/_common/glm/detail/type_mat4x4_simd.inl	—
+hors export	samples/_common/glm/detail/type_quat.hpp	—
+hors export	samples/_common/glm/detail/type_quat.inl	—
+hors export	samples/_common/glm/detail/type_quat_simd.inl	—
+hors export	samples/_common/glm/detail/type_vec1.hpp	—
+hors export	samples/_common/glm/detail/type_vec1.inl	—
+hors export	samples/_common/glm/detail/type_vec2.hpp	—
+hors export	samples/_common/glm/detail/type_vec2.inl	—
+hors export	samples/_common/glm/detail/type_vec3.hpp	—
+hors export	samples/_common/glm/detail/type_vec3.inl	—
+hors export	samples/_common/glm/detail/type_vec4.hpp	—
+hors export	samples/_common/glm/detail/type_vec4.inl	—
+hors export	samples/_common/glm/detail/type_vec4_simd.inl	—
+hors export	samples/_common/glm/exponential.hpp	—
+hors export	samples/_common/glm/ext.hpp	—
+hors export	samples/_common/glm/ext/matrix_clip_space.hpp	—
+hors export	samples/_common/glm/ext/matrix_clip_space.inl	—
+hors export	samples/_common/glm/ext/matrix_common.hpp	—
+hors export	samples/_common/glm/ext/matrix_common.inl	—
+hors export	samples/_common/glm/ext/matrix_double2x2.hpp	—
+hors export	samples/_common/glm/ext/matrix_double2x2_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_double2x3.hpp	—
+hors export	samples/_common/glm/ext/matrix_double2x3_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_double2x4.hpp	—
+hors export	samples/_common/glm/ext/matrix_double2x4_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_double3x2.hpp	—
+hors export	samples/_common/glm/ext/matrix_double3x2_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_double3x3.hpp	—
+hors export	samples/_common/glm/ext/matrix_double3x3_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_double3x4.hpp	—
+hors export	samples/_common/glm/ext/matrix_double3x4_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_double4x2.hpp	—
+hors export	samples/_common/glm/ext/matrix_double4x2_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_double4x3.hpp	—
+hors export	samples/_common/glm/ext/matrix_double4x3_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_double4x4.hpp	—
+hors export	samples/_common/glm/ext/matrix_double4x4_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_float2x2.hpp	—
+hors export	samples/_common/glm/ext/matrix_float2x2_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_float2x3.hpp	—
+hors export	samples/_common/glm/ext/matrix_float2x3_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_float2x4.hpp	—
+hors export	samples/_common/glm/ext/matrix_float2x4_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_float3x2.hpp	—
+hors export	samples/_common/glm/ext/matrix_float3x2_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_float3x3.hpp	—
+hors export	samples/_common/glm/ext/matrix_float3x3_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_float3x4.hpp	—
+hors export	samples/_common/glm/ext/matrix_float3x4_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_float4x2.hpp	—
+hors export	samples/_common/glm/ext/matrix_float4x2_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_float4x3.hpp	—
+hors export	samples/_common/glm/ext/matrix_float4x3_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_float4x4.hpp	—
+hors export	samples/_common/glm/ext/matrix_float4x4_precision.hpp	—
+hors export	samples/_common/glm/ext/matrix_int2x2.hpp	—
+hors export	samples/_common/glm/ext/matrix_int2x2_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_int2x3.hpp	—
+hors export	samples/_common/glm/ext/matrix_int2x3_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_int2x4.hpp	—
+hors export	samples/_common/glm/ext/matrix_int2x4_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_int3x2.hpp	—
+hors export	samples/_common/glm/ext/matrix_int3x2_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_int3x3.hpp	—
+hors export	samples/_common/glm/ext/matrix_int3x3_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_int3x4.hpp	—
+hors export	samples/_common/glm/ext/matrix_int3x4_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_int4x2.hpp	—
+hors export	samples/_common/glm/ext/matrix_int4x2_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_int4x3.hpp	—
+hors export	samples/_common/glm/ext/matrix_int4x3_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_int4x4.hpp	—
+hors export	samples/_common/glm/ext/matrix_int4x4_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_integer.hpp	—
+hors export	samples/_common/glm/ext/matrix_integer.inl	—
+hors export	samples/_common/glm/ext/matrix_projection.hpp	—
+hors export	samples/_common/glm/ext/matrix_projection.inl	—
+hors export	samples/_common/glm/ext/matrix_relational.hpp	—
+hors export	samples/_common/glm/ext/matrix_relational.inl	—
+hors export	samples/_common/glm/ext/matrix_transform.hpp	—
+hors export	samples/_common/glm/ext/matrix_transform.inl	—
+hors export	samples/_common/glm/ext/matrix_uint2x2.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint2x2_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint2x3.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint2x3_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint2x4.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint2x4_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint3x2.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint3x2_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint3x3.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint3x3_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint3x4.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint3x4_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint4x2.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint4x2_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint4x3.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint4x3_sized.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint4x4.hpp	—
+hors export	samples/_common/glm/ext/matrix_uint4x4_sized.hpp	—
+hors export	samples/_common/glm/ext/quaternion_common.hpp	—
+hors export	samples/_common/glm/ext/quaternion_common.inl	—
+hors export	samples/_common/glm/ext/quaternion_common_simd.inl	—
+hors export	samples/_common/glm/ext/quaternion_double.hpp	—
+hors export	samples/_common/glm/ext/quaternion_double_precision.hpp	—
+hors export	samples/_common/glm/ext/quaternion_exponential.hpp	—
+hors export	samples/_common/glm/ext/quaternion_exponential.inl	—
+hors export	samples/_common/glm/ext/quaternion_float.hpp	—
+hors export	samples/_common/glm/ext/quaternion_float_precision.hpp	—
+hors export	samples/_common/glm/ext/quaternion_geometric.hpp	—
+hors export	samples/_common/glm/ext/quaternion_geometric.inl	—
+hors export	samples/_common/glm/ext/quaternion_relational.hpp	—
+hors export	samples/_common/glm/ext/quaternion_relational.inl	—
+hors export	samples/_common/glm/ext/quaternion_transform.hpp	—
+hors export	samples/_common/glm/ext/quaternion_transform.inl	—
+hors export	samples/_common/glm/ext/quaternion_trigonometric.hpp	—
+hors export	samples/_common/glm/ext/quaternion_trigonometric.inl	—
+hors export	samples/_common/glm/ext/scalar_common.hpp	—
+hors export	samples/_common/glm/ext/scalar_common.inl	—
+hors export	samples/_common/glm/ext/scalar_constants.hpp	—
+hors export	samples/_common/glm/ext/scalar_constants.inl	—
+hors export	samples/_common/glm/ext/scalar_int_sized.hpp	—
+hors export	samples/_common/glm/ext/scalar_integer.hpp	—
+hors export	samples/_common/glm/ext/scalar_integer.inl	—
+hors export	samples/_common/glm/ext/scalar_packing.hpp	—
+hors export	samples/_common/glm/ext/scalar_packing.inl	—
+hors export	samples/_common/glm/ext/scalar_reciprocal.hpp	—
+hors export	samples/_common/glm/ext/scalar_reciprocal.inl	—
+hors export	samples/_common/glm/ext/scalar_relational.hpp	—
+hors export	samples/_common/glm/ext/scalar_relational.inl	—
+hors export	samples/_common/glm/ext/scalar_uint_sized.hpp	—
+hors export	samples/_common/glm/ext/scalar_ulp.hpp	—
+hors export	samples/_common/glm/ext/scalar_ulp.inl	—
+hors export	samples/_common/glm/ext/vector_bool1.hpp	—
+hors export	samples/_common/glm/ext/vector_bool1_precision.hpp	—
+hors export	samples/_common/glm/ext/vector_bool2.hpp	—
+hors export	samples/_common/glm/ext/vector_bool2_precision.hpp	—
+hors export	samples/_common/glm/ext/vector_bool3.hpp	—
+hors export	samples/_common/glm/ext/vector_bool3_precision.hpp	—
+hors export	samples/_common/glm/ext/vector_bool4.hpp	—
+hors export	samples/_common/glm/ext/vector_bool4_precision.hpp	—
+hors export	samples/_common/glm/ext/vector_common.hpp	—
+hors export	samples/_common/glm/ext/vector_common.inl	—
+hors export	samples/_common/glm/ext/vector_double1.hpp	—
+hors export	samples/_common/glm/ext/vector_double1_precision.hpp	—
+hors export	samples/_common/glm/ext/vector_double2.hpp	—
+hors export	samples/_common/glm/ext/vector_double2_precision.hpp	—
+hors export	samples/_common/glm/ext/vector_double3.hpp	—
+hors export	samples/_common/glm/ext/vector_double3_precision.hpp	—
+hors export	samples/_common/glm/ext/vector_double4.hpp	—
+hors export	samples/_common/glm/ext/vector_double4_precision.hpp	—
+hors export	samples/_common/glm/ext/vector_float1.hpp	—
+hors export	samples/_common/glm/ext/vector_float1_precision.hpp	—
+hors export	samples/_common/glm/ext/vector_float2.hpp	—
+hors export	samples/_common/glm/ext/vector_float2_precision.hpp	—
+hors export	samples/_common/glm/ext/vector_float3.hpp	—
+hors export	samples/_common/glm/ext/vector_float3_precision.hpp	—
+hors export	samples/_common/glm/ext/vector_float4.hpp	—
+hors export	samples/_common/glm/ext/vector_float4_precision.hpp	—
+hors export	samples/_common/glm/ext/vector_int1.hpp	—
+hors export	samples/_common/glm/ext/vector_int1_sized.hpp	—
+hors export	samples/_common/glm/ext/vector_int2.hpp	—
+hors export	samples/_common/glm/ext/vector_int2_sized.hpp	—
+hors export	samples/_common/glm/ext/vector_int3.hpp	—
+hors export	samples/_common/glm/ext/vector_int3_sized.hpp	—
+hors export	samples/_common/glm/ext/vector_int4.hpp	—
+hors export	samples/_common/glm/ext/vector_int4_sized.hpp	—
+hors export	samples/_common/glm/ext/vector_integer.hpp	—
+hors export	samples/_common/glm/ext/vector_integer.inl	—
+hors export	samples/_common/glm/ext/vector_packing.hpp	—
+hors export	samples/_common/glm/ext/vector_packing.inl	—
+hors export	samples/_common/glm/ext/vector_reciprocal.hpp	—
+hors export	samples/_common/glm/ext/vector_reciprocal.inl	—
+hors export	samples/_common/glm/ext/vector_relational.hpp	—
+hors export	samples/_common/glm/ext/vector_relational.inl	—
+hors export	samples/_common/glm/ext/vector_uint1.hpp	—
+hors export	samples/_common/glm/ext/vector_uint1_sized.hpp	—
+hors export	samples/_common/glm/ext/vector_uint2.hpp	—
+hors export	samples/_common/glm/ext/vector_uint2_sized.hpp	—
+hors export	samples/_common/glm/ext/vector_uint3.hpp	—
+hors export	samples/_common/glm/ext/vector_uint3_sized.hpp	—
+hors export	samples/_common/glm/ext/vector_uint4.hpp	—
+hors export	samples/_common/glm/ext/vector_uint4_sized.hpp	—
+hors export	samples/_common/glm/ext/vector_ulp.hpp	—
+hors export	samples/_common/glm/ext/vector_ulp.inl	—
+hors export	samples/_common/glm/fwd.hpp	—
+hors export	samples/_common/glm/geometric.hpp	—
+hors export	samples/_common/glm/glm.hpp	—
+hors export	samples/_common/glm/gtc/bitfield.hpp	—
+hors export	samples/_common/glm/gtc/bitfield.inl	—
+hors export	samples/_common/glm/gtc/color_space.hpp	—
+hors export	samples/_common/glm/gtc/color_space.inl	—
+hors export	samples/_common/glm/gtc/constants.hpp	—
+hors export	samples/_common/glm/gtc/constants.inl	—
+hors export	samples/_common/glm/gtc/epsilon.hpp	—
+hors export	samples/_common/glm/gtc/epsilon.inl	—
+hors export	samples/_common/glm/gtc/integer.hpp	—
+hors export	samples/_common/glm/gtc/integer.inl	—
+hors export	samples/_common/glm/gtc/matrix_access.hpp	—
+hors export	samples/_common/glm/gtc/matrix_access.inl	—
+hors export	samples/_common/glm/gtc/matrix_integer.hpp	—
+hors export	samples/_common/glm/gtc/matrix_inverse.hpp	—
+hors export	samples/_common/glm/gtc/matrix_inverse.inl	—
+hors export	samples/_common/glm/gtc/matrix_transform.hpp	—
+hors export	samples/_common/glm/gtc/matrix_transform.inl	—
+hors export	samples/_common/glm/gtc/noise.hpp	—
+hors export	samples/_common/glm/gtc/noise.inl	—
+hors export	samples/_common/glm/gtc/packing.hpp	—
+hors export	samples/_common/glm/gtc/packing.inl	—
+hors export	samples/_common/glm/gtc/quaternion.hpp	—
+hors export	samples/_common/glm/gtc/quaternion.inl	—
+hors export	samples/_common/glm/gtc/quaternion_simd.inl	—
+hors export	samples/_common/glm/gtc/random.hpp	—
+hors export	samples/_common/glm/gtc/random.inl	—
+hors export	samples/_common/glm/gtc/reciprocal.hpp	—
+hors export	samples/_common/glm/gtc/round.hpp	—
+hors export	samples/_common/glm/gtc/round.inl	—
+hors export	samples/_common/glm/gtc/type_aligned.hpp	—
+hors export	samples/_common/glm/gtc/type_precision.hpp	—
+hors export	samples/_common/glm/gtc/type_precision.inl	—
+hors export	samples/_common/glm/gtc/type_ptr.hpp	—
+hors export	samples/_common/glm/gtc/type_ptr.inl	—
+hors export	samples/_common/glm/gtc/ulp.hpp	—
+hors export	samples/_common/glm/gtc/ulp.inl	—
+hors export	samples/_common/glm/gtc/vec1.hpp	—
+hors export	samples/_common/glm/gtx/associated_min_max.hpp	—
+hors export	samples/_common/glm/gtx/associated_min_max.inl	—
+hors export	samples/_common/glm/gtx/bit.hpp	—
+hors export	samples/_common/glm/gtx/bit.inl	—
+hors export	samples/_common/glm/gtx/closest_point.hpp	—
+hors export	samples/_common/glm/gtx/closest_point.inl	—
+hors export	samples/_common/glm/gtx/color_encoding.hpp	—
+hors export	samples/_common/glm/gtx/color_encoding.inl	—
+hors export	samples/_common/glm/gtx/color_space.hpp	—
+hors export	samples/_common/glm/gtx/color_space.inl	—
+hors export	samples/_common/glm/gtx/color_space_YCoCg.hpp	—
+hors export	samples/_common/glm/gtx/color_space_YCoCg.inl	—
+hors export	samples/_common/glm/gtx/common.hpp	—
+hors export	samples/_common/glm/gtx/common.inl	—
+hors export	samples/_common/glm/gtx/compatibility.hpp	—
+hors export	samples/_common/glm/gtx/compatibility.inl	—
+hors export	samples/_common/glm/gtx/component_wise.hpp	—
+hors export	samples/_common/glm/gtx/component_wise.inl	—
+hors export	samples/_common/glm/gtx/dual_quaternion.hpp	—
+hors export	samples/_common/glm/gtx/dual_quaternion.inl	—
+hors export	samples/_common/glm/gtx/easing.hpp	—
+hors export	samples/_common/glm/gtx/easing.inl	—
+hors export	samples/_common/glm/gtx/euler_angles.hpp	—
+hors export	samples/_common/glm/gtx/euler_angles.inl	—
+hors export	samples/_common/glm/gtx/extend.hpp	—
+hors export	samples/_common/glm/gtx/extend.inl	—
+hors export	samples/_common/glm/gtx/extended_min_max.hpp	—
+hors export	samples/_common/glm/gtx/extended_min_max.inl	—
+hors export	samples/_common/glm/gtx/exterior_product.hpp	—
+hors export	samples/_common/glm/gtx/exterior_product.inl	—
+hors export	samples/_common/glm/gtx/fast_exponential.hpp	—
+hors export	samples/_common/glm/gtx/fast_exponential.inl	—
+hors export	samples/_common/glm/gtx/fast_square_root.hpp	—
+hors export	samples/_common/glm/gtx/fast_square_root.inl	—
+hors export	samples/_common/glm/gtx/fast_trigonometry.hpp	—
+hors export	samples/_common/glm/gtx/fast_trigonometry.inl	—
+hors export	samples/_common/glm/gtx/float_notmalize.inl	—
+hors export	samples/_common/glm/gtx/functions.hpp	—
+hors export	samples/_common/glm/gtx/functions.inl	—
+hors export	samples/_common/glm/gtx/gradient_paint.hpp	—
+hors export	samples/_common/glm/gtx/gradient_paint.inl	—
+hors export	samples/_common/glm/gtx/handed_coordinate_space.hpp	—
+hors export	samples/_common/glm/gtx/handed_coordinate_space.inl	—
+hors export	samples/_common/glm/gtx/hash.hpp	—
+hors export	samples/_common/glm/gtx/hash.inl	—
+hors export	samples/_common/glm/gtx/integer.hpp	—
+hors export	samples/_common/glm/gtx/integer.inl	—
+hors export	samples/_common/glm/gtx/intersect.hpp	—
+hors export	samples/_common/glm/gtx/intersect.inl	—
+hors export	samples/_common/glm/gtx/io.hpp	—
+hors export	samples/_common/glm/gtx/io.inl	—
+hors export	samples/_common/glm/gtx/log_base.hpp	—
+hors export	samples/_common/glm/gtx/log_base.inl	—
+hors export	samples/_common/glm/gtx/matrix_cross_product.hpp	—
+hors export	samples/_common/glm/gtx/matrix_cross_product.inl	—
+hors export	samples/_common/glm/gtx/matrix_decompose.hpp	—
+hors export	samples/_common/glm/gtx/matrix_decompose.inl	—
+hors export	samples/_common/glm/gtx/matrix_factorisation.hpp	—
+hors export	samples/_common/glm/gtx/matrix_factorisation.inl	—
+hors export	samples/_common/glm/gtx/matrix_interpolation.hpp	—
+hors export	samples/_common/glm/gtx/matrix_interpolation.inl	—
+hors export	samples/_common/glm/gtx/matrix_major_storage.hpp	—
+hors export	samples/_common/glm/gtx/matrix_major_storage.inl	—
+hors export	samples/_common/glm/gtx/matrix_operation.hpp	—
+hors export	samples/_common/glm/gtx/matrix_operation.inl	—
+hors export	samples/_common/glm/gtx/matrix_query.hpp	—
+hors export	samples/_common/glm/gtx/matrix_query.inl	—
+hors export	samples/_common/glm/gtx/matrix_transform_2d.hpp	—
+hors export	samples/_common/glm/gtx/matrix_transform_2d.inl	—
+hors export	samples/_common/glm/gtx/mixed_product.hpp	—
+hors export	samples/_common/glm/gtx/mixed_product.inl	—
+hors export	samples/_common/glm/gtx/norm.hpp	—
+hors export	samples/_common/glm/gtx/norm.inl	—
+hors export	samples/_common/glm/gtx/normal.hpp	—
+hors export	samples/_common/glm/gtx/normal.inl	—
+hors export	samples/_common/glm/gtx/normalize_dot.hpp	—
+hors export	samples/_common/glm/gtx/normalize_dot.inl	—
+hors export	samples/_common/glm/gtx/number_precision.hpp	—
+hors export	samples/_common/glm/gtx/number_precision.inl	—
+hors export	samples/_common/glm/gtx/optimum_pow.hpp	—
+hors export	samples/_common/glm/gtx/optimum_pow.inl	—
+hors export	samples/_common/glm/gtx/orthonormalize.hpp	—
+hors export	samples/_common/glm/gtx/orthonormalize.inl	—
+hors export	samples/_common/glm/gtx/pca.hpp	—
+hors export	samples/_common/glm/gtx/pca.inl	—
+hors export	samples/_common/glm/gtx/perpendicular.hpp	—
+hors export	samples/_common/glm/gtx/perpendicular.inl	—
+hors export	samples/_common/glm/gtx/polar_coordinates.hpp	—
+hors export	samples/_common/glm/gtx/polar_coordinates.inl	—
+hors export	samples/_common/glm/gtx/projection.hpp	—
+hors export	samples/_common/glm/gtx/projection.inl	—
+hors export	samples/_common/glm/gtx/quaternion.hpp	—
+hors export	samples/_common/glm/gtx/quaternion.inl	—
+hors export	samples/_common/glm/gtx/range.hpp	—
+hors export	samples/_common/glm/gtx/raw_data.hpp	—
+hors export	samples/_common/glm/gtx/raw_data.inl	—
+hors export	samples/_common/glm/gtx/rotate_normalized_axis.hpp	—
+hors export	samples/_common/glm/gtx/rotate_normalized_axis.inl	—
+hors export	samples/_common/glm/gtx/rotate_vector.hpp	—
+hors export	samples/_common/glm/gtx/rotate_vector.inl	—
+hors export	samples/_common/glm/gtx/scalar_multiplication.hpp	—
+hors export	samples/_common/glm/gtx/scalar_relational.hpp	—
+hors export	samples/_common/glm/gtx/scalar_relational.inl	—
+hors export	samples/_common/glm/gtx/spline.hpp	—
+hors export	samples/_common/glm/gtx/spline.inl	—
+hors export	samples/_common/glm/gtx/std_based_type.hpp	—
+hors export	samples/_common/glm/gtx/std_based_type.inl	—
+hors export	samples/_common/glm/gtx/string_cast.hpp	—
+hors export	samples/_common/glm/gtx/string_cast.inl	—
+hors export	samples/_common/glm/gtx/texture.hpp	—
+hors export	samples/_common/glm/gtx/texture.inl	—
+hors export	samples/_common/glm/gtx/transform.hpp	—
+hors export	samples/_common/glm/gtx/transform.inl	—
+hors export	samples/_common/glm/gtx/transform2.hpp	—
+hors export	samples/_common/glm/gtx/transform2.inl	—
+hors export	samples/_common/glm/gtx/type_aligned.hpp	—
+hors export	samples/_common/glm/gtx/type_aligned.inl	—
+hors export	samples/_common/glm/gtx/type_trait.hpp	—
+hors export	samples/_common/glm/gtx/type_trait.inl	—
+hors export	samples/_common/glm/gtx/vec_swizzle.hpp	—
+hors export	samples/_common/glm/gtx/vector_angle.hpp	—
+hors export	samples/_common/glm/gtx/vector_angle.inl	—
+hors export	samples/_common/glm/gtx/vector_query.hpp	—
+hors export	samples/_common/glm/gtx/vector_query.inl	—
+hors export	samples/_common/glm/gtx/wrap.hpp	—
+hors export	samples/_common/glm/gtx/wrap.inl	—
+hors export	samples/_common/glm/integer.hpp	—
+hors export	samples/_common/glm/mat2x2.hpp	—
+hors export	samples/_common/glm/mat2x3.hpp	—
+hors export	samples/_common/glm/mat2x4.hpp	—
+hors export	samples/_common/glm/mat3x2.hpp	—
+hors export	samples/_common/glm/mat3x3.hpp	—
+hors export	samples/_common/glm/mat3x4.hpp	—
+hors export	samples/_common/glm/mat4x2.hpp	—
+hors export	samples/_common/glm/mat4x3.hpp	—
+hors export	samples/_common/glm/mat4x4.hpp	—
+hors export	samples/_common/glm/matrix.hpp	—
+hors export	samples/_common/glm/packing.hpp	—
+hors export	samples/_common/glm/simd/common.h	—
+hors export	samples/_common/glm/simd/exponential.h	—
+hors export	samples/_common/glm/simd/geometric.h	—
+hors export	samples/_common/glm/simd/integer.h	—
+hors export	samples/_common/glm/simd/matrix.h	—
+hors export	samples/_common/glm/simd/neon.h	—
+hors export	samples/_common/glm/simd/packing.h	—
+hors export	samples/_common/glm/simd/platform.h	—
+hors export	samples/_common/glm/simd/trigonometric.h	—
+hors export	samples/_common/glm/simd/vector_relational.h	—
+hors export	samples/_common/glm/trigonometric.hpp	—
+hors export	samples/_common/glm/vec2.hpp	—
+hors export	samples/_common/glm/vec3.hpp	—
+hors export	samples/_common/glm/vec4.hpp	—
+hors export	samples/_common/glm/vector_relational.hpp	—
+hors export	samples/_common/graphics.cpp	—
+hors export	samples/_common/graphics.h	—
+hors export	samples/_common/log.h	—
+hors export	samples/_common/ootk/README.md	—
+hors export	samples/_common/ootk/SampleApplication.cpp	—
+hors export	samples/_common/ootk/SampleApplication.hpp	—
+hors export	samples/_common/ootk/main.cpp	—
+hors export	samples/_common/ootk/ootk_ApplicationBase.cpp	—
+hors export	samples/_common/ootk/ootk_ApplicationBase.hpp	—
+hors export	samples/_common/ootk/ootk_AudioManager.cpp	—
+hors export	samples/_common/ootk/ootk_AudioManager.hpp	—
+hors export	samples/_common/ootk/ootk_Exception.cpp	—
+hors export	samples/_common/ootk/ootk_Exception.hpp	—
+hors export	samples/_common/ootk/ootk_GraphicsManager.cpp	—
+hors export	samples/_common/ootk/ootk_GraphicsManager.hpp	—
+hors export	samples/_common/ootk/ootk_InputManager.cpp	—
+hors export	samples/_common/ootk/ootk_InputManager.hpp	—
+hors export	samples/_common/png.cpp	—
+hors export	samples/_common/png.h	—
+hors export	samples/audio-wav/Makefile	—
+hors export	samples/audio-wav/README.md	—
+hors export	samples/audio-wav/assets/audio/.gitkeep	—
+hors export	samples/audio-wav/assets/audio/lets_go_go_go_tigerblood_jewel.wav	—
+hors export	samples/audio-wav/assets/fonts/.gitkeep	—
+hors export	samples/audio-wav/assets/images/.gitkeep	—
+hors export	samples/audio-wav/assets/misc/.gitkeep	—
+hors export	samples/audio-wav/assets/videos/.gitkeep	—
+hors export	samples/audio-wav/audio-wav.sln	—
+hors export	samples/audio-wav/audio-wav/audio-wav.vcxproj	—
+hors export	samples/audio-wav/audio-wav/audio-wav.vcxproj.filters	—
+hors export	samples/audio-wav/audio-wav/build.bat	—
+hors export	samples/audio-wav/audio-wav/dr_wav.h	—
+hors export	samples/audio-wav/audio-wav/main.cpp	—
+hors export	samples/audio-wav/sce_module/.gitkeep	—
+hors export	samples/audio-wav/sce_module/libSceFios2.prx	—
+hors export	samples/audio-wav/sce_module/libc.prx	—
+hors export	samples/audio-wav/sce_sys/about/.gitkeep	—
+hors export	samples/audio-wav/sce_sys/about/right.sprx	—
+hors export	samples/audio-wav/sce_sys/icon0.png	—
+hors export	samples/build-all.sh	—
+hors export	samples/dialogs/Makefile	—
+hors export	samples/dialogs/README.md	—
+hors export	samples/dialogs/assets/audio/.gitkeep	—
+hors export	samples/dialogs/assets/fonts/.gitkeep	—
+hors export	samples/dialogs/assets/images/.gitkeep	—
+hors export	samples/dialogs/assets/misc/.gitkeep	—
+hors export	samples/dialogs/assets/videos/.gitkeep	—
+hors export	samples/dialogs/dialogs.sln	—
+hors export	samples/dialogs/dialogs/build.bat	—
+hors export	samples/dialogs/dialogs/dialogs.vcxproj	—
+hors export	samples/dialogs/dialogs/dialogs.vcxproj.filters	—
+hors export	samples/dialogs/dialogs/main.c	—
+hors export	samples/dialogs/sce_module/.gitkeep	—
+hors export	samples/dialogs/sce_module/libSceFios2.prx	—
+hors export	samples/dialogs/sce_module/libc.prx	—
+hors export	samples/dialogs/sce_sys/about/.gitkeep	—
+hors export	samples/dialogs/sce_sys/about/right.sprx	—
+hors export	samples/dialogs/sce_sys/icon0.png	—
+hors export	samples/exceptions/Makefile	—
+hors export	samples/exceptions/README.md	—
+hors export	samples/exceptions/assets/audio/.gitkeep	—
+hors export	samples/exceptions/assets/fonts/.gitkeep	—
+hors export	samples/exceptions/assets/images/.gitkeep	—
+hors export	samples/exceptions/assets/misc/.gitkeep	—
+hors export	samples/exceptions/assets/videos/.gitkeep	—
+hors export	samples/exceptions/exceptions.sln	—
+hors export	samples/exceptions/exceptions/build.bat	—
+hors export	samples/exceptions/exceptions/exceptions.vcxproj	—
+hors export	samples/exceptions/exceptions/exceptions.vcxproj.filters	—
+hors export	samples/exceptions/exceptions/main.cpp	—
+hors export	samples/exceptions/sce_module/.gitkeep	—
+hors export	samples/exceptions/sce_module/libSceFios2.prx	—
+hors export	samples/exceptions/sce_module/libc.prx	—
+hors export	samples/exceptions/sce_sys/about/.gitkeep	—
+hors export	samples/exceptions/sce_sys/about/right.sprx	—
+hors export	samples/exceptions/sce_sys/icon0.png	—
+hors export	samples/font/Makefile	—
+hors export	samples/font/README.md	—
+hors export	samples/font/assets/audio/.gitkeep	—
+hors export	samples/font/assets/fonts/.gitkeep	—
+hors export	samples/font/assets/fonts/Gontserrat-Regular.ttf	—
+hors export	samples/font/assets/fonts/OFL.txt	—
+hors export	samples/font/assets/images/.gitkeep	—
+hors export	samples/font/assets/misc/.gitkeep	—
+hors export	samples/font/assets/videos/.gitkeep	—
+hors export	samples/font/font.sln	—
+hors export	samples/font/font/build.bat	—
+hors export	samples/font/font/font.vcxproj	—
+hors export	samples/font/font/font.vcxproj.filters	—
+hors export	samples/font/font/main.cpp	—
+hors export	samples/font/sce_module/.gitkeep	—
+hors export	samples/font/sce_module/libSceFios2.prx	—
+hors export	samples/font/sce_module/libc.prx	—
+hors export	samples/font/sce_sys/about/.gitkeep	—
+hors export	samples/font/sce_sys/about/right.sprx	—
+hors export	samples/font/sce_sys/icon0.png	—
+hors export	samples/font/screenshot.jpg	—
+hors export	samples/graphics/Makefile	—
+hors export	samples/graphics/README.md	—
+hors export	samples/graphics/assets/audio/.gitkeep	—
+hors export	samples/graphics/assets/fonts/.gitkeep	—
+hors export	samples/graphics/assets/images/.gitkeep	—
+hors export	samples/graphics/assets/misc/.gitkeep	—
+hors export	samples/graphics/assets/videos/.gitkeep	—
+hors export	samples/graphics/graphics.sln	—
+hors export	samples/graphics/graphics/build.bat	—
+hors export	samples/graphics/graphics/graphics.vcxproj	—
+hors export	samples/graphics/graphics/graphics.vcxproj.filters	—
+hors export	samples/graphics/graphics/main.cpp	—
+hors export	samples/graphics/sce_module/.gitkeep	—
+hors export	samples/graphics/sce_module/libSceFios2.prx	—
+hors export	samples/graphics/sce_module/libc.prx	—
+hors export	samples/graphics/sce_sys/about/.gitkeep	—
+hors export	samples/graphics/sce_sys/about/right.sprx	—
+hors export	samples/graphics/sce_sys/icon0.png	—
+hors export	samples/graphics/screenshot.jpg	—
+hors export	samples/hello_world/Makefile	—
+hors export	samples/hello_world/README.md	—
+hors export	samples/hello_world/assets/audio/.gitkeep	—
+hors export	samples/hello_world/assets/fonts/.gitkeep	—
+hors export	samples/hello_world/assets/images/.gitkeep	—
+hors export	samples/hello_world/assets/misc/.gitkeep	—
+hors export	samples/hello_world/assets/videos/.gitkeep	—
+hors export	samples/hello_world/hello_world.sln	—
+hors export	samples/hello_world/hello_world/build.bat	—
+hors export	samples/hello_world/hello_world/hello_world.vcxproj	—
+hors export	samples/hello_world/hello_world/hello_world.vcxproj.filters	—
+hors export	samples/hello_world/hello_world/main.cpp	—
+hors export	samples/hello_world/sce_module/.gitkeep	—
+hors export	samples/hello_world/sce_module/libSceFios2.prx	—
+hors export	samples/hello_world/sce_module/libc.prx	—
+hors export	samples/hello_world/sce_sys/about/.gitkeep	—
+hors export	samples/hello_world/sce_sys/about/right.sprx	—
+hors export	samples/hello_world/sce_sys/icon0.png	—
+hors export	samples/input/Makefile	—
+hors export	samples/input/README.md	—
+hors export	samples/input/assets/audio/.gitkeep	—
+hors export	samples/input/assets/fonts/.gitkeep	—
+hors export	samples/input/assets/images/.gitkeep	—
+hors export	samples/input/assets/images/circle.png	—
+hors export	samples/input/assets/images/controller.png	—
+hors export	samples/input/assets/images/dpad-down.png	—
+hors export	samples/input/assets/images/dpad-left.png	—
+hors export	samples/input/assets/images/dpad-right.png	—
+hors export	samples/input/assets/images/dpad-up.png	—
+hors export	samples/input/assets/images/l1.png	—
+hors export	samples/input/assets/images/l2.png	—
+hors export	samples/input/assets/images/r1.png	—
+hors export	samples/input/assets/images/r2.png	—
+hors export	samples/input/assets/images/square.png	—
+hors export	samples/input/assets/images/start.png	—
+hors export	samples/input/assets/images/thumbstick.png	—
+hors export	samples/input/assets/images/touchpad.png	—
+hors export	samples/input/assets/images/triangle.png	—
+hors export	samples/input/assets/images/x.png	—
+hors export	samples/input/assets/misc/.gitkeep	—
+hors export	samples/input/assets/videos/.gitkeep	—
+hors export	samples/input/input.sln	—
+hors export	samples/input/input/build.bat	—
+hors export	samples/input/input/controller.cpp	—
+hors export	samples/input/input/controller.h	—
+hors export	samples/input/input/input.vcxproj	—
+hors export	samples/input/input/input.vcxproj.filters	—
+hors export	samples/input/input/main.cpp	—
+hors export	samples/input/sce_module/.gitkeep	—
+hors export	samples/input/sce_module/libSceFios2.prx	—
+hors export	samples/input/sce_module/libc.prx	—
+hors export	samples/input/sce_sys/about/.gitkeep	—
+hors export	samples/input/sce_sys/about/right.sprx	—
+hors export	samples/input/sce_sys/icon0.png	—
+hors export	samples/input/screenshot.jpg	—
+hors export	samples/keyboard/Makefile	—
+hors export	samples/keyboard/README.md	—
+hors export	samples/keyboard/assets/fonts/font.ttf	—
+hors export	samples/keyboard/keyboard/keyboard.cpp	—
+hors export	samples/keyboard/keyboard/keyboard.h	—
+hors export	samples/keyboard/keyboard/main.cpp	—
+hors export	samples/keyboard/sce_module/.gitkeep	—
+hors export	samples/keyboard/sce_module/libSceFios2.prx	—
+hors export	samples/keyboard/sce_module/libc.prx	—
+hors export	samples/keyboard/sce_sys/about/right.sprx	—
+hors export	samples/keyboard/sce_sys/icon0.png	—
+hors export	samples/keyboard/sce_sys/param.sfo	—
+hors export	samples/library_example/Makefile	—
+hors export	samples/library_example/README.md	—
+hors export	samples/library_example/library_example.sln	—
+hors export	samples/library_example/library_example/build.bat	—
+hors export	samples/library_example/library_example/lib.cpp	—
+hors export	samples/library_example/library_example/lib.stub.c	—
+hors export	samples/library_example/library_example/libExample.h	—
+hors export	samples/library_example/library_example/library_example.vcxproj	—
+hors export	samples/library_example/library_example/library_example.vcxproj.filters	—
+hors export	samples/net_http/Makefile	—
+hors export	samples/net_http/README.md	—
+hors export	samples/net_http/assets/audio/.gitkeep	—
+hors export	samples/net_http/assets/fonts/.gitkeep	—
+hors export	samples/net_http/assets/images/.gitkeep	—
+hors export	samples/net_http/assets/misc/.gitkeep	—
+hors export	samples/net_http/assets/videos/.gitkeep	—
+hors export	samples/net_http/net_http.sln	—
+hors export	samples/net_http/net_http/build.bat	—
+hors export	samples/net_http/net_http/main.c	—
+hors export	samples/net_http/net_http/net_http.vcxproj	—
+hors export	samples/net_http/net_http/net_http.vcxproj.filters	—
+hors export	samples/net_http/sce_module/.gitkeep	—
+hors export	samples/net_http/sce_module/libSceFios2.prx	—
+hors export	samples/net_http/sce_module/libc.prx	—
+hors export	samples/net_http/sce_sys/about/.gitkeep	—
+hors export	samples/net_http/sce_sys/about/right.sprx	—
+hors export	samples/net_http/sce_sys/icon0.png	—
+hors export	samples/networking/Makefile	—
+hors export	samples/networking/README.md	—
+hors export	samples/networking/assets/audio/.gitkeep	—
+hors export	samples/networking/assets/fonts/.gitkeep	—
+hors export	samples/networking/assets/images/.gitkeep	—
+hors export	samples/networking/assets/misc/.gitkeep	—
+hors export	samples/networking/assets/videos/.gitkeep	—
+hors export	samples/networking/networking.sln	—
+hors export	samples/networking/networking/build.bat	—
+hors export	samples/networking/networking/main.cpp	—
+hors export	samples/networking/networking/networking.vcxproj	—
+hors export	samples/networking/networking/networking.vcxproj.filters	—
+hors export	samples/networking/sce_module/.gitkeep	—
+hors export	samples/networking/sce_module/libSceFios2.prx	—
+hors export	samples/networking/sce_module/libc.prx	—
+hors export	samples/networking/sce_sys/about/.gitkeep	—
+hors export	samples/networking/sce_sys/about/right.sprx	—
+hors export	samples/networking/sce_sys/icon0.png	—
+hors export	samples/piglet/Makefile	—
+hors export	samples/piglet/README.md	—
+hors export	samples/piglet/assets/audio/.gitkeep	—
+hors export	samples/piglet/assets/fonts/.gitkeep	—
+hors export	samples/piglet/assets/images/.gitkeep	—
+hors export	samples/piglet/assets/images/rgba_texture.png	—
+hors export	samples/piglet/assets/misc/.gitkeep	—
+hors export	samples/piglet/assets/videos/.gitkeep	—
+hors export	samples/piglet/piglet.sln	—
+hors export	samples/piglet/piglet/ApplicationBase.cpp	—
+hors export	samples/piglet/piglet/ApplicationBase.hpp	—
+hors export	samples/piglet/piglet/PigletApplication.cpp	—
+hors export	samples/piglet/piglet/PigletApplication.hpp	—
+hors export	samples/piglet/piglet/build.bat	—
+hors export	samples/piglet/piglet/main.cpp	—
+hors export	samples/piglet/piglet/piglet.vcxproj	—
+hors export	samples/piglet/piglet/piglet.vcxproj.filters	—
+hors export	samples/piglet/sce_module/libSceFios2.prx	—
+hors export	samples/piglet/sce_module/libc.prx	—
+hors export	samples/piglet/sce_sys/about/right.sprx	—
+hors export	samples/piglet/sce_sys/icon0.png	—
+hors export	samples/pngdec/Makefile	—
+hors export	samples/pngdec/README.md	—
+hors export	samples/pngdec/assets/audio/.gitkeep	—
+hors export	samples/pngdec/assets/fonts/.gitkeep	—
+hors export	samples/pngdec/assets/images/.gitkeep	—
+hors export	samples/pngdec/assets/images/logo.png	—
+hors export	samples/pngdec/assets/misc/.gitkeep	—
+hors export	samples/pngdec/assets/videos/.gitkeep	—
+hors export	samples/pngdec/pngdec.sln	—
+hors export	samples/pngdec/pngdec/build.bat	—
+hors export	samples/pngdec/pngdec/main.cpp	—
+hors export	samples/pngdec/pngdec/pngdec.vcxproj	—
+hors export	samples/pngdec/sce_module/.gitkeep	—
+hors export	samples/pngdec/sce_module/libSceFios2.prx	—
+hors export	samples/pngdec/sce_module/libc.prx	—
+hors export	samples/pngdec/sce_sys/about/.gitkeep	—
+hors export	samples/pngdec/sce_sys/about/right.sprx	—
+hors export	samples/pngdec/sce_sys/icon0.png	—
+hors export	samples/pngdec/screenshot.jpg	—
+hors export	samples/system/Makefile	—
+hors export	samples/system/README.md	—
+hors export	samples/system/assets/audio/.gitkeep	—
+hors export	samples/system/assets/fonts/.gitkeep	—
+hors export	samples/system/assets/fonts/Gontserrat-Regular.ttf	—
+hors export	samples/system/assets/fonts/OFL.txt	—
+hors export	samples/system/assets/images/.gitkeep	—
+hors export	samples/system/assets/misc/.gitkeep	—
+hors export	samples/system/assets/videos/.gitkeep	—
+hors export	samples/system/sce_module/.gitkeep	—
+hors export	samples/system/sce_module/libSceFios2.prx	—
+hors export	samples/system/sce_module/libc.prx	—
+hors export	samples/system/sce_sys/about/.gitkeep	—
+hors export	samples/system/sce_sys/about/right.sprx	—
+hors export	samples/system/sce_sys/icon0.png	—
+hors export	samples/system/screenshot.jpg	—
+hors export	samples/system/system.sln	—
+hors export	samples/system/system/build.bat	—
+hors export	samples/system/system/main.cpp	—
+hors export	samples/system/system/system.vcxproj	—
+hors export	samples/system/system/system.vcxproj.filters	—
+hors export	samples/threading/Makefile	—
+hors export	samples/threading/README.md	—
+hors export	samples/threading/assets/audio/.gitkeep	—
+hors export	samples/threading/assets/fonts/.gitkeep	—
+hors export	samples/threading/assets/fonts/Gontserrat-Regular.ttf	—
+hors export	samples/threading/assets/fonts/OFL.txt	—
+hors export	samples/threading/assets/images/.gitkeep	—
+hors export	samples/threading/assets/misc/.gitkeep	—
+hors export	samples/threading/assets/videos/.gitkeep	—
+hors export	samples/threading/pkg.gp4	—
+hors export	samples/threading/sce_module/.gitkeep	—
+hors export	samples/threading/sce_module/libSceFios2.prx	—
+hors export	samples/threading/sce_module/libc.prx	—
+hors export	samples/threading/sce_sys/about/.gitkeep	—
+hors export	samples/threading/sce_sys/about/right.sprx	—
+hors export	samples/threading/sce_sys/icon0.png	—
+hors export	samples/threading/screenshot.jpg	—
+hors export	samples/threading/threading.sln	—
+hors export	samples/threading/threading/build.bat	—
+hors export	samples/threading/threading/main.cpp	—
+hors export	samples/threading/threading/threading.filters	—
+hors export	samples/threading/threading/threading.vcxproj	—
+hors export	samples/threading/threading/threading.vcxproj.filters	—
+hors export	samples/trophies/BREW00094_00-00/TROPHY.TRP	—
+hors export	samples/trophies/BREW00094_00-00/TRPPARAM.INI	—
+hors export	samples/trophies/Makefile	—
+hors export	samples/trophies/README.md	—
+hors export	samples/trophies/sce_module/.gitkeep	—
+hors export	samples/trophies/sce_module/libSceFios2.prx	—
+hors export	samples/trophies/sce_module/libc.prx	—
+hors export	samples/trophies/sce_sys/about/.gitkeep	—
+hors export	samples/trophies/sce_sys/about/right.sprx	—
+hors export	samples/trophies/sce_sys/icon0.png	—
+hors export	samples/trophies/sce_sys/npbind.dat	—
+hors export	samples/trophies/sce_sys/nptitle.dat	—
+hors export	samples/trophies/sce_sys/trophy/trophy00.trp	—
+hors export	samples/trophies/trophies.sln	—
+hors export	samples/trophies/trophies/build.bat	—
+hors export	samples/trophies/trophies/main.cpp	—
+hors export	samples/trophies/trophies/trophies.vcxproj	—
+hors export	samples/trophies/trophies/trophies.vcxproj.filters	—
+hors export	samples/trophies/trophies/util.h	—
+hors export	samples/trophies/trophy00/ICON0.PNG	—
+hors export	samples/trophies/trophy00/TROP.ESFM	—
+hors export	samples/trophies/trophy00/TROP000.PNG	—
+hors export	samples/trophies/trophy00/TROP001.PNG	—
+hors export	samples/trophies/trophy00/TROP002.PNG	—
+hors export	samples/trophies/trophy00/TROP003.PNG	—
+hors export	samples/trophies/trophy00/TROP004.PNG	—
+hors export	samples/trophies/trophy00/TROP005.PNG	—
+hors export	samples/trophies/trophy00/TROP006.PNG	—
+hors export	samples/trophies/trophy00/TROP007.PNG	—
+hors export	samples/trophies/trophy00/TROP008.PNG	—
+hors export	samples/trophies/trophy00/TROP009.PNG	—
+hors export	samples/trophies/trophy00/TROP010.PNG	—
+hors export	samples/trophies/trophy00/TROP011.PNG	—
+hors export	samples/trophies/trophy00/TROPCONF.ESFM	—
+hors export	samples/using_library/Makefile	—
+hors export	samples/using_library/README.md	—
+hors export	samples/using_library/assets/audio/.gitkeep	—
+hors export	samples/using_library/assets/fonts/.gitkeep	—
+hors export	samples/using_library/assets/images/.gitkeep	—
+hors export	samples/using_library/assets/misc/.gitkeep	—
+hors export	samples/using_library/assets/videos/.gitkeep	—
+hors export	samples/using_library/sce_module/.gitkeep	—
+hors export	samples/using_library/sce_module/libSceFios2.prx	—
+hors export	samples/using_library/sce_module/libc.prx	—
+hors export	samples/using_library/sce_sys/about/.gitkeep	—
+hors export	samples/using_library/sce_sys/about/right.sprx	—
+hors export	samples/using_library/sce_sys/icon0.png	—
+hors export	samples/using_library/using_library.sln	—
+hors export	samples/using_library/using_library/build.bat	—
+hors export	samples/using_library/using_library/main.cpp	—
+hors export	samples/using_library/using_library/using_library.vcxproj	—
+hors export	samples/using_library/using_library/using_library.vcxproj.filters	—
+hors export	scripts/autobuild.py	—
+hors export	scripts/create_release.sh	—
+hors export	scripts/dynamic_entries.py	—
+hors export	scripts/make_fself.py	—
+hors export	scripts/program_headers.py	—
+hors export	scripts/rela_entries.py	—
+hors export	scripts/symbol_entries.py	—
+hors export	src/README.md	—
+hors export	src/crt/build.bat	—
+hors export	src/crt/build.sh	—
+hors export	src/crt/crtlib.S	—
+hors export	src/crt/crtlib.c	—
+hors export	src/modules/build-and-copy.sh	—
+hors export	src/modules/libSceFios2.prx	—
+hors export	src/modules/libSceFios2/Makefile	—
+hors export	src/modules/libSceFios2/libSceFios2.prx	—
+hors export	src/modules/libSceFios2/libSceFios2.sln	—
+hors export	src/modules/libSceFios2/libSceFios2/build.bat	—
+hors export	src/modules/libSceFios2/libSceFios2/lib.c	—
+hors export	src/modules/libSceFios2/libSceFios2/libSceFios2.vcxproj	—
+hors export	src/modules/libSceFios2/libSceFios2/libSceFios2.vcxproj.filters	—
+hors export	src/modules/libSceFios2/libSceFios2/x64/Debug/lib.o	—
+hors export	src/modules/libSceFios2/libSceFios2/x64/Debug/libSceFios2.elf	—
+hors export	src/modules/libSceFios2/libSceFios2/x64/Debug/libSceFios2.oelf	—
+hors export	src/modules/libc.prx	—
+hors export	src/modules/libc/Makefile	—
+hors export	src/modules/libc/libc.prx	—
+hors export	src/modules/libc/libc.sln	—
+hors export	src/modules/libc/libc/build.bat	—
+hors export	src/modules/libc/libc/lib.c	—
+hors export	src/modules/libc/libc/libc.vcxproj	—
+hors export	src/modules/libc/libc/libc.vcxproj.filters	—
+hors export	src/modules/libc/libc/x64/Debug/lib.o	—
+hors export	src/modules/libc/libc/x64/Debug/libc.elf	—
+hors export	src/modules/libc/libc/x64/Debug/libc.oelf	—
+hors export	src/modules/right.sprx	—
+hors export	src/modules/right/Makefile	—
+hors export	src/modules/right/README.md	—
+hors export	src/modules/right/logo_preview.png	—
+hors export	src/modules/right/right.sln	—
+hors export	src/modules/right/right.sprx	—
+hors export	src/modules/right/right/build.bat	—
+hors export	src/modules/right/right/lib.c	—
+hors export	src/modules/right/right/logo_data.h	—
+hors export	src/modules/right/right/right.vcxproj	—
+hors export	src/modules/right/right/right.vcxproj.filters	—
+hors export	src/modules/right/right/right.version	—
+hors export	src/modules/right/right/string_data.h	—
+hors export	src/modules/right/right/x64/Debug/lib.o	—
+hors export	src/modules/right/right/x64/Debug/right.elf	—
+hors export	src/modules/right/right/x64/Debug/right.oelf	—
+hors export	src/templates/Icon Template.psd	—
+hors export	src/templates/PS4 SELF Project/Icon SELF.png	—
+hors export	src/templates/PS4 SELF Project/PS4 SELF Project.sln	—
+hors export	src/templates/PS4 SELF Project/PS4 SELF Project/PS4 SELF Project.vcxproj	—
+hors export	src/templates/PS4 SELF Project/PS4 SELF Project/PS4 SELF Project.vcxproj.filters	—
+hors export	src/templates/PS4 SELF Project/PS4 SELF Project/assets/audio/.gitkeep	—
+hors export	src/templates/PS4 SELF Project/PS4 SELF Project/assets/fonts/.gitkeep	—
+hors export	src/templates/PS4 SELF Project/PS4 SELF Project/assets/images/.gitkeep	—
+hors export	src/templates/PS4 SELF Project/PS4 SELF Project/assets/misc/.gitkeep	—
+hors export	src/templates/PS4 SELF Project/PS4 SELF Project/assets/videos/.gitkeep	—
+hors export	src/templates/PS4 SELF Project/PS4 SELF Project/build.bat	—
+hors export	src/templates/PS4 SELF Project/PS4 SELF Project/main.cpp	—
+hors export	src/templates/PS4 SELF Project/PS4 SELF Project/pkg.gp4	—
+hors export	src/templates/PS4 SELF Project/PS4 SELF Project/sce_sys/icon0.png	—
+hors export	src/templates/PS4 SELF Project/PS4 SELF Project/sce_sys/param.sfo	—
+hors export	src/templates/PS4 SPRX Project/Icon SPRX.png	—
+hors export	src/templates/PS4 SPRX Project/PS4 SPRX Project.sln	—
+hors export	src/templates/PS4 SPRX Project/PS4 SPRX Project/PS4 SPRX Project.vcxproj	—
+hors export	src/templates/PS4 SPRX Project/PS4 SPRX Project/PS4 SPRX Project.vcxproj.filters	—
+hors export	src/templates/PS4 SPRX Project/PS4 SPRX Project/build.bat	—
+hors export	src/templates/PS4 SPRX Project/PS4 SPRX Project/lib.cpp	—
+hors export	src/templates/PS4 SPRX Project/PS4 SPRX Project/lib.h	—
+hors export	tests/Makefile	—
+hors export	tests/_test.h	—
+hors export	tests/fptr.c	—
+hors export	tests/malloc_lock_benchmarking.c	—
+hors export	tests/obj/.gitkeep	—
+hors export	tests/tls.c	—
+hors runtime LLVM 22	include/c++/v1/__bsd_locale_defaults.h	—
+hors runtime LLVM 22	include/c++/v1/__bsd_locale_fallbacks.h	—
+hors runtime LLVM 22	include/c++/v1/__debug	—
+hors runtime LLVM 22	include/c++/v1/__errc	—
+hors runtime LLVM 22	include/c++/v1/__functional_03	—
+hors runtime LLVM 22	include/c++/v1/__functional_base	—
+hors runtime LLVM 22	include/c++/v1/__functional_base_03	—
+hors runtime LLVM 22	include/c++/v1/__libcpp_version	—
+hors runtime LLVM 22	include/c++/v1/__mutex_base	—
+hors runtime LLVM 22	include/c++/v1/__nullptr	—
+hors runtime LLVM 22	include/c++/v1/__sso_allocator	—
+hors runtime LLVM 22	include/c++/v1/__std_stream	—
+hors runtime LLVM 22	include/c++/v1/__string	—
+hors runtime LLVM 22	include/c++/v1/__threading_support	—
+hors runtime LLVM 22	include/c++/v1/__tuple	—
+hors runtime LLVM 22	include/c++/v1/experimental/__config	—
+hors runtime LLVM 22	include/c++/v1/experimental/__memory	—
+hors runtime LLVM 22	include/c++/v1/experimental/algorithm	—
+hors runtime LLVM 22	include/c++/v1/experimental/coroutine	—
+hors runtime LLVM 22	include/c++/v1/experimental/deque	—
+hors runtime LLVM 22	include/c++/v1/experimental/filesystem	—
+hors runtime LLVM 22	include/c++/v1/experimental/forward_list	—
+hors runtime LLVM 22	include/c++/v1/experimental/functional	—
+hors runtime LLVM 22	include/c++/v1/experimental/list	—
+hors runtime LLVM 22	include/c++/v1/experimental/map	—
+hors runtime LLVM 22	include/c++/v1/experimental/memory_resource	—
+hors runtime LLVM 22	include/c++/v1/experimental/regex	—
+hors runtime LLVM 22	include/c++/v1/experimental/set	—
+hors runtime LLVM 22	include/c++/v1/experimental/string	—
+hors runtime LLVM 22	include/c++/v1/experimental/unordered_map	—
+hors runtime LLVM 22	include/c++/v1/experimental/unordered_set	—
+hors runtime LLVM 22	include/c++/v1/experimental/vector	—
+hors runtime LLVM 22	include/c++/v1/limits.h	—
+hors runtime LLVM 22	include/c++/v1/locale.h	—
+hors runtime LLVM 22	include/c++/v1/setjmp.h	—
+hors runtime LLVM 22	include/c++/v1/stdbool.h	—
+hors runtime LLVM 22	include/c++/v1/stdint.h	—
+hors runtime LLVM 22	include/c++/v1/support/android/locale_bionic.h	—
+hors runtime LLVM 22	include/c++/v1/support/fuchsia/xlocale.h	—
+hors runtime LLVM 22	include/c++/v1/support/ibm/limits.h	—
+hors runtime LLVM 22	include/c++/v1/support/ibm/locale_mgmt_aix.h	—
+hors runtime LLVM 22	include/c++/v1/support/ibm/support.h	—
+hors runtime LLVM 22	include/c++/v1/support/ibm/xlocale.h	—
+hors runtime LLVM 22	include/c++/v1/support/musl/xlocale.h	—
+hors runtime LLVM 22	include/c++/v1/support/newlib/xlocale.h	—
+hors runtime LLVM 22	include/c++/v1/support/solaris/floatingpoint.h	—
+hors runtime LLVM 22	include/c++/v1/support/solaris/wchar.h	—
+hors runtime LLVM 22	include/c++/v1/support/solaris/xlocale.h	—
+hors runtime LLVM 22	include/c++/v1/support/win32/limits_msvc_win32.h	—
+hors runtime LLVM 22	include/c++/v1/support/win32/locale_win32.h	—
+hors runtime LLVM 22	include/c++/v1/support/xlocale/__nop_locale_mgmt.h	—
+hors runtime LLVM 22	include/c++/v1/support/xlocale/__posix_l_fallback.h	—
+hors runtime LLVM 22	include/c++/v1/support/xlocale/__strtonum_fallback.h	—
+hors runtime LLVM 22	lib/Scrt1.o	—
+hors runtime LLVM 22	lib/crt_dyn.o	—
+hors runtime LLVM 22	lib/crti.o	—
+hors runtime LLVM 22	lib/crtlib.o	—
+hors runtime LLVM 22	lib/crtn.o	—
+hors runtime LLVM 22	lib/libc++experimental.a	—
+hors runtime LLVM 22	lib/rcrt1.o	—
+identique	LICENSE	licenses/OpenOrbis-LICENSE
+identique	include/.gitattributes	include/.gitattributes
+identique	include/README.md	include/README.md
+identique	include/SDL2/SDL.h	include/SDL2/SDL.h
+identique	include/SDL2/SDL_assert.h	include/SDL2/SDL_assert.h
+identique	include/SDL2/SDL_atomic.h	include/SDL2/SDL_atomic.h
+identique	include/SDL2/SDL_audio.h	include/SDL2/SDL_audio.h
+identique	include/SDL2/SDL_bits.h	include/SDL2/SDL_bits.h
+identique	include/SDL2/SDL_blendmode.h	include/SDL2/SDL_blendmode.h
+identique	include/SDL2/SDL_clipboard.h	include/SDL2/SDL_clipboard.h
+identique	include/SDL2/SDL_config.h	include/SDL2/SDL_config.h
+identique	include/SDL2/SDL_config_android.h	include/SDL2/SDL_config_android.h
+identique	include/SDL2/SDL_config_iphoneos.h	include/SDL2/SDL_config_iphoneos.h
+identique	include/SDL2/SDL_config_macosx.h	include/SDL2/SDL_config_macosx.h
+identique	include/SDL2/SDL_config_minimal.h	include/SDL2/SDL_config_minimal.h
+identique	include/SDL2/SDL_config_os2.h	include/SDL2/SDL_config_os2.h
+identique	include/SDL2/SDL_config_pandora.h	include/SDL2/SDL_config_pandora.h
+identique	include/SDL2/SDL_config_ps4.h	include/SDL2/SDL_config_ps4.h
+identique	include/SDL2/SDL_config_psp.h	include/SDL2/SDL_config_psp.h
+identique	include/SDL2/SDL_config_windows.h	include/SDL2/SDL_config_windows.h
+identique	include/SDL2/SDL_config_winrt.h	include/SDL2/SDL_config_winrt.h
+identique	include/SDL2/SDL_config_wiz.h	include/SDL2/SDL_config_wiz.h
+identique	include/SDL2/SDL_copying.h	include/SDL2/SDL_copying.h
+identique	include/SDL2/SDL_cpuinfo.h	include/SDL2/SDL_cpuinfo.h
+identique	include/SDL2/SDL_egl.h	include/SDL2/SDL_egl.h
+identique	include/SDL2/SDL_endian.h	include/SDL2/SDL_endian.h
+identique	include/SDL2/SDL_error.h	include/SDL2/SDL_error.h
+identique	include/SDL2/SDL_events.h	include/SDL2/SDL_events.h
+identique	include/SDL2/SDL_filesystem.h	include/SDL2/SDL_filesystem.h
+identique	include/SDL2/SDL_gamecontroller.h	include/SDL2/SDL_gamecontroller.h
+identique	include/SDL2/SDL_gesture.h	include/SDL2/SDL_gesture.h
+identique	include/SDL2/SDL_haptic.h	include/SDL2/SDL_haptic.h
+identique	include/SDL2/SDL_hints.h	include/SDL2/SDL_hints.h
+identique	include/SDL2/SDL_image.h	include/SDL2/SDL_image.h
+identique	include/SDL2/SDL_joystick.h	include/SDL2/SDL_joystick.h
+identique	include/SDL2/SDL_keyboard.h	include/SDL2/SDL_keyboard.h
+identique	include/SDL2/SDL_keycode.h	include/SDL2/SDL_keycode.h
+identique	include/SDL2/SDL_loadso.h	include/SDL2/SDL_loadso.h
+identique	include/SDL2/SDL_log.h	include/SDL2/SDL_log.h
+identique	include/SDL2/SDL_main.h	include/SDL2/SDL_main.h
+identique	include/SDL2/SDL_messagebox.h	include/SDL2/SDL_messagebox.h
+identique	include/SDL2/SDL_mouse.h	include/SDL2/SDL_mouse.h
+identique	include/SDL2/SDL_mutex.h	include/SDL2/SDL_mutex.h
+identique	include/SDL2/SDL_name.h	include/SDL2/SDL_name.h
+identique	include/SDL2/SDL_opengl.h	include/SDL2/SDL_opengl.h
+identique	include/SDL2/SDL_opengl_glext.h	include/SDL2/SDL_opengl_glext.h
+identique	include/SDL2/SDL_opengles.h	include/SDL2/SDL_opengles.h
+identique	include/SDL2/SDL_opengles2.h	include/SDL2/SDL_opengles2.h
+identique	include/SDL2/SDL_opengles2_gl2.h	include/SDL2/SDL_opengles2_gl2.h
+identique	include/SDL2/SDL_opengles2_gl2ext.h	include/SDL2/SDL_opengles2_gl2ext.h
+identique	include/SDL2/SDL_opengles2_gl2platform.h	include/SDL2/SDL_opengles2_gl2platform.h
+identique	include/SDL2/SDL_opengles2_khrplatform.h	include/SDL2/SDL_opengles2_khrplatform.h
+identique	include/SDL2/SDL_pixels.h	include/SDL2/SDL_pixels.h
+identique	include/SDL2/SDL_platform.h	include/SDL2/SDL_platform.h
+identique	include/SDL2/SDL_power.h	include/SDL2/SDL_power.h
+identique	include/SDL2/SDL_quit.h	include/SDL2/SDL_quit.h
+identique	include/SDL2/SDL_rect.h	include/SDL2/SDL_rect.h
+identique	include/SDL2/SDL_render.h	include/SDL2/SDL_render.h
+identique	include/SDL2/SDL_revision.h	include/SDL2/SDL_revision.h
+identique	include/SDL2/SDL_rwops.h	include/SDL2/SDL_rwops.h
+identique	include/SDL2/SDL_scancode.h	include/SDL2/SDL_scancode.h
+identique	include/SDL2/SDL_sensor.h	include/SDL2/SDL_sensor.h
+identique	include/SDL2/SDL_shape.h	include/SDL2/SDL_shape.h
+identique	include/SDL2/SDL_stdinc.h	include/SDL2/SDL_stdinc.h
+identique	include/SDL2/SDL_surface.h	include/SDL2/SDL_surface.h
+identique	include/SDL2/SDL_system.h	include/SDL2/SDL_system.h
+identique	include/SDL2/SDL_syswm.h	include/SDL2/SDL_syswm.h
+identique	include/SDL2/SDL_test.h	include/SDL2/SDL_test.h
+identique	include/SDL2/SDL_test_assert.h	include/SDL2/SDL_test_assert.h
+identique	include/SDL2/SDL_test_common.h	include/SDL2/SDL_test_common.h
+identique	include/SDL2/SDL_test_compare.h	include/SDL2/SDL_test_compare.h
+identique	include/SDL2/SDL_test_crc32.h	include/SDL2/SDL_test_crc32.h
+identique	include/SDL2/SDL_test_font.h	include/SDL2/SDL_test_font.h
+identique	include/SDL2/SDL_test_fuzzer.h	include/SDL2/SDL_test_fuzzer.h
+identique	include/SDL2/SDL_test_harness.h	include/SDL2/SDL_test_harness.h
+identique	include/SDL2/SDL_test_images.h	include/SDL2/SDL_test_images.h
+identique	include/SDL2/SDL_test_log.h	include/SDL2/SDL_test_log.h
+identique	include/SDL2/SDL_test_md5.h	include/SDL2/SDL_test_md5.h
+identique	include/SDL2/SDL_test_memory.h	include/SDL2/SDL_test_memory.h
+identique	include/SDL2/SDL_test_random.h	include/SDL2/SDL_test_random.h
+identique	include/SDL2/SDL_thread.h	include/SDL2/SDL_thread.h
+identique	include/SDL2/SDL_timer.h	include/SDL2/SDL_timer.h
+identique	include/SDL2/SDL_touch.h	include/SDL2/SDL_touch.h
+identique	include/SDL2/SDL_ttf.h	include/SDL2/SDL_ttf.h
+identique	include/SDL2/SDL_types.h	include/SDL2/SDL_types.h
+identique	include/SDL2/SDL_version.h	include/SDL2/SDL_version.h
+identique	include/SDL2/SDL_video.h	include/SDL2/SDL_video.h
+identique	include/SDL2/SDL_vulkan.h	include/SDL2/SDL_vulkan.h
+identique	include/SDL2/begin_code.h	include/SDL2/begin_code.h
+identique	include/SDL2/close_code.h	include/SDL2/close_code.h
+identique	include/aio.h	include/aio.h
+identique	include/alloca.h	include/alloca.h
+identique	include/ar.h	include/ar.h
+identique	include/arpa/ftp.h	include/arpa/ftp.h
+identique	include/arpa/inet.h	include/arpa/inet.h
+identique	include/arpa/nameser.h	include/arpa/nameser.h
+identique	include/arpa/nameser_compat.h	include/arpa/nameser_compat.h
+identique	include/arpa/telnet.h	include/arpa/telnet.h
+identique	include/arpa/tftp.h	include/arpa/tftp.h
+identique	include/assert.h	include/assert.h
+identique	include/bits/alltypes.h	include/bits/alltypes.h
+identique	include/bits/dirent.h	include/bits/dirent.h
+identique	include/bits/errno.h	include/bits/errno.h
+identique	include/bits/fcntl.h	include/bits/fcntl.h
+identique	include/bits/fenv.h	include/bits/fenv.h
+identique	include/bits/float.h	include/bits/float.h
+identique	include/bits/hwcap.h	include/bits/hwcap.h
+identique	include/bits/io.h	include/bits/io.h
+identique	include/bits/ioctl.h	include/bits/ioctl.h
+identique	include/bits/ioctl_fix.h	include/bits/ioctl_fix.h
+identique	include/bits/ipc.h	include/bits/ipc.h
+identique	include/bits/ipcstat.h	include/bits/ipcstat.h
+identique	include/bits/kd.h	include/bits/kd.h
+identique	include/bits/limits.h	include/bits/limits.h
+identique	include/bits/link.h	include/bits/link.h
+identique	include/bits/mman.h	include/bits/mman.h
+identique	include/bits/msg.h	include/bits/msg.h
+identique	include/bits/poll.h	include/bits/poll.h
+identique	include/bits/posix.h	include/bits/posix.h
+identique	include/bits/ptrace.h	include/bits/ptrace.h
+identique	include/bits/reg.h	include/bits/reg.h
+identique	include/bits/resource.h	include/bits/resource.h
+identique	include/bits/sem.h	include/bits/sem.h
+identique	include/bits/setjmp.h	include/bits/setjmp.h
+identique	include/bits/shm.h	include/bits/shm.h
+identique	include/bits/signal.h	include/bits/signal.h
+identique	include/bits/socket.h	include/bits/socket.h
+identique	include/bits/soundcard.h	include/bits/soundcard.h
+identique	include/bits/statfs.h	include/bits/statfs.h
+identique	include/bits/stdint.h	include/bits/stdint.h
+identique	include/bits/syscall.h	include/bits/syscall.h
+identique	include/bits/termios.h	include/bits/termios.h
+identique	include/bits/user.h	include/bits/user.h
+identique	include/bits/vt.h	include/bits/vt.h
+identique	include/byteswap.h	include/byteswap.h
+identique	include/complex.h	include/complex.h
+identique	include/cpio.h	include/cpio.h
+identique	include/crypt.h	include/crypt.h
+identique	include/ctype.h	include/ctype.h
+identique	include/dirent.h	include/dirent.h
+identique	include/dlfcn.h	include/dlfcn.h
+identique	include/elf.h	include/elf.h
+identique	include/endian.h	include/endian.h
+identique	include/err.h	include/err.h
+identique	include/errno.h	include/errno.h
+identique	include/fcntl.h	include/fcntl.h
+identique	include/features.h	include/features.h
+identique	include/fenv.h	include/fenv.h
+identique	include/float.h	include/float.h
+identique	include/fmtmsg.h	include/fmtmsg.h
+identique	include/fnmatch.h	include/fnmatch.h
+identique	include/freetype/config/ftconfig.h	include/freetype/config/ftconfig.h
+identique	include/freetype/config/ftheader.h	include/freetype/config/ftheader.h
+identique	include/freetype/config/ftmodule.h	include/freetype/config/ftmodule.h
+identique	include/freetype/config/ftoption.h	include/freetype/config/ftoption.h
+identique	include/freetype/config/ftstdlib.h	include/freetype/config/ftstdlib.h
+identique	include/freetype/freetype.h	include/freetype/freetype.h
+identique	include/freetype/ft2build.h	include/freetype/ft2build.h
+identique	include/freetype/ftadvanc.h	include/freetype/ftadvanc.h
+identique	include/freetype/ftautoh.h	include/freetype/ftautoh.h
+identique	include/freetype/ftbbox.h	include/freetype/ftbbox.h
+identique	include/freetype/ftbdf.h	include/freetype/ftbdf.h
+identique	include/freetype/ftbitmap.h	include/freetype/ftbitmap.h
+identique	include/freetype/ftbzip2.h	include/freetype/ftbzip2.h
+identique	include/freetype/ftcache.h	include/freetype/ftcache.h
+identique	include/freetype/ftcffdrv.h	include/freetype/ftcffdrv.h
+identique	include/freetype/ftchapters.h	include/freetype/ftchapters.h
+identique	include/freetype/ftcid.h	include/freetype/ftcid.h
+identique	include/freetype/fterrdef.h	include/freetype/fterrdef.h
+identique	include/freetype/fterrors.h	include/freetype/fterrors.h
+identique	include/freetype/ftgasp.h	include/freetype/ftgasp.h
+identique	include/freetype/ftglyph.h	include/freetype/ftglyph.h
+identique	include/freetype/ftgxval.h	include/freetype/ftgxval.h
+identique	include/freetype/ftgzip.h	include/freetype/ftgzip.h
+identique	include/freetype/ftimage.h	include/freetype/ftimage.h
+identique	include/freetype/ftincrem.h	include/freetype/ftincrem.h
+identique	include/freetype/ftlcdfil.h	include/freetype/ftlcdfil.h
+identique	include/freetype/ftlist.h	include/freetype/ftlist.h
+identique	include/freetype/ftlzw.h	include/freetype/ftlzw.h
+identique	include/freetype/ftmac.h	include/freetype/ftmac.h
+identique	include/freetype/ftmm.h	include/freetype/ftmm.h
+identique	include/freetype/ftmodapi.h	include/freetype/ftmodapi.h
+identique	include/freetype/ftmoderr.h	include/freetype/ftmoderr.h
+identique	include/freetype/ftotval.h	include/freetype/ftotval.h
+identique	include/freetype/ftoutln.h	include/freetype/ftoutln.h
+identique	include/freetype/ftpfr.h	include/freetype/ftpfr.h
+identique	include/freetype/ftrender.h	include/freetype/ftrender.h
+identique	include/freetype/ftsizes.h	include/freetype/ftsizes.h
+identique	include/freetype/ftsnames.h	include/freetype/ftsnames.h
+identique	include/freetype/ftstroke.h	include/freetype/ftstroke.h
+identique	include/freetype/ftsynth.h	include/freetype/ftsynth.h
+identique	include/freetype/ftsystem.h	include/freetype/ftsystem.h
+identique	include/freetype/fttrigon.h	include/freetype/fttrigon.h
+identique	include/freetype/ftttdrv.h	include/freetype/ftttdrv.h
+identique	include/freetype/fttypes.h	include/freetype/fttypes.h
+identique	include/freetype/ftwinfnt.h	include/freetype/ftwinfnt.h
+identique	include/freetype/ftxf86.h	include/freetype/ftxf86.h
+identique	include/freetype/internal/autohint.h	include/freetype/internal/autohint.h
+identique	include/freetype/internal/ftcalc.h	include/freetype/internal/ftcalc.h
+identique	include/freetype/internal/ftdebug.h	include/freetype/internal/ftdebug.h
+identique	include/freetype/internal/ftdriver.h	include/freetype/internal/ftdriver.h
+identique	include/freetype/internal/ftgloadr.h	include/freetype/internal/ftgloadr.h
+identique	include/freetype/internal/ftmemory.h	include/freetype/internal/ftmemory.h
+identique	include/freetype/internal/ftobjs.h	include/freetype/internal/ftobjs.h
+identique	include/freetype/internal/ftpic.h	include/freetype/internal/ftpic.h
+identique	include/freetype/internal/ftrfork.h	include/freetype/internal/ftrfork.h
+identique	include/freetype/internal/ftserv.h	include/freetype/internal/ftserv.h
+identique	include/freetype/internal/ftstream.h	include/freetype/internal/ftstream.h
+identique	include/freetype/internal/fttrace.h	include/freetype/internal/fttrace.h
+identique	include/freetype/internal/ftvalid.h	include/freetype/internal/ftvalid.h
+identique	include/freetype/internal/internal.h	include/freetype/internal/internal.h
+identique	include/freetype/internal/psaux.h	include/freetype/internal/psaux.h
+identique	include/freetype/internal/pshints.h	include/freetype/internal/pshints.h
+identique	include/freetype/internal/services/svbdf.h	include/freetype/internal/services/svbdf.h
+identique	include/freetype/internal/services/svcid.h	include/freetype/internal/services/svcid.h
+identique	include/freetype/internal/services/svgldict.h	include/freetype/internal/services/svgldict.h
+identique	include/freetype/internal/services/svgxval.h	include/freetype/internal/services/svgxval.h
+identique	include/freetype/internal/services/svkern.h	include/freetype/internal/services/svkern.h
+identique	include/freetype/internal/services/svmm.h	include/freetype/internal/services/svmm.h
+identique	include/freetype/internal/services/svotval.h	include/freetype/internal/services/svotval.h
+identique	include/freetype/internal/services/svpfr.h	include/freetype/internal/services/svpfr.h
+identique	include/freetype/internal/services/svpostnm.h	include/freetype/internal/services/svpostnm.h
+identique	include/freetype/internal/services/svprop.h	include/freetype/internal/services/svprop.h
+identique	include/freetype/internal/services/svpscmap.h	include/freetype/internal/services/svpscmap.h
+identique	include/freetype/internal/services/svpsinfo.h	include/freetype/internal/services/svpsinfo.h
+identique	include/freetype/internal/services/svsfnt.h	include/freetype/internal/services/svsfnt.h
+identique	include/freetype/internal/services/svttcmap.h	include/freetype/internal/services/svttcmap.h
+identique	include/freetype/internal/services/svtteng.h	include/freetype/internal/services/svtteng.h
+identique	include/freetype/internal/services/svttglyf.h	include/freetype/internal/services/svttglyf.h
+identique	include/freetype/internal/services/svwinfnt.h	include/freetype/internal/services/svwinfnt.h
+identique	include/freetype/internal/services/svxf86nm.h	include/freetype/internal/services/svxf86nm.h
+identique	include/freetype/internal/sfnt.h	include/freetype/internal/sfnt.h
+identique	include/freetype/internal/t1types.h	include/freetype/internal/t1types.h
+identique	include/freetype/internal/tttypes.h	include/freetype/internal/tttypes.h
+identique	include/freetype/t1tables.h	include/freetype/t1tables.h
+identique	include/freetype/ttnameid.h	include/freetype/ttnameid.h
+identique	include/freetype/tttables.h	include/freetype/tttables.h
+identique	include/freetype/tttags.h	include/freetype/tttags.h
+identique	include/freetype/ttunpat.h	include/freetype/ttunpat.h
+identique	include/ft2build.h	include/ft2build.h
+identique	include/ftw.h	include/ftw.h
+identique	include/getopt.h	include/getopt.h
+identique	include/glob.h	include/glob.h
+identique	include/grp.h	include/grp.h
+identique	include/iconv.h	include/iconv.h
+identique	include/ifaddrs.h	include/ifaddrs.h
+identique	include/inttypes.h	include/inttypes.h
+identique	include/iso646.h	include/iso646.h
+identique	include/langinfo.h	include/langinfo.h
+identique	include/lastlog.h	include/lastlog.h
+identique	include/libgen.h	include/libgen.h
+identique	include/libintl.h	include/libintl.h
+identique	include/limits.h	include/limits.h
+identique	include/link.h	include/link.h
+identique	include/locale.h	include/locale.h
+identique	include/malloc.h	include/malloc.h
+identique	include/math.h	include/math.h
+identique	include/memory.h	include/memory.h
+identique	include/mntent.h	include/mntent.h
+identique	include/monetary.h	include/monetary.h
+identique	include/mqueue.h	include/mqueue.h
+identique	include/net/ethernet.h	include/net/ethernet.h
+identique	include/net/if.h	include/net/if.h
+identique	include/net/if_arp.h	include/net/if_arp.h
+identique	include/net/route.h	include/net/route.h
+identique	include/netdb.h	include/netdb.h
+identique	include/netinet/ether.h	include/netinet/ether.h
+identique	include/netinet/icmp6.h	include/netinet/icmp6.h
+identique	include/netinet/if_ether.h	include/netinet/if_ether.h
+identique	include/netinet/igmp.h	include/netinet/igmp.h
+identique	include/netinet/in_systm.h	include/netinet/in_systm.h
+identique	include/netinet/ip.h	include/netinet/ip.h
+identique	include/netinet/ip6.h	include/netinet/ip6.h
+identique	include/netinet/ip_icmp.h	include/netinet/ip_icmp.h
+identique	include/netinet/tcp.h	include/netinet/tcp.h
+identique	include/netinet/udp.h	include/netinet/udp.h
+identique	include/netpacket/packet.h	include/netpacket/packet.h
+identique	include/nl_types.h	include/nl_types.h
+identique	include/orbis/AbstractFacebook.h	include/orbis/AbstractFacebook.h
+identique	include/orbis/AbstractLocal.h	include/orbis/AbstractLocal.h
+identique	include/orbis/AbstractStorage.h	include/orbis/AbstractStorage.h
+identique	include/orbis/AbstractTwitter.h	include/orbis/AbstractTwitter.h
+identique	include/orbis/AbstractYoutube.h	include/orbis/AbstractYoutube.h
+identique	include/orbis/Ajm.h	include/orbis/Ajm.h
+identique	include/orbis/AppContent.h	include/orbis/AppContent.h
+identique	include/orbis/AppInstUtil.h	include/orbis/AppInstUtil.h
+identique	include/orbis/AppMessaging.h	include/orbis/AppMessaging.h
+identique	include/orbis/At9Enc.h	include/orbis/At9Enc.h
+identique	include/orbis/Audio3d.h	include/orbis/Audio3d.h
+identique	include/orbis/AudioIn.h	include/orbis/AudioIn.h
+identique	include/orbis/AudioOut.h	include/orbis/AudioOut.h
+identique	include/orbis/Audiodec.h	include/orbis/Audiodec.h
+identique	include/orbis/AudiodecCpu.h	include/orbis/AudiodecCpu.h
+identique	include/orbis/AudiodecCpuHevag.h	include/orbis/AudiodecCpuHevag.h
+identique	include/orbis/AvPlayer.h	include/orbis/AvPlayer.h
+identique	include/orbis/AvPlayerStreaming.h	include/orbis/AvPlayerStreaming.h
+identique	include/orbis/AvSetting.h	include/orbis/AvSetting.h
+identique	include/orbis/BackupRestoreUtil.h	include/orbis/BackupRestoreUtil.h
+identique	include/orbis/Bgft.h	include/orbis/Bgft.h
+identique	include/orbis/BluetoothHid.h	include/orbis/BluetoothHid.h
+identique	include/orbis/Camera.h	include/orbis/Camera.h
+identique	include/orbis/CompanionHttpd.h	include/orbis/CompanionHttpd.h
+identique	include/orbis/CompanionUtil.h	include/orbis/CompanionUtil.h
+identique	include/orbis/Composite.h	include/orbis/Composite.h
+identique	include/orbis/ContentDelete.h	include/orbis/ContentDelete.h
+identique	include/orbis/ContentExport.h	include/orbis/ContentExport.h
+identique	include/orbis/ConvertKeycode.h	include/orbis/ConvertKeycode.h
+identique	include/orbis/CoreIPC.h	include/orbis/CoreIPC.h
+identique	include/orbis/DataTransfer.h	include/orbis/DataTransfer.h
+identique	include/orbis/DbgKeyboard.h	include/orbis/DbgKeyboard.h
+identique	include/orbis/DbgPlayGo.h	include/orbis/DbgPlayGo.h
+identique	include/orbis/DbgVideoOut.h	include/orbis/DbgVideoOut.h
+identique	include/orbis/Depth.h	include/orbis/Depth.h
+identique	include/orbis/DeviceService.h	include/orbis/DeviceService.h
+identique	include/orbis/DiscMap.h	include/orbis/DiscMap.h
+identique	include/orbis/EditMp4.h	include/orbis/EditMp4.h
+identique	include/orbis/ErrorDialog.h	include/orbis/ErrorDialog.h
+identique	include/orbis/Fiber.h	include/orbis/Fiber.h
+identique	include/orbis/Fios2.h	include/orbis/Fios2.h
+identique	include/orbis/Font.h	include/orbis/Font.h
+identique	include/orbis/FontFt.h	include/orbis/FontFt.h
+identique	include/orbis/GameCustomDataDialog.h	include/orbis/GameCustomDataDialog.h
+identique	include/orbis/GameLiveStreaming.h	include/orbis/GameLiveStreaming.h
+identique	include/orbis/GnmDriver.h	include/orbis/GnmDriver.h
+identique	include/orbis/HidControl.h	include/orbis/HidControl.h
+identique	include/orbis/Hmd.h	include/orbis/Hmd.h
+identique	include/orbis/HmdSetupDialog.h	include/orbis/HmdSetupDialog.h
+identique	include/orbis/ImageUtil.h	include/orbis/ImageUtil.h
+identique	include/orbis/Ime.h	include/orbis/Ime.h
+identique	include/orbis/ImeBackend.h	include/orbis/ImeBackend.h
+identique	include/orbis/InjectedBundle.h	include/orbis/InjectedBundle.h
+identique	include/orbis/InvitationDialog.h	include/orbis/InvitationDialog.h
+identique	include/orbis/Ipmi.h	include/orbis/Ipmi.h
+identique	include/orbis/JitBridge.h	include/orbis/JitBridge.h
+identique	include/orbis/JpegDec.h	include/orbis/JpegDec.h
+identique	include/orbis/JpegEnc.h	include/orbis/JpegEnc.h
+identique	include/orbis/JscCompiler.h	include/orbis/JscCompiler.h
+identique	include/orbis/Json.h	include/orbis/Json.h
+identique	include/orbis/Json2.h	include/orbis/Json2.h
+identique	include/orbis/KbEmulate.h	include/orbis/KbEmulate.h
+identique	include/orbis/LibcInternal.h	include/orbis/LibcInternal.h
+identique	include/orbis/LoginDialog.h	include/orbis/LoginDialog.h
+identique	include/orbis/LoginService.h	include/orbis/LoginService.h
+identique	include/orbis/M4aacEnc.h	include/orbis/M4aacEnc.h
+identique	include/orbis/ManxWtf.h	include/orbis/ManxWtf.h
+identique	include/orbis/MetadataReaderWriter.h	include/orbis/MetadataReaderWriter.h
+identique	include/orbis/Mouse.h	include/orbis/Mouse.h
+identique	include/orbis/Move.h	include/orbis/Move.h
+identique	include/orbis/MoveTracker.h	include/orbis/MoveTracker.h
+identique	include/orbis/MusicCoreServerClient.h	include/orbis/MusicCoreServerClient.h
+identique	include/orbis/MusicCoreServerClientJsEx.h	include/orbis/MusicCoreServerClientJsEx.h
+identique	include/orbis/NetCtl.h	include/orbis/NetCtl.h
+identique	include/orbis/NetCtlApDialog.h	include/orbis/NetCtlApDialog.h
+identique	include/orbis/Ngs2.h	include/orbis/Ngs2.h
+identique	include/orbis/NpAuth.h	include/orbis/NpAuth.h
+identique	include/orbis/NpCommerce.h	include/orbis/NpCommerce.h
+identique	include/orbis/NpCommon.h	include/orbis/NpCommon.h
+identique	include/orbis/NpFriendListDialog.h	include/orbis/NpFriendListDialog.h
+identique	include/orbis/NpManager.h	include/orbis/NpManager.h
+identique	include/orbis/NpMatching2.h	include/orbis/NpMatching2.h
+identique	include/orbis/NpParty.h	include/orbis/NpParty.h
+identique	include/orbis/NpProfileDialog.h	include/orbis/NpProfileDialog.h
+identique	include/orbis/NpScore.h	include/orbis/NpScore.h
+identique	include/orbis/NpSignaling.h	include/orbis/NpSignaling.h
+identique	include/orbis/NpSns.h	include/orbis/NpSns.h
+identique	include/orbis/NpSnsFacebookDialog.h	include/orbis/NpSnsFacebookDialog.h
+identique	include/orbis/NpTrophy.h	include/orbis/NpTrophy.h
+identique	include/orbis/NpTus.h	include/orbis/NpTus.h
+identique	include/orbis/NpUtility.h	include/orbis/NpUtility.h
+identique	include/orbis/NpWebApi.h	include/orbis/NpWebApi.h
+identique	include/orbis/OrbisCompat.h	include/orbis/OrbisCompat.h
+identique	include/orbis/OrbisCompatForVideoService.h	include/orbis/OrbisCompatForVideoService.h
+identique	include/orbis/Pad.h	include/orbis/Pad.h
+identique	include/orbis/PadTracker.h	include/orbis/PadTracker.h
+identique	include/orbis/Pigletv2VSH.h	include/orbis/Pigletv2VSH.h
+identique	include/orbis/PlayGoDialog.h	include/orbis/PlayGoDialog.h
+identique	include/orbis/PlayReady.h	include/orbis/PlayReady.h
+identique	include/orbis/PngDec.h	include/orbis/PngDec.h
+identique	include/orbis/PngEnc.h	include/orbis/PngEnc.h
+identique	include/orbis/Psm.h	include/orbis/Psm.h
+identique	include/orbis/PsmKitSystem.h	include/orbis/PsmKitSystem.h
+identique	include/orbis/PsmUtil.h	include/orbis/PsmUtil.h
+identique	include/orbis/Random.h	include/orbis/Random.h
+identique	include/orbis/RegMgr.h	include/orbis/RegMgr.h
+identique	include/orbis/Remoteplay.h	include/orbis/Remoteplay.h
+identique	include/orbis/Rtc.h	include/orbis/Rtc.h
+identique	include/orbis/Rudp.h	include/orbis/Rudp.h
+identique	include/orbis/SaveData.h	include/orbis/SaveData.h
+identique	include/orbis/SaveDataDialog.h	include/orbis/SaveDataDialog.h
+identique	include/orbis/Scm.h	include/orbis/Scm.h
+identique	include/orbis/ScreenShot.h	include/orbis/ScreenShot.h
+identique	include/orbis/ShareFactoryUtil.h	include/orbis/ShareFactoryUtil.h
+identique	include/orbis/SharePlay.h	include/orbis/SharePlay.h
+identique	include/orbis/ShareUtility.h	include/orbis/ShareUtility.h
+identique	include/orbis/ShellUIUtil.h	include/orbis/ShellUIUtil.h
+identique	include/orbis/SigninDialog.h	include/orbis/SigninDialog.h
+identique	include/orbis/SocialScreen.h	include/orbis/SocialScreen.h
+identique	include/orbis/SocialScreenDialog.h	include/orbis/SocialScreenDialog.h
+identique	include/orbis/SysCore.h	include/orbis/SysCore.h
+identique	include/orbis/SysUtil.h	include/orbis/SysUtil.h
+identique	include/orbis/Sysmodule.h	include/orbis/Sysmodule.h
+identique	include/orbis/SystemGesture.h	include/orbis/SystemGesture.h
+identique	include/orbis/SystemService.h	include/orbis/SystemService.h
+identique	include/orbis/Ult.h	include/orbis/Ult.h
+identique	include/orbis/UpdateService.h	include/orbis/UpdateService.h
+identique	include/orbis/UsbStorage.h	include/orbis/UsbStorage.h
+identique	include/orbis/Usbd.h	include/orbis/Usbd.h
+identique	include/orbis/UserService.h	include/orbis/UserService.h
+identique	include/orbis/VdecCore.h	include/orbis/VdecCore.h
+identique	include/orbis/VideoCoreServerInterface.h	include/orbis/VideoCoreServerInterface.h
+identique	include/orbis/VideoOut.h	include/orbis/VideoOut.h
+identique	include/orbis/VideoRecording.h	include/orbis/VideoRecording.h
+identique	include/orbis/Videodec.h	include/orbis/Videodec.h
+identique	include/orbis/Voice.h	include/orbis/Voice.h
+identique	include/orbis/VoiceQoS.h	include/orbis/VoiceQoS.h
+identique	include/orbis/VrServiceDialog.h	include/orbis/VrServiceDialog.h
+identique	include/orbis/VrTracker.h	include/orbis/VrTracker.h
+identique	include/orbis/WebAppBundle.h	include/orbis/WebAppBundle.h
+identique	include/orbis/WebBrowserDialog.h	include/orbis/WebBrowserDialog.h
+identique	include/orbis/WebBrowserInjectedBundle.h	include/orbis/WebBrowserInjectedBundle.h
+identique	include/orbis/WebCdlgInjectedBundle.h	include/orbis/WebCdlgInjectedBundle.h
+identique	include/orbis/WebKit2.h	include/orbis/WebKit2.h
+identique	include/orbis/WebKit2ForVideoService.h	include/orbis/WebKit2ForVideoService.h
+identique	include/orbis/WebKit2Secure.h	include/orbis/WebKit2Secure.h
+identique	include/orbis/WkFontConfig.h	include/orbis/WkFontConfig.h
+identique	include/orbis/Xml.h	include/orbis/Xml.h
+identique	include/orbis/Zlib.h	include/orbis/Zlib.h
+identique	include/orbis/_types/Np.h	include/orbis/_types/Np.h
+identique	include/orbis/_types/appinst_util.h	include/orbis/_types/appinst_util.h
+identique	include/orbis/_types/audio_out.h	include/orbis/_types/audio_out.h
+identique	include/orbis/_types/bgft.h	include/orbis/_types/bgft.h
+identique	include/orbis/_types/common_dialog.h	include/orbis/_types/common_dialog.h
+identique	include/orbis/_types/error_dialog.h	include/orbis/_types/error_dialog.h
+identique	include/orbis/_types/errors.h	include/orbis/_types/errors.h
+identique	include/orbis/_types/gnm.h	include/orbis/_types/gnm.h
+identique	include/orbis/_types/http.h	include/orbis/_types/http.h
+identique	include/orbis/_types/ime_dialog.h	include/orbis/_types/ime_dialog.h
+identique	include/orbis/_types/jpeg.h	include/orbis/_types/jpeg.h
+identique	include/orbis/_types/kernel.h	include/orbis/_types/kernel.h
+identique	include/orbis/_types/keyboard.h	include/orbis/_types/keyboard.h
+identique	include/orbis/_types/libusb.h	include/orbis/_types/libusb.h
+identique	include/orbis/_types/msg_dialog.h	include/orbis/_types/msg_dialog.h
+identique	include/orbis/_types/net.h	include/orbis/_types/net.h
+identique	include/orbis/_types/pad.h	include/orbis/_types/pad.h
+identique	include/orbis/_types/png.h	include/orbis/_types/png.h
+identique	include/orbis/_types/pthread.h	include/orbis/_types/pthread.h
+identique	include/orbis/_types/rtc.h	include/orbis/_types/rtc.h
+identique	include/orbis/_types/save_data.h	include/orbis/_types/save_data.h
+identique	include/orbis/_types/shell_ui.h	include/orbis/_types/shell_ui.h
+identique	include/orbis/_types/sys_service.h	include/orbis/_types/sys_service.h
+identique	include/orbis/_types/sysmodule.h	include/orbis/_types/sysmodule.h
+identique	include/orbis/_types/user.h	include/orbis/_types/user.h
+identique	include/orbis/_types/video.h	include/orbis/_types/video.h
+identique	include/orbis/libc.h	include/orbis/libc.h
+identique	include/orbis/libkernel.h	include/orbis/libkernel.h
+identique	include/orbis/libmonocompiler.h	include/orbis/libmonocompiler.h
+identique	include/orbis/libmonocompilerbridge.h	include/orbis/libmonocompilerbridge.h
+identique	include/orbis/libmonovm.h	include/orbis/libmonovm.h
+identique	include/orbis/libmonovmbridge.h	include/orbis/libmonovmbridge.h
+identique	include/paths.h	include/paths.h
+identique	include/poll.h	include/poll.h
+identique	include/proto-include.h	include/proto-include.h
+identique	include/pthread.h	include/pthread.h
+identique	include/pty.h	include/pty.h
+identique	include/pwd.h	include/pwd.h
+identique	include/regex.h	include/regex.h
+identique	include/resolv.h	include/resolv.h
+identique	include/sched.h	include/sched.h
+identique	include/scsi/scsi.h	include/scsi/scsi.h
+identique	include/scsi/scsi_ioctl.h	include/scsi/scsi_ioctl.h
+identique	include/scsi/sg.h	include/scsi/sg.h
+identique	include/search.h	include/search.h
+identique	include/semaphore.h	include/semaphore.h
+identique	include/setjmp.h	include/setjmp.h
+identique	include/shadow.h	include/shadow.h
+identique	include/signal.h	include/signal.h
+identique	include/spawn.h	include/spawn.h
+identique	include/stb/LICENSE	include/stb/LICENSE
+identique	include/stb/deprecated/rrsprintf.h	include/stb/deprecated/rrsprintf.h
+identique	include/stb/stb.h	include/stb/stb.h
+identique	include/stb/stb_c_lexer.h	include/stb/stb_c_lexer.h
+identique	include/stb/stb_connected_components.h	include/stb/stb_connected_components.h
+identique	include/stb/stb_divide.h	include/stb/stb_divide.h
+identique	include/stb/stb_ds.h	include/stb/stb_ds.h
+identique	include/stb/stb_dxt.h	include/stb/stb_dxt.h
+identique	include/stb/stb_easy_font.h	include/stb/stb_easy_font.h
+identique	include/stb/stb_herringbone_wang_tile.h	include/stb/stb_herringbone_wang_tile.h
+identique	include/stb/stb_image.h	include/stb/stb_image.h
+identique	include/stb/stb_image_resize.h	include/stb/stb_image_resize.h
+identique	include/stb/stb_image_write.h	include/stb/stb_image_write.h
+identique	include/stb/stb_include.h	include/stb/stb_include.h
+identique	include/stb/stb_leakcheck.h	include/stb/stb_leakcheck.h
+identique	include/stb/stb_perlin.h	include/stb/stb_perlin.h
+identique	include/stb/stb_rect_pack.h	include/stb/stb_rect_pack.h
+identique	include/stb/stb_sprintf.h	include/stb/stb_sprintf.h
+identique	include/stb/stb_textedit.h	include/stb/stb_textedit.h
+identique	include/stb/stb_tilemap_editor.h	include/stb/stb_tilemap_editor.h
+identique	include/stb/stb_truetype.h	include/stb/stb_truetype.h
+identique	include/stb/stb_voxel_render.h	include/stb/stb_voxel_render.h
+identique	include/stb/stretchy_buffer.h	include/stb/stretchy_buffer.h
+identique	include/stdalign.h	include/stdalign.h
+identique	include/stdarg.h	include/stdarg.h
+identique	include/stdbool.h	include/stdbool.h
+identique	include/stdc-predef.h	include/stdc-predef.h
+identique	include/stddef.h	include/stddef.h
+identique	include/stdint.h	include/stdint.h
+identique	include/stdio.h	include/stdio.h
+identique	include/stdio_ext.h	include/stdio_ext.h
+identique	include/stdlib.h	include/stdlib.h
+identique	include/stdnoreturn.h	include/stdnoreturn.h
+identique	include/string.h	include/string.h
+identique	include/strings.h	include/strings.h
+identique	include/stropts.h	include/stropts.h
+identique	include/sys/acct.h	include/sys/acct.h
+identique	include/sys/auxv.h	include/sys/auxv.h
+identique	include/sys/cachectl.h	include/sys/cachectl.h
+identique	include/sys/dir.h	include/sys/dir.h
+identique	include/sys/epoll.h	include/sys/epoll.h
+identique	include/sys/errno.h	include/sys/errno.h
+identique	include/sys/eventfd.h	include/sys/eventfd.h
+identique	include/sys/fanotify.h	include/sys/fanotify.h
+identique	include/sys/fcntl.h	include/sys/fcntl.h
+identique	include/sys/file.h	include/sys/file.h
+identique	include/sys/fsuid.h	include/sys/fsuid.h
+identique	include/sys/inotify.h	include/sys/inotify.h
+identique	include/sys/io.h	include/sys/io.h
+identique	include/sys/ioctl.h	include/sys/ioctl.h
+identique	include/sys/ipc.h	include/sys/ipc.h
+identique	include/sys/kd.h	include/sys/kd.h
+identique	include/sys/klog.h	include/sys/klog.h
+identique	include/sys/membarrier.h	include/sys/membarrier.h
+identique	include/sys/mman.h	include/sys/mman.h
+identique	include/sys/mount.h	include/sys/mount.h
+identique	include/sys/msg.h	include/sys/msg.h
+identique	include/sys/mtio.h	include/sys/mtio.h
+identique	include/sys/param.h	include/sys/param.h
+identique	include/sys/personality.h	include/sys/personality.h
+identique	include/sys/poll.h	include/sys/poll.h
+identique	include/sys/prctl.h	include/sys/prctl.h
+identique	include/sys/procfs.h	include/sys/procfs.h
+identique	include/sys/ptrace.h	include/sys/ptrace.h
+identique	include/sys/quota.h	include/sys/quota.h
+identique	include/sys/random.h	include/sys/random.h
+identique	include/sys/reboot.h	include/sys/reboot.h
+identique	include/sys/reg.h	include/sys/reg.h
+identique	include/sys/resource.h	include/sys/resource.h
+identique	include/sys/select.h	include/sys/select.h
+identique	include/sys/sem.h	include/sys/sem.h
+identique	include/sys/sendfile.h	include/sys/sendfile.h
+identique	include/sys/shm.h	include/sys/shm.h
+identique	include/sys/signal.h	include/sys/signal.h
+identique	include/sys/signalfd.h	include/sys/signalfd.h
+identique	include/sys/socket.h	include/sys/socket.h
+identique	include/sys/soundcard.h	include/sys/soundcard.h
+identique	include/sys/stat.h	include/sys/stat.h
+identique	include/sys/statfs.h	include/sys/statfs.h
+identique	include/sys/statvfs.h	include/sys/statvfs.h
+identique	include/sys/stropts.h	include/sys/stropts.h
+identique	include/sys/swap.h	include/sys/swap.h
+identique	include/sys/syscall.h	include/sys/syscall.h
+identique	include/sys/sysinfo.h	include/sys/sysinfo.h
+identique	include/sys/syslog.h	include/sys/syslog.h
+identique	include/sys/sysmacros.h	include/sys/sysmacros.h
+identique	include/sys/termios.h	include/sys/termios.h
+identique	include/sys/time.h	include/sys/time.h
+identique	include/sys/timeb.h	include/sys/timeb.h
+identique	include/sys/timerfd.h	include/sys/timerfd.h
+identique	include/sys/times.h	include/sys/times.h
+identique	include/sys/timex.h	include/sys/timex.h
+identique	include/sys/ttydefaults.h	include/sys/ttydefaults.h
+identique	include/sys/types.h	include/sys/types.h
+identique	include/sys/ucontext.h	include/sys/ucontext.h
+identique	include/sys/uio.h	include/sys/uio.h
+identique	include/sys/un.h	include/sys/un.h
+identique	include/sys/user.h	include/sys/user.h
+identique	include/sys/utsname.h	include/sys/utsname.h
+identique	include/sys/vfs.h	include/sys/vfs.h
+identique	include/sys/vt.h	include/sys/vt.h
+identique	include/sys/wait.h	include/sys/wait.h
+identique	include/sys/xattr.h	include/sys/xattr.h
+identique	include/syscall.h	include/syscall.h
+identique	include/sysexits.h	include/sysexits.h
+identique	include/syslog.h	include/syslog.h
+identique	include/tar.h	include/tar.h
+identique	include/termios.h	include/termios.h
+identique	include/tgmath.h	include/tgmath.h
+identique	include/threads.h	include/threads.h
+identique	include/time.h	include/time.h
+identique	include/uchar.h	include/uchar.h
+identique	include/ucontext.h	include/ucontext.h
+identique	include/ulimit.h	include/ulimit.h
+identique	include/unistd.h	include/unistd.h
+identique	include/utime.h	include/utime.h
+identique	include/utmp.h	include/utmp.h
+identique	include/utmpx.h	include/utmpx.h
+identique	include/values.h	include/values.h
+identique	include/wait.h	include/wait.h
+identique	include/wchar.h	include/wchar.h
+identique	include/wctype.h	include/wctype.h
+identique	include/wordexp.h	include/wordexp.h
+identique	lib/MicrosoftCSharp.so	lib/MicrosoftCSharp.so
+identique	lib/MonoCSharp.so	lib/MonoCSharp.so
+identique	lib/MonoCairo.so	lib/MonoCairo.so
+identique	lib/MonoDataSqlite.so	lib/MonoDataSqlite.so
+identique	lib/MonoDataTds.so	lib/MonoDataTds.so
+identique	lib/MonoDynamicInterpreter.so	lib/MonoDynamicInterpreter.so
+identique	lib/MonoSecurity.so	lib/MonoSecurity.so
+identique	lib/SMDiagnostics.so	lib/SMDiagnostics.so
+identique	lib/ScePlayStationCore.so	lib/ScePlayStationCore.so
+identique	lib/ScePlayStationHighLevelUI2.so	lib/ScePlayStationHighLevelUI2.so
+identique	lib/ScePlayStationHighLevelUI2Platform.so	lib/ScePlayStationHighLevelUI2Platform.so
+identique	lib/ScePlayStationIme.so	lib/ScePlayStationIme.so
+identique	lib/ScePlayStationJson.so	lib/ScePlayStationJson.so
+identique	lib/ScePlayStationOrbis.so	lib/ScePlayStationOrbis.so
+identique	lib/ScePlayStationOrbisSpeech.so	lib/ScePlayStationOrbisSpeech.so
+identique	lib/SceVsh.so	lib/SceVsh.so
+identique	lib/SceVshAccessor.so	lib/SceVshAccessor.so
+identique	lib/SceVshAccessorDb.so	lib/SceVshAccessorDb.so
+identique	lib/SceVshAccessorDbNotify.so	lib/SceVshAccessorDbNotify.so
+identique	lib/SceVshAppDbWrapper.so	lib/SceVshAppDbWrapper.so
+identique	lib/SceVshAppInstUtilWrapper.so	lib/SceVshAppInstUtilWrapper.so
+identique	lib/SceVshAutoMounterWrapper.so	lib/SceVshAutoMounterWrapper.so
+identique	lib/SceVshBackupRestoreUtil.so	lib/SceVshBackupRestoreUtil.so
+identique	lib/SceVshDataTransfer.so	lib/SceVshDataTransfer.so
+identique	lib/SceVshDbPreparationWrapper.so	lib/SceVshDbPreparationWrapper.so
+identique	lib/SceVshDbRecoveryUtilityWrapper.so	lib/SceVshDbRecoveryUtilityWrapper.so
+identique	lib/SceVshDbShared.so	lib/SceVshDbShared.so
+identique	lib/SceVshErrorDialogUtilWrapper.so	lib/SceVshErrorDialogUtilWrapper.so
+identique	lib/SceVshEventServiceWrapper.so	lib/SceVshEventServiceWrapper.so
+identique	lib/SceVshFileSelector.so	lib/SceVshFileSelector.so
+identique	lib/SceVshFriend.so	lib/SceVshFriend.so
+identique	lib/SceVshGameListRetrieverWrapper.so	lib/SceVshGameListRetrieverWrapper.so
+identique	lib/SceVshGlsGlsSharedMediaView.so	lib/SceVshGlsGlsSharedMediaView.so
+identique	lib/SceVshGlsNativeCall.so	lib/SceVshGlsNativeCall.so
+identique	lib/SceVshGriefReportStorage.so	lib/SceVshGriefReportStorage.so
+identique	lib/SceVshJsExtension.so	lib/SceVshJsExtension.so
+identique	lib/SceVshKernelSysWrapper.so	lib/SceVshKernelSysWrapper.so
+identique	lib/SceVshLx.so	lib/SceVshLx.so
+identique	lib/SceVshMarlinDownloaderWrapper.so	lib/SceVshMarlinDownloaderWrapper.so
+identique	lib/SceVshMessagesDbAccessLib.so	lib/SceVshMessagesDbAccessLib.so
+identique	lib/SceVshMimeType.so	lib/SceVshMimeType.so
+identique	lib/SceVshMorpheusUpdWrapper.so	lib/SceVshMorpheusUpdWrapper.so
+identique	lib/SceVshMyGameList.so	lib/SceVshMyGameList.so
+identique	lib/SceVshNpAppInfo.so	lib/SceVshNpAppInfo.so
+identique	lib/SceVshNpAsm.so	lib/SceVshNpAsm.so
+identique	lib/SceVshNpAuCheck.so	lib/SceVshNpAuCheck.so
+identique	lib/SceVshNpCommon.so	lib/SceVshNpCommon.so
+identique	lib/SceVshNpIdMapper.so	lib/SceVshNpIdMapper.so
+identique	lib/SceVshNpManager.so	lib/SceVshNpManager.so
+identique	lib/SceVshNpPapc.so	lib/SceVshNpPapc.so
+identique	lib/SceVshNpRifManager.so	lib/SceVshNpRifManager.so
+identique	lib/SceVshNpServiceChecker.so	lib/SceVshNpServiceChecker.so
+identique	lib/SceVshNpServiceChecker2.so	lib/SceVshNpServiceChecker2.so
+identique	lib/SceVshNpSns.so	lib/SceVshNpSns.so
+identique	lib/SceVshNpTmdb.so	lib/SceVshNpTmdb.so
+identique	lib/SceVshNpTrophy.so	lib/SceVshNpTrophy.so
+identique	lib/SceVshNpUds.so	lib/SceVshNpUds.so
+identique	lib/SceVshNpWebapi.so	lib/SceVshNpWebapi.so
+identique	lib/SceVshOrbisAbstractStorage.so	lib/SceVshOrbisAbstractStorage.so
+identique	lib/SceVshOrbisBgft.so	lib/SceVshOrbisBgft.so
+identique	lib/SceVshOrbisContentManager.so	lib/SceVshOrbisContentManager.so
+identique	lib/SceVshPartyCommon.so	lib/SceVshPartyCommon.so
+identique	lib/SceVshPasscode.so	lib/SceVshPasscode.so
+identique	lib/SceVshPatchCheckerClientWrapper.so	lib/SceVshPatchCheckerClientWrapper.so
+identique	lib/SceVshProfileCache.so	lib/SceVshProfileCache.so
+identique	lib/SceVshPsnMessageUtil.so	lib/SceVshPsnMessageUtil.so
+identique	lib/SceVshPsnUtil.so	lib/SceVshPsnUtil.so
+identique	lib/SceVshRegistry.so	lib/SceVshRegistry.so
+identique	lib/SceVshRequestShareScreen.so	lib/SceVshRequestShareScreen.so
+identique	lib/SceVshRequestShareStorageWrapper.so	lib/SceVshRequestShareStorageWrapper.so
+identique	lib/SceVshSQLite.so	lib/SceVshSQLite.so
+identique	lib/SceVshSQLiteAux.so	lib/SceVshSQLiteAux.so
+identique	lib/SceVshSessionInvitation.so	lib/SceVshSessionInvitation.so
+identique	lib/SceVshShareGuideScene.so	lib/SceVshShareGuideScene.so
+identique	lib/SceVshShareServerPostWrapper.so	lib/SceVshShareServerPostWrapper.so
+identique	lib/SceVshShellCoreUtilWrapper.so	lib/SceVshShellCoreUtilWrapper.so
+identique	lib/SceVshStickerStickerLibAccessor.so	lib/SceVshStickerStickerLibAccessor.so
+identique	lib/SceVshSysUtilWrapper.so	lib/SceVshSysUtilWrapper.so
+identique	lib/SceVshSyscallWrapper.so	lib/SceVshSyscallWrapper.so
+identique	lib/SceVshSysfileUtilWrapper.so	lib/SceVshSysfileUtilWrapper.so
+identique	lib/SceVshSystemLoggerUtilWrapper.so	lib/SceVshSystemLoggerUtilWrapper.so
+identique	lib/SceVshSystemLoggerWrapper.so	lib/SceVshSystemLoggerWrapper.so
+identique	lib/SceVshTheme.so	lib/SceVshTheme.so
+identique	lib/SceVshUpdateServiceWrapper.so	lib/SceVshUpdateServiceWrapper.so
+identique	lib/SceVshUsbStorageScene.so	lib/SceVshUsbStorageScene.so
+identique	lib/SceVshUserServiceWrapper.so	lib/SceVshUserServiceWrapper.so
+identique	lib/SceVshVideoPlayer.so	lib/SceVshVideoPlayer.so
+identique	lib/SceVshVideoServiceWrapper.so	lib/SceVshVideoServiceWrapper.so
+identique	lib/SceVshVoiceMsgVoiceMsgWrapper.so	lib/SceVshVoiceMsgVoiceMsgWrapper.so
+identique	lib/SceVshVrEnvironment.so	lib/SceVshVrEnvironment.so
+identique	lib/SceVshWebBrowser.so	lib/SceVshWebBrowser.so
+identique	lib/SceVshWebViewDialog.so	lib/SceVshWebViewDialog.so
+identique	lib/SceVshWebbrowserXdbWrapper.so	lib/SceVshWebbrowserXdbWrapper.so
+identique	lib/SceVshWebbrowserXutilWrapper.so	lib/SceVshWebbrowserXutilWrapper.so
+identique	lib/System.so	lib/System.so
+identique	lib/SystemComponentModelComposition.so	lib/SystemComponentModelComposition.so
+identique	lib/SystemComponentModelDataAnnotations.so	lib/SystemComponentModelDataAnnotations.so
+identique	lib/SystemCore.so	lib/SystemCore.so
+identique	lib/SystemData.so	lib/SystemData.so
+identique	lib/SystemDataServicesClient.so	lib/SystemDataServicesClient.so
+identique	lib/SystemIOCompression.so	lib/SystemIOCompression.so
+identique	lib/SystemIOCompressionFileSystem.so	lib/SystemIOCompressionFileSystem.so
+identique	lib/SystemNet.so	lib/SystemNet.so
+identique	lib/SystemNetHttp.so	lib/SystemNetHttp.so
+identique	lib/SystemNetHttpWebRequest.so	lib/SystemNetHttpWebRequest.so
+identique	lib/SystemNumerics.so	lib/SystemNumerics.so
+identique	lib/SystemRuntimeSerialization.so	lib/SystemRuntimeSerialization.so
+identique	lib/SystemServiceModel.so	lib/SystemServiceModel.so
+identique	lib/SystemServiceModelInternals.so	lib/SystemServiceModelInternals.so
+identique	lib/SystemServiceModelWeb.so	lib/SystemServiceModelWeb.so
+identique	lib/SystemTransactions.so	lib/SystemTransactions.so
+identique	lib/SystemWebServices.so	lib/SystemWebServices.so
+identique	lib/SystemWindows.so	lib/SystemWindows.so
+identique	lib/SystemXml.so	lib/SystemXml.so
+identique	lib/SystemXmlLinq.so	lib/SystemXmlLinq.so
+identique	lib/SystemXmlSerialization.so	lib/SystemXmlSerialization.so
+identique	lib/WebAppBundle.so	lib/WebAppBundle.so
+identique	lib/crt1.o	lib/crt1.o
+identique	lib/libSDL2.a	lib/libSDL2.a
+identique	lib/libSDL2_image.a	lib/libSDL2_image.a
+identique	lib/libSDL2main.a	lib/libSDL2main.a
+identique	lib/libSceAbstractDailymotion.so	lib/libSceAbstractDailymotion.so
+identique	lib/libSceAbstractFacebook.so	lib/libSceAbstractFacebook.so
+identique	lib/libSceAbstractLocal.so	lib/libSceAbstractLocal.so
+identique	lib/libSceAbstractStorage.so	lib/libSceAbstractStorage.so
+identique	lib/libSceAbstractTwitter.so	lib/libSceAbstractTwitter.so
+identique	lib/libSceAbstractYoutube.so	lib/libSceAbstractYoutube.so
+identique	lib/libSceAjm.so	lib/libSceAjm.so
+identique	lib/libSceAppContent.so	lib/libSceAppContent.so
+identique	lib/libSceAppContentIro.so	lib/libSceAppContentIro.so
+identique	lib/libSceAppContentSc.so	lib/libSceAppContentSc.so
+identique	lib/libSceAppInstUtil.so	lib/libSceAppInstUtil.so
+identique	lib/libSceAppMessaging.so	lib/libSceAppMessaging.so
+identique	lib/libSceAt9Enc.so	lib/libSceAt9Enc.so
+identique	lib/libSceAudio3d.so	lib/libSceAudio3d.so
+identique	lib/libSceAudioDeviceControl.so	lib/libSceAudioDeviceControl.so
+identique	lib/libSceAudioIn.so	lib/libSceAudioIn.so
+identique	lib/libSceAudioOut.so	lib/libSceAudioOut.so
+identique	lib/libSceAudioOutDeviceService.so	lib/libSceAudioOutDeviceService.so
+identique	lib/libSceAudioOutSparkControl.so	lib/libSceAudioOutSparkControl.so
+identique	lib/libSceAudiodec.so	lib/libSceAudiodec.so
+identique	lib/libSceAudiodecCpu.so	lib/libSceAudiodecCpu.so
+identique	lib/libSceAudiodecCpuDdp.so	lib/libSceAudiodecCpuDdp.so
+identique	lib/libSceAudiodecCpuDtsHdLbr.so	lib/libSceAudiodecCpuDtsHdLbr.so
+identique	lib/libSceAudiodecCpuHevag.so	lib/libSceAudiodecCpuHevag.so
+identique	lib/libSceAudiodecCpuM4aac.so	lib/libSceAudiodecCpuM4aac.so
+identique	lib/libSceAutoMounterClient.so	lib/libSceAutoMounterClient.so
+identique	lib/libSceAvPlayer.so	lib/libSceAvPlayer.so
+identique	lib/libSceAvPlayerStreaming.so	lib/libSceAvPlayerStreaming.so
+identique	lib/libSceAvSetting.so	lib/libSceAvSetting.so
+identique	lib/libSceAvSettingDebug.so	lib/libSceAvSettingDebug.so
+identique	lib/libSceAvcap.so	lib/libSceAvcap.so
+identique	lib/libSceBackupRestoreUtil.so	lib/libSceBackupRestoreUtil.so
+identique	lib/libSceBeisobmf.so	lib/libSceBeisobmf.so
+identique	lib/libSceBemp2sys.so	lib/libSceBemp2sys.so
+identique	lib/libSceBgft.so	lib/libSceBgft.so
+identique	lib/libSceBluetoothHid.so	lib/libSceBluetoothHid.so
+identique	lib/libSceCamera.so	lib/libSceCamera.so
+identique	lib/libSceCdlgUtilServer.so	lib/libSceCdlgUtilServer.so
+identique	lib/libSceClSysCallWrapper.so	lib/libSceClSysCallWrapper.so
+identique	lib/libSceCommonDialog.so	lib/libSceCommonDialog.so
+identique	lib/libSceCompanionHttpd.so	lib/libSceCompanionHttpd.so
+identique	lib/libSceCompanionUtil.so	lib/libSceCompanionUtil.so
+identique	lib/libSceComposite.so	lib/libSceComposite.so
+identique	lib/libSceContentBinder.so	lib/libSceContentBinder.so
+identique	lib/libSceContentDelete.so	lib/libSceContentDelete.so
+identique	lib/libSceContentExport.so	lib/libSceContentExport.so
+identique	lib/libSceContentSearch.so	lib/libSceContentSearch.so
+identique	lib/libSceConvertKeycode.so	lib/libSceConvertKeycode.so
+identique	lib/libSceCoredump.so	lib/libSceCoredump.so
+identique	lib/libSceCoredump_debug.so	lib/libSceCoredump_debug.so
+identique	lib/libSceCustomMusicCore.so	lib/libSceCustomMusicCore.so
+identique	lib/libSceCustomMusicService.so	lib/libSceCustomMusicService.so
+identique	lib/libSceDataTransfer.so	lib/libSceDataTransfer.so
+identique	lib/libSceDbgAudioOut.so	lib/libSceDbgAudioOut.so
+identique	lib/libSceDbgKeyboard.so	lib/libSceDbgKeyboard.so
+identique	lib/libSceDbgPlayGo.so	lib/libSceDbgPlayGo.so
+identique	lib/libSceDbgVideoOut.so	lib/libSceDbgVideoOut.so
+identique	lib/libSceDepth.so	lib/libSceDepth.so
+identique	lib/libSceDeviceService.so	lib/libSceDeviceService.so
+identique	lib/libSceDiscId.so	lib/libSceDiscId.so
+identique	lib/libSceDiscMap.so	lib/libSceDiscMap.so
+identique	lib/libSceDtcpIp.so	lib/libSceDtcpIp.so
+identique	lib/libSceEditMp4.so	lib/libSceEditMp4.so
+identique	lib/libSceErrorDialog.so	lib/libSceErrorDialog.so
+identique	lib/libSceFiber.so	lib/libSceFiber.so
+identique	lib/libSceFios2.so	lib/libSceFios2.so
+identique	lib/libSceFont.so	lib/libSceFont.so
+identique	lib/libSceFontFt.so	lib/libSceFontFt.so
+identique	lib/libSceFreeType.so	lib/libSceFreeType.so
+identique	lib/libSceFreeTypeHinter.so	lib/libSceFreeTypeHinter.so
+identique	lib/libSceFreeTypeOptOl.so	lib/libSceFreeTypeOptOl.so
+identique	lib/libSceFreeTypeSubFunc.so	lib/libSceFreeTypeSubFunc.so
+identique	lib/libSceGameCustomDataDialog.so	lib/libSceGameCustomDataDialog.so
+identique	lib/libSceGameCustomDataDialogCompat.so	lib/libSceGameCustomDataDialogCompat.so
+identique	lib/libSceGameLiveStreaming.so	lib/libSceGameLiveStreaming.so
+identique	lib/libSceGameLiveStreamingCompat.so	lib/libSceGameLiveStreamingCompat.so
+identique	lib/libSceGameLiveStreaming_debug.so	lib/libSceGameLiveStreaming_debug.so
+identique	lib/libSceGameUpdate.so	lib/libSceGameUpdate.so
+identique	lib/libSceGnmDebugModuleReset.so	lib/libSceGnmDebugModuleReset.so
+identique	lib/libSceGnmDebugReset.so	lib/libSceGnmDebugReset.so
+identique	lib/libSceGnmDriver.so	lib/libSceGnmDriver.so
+identique	lib/libSceGnmDriverCompat.so	lib/libSceGnmDriverCompat.so
+identique	lib/libSceGnmDriverResourceRegistration.so	lib/libSceGnmDriverResourceRegistration.so
+identique	lib/libSceGvMp4Parser.so	lib/libSceGvMp4Parser.so
+identique	lib/libSceHidControl.so	lib/libSceHidControl.so
+identique	lib/libSceHmd.so	lib/libSceHmd.so
+identique	lib/libSceHmdDistortion.so	lib/libSceHmdDistortion.so
+identique	lib/libSceHmdSetupDialog.so	lib/libSceHmdSetupDialog.so
+identique	lib/libSceHttp.so	lib/libSceHttp.so
+identique	lib/libSceIduUtil.so	lib/libSceIduUtil.so
+identique	lib/libSceIme.so	lib/libSceIme.so
+identique	lib/libSceImeBackend.so	lib/libSceImeBackend.so
+identique	lib/libSceImeDialog.so	lib/libSceImeDialog.so
+identique	lib/libSceInjectedBundle.so	lib/libSceInjectedBundle.so
+identique	lib/libSceInvitationDialog.so	lib/libSceInvitationDialog.so
+identique	lib/libSceInvitationDialogCompat.so	lib/libSceInvitationDialogCompat.so
+identique	lib/libSceIpmi.so	lib/libSceIpmi.so
+identique	lib/libSceIpmiDbg.so	lib/libSceIpmiDbg.so
+identique	lib/libSceJitBridge.so	lib/libSceJitBridge.so
+identique	lib/libSceJpegDec.so	lib/libSceJpegDec.so
+identique	lib/libSceJpegDec_jvm.so	lib/libSceJpegDec_jvm.so
+identique	lib/libSceJpegEnc.so	lib/libSceJpegEnc.so
+identique	lib/libSceJpegParser.so	lib/libSceJpegParser.so
+identique	lib/libSceJson2.so	lib/libSceJson2.so
+identique	lib/libSceKbEmulate.so	lib/libSceKbEmulate.so
+identique	lib/libSceKeyboard.so	lib/libSceKeyboard.so
+identique	lib/libSceLibcInternal.so	lib/libSceLibcInternal.so
+identique	lib/libSceLibcInternalExt.so	lib/libSceLibcInternalExt.so
+identique	lib/libSceLibreSSL.so	lib/libSceLibreSSL.so
+identique	lib/libSceLncUtil.so	lib/libSceLncUtil.so
+identique	lib/libSceLoginDialog.so	lib/libSceLoginDialog.so
+identique	lib/libSceLoginService.so	lib/libSceLoginService.so
+identique	lib/libSceM4aacEnc.so	lib/libSceM4aacEnc.so
+identique	lib/libSceMbus.so	lib/libSceMbus.so
+identique	lib/libSceMbusDebug.so	lib/libSceMbusDebug.so
+identique	lib/libSceMetadataReaderWriter.so	lib/libSceMetadataReaderWriter.so
+identique	lib/libSceMouse.so	lib/libSceMouse.so
+identique	lib/libSceMove.so	lib/libSceMove.so
+identique	lib/libSceMoveTracker.so	lib/libSceMoveTracker.so
+identique	lib/libSceMsgDialog.so	lib/libSceMsgDialog.so
+identique	lib/libSceMusicCoreServerClient.so	lib/libSceMusicCoreServerClient.so
+identique	lib/libSceMusicCoreServerClientJsEx.so	lib/libSceMusicCoreServerClientJsEx.so
+identique	lib/libSceMusicPlayerService.so	lib/libSceMusicPlayerService.so
+identique	lib/libSceNet.so	lib/libSceNet.so
+identique	lib/libSceNetBwe.so	lib/libSceNetBwe.so
+identique	lib/libSceNetCtl.so	lib/libSceNetCtl.so
+identique	lib/libSceNetCtlAp.so	lib/libSceNetCtlAp.so
+identique	lib/libSceNetCtlApDialog.so	lib/libSceNetCtlApDialog.so
+identique	lib/libSceNetCtlApIpcInt.so	lib/libSceNetCtlApIpcInt.so
+identique	lib/libSceNetCtlForNpToolkit.so	lib/libSceNetCtlForNpToolkit.so
+identique	lib/libSceNetCtlV6.so	lib/libSceNetCtlV6.so
+identique	lib/libSceNetDebug.so	lib/libSceNetDebug.so
+identique	lib/libSceNgs2.so	lib/libSceNgs2.so
+identique	lib/libSceNpAuth.so	lib/libSceNpAuth.so
+identique	lib/libSceNpAuthCompat.so	lib/libSceNpAuthCompat.so
+identique	lib/libSceNpCommerce.so	lib/libSceNpCommerce.so
+identique	lib/libSceNpCommon.so	lib/libSceNpCommon.so
+identique	lib/libSceNpCommonCompat.so	lib/libSceNpCommonCompat.so
+identique	lib/libSceNpFriendListDialog.so	lib/libSceNpFriendListDialog.so
+identique	lib/libSceNpFriendListDialogCompat.so	lib/libSceNpFriendListDialogCompat.so
+identique	lib/libSceNpGriefReport.so	lib/libSceNpGriefReport.so
+identique	lib/libSceNpManager.so	lib/libSceNpManager.so
+identique	lib/libSceNpManagerCompat.so	lib/libSceNpManagerCompat.so
+identique	lib/libSceNpManagerForToolkit.so	lib/libSceNpManagerForToolkit.so
+identique	lib/libSceNpManagerIsPlusMember.so	lib/libSceNpManagerIsPlusMember.so
+identique	lib/libSceNpMatching2.so	lib/libSceNpMatching2.so
+identique	lib/libSceNpMatching2Compat.so	lib/libSceNpMatching2Compat.so
+identique	lib/libSceNpParty.so	lib/libSceNpParty.so
+identique	lib/libSceNpPartyCompat.so	lib/libSceNpPartyCompat.so
+identique	lib/libSceNpProfileDialog.so	lib/libSceNpProfileDialog.so
+identique	lib/libSceNpProfileDialogCompat.so	lib/libSceNpProfileDialogCompat.so
+identique	lib/libSceNpScore.so	lib/libSceNpScore.so
+identique	lib/libSceNpScoreCompat.so	lib/libSceNpScoreCompat.so
+identique	lib/libSceNpSignaling.so	lib/libSceNpSignaling.so
+identique	lib/libSceNpSignalingCompat.so	lib/libSceNpSignalingCompat.so
+identique	lib/libSceNpSnsDailymotionDialog.so	lib/libSceNpSnsDailymotionDialog.so
+identique	lib/libSceNpSnsFacebookDialog.so	lib/libSceNpSnsFacebookDialog.so
+identique	lib/libSceNpSnsTwitchDialog.so	lib/libSceNpSnsTwitchDialog.so
+identique	lib/libSceNpSnsYouTubeDialog.so	lib/libSceNpSnsYouTubeDialog.so
+identique	lib/libSceNpTrophy.so	lib/libSceNpTrophy.so
+identique	lib/libSceNpTus.so	lib/libSceNpTus.so
+identique	lib/libSceNpTusCompat.so	lib/libSceNpTusCompat.so
+identique	lib/libSceNpUniversalDataSystem.so	lib/libSceNpUniversalDataSystem.so
+identique	lib/libSceNpUtility.so	lib/libSceNpUtility.so
+identique	lib/libSceNpUtilityCompat.so	lib/libSceNpUtilityCompat.so
+identique	lib/libSceNpWebApi.so	lib/libSceNpWebApi.so
+identique	lib/libSceNpWebApiCompat.so	lib/libSceNpWebApiCompat.so
+identique	lib/libSceOpenPsId.so	lib/libSceOpenPsId.so
+identique	lib/libSceOpusCeltDec.so	lib/libSceOpusCeltDec.so
+identique	lib/libSceOpusCeltEnc.so	lib/libSceOpusCeltEnc.so
+identique	lib/libSceOrbisCompatForVideoService.so	lib/libSceOrbisCompatForVideoService.so
+identique	lib/libScePad.so	lib/libScePad.so
+identique	lib/libScePadTracker.so	lib/libScePadTracker.so
+identique	lib/libScePatchCheckerClient.so	lib/libScePatchCheckerClient.so
+identique	lib/libScePigletv2VSH.so	lib/libScePigletv2VSH.so
+identique	lib/libScePlayGo.so	lib/libScePlayGo.so
+identique	lib/libScePlayGoDialog.so	lib/libScePlayGoDialog.so
+identique	lib/libScePlayReady.so	lib/libScePlayReady.so
+identique	lib/libScePngDec.so	lib/libScePngDec.so
+identique	lib/libScePngDec_jvm.so	lib/libScePngDec_jvm.so
+identique	lib/libScePngEnc.so	lib/libScePngEnc.so
+identique	lib/libScePosix.so	lib/libScePosix.so
+identique	lib/libScePrecompiledShaders.so	lib/libScePrecompiledShaders.so
+identique	lib/libSceProfileCacheExternal.so	lib/libSceProfileCacheExternal.so
+identique	lib/libScePs2EmuMenuDialog.so	lib/libScePs2EmuMenuDialog.so
+identique	lib/libScePsm.so	lib/libScePsm.so
+identique	lib/libScePsmKitSystem.so	lib/libScePsmKitSystem.so
+identique	lib/libScePsmUtil.so	lib/libScePsmUtil.so
+identique	lib/libSceRandom.so	lib/libSceRandom.so
+identique	lib/libSceRazorCpu.so	lib/libSceRazorCpu.so
+identique	lib/libSceRegMgr.so	lib/libSceRegMgr.so
+identique	lib/libSceRemoteplay.so	lib/libSceRemoteplay.so
+identique	lib/libSceRnpsInjectedBundle.so	lib/libSceRnpsInjectedBundle.so
+identique	lib/libSceRtc.so	lib/libSceRtc.so
+identique	lib/libSceRudp.so	lib/libSceRudp.so
+identique	lib/libSceSaveData.so	lib/libSceSaveData.so
+identique	lib/libSceSaveDataDialog.so	lib/libSceSaveDataDialog.so
+identique	lib/libSceScm.so	lib/libSceScm.so
+identique	lib/libSceScreenShot.so	lib/libSceScreenShot.so
+identique	lib/libSceScreenShotDrc.so	lib/libSceScreenShotDrc.so
+identique	lib/libSceShareFactoryUtil.so	lib/libSceShareFactoryUtil.so
+identique	lib/libSceSharePlay.so	lib/libSceSharePlay.so
+identique	lib/libSceSharePlayCompat.so	lib/libSceSharePlayCompat.so
+identique	lib/libSceShareUtility.so	lib/libSceShareUtility.so
+identique	lib/libSceShellCoreUtil.so	lib/libSceShellCoreUtil.so
+identique	lib/libSceSigninDialog.so	lib/libSceSigninDialog.so
+identique	lib/libSceSocialScreen.so	lib/libSceSocialScreen.so
+identique	lib/libSceSocialScreenDialog.so	lib/libSceSocialScreenDialog.so
+identique	lib/libSceSpSysCallWrapper.so	lib/libSceSpSysCallWrapper.so
+identique	lib/libSceSrcUtl.so	lib/libSceSrcUtl.so
+identique	lib/libSceSsl.so	lib/libSceSsl.so
+identique	lib/libSceSysCore.so	lib/libSceSysCore.so
+identique	lib/libSceSysUtil.so	lib/libSceSysUtil.so
+identique	lib/libSceSysmodule.so	lib/libSceSysmodule.so
+identique	lib/libSceSystemGesture.so	lib/libSceSystemGesture.so
+identique	lib/libSceSystemLogger.so	lib/libSceSystemLogger.so
+identique	lib/libSceSystemService.so	lib/libSceSystemService.so
+identique	lib/libSceSystemServiceActivateHevc.so	lib/libSceSystemServiceActivateHevc.so
+identique	lib/libSceSystemServiceActivateHevcSoft.so	lib/libSceSystemServiceActivateHevcSoft.so
+identique	lib/libSceSystemServiceActivateMpeg2.so	lib/libSceSystemServiceActivateMpeg2.so
+identique	lib/libSceSystemServiceAppLaunchLink.so	lib/libSceSystemServiceAppLaunchLink.so
+identique	lib/libSceSystemServiceClosedCaption.so	lib/libSceSystemServiceClosedCaption.so
+identique	lib/libSceSystemServiceDbg.so	lib/libSceSystemServiceDbg.so
+identique	lib/libSceSystemServiceEyeToEyeDistance.so	lib/libSceSystemServiceEyeToEyeDistance.so
+identique	lib/libSceSystemServiceForShellCoreOnly.so	lib/libSceSystemServiceForShellCoreOnly.so
+identique	lib/libSceSystemServicePartyVoice.so	lib/libSceSystemServicePartyVoice.so
+identique	lib/libSceSystemServicePlatformPrivacy.so	lib/libSceSystemServicePlatformPrivacy.so
+identique	lib/libSceSystemServicePowerControl.so	lib/libSceSystemServicePowerControl.so
+identique	lib/libSceSystemServicePowerSaveLevel.so	lib/libSceSystemServicePowerSaveLevel.so
+identique	lib/libSceSystemServicePs2Emu.so	lib/libSceSystemServicePs2Emu.so
+identique	lib/libSceSystemServicePsmKit.so	lib/libSceSystemServicePsmKit.so
+identique	lib/libSceSystemServiceStore.so	lib/libSceSystemServiceStore.so
+identique	lib/libSceSystemServiceSuspend.so	lib/libSceSystemServiceSuspend.so
+identique	lib/libSceSystemServiceTelemetry.so	lib/libSceSystemServiceTelemetry.so
+identique	lib/libSceSystemServiceTournamentMlg.so	lib/libSceSystemServiceTournamentMlg.so
+identique	lib/libSceSystemServiceUdsApp.so	lib/libSceSystemServiceUdsApp.so
+identique	lib/libSceSystemServiceVideoServiceWebApp.so	lib/libSceSystemServiceVideoServiceWebApp.so
+identique	lib/libSceSystemServiceVoiceRecognition.so	lib/libSceSystemServiceVoiceRecognition.so
+identique	lib/libSceSystemServiceWebApp.so	lib/libSceSystemServiceWebApp.so
+identique	lib/libSceSystemServiceWebBrowser.so	lib/libSceSystemServiceWebBrowser.so
+identique	lib/libSceSystemService_jvm.so	lib/libSceSystemService_jvm.so
+identique	lib/libSceSystemStateMgr.so	lib/libSceSystemStateMgr.so
+identique	lib/libSceTextToSpeech.so	lib/libSceTextToSpeech.so
+identique	lib/libSceUlt.so	lib/libSceUlt.so
+identique	lib/libSceUpdateService.so	lib/libSceUpdateService.so
+identique	lib/libSceUsbStorage.so	lib/libSceUsbStorage.so
+identique	lib/libSceUsbStorageAux.so	lib/libSceUsbStorageAux.so
+identique	lib/libSceUsbStorageDialog.so	lib/libSceUsbStorageDialog.so
+identique	lib/libSceUsbd.so	lib/libSceUsbd.so
+identique	lib/libSceUserService.so	lib/libSceUserService.so
+identique	lib/libSceUserServiceForNpToolkit.so	lib/libSceUserServiceForNpToolkit.so
+identique	lib/libSceUserServiceForShellCore.so	lib/libSceUserServiceForShellCore.so
+identique	lib/libSceVdecCore.so	lib/libSceVdecCore.so
+identique	lib/libSceVdecSavc.so	lib/libSceVdecSavc.so
+identique	lib/libSceVdecSavc2.so	lib/libSceVdecSavc2.so
+identique	lib/libSceVdecShevc.so	lib/libSceVdecShevc.so
+identique	lib/libSceVdecsw.so	lib/libSceVdecsw.so
+identique	lib/libSceVdecwrap.so	lib/libSceVdecwrap.so
+identique	lib/libSceVideoCoreInterface.so	lib/libSceVideoCoreInterface.so
+identique	lib/libSceVideoCoreServerInterface.so	lib/libSceVideoCoreServerInterface.so
+identique	lib/libSceVideoDecoderArbitration.so	lib/libSceVideoDecoderArbitration.so
+identique	lib/libSceVideoNativeExtEssential.so	lib/libSceVideoNativeExtEssential.so
+identique	lib/libSceVideoOut.so	lib/libSceVideoOut.so
+identique	lib/libSceVideoOutAniso.so	lib/libSceVideoOutAniso.so
+identique	lib/libSceVideoOutBaseMode4k.so	lib/libSceVideoOutBaseMode4k.so
+identique	lib/libSceVideoOutExtra.so	lib/libSceVideoOutExtra.so
+identique	lib/libSceVideoOutHdr.so	lib/libSceVideoOutHdr.so
+identique	lib/libSceVideoOutRawEdid.so	lib/libSceVideoOutRawEdid.so
+identique	lib/libSceVideoRecording.so	lib/libSceVideoRecording.so
+identique	lib/libSceVideodec.so	lib/libSceVideodec.so
+identique	lib/libSceVideodec2.so	lib/libSceVideodec2.so
+identique	lib/libSceVoice.so	lib/libSceVoice.so
+identique	lib/libSceVoiceQoS.so	lib/libSceVoiceQoS.so
+identique	lib/libSceVrServiceDialog.so	lib/libSceVrServiceDialog.so
+identique	lib/libSceVrTracker.so	lib/libSceVrTracker.so
+identique	lib/libSceVrTrackerDeviceRejection.so	lib/libSceVrTrackerDeviceRejection.so
+identique	lib/libSceVrTrackerFourDeviceAllowed.so	lib/libSceVrTrackerFourDeviceAllowed.so
+identique	lib/libSceWebBrowserDialog.so	lib/libSceWebBrowserDialog.so
+identique	lib/libSceWebBrowserInjectedBundle.so	lib/libSceWebBrowserInjectedBundle.so
+identique	lib/libSceWebCdlgInjectedBundle.so	lib/libSceWebCdlgInjectedBundle.so
+identique	lib/libSceWkFontConfig.so	lib/libSceWkFontConfig.so
+identique	lib/libSceXml.so	lib/libSceXml.so
+identique	lib/libSceZlib.so	lib/libSceZlib.so
+identique	lib/libc.a	lib/libc.a
+identique	lib/libc_setjmp.so	lib/libc_setjmp.so
+identique	lib/libclang_rt.builtins-x86_64.a	lib/libclang_rt.builtins-x86_64.a
+identique	lib/libcrypt.a	lib/libcrypt.a
+identique	lib/libdl.a	lib/libdl.a
+identique	lib/libkernel.so	lib/libkernel.so
+identique	lib/libkernel_avlfmem.so	lib/libkernel_avlfmem.so
+identique	lib/libkernel_cpumode.so	lib/libkernel_cpumode.so
+identique	lib/libkernel_dmem_aliasing.so	lib/libkernel_dmem_aliasing.so
+identique	lib/libkernel_dmem_aliasing2.so	lib/libkernel_dmem_aliasing2.so
+identique	lib/libkernel_dmem_aliasing2_for_dev.so	lib/libkernel_dmem_aliasing2_for_dev.so
+identique	lib/libkernel_exception.so	lib/libkernel_exception.so
+identique	lib/libkernel_jvm.so	lib/libkernel_jvm.so
+identique	lib/libkernel_module_info.so	lib/libkernel_module_info.so
+identique	lib/libkernel_module_load_check.so	lib/libkernel_module_load_check.so
+identique	lib/libkernel_pre250mmap.so	lib/libkernel_pre250mmap.so
+identique	lib/libkernel_ps2emu.so	lib/libkernel_ps2emu.so
+identique	lib/libkernel_psmkit.so	lib/libkernel_psmkit.so
+identique	lib/libkernel_qadisc.so	lib/libkernel_qadisc.so
+identique	lib/libkernel_sys.so	lib/libkernel_sys.so
+identique	lib/libkernel_sysc_se.so	lib/libkernel_sysc_se.so
+identique	lib/libkernel_unity.so	lib/libkernel_unity.so
+identique	lib/libm.a	lib/libm.a
+identique	lib/libmonosgen.so	lib/libmonosgen.so
+identique	lib/libpthread.a	lib/libpthread.a
+identique	lib/libresolv.a	lib/libresolv.a
+identique	lib/librt.a	lib/librt.a
+identique	lib/libsceHmdReprojectionMultilayer.so	lib/libsceHmdReprojectionMultilayer.so
+identique	lib/libsceNpEulaDialog.so	lib/libsceNpEulaDialog.so
+identique	lib/libutil.a	lib/libutil.a
+identique	lib/libxnet.a	lib/libxnet.a
+identique	lib/mscorlib.so	lib/mscorlib.so
