@@ -35,7 +35,7 @@ static int inventory(FILE *log, const char *phase, Modules *m)
     m->complete = !rc && !errors && count <= 256;
     char line[160];
     snprintf(line, sizeof line,
-             "USB284 phase=%s list=%08x truncated=%d matches=%u infoErrors=%u aux=%u\n",
+             "USB288 phase=%s list=%08x truncated=%d matches=%u infoErrors=%u aux=%u\n",
              phase, (unsigned)rc, count > 256, m->primary_count, errors, m->auxiliary_count);
     return record(log, line);
 }
@@ -48,7 +48,7 @@ static int resolve_names(FILE *log, OrbisKernelModule module, const char *provid
         int rc = sceKernelDlsym(module, names[i], &symbol);
         out[i] = rc ? NULL : symbol;
         char line[160];
-        snprintf(line, sizeof line, "USB284 provider=%s %s rc=%08x present=%d\n",
+        snprintf(line, sizeof line, "USB288 provider=%s %s rc=%08x present=%d\n",
                  provider, names[i], (unsigned)rc, out[i] != NULL);
         if (!record(log, line)) return 0;
     }
@@ -82,8 +82,8 @@ static int select_directory(FILE *log, DirectoryOps *ops)
     *ops = (DirectoryOps){0};
     if (!inventory(log, "after-list", &m)) return 0;
     if (!m.complete || m.primary_count != 1 || m.auxiliary_count > 1)
-        return record(log, "USB284 skip=ambiguous-modules\n");
-    if (!record(log, "USB284 directory=linked-aux\n")) return 0;
+        return record(log, "USB288 skip=ambiguous-modules\n");
+    if (!record(log, "USB288 directory=linked-aux\n")) return 0;
     *ops = (DirectoryOps){open_root, read_root, close_root};
     return 1;
 }
@@ -96,7 +96,7 @@ static int check_exports(FILE *log, int *can_unload)
     };
     Modules m;
     if (!inventory(log, "before-init", &m)) return 0;
-    if (!m.complete || m.primary_count != 1) return record(log, "USB284 skip=module-list\n");
+    if (!m.complete || m.primary_count != 1) return record(log, "USB288 skip=module-list\n");
     void *resolved[4];
     if (!resolve_names(log, m.primary, "main", names, 4, resolved)) return 0;
     return count_devices(log, (UsbInit)resolved[0], (UsbList)resolved[1],

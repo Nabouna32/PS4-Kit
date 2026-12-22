@@ -23,4 +23,4 @@ for nid in 2LrlpFmBTC8 OeJdPEmLYX4 w1mZOJCxvhQ; do
 done
 cp samples/kit-test/sce_sys/icon0.png "$d/stage/sce_sys/"
 GP4_FILES_MODE=1 NO_RIGHT_SPRX=1 bash scripts/make-pkg.sh "$d/stage" KITD00260 \
-    "PS4 Kit - USB V11" 01.10 USBPROBE00000260 "$d/out"
+    "PS4 Kit - USB V12" 01.11 USBPROBE00000260 "$d/out"
