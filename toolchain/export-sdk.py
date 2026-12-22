@@ -430,7 +430,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     run("llvm-ar-22", "sD", str(output / "lib/libps4kit-presenter.a"))
     compile_runtime(output, runtime)
     copy_file(HERE / "app-mode.cmake", output / "cmake/app-mode.cmake")
-    for module in ("application.cmake", "check-oelf.cmake"):
+    for module in ("application.cmake", "check-oelf.cmake", "PS4KitLibJbc.cmake"):
         copy_file(HERE / module, output / "cmake" / module)
     copy_tree(KIT / "gpu/include/d3d", output / "gpu/include/d3d")
     for name in ("ps4_d3d12.c", "ps4_d3d12.h", "ps4_d3dcompile.c"):

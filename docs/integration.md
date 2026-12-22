@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.14 | Dernière mise à jour : 2026-12-22 22:13 (Europe/Paris)
+> Version : 1.15 | Dernière mise à jour : 2026-12-22 23:18 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -188,3 +188,31 @@ target_link_libraries(mon_application PRIVATE PS4Kit::SDL2_mixer)
 Le profil Debug statique utilise la SDL2 du Kit pour WAV, Vorbis, Opus, FLAC et MP3. Il exclut MIDI et MOD. Redistribuer les notices Xiph ainsi que les fichiers SDL2_mixer.txt (zlib) et minimp3.txt (CC0) du dossier licenses produit par CMake.
 
 Pour tester la [sonde](../samples/mixer/main.c), lancer `bash toolchain/test-mixer.sh "$SDK" "$ARCHIVES" "$PORTS" "$SDL_MIXER_ARCHIVE"` avec create-fself dans le PATH. La liaison et la conversion Orbis ne qualifient pas le rendu sonore sur console.
+
+## 🔌 LibJbc externe (facultatif)
+
+Le module CMake du Kit permet de déclarer une archive Orbis locale et son en-tête
+public, fournis par le développeur sous sa responsabilité. Le Kit ne télécharge,
+ne copie, ne compile ni ne redistribue libjbc. La révision externe doit être
+documentée par le développeur ; les empreintes vérifient l'identité des deux
+fichiers, pas leurs droits ni leur ABI.
+
+Après `project()`, avec la toolchain de l’export, fournir quatre paramètres
+CMake : `PS4_KIT_LIBJBC_HEADER` (chemin absolu vers `libjbc.h`),
+`PS4_KIT_LIBJBC_ARCHIVE` (chemin absolu vers `libjbc.a`), et leurs SHA-256
+respectifs `PS4_KIT_LIBJBC_HEADER_SHA256` et
+`PS4_KIT_LIBJBC_ARCHIVE_SHA256` en minuscules. Puis :
+
+```cmake
+include("${PS4_KIT_ROOT}/cmake/PS4KitLibJbc.cmake")
+target_link_libraries(mon_application PRIVATE PS4Kit::LibJbc)
+```
+
+Sans inclusion du module, l'application ne dépend pas de libjbc. Ce contrat ne
+modifie pas les privilèges du processus et ne garantit pas l'accès USB. Toute
+utilisation réelle nécessite une qualification distincte, et aucune
+distribution d'un artefact lié n'est autorisée sans droits établis.
+
+La commande `bash toolchain/test-external-libjbc.sh "$SDK"` vérifie la liaison
+avec une archive de test Orbis inoffensive et le rejet des fichiers absents ou
+altérés, sans prétendre qualifier libjbc.
