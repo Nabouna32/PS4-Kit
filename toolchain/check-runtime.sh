@@ -68,3 +68,16 @@ if (( $# )); then
     bash toolchain/test-llvm22-app.sh "$1"
     bash toolchain/test-app-modes.sh "$1"
 fi
+if (( $# )); then
+    for mode in debug release; do
+        for driver in ps4-kit-cc ps4-kit-c++; do
+            lang=c
+            if [[ $driver == ps4-kit-c++ ]]; then lang=c++; fi
+            PS4_KIT_MODE=$mode "$1/bin/$driver" -x "$lang" toolchain/test-openorbis-media.c -x none \
+                -lSDL2 -lSDL2_image -lSDL2main -lSceFreeType -lSceUserService -lSceVideoOut \
+                -lSceAudioOut -lScePad -lSceSysmodule -lcrypt -lresolv -lrt -lutil -lxnet \
+                -o "$tmp/media-$mode-$lang"
+        done
+    done
+    echo "PASS OpenOrbis SDL2, SDL2_image, FreeType, stb, C/C++ Debug/Release"
+fi

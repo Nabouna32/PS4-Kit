@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-22 09:59 (Europe/Paris)
+> Version : 1.8 | Dernière mise à jour : 2026-12-22 10:12 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -140,3 +140,20 @@ de cache, ne prouve pas une compatibilité ABI et ne signe pas l’export.
 Depuis #209, la recette ajoute les inclusions standard manquantes de Net, Http, Ssl, Keyboard, CommonDialog, ImeDialog et MsgDialog dans le seul export. Le [registre OpenOrbis 0.5.4](../toolchain/orbis-includes.json) fixe les empreintes des fichiers avant adaptation. Une différence arrête la construction. Le SDK conserve les déclarations originales. Un ancien export doit être reconstruit.
 
 La compilation isolée ne démontre ni présence de bibliothèque ni droit d’accès. Les cas Usbd (libusb.h) et Font/FontFt (types manquants) restent suivis dans #216 et #225. Les autres en-têtes hérités hors sélection gardent les limites de [l’inventaire historique](capacites-orbis.md).
+
+## 🎨 Compléments OpenOrbis 0.5.4
+
+L’export local inclut les en-têtes SDL2 2.0.9, SDL2_image, FreeType 2.5.1 et stb, ainsi que les trois archives SDL. Les déclarations FreeType de cette distribution passent par `proto-include.h` et la liaison par `-lSceFreeType`. Voir le [test C et C++](../toolchain/test-openorbis-media.c) et les options de [liaison](../toolchain/check-runtime.sh). La compilation ne qualifie ni l’affichage ni les décodeurs sur console. Vérifier les licences et la sécurité des versions avant toute redistribution.
+
+Les archives crypt, resolv, rt, util et xnet sont vides en amont. Elles permettent les options de liaison historiques sans fournir de nouveau symbole. Conserver le démarrage, libc++ et les objets LLVM 22 du Kit. Ne pas injecter les anciens en-têtes C++ et libc++experimental dans ce runtime. Les exécutables hôtes, modèles et données de tests amont restent dans l’archive source.
+
+### 🔍 Inventaire de la distribution
+
+Le [tableau des 2 595 fichiers](evidence/openorbis-0.5.4.tsv) distingue les fichiers identiques, les chemins dont le contenu diffère et les composants hors export. Le tableau couvre le sens OpenOrbis vers PS4 Kit. Une différence de contenu ne prouve ni équivalence ni perte de fonction. Le Kit adapte notamment les interfaces réseau, vidéo et graphiques. Les 53 anciens fichiers C++, six objets de démarrage et libc++experimental restent exclus. Les 379 annexes stb comprennent les tests, données et documents amont.
+
+Après vérification de l’export, reproduire le tableau et vérifier les écarts avec les commandes suivantes.
+
+```bash
+./ps4-kit verify --output "$SDK"
+python3 -B toolchain/inventory-openorbis.py "$OPENORBIS" "$SDK" | diff -u docs/evidence/openorbis-0.5.4.tsv -
+```

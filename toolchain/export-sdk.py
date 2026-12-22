@@ -128,12 +128,27 @@ def export_archive(source, dest, build_root, expected):
     return actual
 
 
+COMPAT_ARCHIVES = {"lib/lib" + name + ".a" for name in
+                   ("SDL2", "SDL2main", "SDL2_image", "crypt", "resolv", "rt", "util", "xnet")}
+
+
+def compatibility_input(name):
+    if name in COMPAT_ARCHIVES or name in {"include/ft2build.h", "include/stb/LICENSE"}:
+        return True
+    if not name.endswith(".h"):
+        return False
+    return (name.startswith(("include/SDL2/", "include/freetype/")) or
+            (name.startswith("include/stb/") and name.count("/") == 2) or
+            name == "include/stb/deprecated/rrsprintf.h")
+
+
 def extract_interfaces(archive, output, evidence, expected_count=422):
     # L’empreinte de l’archive complète est vérifiée par graphics.verify_inputs.
     prefix = graphics.link.PREFIX
     libraries = prefix + "lib/"
     seen = set()
     license_seen = False
+    extras = set()
     with tarfile.open(archive, "r|gz") as source:
         for member in source:
             if member.name == prefix + "LICENSE":
@@ -141,6 +156,18 @@ def extract_interfaces(archive, output, evidence, expected_count=422):
                 with (output / "licenses/OpenOrbis-LICENSE").open("xb") as stream:
                     stream.write(source.extractfile(member).read())
                 license_seen = True
+                continue
+            relative = member.name.removeprefix(prefix)
+            if member.name.startswith(prefix) and compatibility_input(relative):
+                parts = relative.split("/")
+                require(member.isfile() and relative not in extras and
+                        not any(part in ("", ".", "..") or "\\" in part for part in parts),
+                        f"Entrée OpenOrbis incorrecte : {relative}")
+                target = output / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with target.open("xb") as stream:
+                    shutil.copyfileobj(source.extractfile(member), stream)
+                extras.add(relative)
                 continue
             if not member.name.startswith(libraries) or not member.name.endswith(".so"):
                 continue
@@ -166,6 +193,9 @@ def extract_interfaces(archive, output, evidence, expected_count=422):
                 require(digest(target) == evidence["extra_interfaces_sha256"][name],
                         f"Graphics interface differs: {name}")
             seen.add(name)
+    require(COMPAT_ARCHIVES <= extras and "include/stb/LICENSE" in extras and
+            len(extras) == 87 + 89 + 22 + 1 + len(COMPAT_ARCHIVES),
+            f"Compléments OpenOrbis incomplets : {len(extras)} fichiers")
     require(license_seen, "Missing OpenOrbis license")
     require(len(seen) == expected_count and set(REQUIRED_STUBS) <= seen,
             f"Incomplete OpenOrbis interfaces: {len(seen)}/{expected_count}")
