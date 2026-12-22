@@ -55,17 +55,46 @@ static int32_t close_root(int32_t fd)
     return scenario == 8 ? -3 : 0;
 }
 
-int main(void)
+#include "file-test.inc"
+static int maps, releases;
+int32_t sceUsbStorageRequestMap(uint32_t id, const char *path, int32_t lock, uint64_t opts, char *out, uint64_t *features)
 {
+    assert(!strcmp(path, "/") && !lock && !opts && features);
+    ++maps;
+    strcpy(out, "/data");
+    return id == 1 ? -1 : 0;
+}
+int32_t sceUsbStorageRequestUnmap(uint32_t id, const char *path)
+{
+    assert(id == 2 && !strcmp(path, "/"));
+    ++releases;
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    assert(argc == 2 && !chdir(argv[1]));
+    assert(usb_root("/mnt/usb0") && usb_root("/usb1/"));
+    assert(!usb_root("/mnt/usb0/..") && !usb_root("/data") && !usb_root("/usb8"));
+    assert(!map_video(stdout, 1, "clip.mp4") && !map_video(stdout, 2, "clip.mp4"));
+    assert(maps == 2 && releases == 1);
+    assert(!test_files(stdout, ".", "../clip.mp4"));
+    assert(!test_files(stdout, ".", "empty.mp4"));
+    assert(!test_files(stdout, ".", "alias.mp4"));
+    assert(test_files(stdout, ".", "clip.mp4"));
+    assert(access("PS4KIT284.TMP", F_OK) == -1 && errno == ENOENT);
+    FILE *existing = fopen("PS4KIT284.TMP", "wx");
+    assert(existing && fputs("keep", existing) >= 0 && !fclose(existing));
+    assert(!test_files(stdout, ".", "clip.mp4"));
     DirectoryOps ops = {open_root, read_root, close_root};
     for (scenario = 0; scenario < 10; ++scenario) {
         reads = closes = 0;
-        assert(inspect_root(stdout, &ops, 42, 0) == (scenario != 5 && scenario != 8));
+        assert(inspect_root(stdout, &ops, 42, 0, NULL) == (scenario != 5 && scenario != 8));
         assert(closes == (scenario != 1));
         assert(reads == (scenario == 0 ? 3 : scenario <= 2 ? 0 : scenario == 7 ? 16 : 1));
     }
     ops.close_dir = NULL;
-    assert(inspect_root(stdout, &ops, 42, 0));
+    assert(inspect_root(stdout, &ops, 42, 0, NULL));
     unsigned char p[512] = {0};
     Summary out = {0};
     size_t n = append(p, "x.pkg", 8);

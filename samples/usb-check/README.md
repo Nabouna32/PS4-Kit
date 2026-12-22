@@ -1,9 +1,9 @@
-# 💾 Sonde USB V10
+# 💾 Sonde USB V11
 
-> Version : 10.0 | Dernière mise à jour : 2026-12-22 09:53 (Europe/Paris)
+> Version : 11.0 | Dernière mise à jour : 2026-12-22 10:04 (Europe/Paris)
 
 ## 📌 Résumé
-Sonde Debug KITD00260, version 01.09 de la sonde 260. Examine les deux séries de huit candidats du [relevé de volumes](../../docs/volumes.md) et tente de compter les entrées des racines sans ouvrir les fichiers. Aucun montage, aucune écriture USB. Journal interne ajouté à chaque lancement dans `/data/ps4-kit/usb-279.log`.
+Sonde Debug KITD00260 01.10. Après inventaire, la V11 tente une lecture vidéo puis un essai d’écriture borné sur le support identifié. Journal interne dans `/data/ps4-kit/usb-284.log`.
 
 ## 🧪 Vérification
 Depuis la racine, lancer `bash samples/usb-check/test.sh`. Pour le PKG, définir SDK (export LLVM 22), OPENORBIS (0.5.4), PKGTOOL et ajouter create-fself au PATH. Lancer `bash samples/usb-check/build.sh /chemin/absolu/neuf`. Valider le PKG avec pkg_validate.
@@ -16,7 +16,7 @@ Comparer les témoins /, /data et /app0 aux chemins candidats /usb, /mnt, /mnt/u
 Sur le même descripteur, fstat mesure l’identité, space le retour de fstatvfs et capacity la validité des compteurs. Les erreurs sont indépendantes. Lire MiB uniquement si capacity vaut zéro. Aucun format ni droit dans une autre application ne peut être déduit.
 
 ## 🔬 Module applicatif
-Après la première série, relever sceSysmoduleIsLoaded pour UsbStorage et AutoMounterClient. Zéro confirme le chargement. Si UsbStorage renvoie une valeur non nulle et que le journal fonctionne, demander une fois sceSysmoduleLoadModule. Sur succès, contrôler les exports puis libérer uniquement la référence acquise si la terminaison le permet. Un échec est enregistré sans nouvelle tentative. Aucun chargement demandé pour AutoMounterClient. Les signatures incomplètes de UsbStorage.h ne sont pas utilisées. Aucun appel de mappage ou de transfert.
+Après la première série, relever sceSysmoduleIsLoaded pour UsbStorage et AutoMounterClient. Zéro confirme le chargement. Si UsbStorage renvoie une valeur non nulle et que le journal fonctionne, demander une fois sceSysmoduleLoadModule. Sur succès, contrôler les exports puis libérer uniquement la référence acquise si la terminaison le permet. Un échec est enregistré sans nouvelle tentative. Aucun chargement demandé pour AutoMounterClient. Les signatures incomplètes de UsbStorage.h ne sont pas utilisées. La V11 ajoute une demande de mappage décrite ci-dessous.
 
 ## 🔍 Analyse Ghidra et V4 (#266)
 Ghidra 12.1.4 en mode sans interface sur libSceUsbStorage.so OpenOrbis 0.5.4 (SHA-256 `3aee3935e4d03be81b30a1aac40eefd0aaa03d9f3210c287987a262f2213ba1c`). Les onze fonctions sceUsbStorage, dont Init, GetDeviceList, GetDeviceInfo et RequestMap, occupent chacune dix octets et terminent par un saut sur place. Cette bibliothèque de liaison ne permet pas de déduire les paramètres, tailles des structures ou conditions de montage. Ne jamais exécuter ces substituts.
@@ -53,8 +53,17 @@ Exiger result=end et close=00000000 pour interpréter le relevé complet. limit 
 
 ## 🔎 Liaison auxiliaire V10 (#279)
 
-La V9 (#276) ne voyait aucun module auxiliaire séparé et ne résolvait pas les trois noms sur le module principal. [create-fself](https://github.com/OpenOrbis/create-fself/blob/f2da6229684ce320f673c06fceac9c218f621788/pkg/oelf/OELFStrangeLibs.go#L112) associe la bibliothèque libSceUsbStorageAux au module libSceUsbStorage. La V10 importe directement le trio depuis OpenOrbis 0.5.4. Les signatures expérimentales restent celles du modèle V8. Aucune modification du SDK exporté.
+La V9 (#276) ne voyait aucun module auxiliaire séparé et ne résolvait pas les trois noms sur le module principal. [create-fself](https://github.com/OpenOrbis/create-fself/blob/f2da6229684ce320f673c06fceac9c218f621788/pkg/oelf/OELFStrangeLibs.go#L112) associe la bibliothèque libSceUsbStorageAux au module libSceUsbStorage. La V10 importe directement le trio depuis OpenOrbis 0.5.4. Le trio conserve les signatures expérimentales du modèle V8. Aucune modification du SDK exporté.
 
 Le contrôle de construction compare les trois identifiants du modèle shadPS4 cité plus haut et exige le même couple bibliothèque/module dans le fichier Orbis. Le chargeur peut refuser le paquet avant BEGIN. Dans ce cas relever le message, sans relancer. Un inventaire avec aux=0 reste compatible avec la liaison. directory=linked-aux indique le mode choisi, sans garantir que le premier appel réussisse.
 
-Sur les deux supports déjà branchés, relever le dernier marqueur de /data/ps4-kit/usb-279.log, dirOpen, result, close, pkg et video par index. Une vidéo en sous-dossier ne sera pas comptée. Ne jamais interpréter une erreur comme une racine vide.
+Relever dirOpen, result, close, pkg et video par index. Les sous-dossiers ne sont pas parcourus.
+
+## 🧪 Essai de fichier V11 (#284)
+
+> [!WARNING]
+> Sur les deux clés de la session, conserver une sauvegarde et ne rien débrancher pendant le test. Le contrat RequestMap et RequestUnmap est expérimental, issu du modèle shadPS4 cité en V8. Une erreur ou une interruption peut laisser PS4KIT284.TMP sur la clé. Ne pas relancer avant analyse.
+
+La sonde exige deux entrées et un seul support de 119358 Mio avec exactement une vidéo reconnue à la racine. Elle demande le mappage de / avec les options à zéro. Seules les racines /mnt/usbN et /usbN (0 à 7) sont admises. Un refus est journalisé sans autre tentative. Après un mappage réussi, une demande de libération est faite même en cas d’erreur.
+
+videoBytes confirme la lecture de 1 à 4096 octets en lecture seule. La sonde crée ensuite PS4KIT284.TMP en exclusivité, écrit 15 octets, synchronise et relit. witness=verified confirme la comparaison. Après contrôle d’identité, elle supprime son propre témoin et vérifie son absence (witness=removed). Un fichier préexistant est conservé. Vérifier unmap et END. Aucun contenu ni nom de vidéo dans le journal.

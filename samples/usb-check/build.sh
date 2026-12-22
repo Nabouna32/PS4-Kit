@@ -7,7 +7,7 @@ d=${1:?répertoire absolu neuf}
 export OO_PS4_TOOLCHAIN="${OPENORBIS:?}"
 mkdir -p "$d/stage/sce_sys" "$d/out"
 PS4_KIT_MODE=debug "$SDK/bin/ps4-kit-cc" -Wall -Wextra -Werror samples/usb-check/main.c \
-    -lps4kit-volumes -lSceSysmodule -lSceUsbStorageAux -o "$d/probe.elf"
+    -lps4kit-volumes -lSceSysmodule -lSceUsbStorageAux -lSceUsbStorage -o "$d/probe.elf"
 create-fself -in="$d/probe.elf" -out="$d/probe.oelf" --eboot "$d/stage/eboot.bin" --paid 0x3800000000000055
 # Contrôler les imports après conversion, avant toute création de paquet.
 LC_ALL=C strings "$d/probe.oelf" > "$d/imports.txt"
@@ -23,4 +23,4 @@ for nid in 2LrlpFmBTC8 OeJdPEmLYX4 w1mZOJCxvhQ; do
 done
 cp samples/kit-test/sce_sys/icon0.png "$d/stage/sce_sys/"
 GP4_FILES_MODE=1 NO_RIGHT_SPRX=1 bash scripts/make-pkg.sh "$d/stage" KITD00260 \
-    "PS4 Kit - USB V10" 01.09 USBPROBE00000260 "$d/out"
+    "PS4 Kit - USB V11" 01.10 USBPROBE00000260 "$d/out"
