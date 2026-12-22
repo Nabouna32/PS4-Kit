@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 d=${1:?répertoire absolu neuf}
 [[ $d = /* && ! -e $d ]] || exit 2
-export OO_PS4_TOOLCHAIN="${OPENORBIS:?}"
+export OO_PS4_TOOLCHAIN="${SDK:?export LLVM 22}"
 mkdir -p "$d/stage/sce_sys" "$d/out"
 PS4_KIT_MODE=debug "$SDK/bin/ps4-kit-cc" -Wall -Wextra -Werror samples/usb-check/main.c \
     -lps4kit-volumes -lSceSysmodule -lSceUsbStorageAux -lSceUsbStorage -o "$d/probe.elf"
