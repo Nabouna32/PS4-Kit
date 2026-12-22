@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: MIT
+if((DEFINED CLANG_VER AND NOT CLANG_VER STREQUAL "22") OR
+   (DEFINED ENV{CLANG_VER} AND NOT "$ENV{CLANG_VER}" STREQUAL "22"))
+  message(FATAL_ERROR "PS4 Kit exige LLVM 22.1.2")
+endif()
 # Explicit local candidate; never fall back to a host SDK.
 get_filename_component(_kit_root "${CMAKE_CURRENT_LIST_DIR}/.." REALPATH)
 if(NOT EXISTS "${_kit_root}/sdk-manifest.json")

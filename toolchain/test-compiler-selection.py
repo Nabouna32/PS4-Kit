@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Check LLVM selection using CMake fixtures, not a complete PS4 SDK."""
+"""Contrôler le compilateur de l’export réel."""
+import sys
 import os
 from pathlib import Path
 import shutil
@@ -8,7 +9,7 @@ import subprocess
 import tempfile
 import unittest
 
-TOOLCHAIN = Path(__file__).with_name("ps4-kit-toolchain.cmake").resolve()
+TOOLCHAIN = Path(sys.argv.pop(1)).resolve() / "cmake/ps4-kit.cmake"
 
 
 class CompilerSelectionTest(unittest.TestCase):
@@ -16,21 +17,10 @@ class CompilerSelectionTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="kit-compiler-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.base = self.root / "openorbis"
-        (self.base / "cmake").mkdir(parents=True)
-        # Isolate compiler selection from the unavailable PacBrew link setup.
-        (self.base / "cmake/ps4.cmake").write_text(
-            "set(CMAKE_SYSTEM_NAME Generic)\n"
-            "set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)\n")
         self.env = os.environ.copy()
         for key in ("CLANG_VER", "CC", "CXX", "CFLAGS", "CXXFLAGS",
                     "LDFLAGS", "CMAKE_TOOLCHAIN_FILE"):
             self.env.pop(key, None)
-        self.env.update(OPENORBIS=str(self.base),
-                        PS4_SYSROOT=str(self.root / "sysroot"))
-        header = self.root / "sysroot/libc-overlay/bits/stat.h"
-        header.parent.mkdir(parents=True)
-        header.write_text("struct stat { uint16_t st_mode; };")
         self.source = self.root / "src"
         self.source.mkdir()
         (self.source / "CMakeLists.txt").write_text(
@@ -70,38 +60,20 @@ class CompilerSelectionTest(unittest.TestCase):
             self.assertIn("FreeBSD", header)
             self.assertIn("REL (Relocatable file)", header)
 
-    def test_environment_compiler_build(self):
-        self.env["CLANG_VER"] = "22"
-        self.configure()
-        self.verify_build()
-
-    def test_cmake_compiler_build_and_cached_change_rejected(self):
-        self.configure("-DCLANG_VER=22")
-        self.verify_build()
-        self.configure("-DCLANG_VER=21", error="CLANG_VER changed")
-
-    def test_conflicting_versions_rejected(self):
-        self.env["CLANG_VER"] = "22"
-        self.configure("-DCLANG_VER=21", error="Conflicting CLANG_VER")
-
-    def test_invalid_version_rejected(self):
-        self.configure("-DCLANG_VER=22.1.2",
-                       error="CLANG_VER must be a positive LLVM major version")
-
-    def test_old_compiler_cache_rejected(self):
-        self.configure("-DCLANG_VER=22", "-DPS4_MODERN_CC=/bin/false",
-                       error="Cached compiler does not match CLANG_VER")
-
     def test_default_build(self):
         self.configure()
         self.verify_build()
+        self.configure("-DCLANG_VER=21", error="LLVM 22")
 
-    def test_retired_compiler(self):
-        self.configure("-DCLANG_VER=21", error="PS4 Kit exige LLVM 22")
+    def test_environment(self):
+        self.env["CLANG_VER"] = "21"
+        self.configure(error="LLVM 22")
 
-    def test_retired_sysroot(self):
-        (self.root / "sysroot/libc-overlay/bits/stat.h").write_text("mode_t st_mode;")
-        self.configure(error="avec le bon agencement de struct stat")
+    def test_manifest(self):
+        self.configure("-DPS4_KIT_EXPECTED_MANIFEST_SHA256=invalid", error="manifest")
+
+    def test_cached_compiler(self):
+        self.configure("-D_kit_cc=/bin/false", error="LLVM 22")
 
 
 if __name__ == "__main__":
