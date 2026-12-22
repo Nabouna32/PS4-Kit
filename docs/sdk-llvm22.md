@@ -1,8 +1,14 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.11 | Dernière mise à jour : 2026-12-22 10:54 (Europe/Paris)
+> Version : 1.12 | Dernière mise à jour : 2026-12-22 17:16 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
+
+## ⏱️ Contrôles CMake
+
+Chaque invocation principale de CMake contrôle tous les fichiers de l’export. Les inclusions répétées et les sous-projets `try_compile` de cette configuration utilisent la même racine et la même empreinte du manifeste. La preuve reste en mémoire pendant la configuration. Un sous-projet sans identité héritée exécute le contrôle complet.
+
+Ne pas remplacer un export pendant une compilation. Une modification de fichier à manifeste constant sera détectée au prochain contrôle complet. Pour tester la liaison Debug et les refus sur une copie temporaire, exécuter `python3 -B toolchain/test-cmake-integrity.py "$SDK"`.
 
 ## 📦 Interfaces OpenOrbis
 
