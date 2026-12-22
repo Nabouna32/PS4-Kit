@@ -12,7 +12,7 @@ static int sceKernelGetModuleList(unsigned *out, size_t limit, size_t *count)
     assert(limit == 256);
     *count = mode == 3 ? 257 : 2;
     if (mode == 20) *count = 3;
-    if (mode == 22 || mode == 23) *count = 1;
+    if (mode == 22) *count = 1;
     out[0] = 1;
     out[1] = 2;
     out[2] = 3;
@@ -27,15 +27,6 @@ static int sceKernelGetModuleInfo(unsigned handle, OrbisKernelModuleInfo *info)
 }
 static int sceKernelDlsym(unsigned handle, const char *name, void **out)
 {
-    if (mode >= 17) {
-        assert(mode != 20);
-        ++calls;
-        if ((mode == 17 || mode == 23) && handle == 1) return -1;
-        if (mode == 18 && handle == 2) return -1;
-        if (mode == 19 && ((handle == 1) == !!strstr(name, "Open"))) return -1;
-        *out = &calls;
-        return 0;
-    }
     assert(handle == 1 && mode == 0);
     ++calls;
     if (!strcmp(name, "sceUsbStorageGetDeviceList")) return -1;
@@ -45,6 +36,20 @@ static int sceKernelDlsym(unsigned handle, const char *name, void **out)
 static unsigned waited;
 static unsigned sleep(unsigned seconds) { waited += seconds; return 0; }
 #include "exports.inc"
+int32_t sceUsbStorageGetdentsOpen(uint32_t id, int32_t *fd, uint64_t *size)
+{
+    assert(id == 11);
+    *fd = 7;
+    *size = 32;
+    return 0;
+}
+int32_t sceUsbStorageGetdentsRead(int32_t fd, void *data, uint64_t size, uint64_t *bytes)
+{
+    assert(fd == 7 && data && size == 32);
+    *bytes = 0;
+    return -2;
+}
+int32_t sceUsbStorageGetdentsClose(int32_t fd) { assert(fd == 7); return -3; }
 static unsigned inits, lists, terms;
 static int32_t init(void *attr)
 {
@@ -111,14 +116,17 @@ int main(void)
     assert(describe(stdout, info, duplicate, 2, NULL));
     assert(describe(stdout, info, NULL, 0, NULL));
     assert(info_calls == 0);
-    for (mode = 17; mode <= 23; ++mode) {
-        DirectoryOps ops;
-        calls = 0;
+    DirectoryOps ops;
+    for (mode = 17; mode <= 22; mode += 5) {
         assert(select_directory(stdout, &ops));
-        assert(calls == (mode == 20 ? 0u : mode >= 22 ? 3u : 6u));
-        if (mode == 19 || mode == 20 || mode == 23)
-            assert(!ops.open_dir && !ops.read_dir && !ops.close_dir);
-        else
-            assert(ops.open_dir && ops.read_dir && ops.close_dir);
+        int32_t fd = -1;
+        uint64_t size = 0, bytes = 1;
+        char data[32];
+        assert(!ops.open_dir(11, &fd, &size));
+        assert(ops.read_dir(fd, data, size, &bytes) == -2 && !bytes);
+        assert(ops.close_dir(fd) == -3);
     }
+    mode = 20;
+    assert(select_directory(stdout, &ops));
+    assert(!ops.open_dir && !ops.read_dir && !ops.close_dir);
 }
