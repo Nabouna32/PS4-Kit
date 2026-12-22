@@ -59,7 +59,7 @@ static HRESULT signal_event(HANDLE event) {
 
 // --- vkd3d's threads ------------------------------------------------------------------------------------
 
-void ps4_kit_name_thread(const char* name);  // ps4-kit runtime (ps4_kstate.c)
+void ps4_kit_name_thread(const char* name);  // ps4-kit runtime (ps4_runtime.cpp)
 void ps4_boost_thread(void);                 // ps4-kit runtime: the kit's boost priority (650)
 
 // libvkd3d's calls to vkd3d_set_thread_name come here (build-vkd3d.sh redirects them; vkd3d-common's own names
