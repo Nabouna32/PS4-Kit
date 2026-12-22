@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.9 | Dernière mise à jour : 2026-12-22 10:25 (Europe/Paris)
+> Version : 1.10 | Dernière mise à jour : 2026-12-22 10:48 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -159,3 +159,16 @@ Après vérification de l’export, reproduire le tableau et vérifier les écar
 ./ps4-kit verify --output "$SDK"
 python3 -B toolchain/inventory-openorbis.py "$OPENORBIS" "$SDK" | diff -u docs/evidence/openorbis-0.5.4.tsv -
 ```
+
+### 🔧 Migrer les anciens usages C++
+
+L’archive OpenOrbis 0.5.4 `libc++experimental.a` contient uniquement `memory_resource.cpp.o`. Retirer `-lc++experimental` et recompiler tous les objets appelants avec `ps4-kit-c++`. Les symboles de `std::experimental` n’ont pas la même ABI que les symboles standard. Le [consommateur de référence](../toolchain/test-standard-cxx.cpp) illustre la migration.
+
+| Ancien usage | Dans le Kit | Minimum |
+|---|---|---|
+| experimental/memory_resource et conteneurs PMR | `<memory_resource>`, en-têtes des conteneurs et `std::pmr` | C++17 |
+| experimental/filesystem | `<filesystem>` et `std::filesystem` | C++17 |
+| experimental/functional et experimental/algorithm | `<functional>`, `<algorithm>`, recherche standard et Boyer-Moore | C++17 |
+| experimental/coroutine | `<coroutine>` et types dans `std` | C++20 |
+
+Les deux normes passent par la même chaîne LLVM. Les tests exécutent le consommateur sur hôte et vérifient la liaison Orbis Debug et Release. Ils ne certifient pas le comportement sur console. L’ancienne bibliothèque C++ et les anciens objets de démarrage ne sont pas liés. Les en-têtes internes et adaptations destinées à d’autres systèmes ne constituent pas une API applicative. Le démarrage de modules dynamiques via `crtlib.o` reste distinct du démarrage des exécutables et n’est pas pris en charge par ce pilote.
