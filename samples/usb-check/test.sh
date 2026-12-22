@@ -15,13 +15,13 @@ grep "slot=2 .*capacity=-1 changed=-1 fstat=-1 space=-1" "$d/result"
 grep 'slot=1 .*open=20 ' "$d/result"
 grep 'slot=2 stat=2 ' "$d/result"
 grep 'slot=7 .*open=0 close=0 capacity=0' "$d/result"
-grep '^USB284 END$' "$d/result"
+grep '^USB288 END$' "$d/result"
 mv "$d/mnt" "$d/other"
 "$d/check" "$d" > "$d/absent"
-grep '^USB284 /data stat=0 ' "$d/absent"
-grep '^USB284 /mnt stat=2 ' "$d/absent"
-test "$(grep -c '^USB284 slot=.* stat=2 distinct=-1 ' "$d/absent")" = 8
-grep '^USB284 END$' "$d/absent"
+grep '^USB288 /data stat=0 ' "$d/absent"
+grep '^USB288 /mnt stat=2 ' "$d/absent"
+test "$(grep -c '^USB288 slot=.* stat=2 distinct=-1 ' "$d/absent")" = 8
+grep '^USB288 END$' "$d/absent"
 # Reproduire le refus de mesure sans masquer une ouverture réussie.
 cat > "$d/deny.c" <<'C'
 #include <errno.h>
@@ -36,8 +36,8 @@ C
 "${HOST_CC:-clang-22}" -Wall -Wextra -Werror -I runtime samples/usb-check/main.c \
     "$d/deny.c" -Wl,--wrap=fstatvfs -o "$d/deny"
 "$d/deny" "$d" > "$d/denied"
-grep '^USB284 /data stat=0 .*open=0 close=0 capacity=-1 changed=0 fstat=0 space=1 ' "$d/denied"
-grep '^USB284 /usb3 stat=0 ' "$d/absent"
+grep '^USB288 /data stat=0 .*open=0 close=0 capacity=-1 changed=0 fstat=0 space=1 ' "$d/denied"
+grep '^USB288 /usb3 stat=0 ' "$d/absent"
 "${HOST_CC:-clang-22}" -Wall -Wextra -Werror -fsanitize=address,undefined \
     samples/usb-check/test-exports.c -o "$d/exports"
 "$d/exports" > "$d/symbols"
@@ -45,7 +45,7 @@ grep 'sceUsbStorageInit rc=00000000 present=1' "$d/symbols"
 grep 'sceUsbStorageGetDeviceList rc=ffffffff present=0' "$d/symbols"
 grep 'sceUsbStorageTerm rc=00000000 present=0' "$d/symbols"
 grep 'matches=0 infoErrors=256' "$d/symbols"
-grep '^USB284 skip=missing-export$' "$d/symbols"
+grep '^USB288 skip=missing-export$' "$d/symbols"
 grep -m1 'input=8 devices=00000000 count=2 filled=2 valid=1 guard=1' "$d/symbols"
 grep -m1 'input=8 devices=00000000 count=0 filled=0 valid=1 guard=1' "$d/symbols"
 grep -m1 'input=8 devices=00000000 count=8 filled=0 valid=0 guard=1' "$d/symbols"
@@ -70,15 +70,15 @@ printf video >"$d/media/clip.mp4"
 touch "$d/media/empty.mp4"
 ln -s clip.mp4 "$d/media/alias.mp4"
 timeout 10 "$d/dir" "$d/media" > "$d/summary"
-printf keep | cmp - "$d/media/PS4KIT284.TMP"
 printf video | cmp - "$d/media/clip.mp4"
-grep "witness=verified" "$d/summary"
-grep "witness=removed" "$d/summary"
+grep "scope=child map=80f40014 guard=1" "$d/summary"
+grep "scope=root unmap=ffffffff" "$d/summary"
+grep "videoBytes=5" "$d/summary"
 grep 'result=end .*pages=2 dirs=1 files=2 pkg=1 video=1 other=0' "$d/summary"
 for status in size read length guard format limit; do
     grep -q "result=$status " "$d/summary"
 done
 grep 'skip=missing-getdents' "$d/summary"
 if grep -q 'PRIVATE_TEST' "$d/summary"; then exit 1; fi
-test "$(grep -c '^USB284 directory=linked-aux$' "$d/symbols")" = 2
-grep '^USB284 skip=ambiguous-modules$' "$d/symbols"
+test "$(grep -c '^USB288 directory=linked-aux$' "$d/symbols")" = 2
+grep '^USB288 skip=ambiguous-modules$' "$d/symbols"

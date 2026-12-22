@@ -59,33 +59,36 @@ static int32_t close_root(int32_t fd)
 static int maps, releases;
 int32_t sceUsbStorageRequestMap(uint32_t id, const char *path, int32_t lock, uint64_t opts, char *out, uint64_t *features)
 {
-    assert(!strcmp(path, "/") && !lock && !opts && features);
+    assert(!lock && !opts && features);
     ++maps;
+    assert(!strcmp(path, "/") || !strcmp(path, "/PRIVATE_TEST"));
     strcpy(out, "/data");
-    return id == 1 ? -1 : 0;
+    if (id == 3) out[4096] = 0;
+    return id == 1 || id == 3 ? (int32_t)0x80f40014 : 0;
 }
 int32_t sceUsbStorageRequestUnmap(uint32_t id, const char *path)
 {
     assert(id == 2 && !strcmp(path, "/"));
     ++releases;
-    return 0;
+    return -1;
 }
 
 int main(int argc, char **argv)
 {
     assert(argc == 2 && !chdir(argv[1]));
-    assert(usb_root("/mnt/usb0") && usb_root("/usb1/"));
-    assert(!usb_root("/mnt/usb0/..") && !usb_root("/data") && !usb_root("/usb8"));
-    assert(!map_video(stdout, 1, "clip.mp4") && !map_video(stdout, 2, "clip.mp4"));
-    assert(maps == 2 && releases == 1);
-    assert(!test_files(stdout, ".", "../clip.mp4"));
-    assert(!test_files(stdout, ".", "empty.mp4"));
-    assert(!test_files(stdout, ".", "alias.mp4"));
-    assert(test_files(stdout, ".", "clip.mp4"));
-    assert(access("PS4KIT284.TMP", F_OK) == -1 && errno == ENOENT);
-    FILE *existing = fopen("PS4KIT284.TMP", "wx");
-    assert(existing && fputs("keep", existing) >= 0 && !fclose(existing));
-    assert(!test_files(stdout, ".", "clip.mp4"));
+    assert(valid_mount("/mnt/usb0", "/") && valid_mount("/usb1/", "/"));
+    assert(valid_mount("/usb1/Films", "/Films"));
+    assert(!valid_mount("/usb0/other", "/Films") && !valid_mount("/data", "/"));
+    assert(!safe_child("..") && !safe_child("a/b") && !safe_child("$RECYCLE.BIN"));
+    assert(!safe_child("System Volume Information") && safe_child("Films"));
+    Summary sample = {.child = "PRIVATE_TEST"};
+    assert(compare_maps(stdout, 1, 0, &sample) && maps == 2 && !releases);
+    assert(!compare_maps(stdout, 2, 0, &sample) && maps == 3 && releases == 1);
+    assert(!compare_maps(stdout, 3, 0, &sample) && maps == 4 && releases == 1);
+    assert(!read_video(stdout, ".", "../clip.mp4"));
+    assert(!read_video(stdout, ".", "empty.mp4"));
+    assert(!read_video(stdout, ".", "alias.mp4"));
+    assert(read_video(stdout, ".", "clip.mp4"));
     DirectoryOps ops = {open_root, read_root, close_root};
     for (scenario = 0; scenario < 10; ++scenario) {
         reads = closes = 0;
@@ -93,6 +96,11 @@ int main(int argc, char **argv)
         assert(closes == (scenario != 1));
         assert(reads == (scenario == 0 ? 3 : scenario <= 2 ? 0 : scenario == 7 ? 16 : 1));
     }
+    Summary result = {0};
+    reads = scenario = 0;
+    assert(inspect_root(stdout, &ops, 42, 0, &result));
+    assert(result.complete && !strcmp(result.child, "folder.mp4"));
+    assert(!strcmp(result.video_name, "été.MkV"));
     ops.close_dir = NULL;
     assert(inspect_root(stdout, &ops, 42, 0, NULL));
     unsigned char p[512] = {0};

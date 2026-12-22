@@ -8,9 +8,21 @@ typedef struct {
 } DirectoryOps;
 
 typedef struct {
-    char video_name[256];
+    char video_name[256], child[128];
+    int complete;
     unsigned dirs, files, packages, videos, other;
 } Summary;
+
+static int safe_child(const char *name)
+{
+    size_t n = strlen(name);
+    if (!n || n >= 127 || *name == '.' || *name == '$' || *name == ' ' ||
+        name[n - 1] == ' ' || strstr(name, "..") || strpbrk(name, "/\\:") ||
+        !strcasecmp(name, "System Volume Information")) return 0;
+    for (size_t i = 0; i < n; ++i)
+        if ((unsigned char)name[i] < 32 || name[i] == 127) return 0;
+    return 1;
+}
 
 static int parse_entries(const unsigned char *p, size_t left, Summary *out)
 {
@@ -25,7 +37,11 @@ static int parse_entries(const unsigned char *p, size_t left, Summary *out)
             return 0;
         const char *name = (const char *)p + 8;
         if (strcmp(name, ".") && strcmp(name, "..")) {
-            if (p[6] == 4) ++next.dirs;
+            if (p[6] == 4) {
+                ++next.dirs;
+                if (!next.child[0] && safe_child(name))
+                    memcpy(next.child, name, n + 1);
+            }
             else if (p[6] == 8) {
                 ++next.files;
                 const char *ext = strrchr(name, '.');
@@ -51,14 +67,14 @@ static int parse_entries(const unsigned char *p, size_t left, Summary *out)
 static int inspect_root(FILE *log, const DirectoryOps *ops, uint32_t id, int index, Summary *summary)
 {
     if (!ops || !ops->open_dir || !ops->read_dir || !ops->close_dir)
-        return record(log, "USB284 skip=missing-getdents\n");
+        return record(log, "USB288 skip=missing-getdents\n");
     char line[240];
-    snprintf(line, sizeof line, "USB284 stage=dir-open index=%d\n", index);
+    snprintf(line, sizeof line, "USB288 stage=dir-open index=%d\n", index);
     if (!record(log, line)) return 0;
     int32_t fd = -1;
     uint64_t size = 0;
     int32_t rc = ops->open_dir(id, &fd, &size);
-    snprintf(line, sizeof line, "USB284 index=%d dirOpen=%08x size=%llu handle=%d\n",
+    snprintf(line, sizeof line, "USB288 index=%d dirOpen=%08x size=%llu handle=%d\n",
              index, (unsigned)rc, (unsigned long long)size, fd >= 0);
     int ok = record(log, line);
     if (rc || fd < 0) return ok;
@@ -87,10 +103,13 @@ static int inspect_root(FILE *log, const DirectoryOps *ops, uint32_t id, int ind
     }
     int32_t closed = ops->close_dir(fd);
     snprintf(line, sizeof line,
-             "USB284 index=%d result=%s read=%08x close=%08x pages=%u dirs=%u files=%u pkg=%u video=%u other=%u\n",
+             "USB288 index=%d result=%s read=%08x close=%08x pages=%u dirs=%u files=%u pkg=%u video=%u other=%u\n",
              index, status, (unsigned)rc, (unsigned)closed, pages, totals.dirs, totals.files,
              totals.packages, totals.videos, totals.other);
     if (!record(log, line) || !ok || !intact || closed) return 0;
-    if (summary && !strcmp(status, "end")) *summary = totals;
+    if (summary && !strcmp(status, "end")) {
+        totals.complete = 1;
+        *summary = totals;
+    }
     return 1;
 }

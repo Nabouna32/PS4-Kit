@@ -1,9 +1,9 @@
-# 💾 Sonde USB V11
+# 💾 Sonde USB V12
 
-> Version : 11.0 | Dernière mise à jour : 2026-12-22 10:04 (Europe/Paris)
+> Version : 12.0 | Dernière mise à jour : 2026-12-22 10:19 (Europe/Paris)
 
 ## 📌 Résumé
-Sonde Debug KITD00260 01.10. Après inventaire, la V11 tente une lecture vidéo puis un essai d’écriture borné sur le support identifié. Journal interne dans `/data/ps4-kit/usb-284.log`.
+Sonde Debug KITD00260 01.11. Lecture seule sur les clés. Journal interne /data/ps4-kit/usb-288.log.
 
 ## 🧪 Vérification
 Depuis la racine, lancer `bash samples/usb-check/test.sh`. Pour le PKG, définir SDK (export LLVM 22), OPENORBIS (0.5.4), PKGTOOL et ajouter create-fself au PATH. Lancer `bash samples/usb-check/build.sh /chemin/absolu/neuf`. Valider le PKG avec pkg_validate.
@@ -16,7 +16,7 @@ Comparer les témoins /, /data et /app0 aux chemins candidats /usb, /mnt, /mnt/u
 Sur le même descripteur, fstat mesure l’identité, space le retour de fstatvfs et capacity la validité des compteurs. Les erreurs sont indépendantes. Lire MiB uniquement si capacity vaut zéro. Aucun format ni droit dans une autre application ne peut être déduit.
 
 ## 🔬 Module applicatif
-Après la première série, relever sceSysmoduleIsLoaded pour UsbStorage et AutoMounterClient. Zéro confirme le chargement. Si UsbStorage renvoie une valeur non nulle et que le journal fonctionne, demander une fois sceSysmoduleLoadModule. Sur succès, contrôler les exports puis libérer uniquement la référence acquise si la terminaison le permet. Un échec est enregistré sans nouvelle tentative. Aucun chargement demandé pour AutoMounterClient. Les signatures incomplètes de UsbStorage.h ne sont pas utilisées. La V11 ajoute une demande de mappage décrite ci-dessous.
+Après la première série, relever sceSysmoduleIsLoaded pour UsbStorage et AutoMounterClient. Zéro confirme le chargement. Si UsbStorage renvoie une valeur non nulle et que le journal fonctionne, demander une fois sceSysmoduleLoadModule. Sur succès, contrôler les exports puis libérer uniquement la référence acquise si la terminaison le permet. Un échec est enregistré sans nouvelle tentative. Aucun chargement demandé pour AutoMounterClient. Les signatures incomplètes de UsbStorage.h ne sont pas utilisées. La V12 compare deux portées de mappage.
 
 ## 🔍 Analyse Ghidra et V4 (#266)
 Ghidra 12.1.4 en mode sans interface sur libSceUsbStorage.so OpenOrbis 0.5.4 (SHA-256 `3aee3935e4d03be81b30a1aac40eefd0aaa03d9f3210c287987a262f2213ba1c`). Les onze fonctions sceUsbStorage, dont Init, GetDeviceList, GetDeviceInfo et RequestMap, occupent chacune dix octets et terminent par un saut sur place. Cette bibliothèque de liaison ne permet pas de déduire les paramètres, tailles des structures ou conditions de montage. Ne jamais exécuter ces substituts.
@@ -59,11 +59,10 @@ Le contrôle de construction compare les trois identifiants du modèle shadPS4 c
 
 Relever dirOpen, result, close, pkg et video par index. Les sous-dossiers ne sont pas parcourus.
 
-## 🧪 Essai de fichier V11 (#284)
+## 🧪 V12 — portée du mappage (#288)
 
-> [!WARNING]
-> Sur les deux clés de la session, conserver une sauvegarde et ne rien débrancher pendant le test. Le contrat RequestMap et RequestUnmap est expérimental, issu du modèle shadPS4 cité en V8. Une erreur ou une interruption peut laisser PS4KIT284.TMP sur la clé. Ne pas relancer avant analyse.
+La V11 a renvoyé 0x80F40014 sur la racine avant toute opération de fichier. La V12 conserve les paramètres expérimentaux issus du modèle shadPS4 cité en V8. Deux inventaires complets et une seule entrée vidéo sont exigés. La capacité ne sert plus à identifier le support.
 
-La sonde exige deux entrées et un seul support de 119358 Mio avec exactement une vidéo reconnue à la racine. Elle demande le mappage de / avec les options à zéro. Seules les racines /mnt/usbN et /usbN (0 à 7) sont admises. Un refus est journalisé sans autre tentative. Après un mappage réussi, une demande de libération est faite même en cas d’erreur.
+Comparer scope=root et scope=child du même index. La sonde demande la racine puis le premier dossier admissible, avec les options à zéro. Elle exclut les noms cachés, les dossiers système courants et les chemins ambigus. Si la clé vidéo ne présente aucun dossier admissible, elle signale ce manque et effectue la comparaison sur la seconde clé si possible. Aucun nom collecté. La sonde ouvre seulement les chemins USB reconnus. Elle lit au plus 4096 octets de la vidéo si sa racine est accessible. Aucune création ni suppression USB.
 
-videoBytes confirme la lecture de 1 à 4096 octets en lecture seule. La sonde crée ensuite PS4KIT284.TMP en exclusivité, écrit 15 octets, synchronise et relit. witness=verified confirme la comparaison. Après contrôle d’identité, elle supprime son propre témoin et vérifie son absence (witness=removed). Un fichier préexistant est conservé. Vérifier unmap et END. Aucun contenu ni nom de vidéo dans le journal.
+Un refus de mappage est une mesure. Un succès impose une libération sur la même requête. Toute anomalie de garde, de lecture ou de libération arrête la comparaison. Contrôler map, accepted, directory-open, videoBytes, unmap et END. Un code identique ne suffit pas à en déduire la cause.
