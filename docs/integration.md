@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.11 | Dernière mise à jour : 2026-12-22 17:13 (Europe/Paris)
+> Version : 1.12 | Dernière mise à jour : 2026-12-22 21:53 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -151,3 +151,16 @@ cmake --build build/d3d12-debug
 Le test D3D12 valide la liaison et la conversion. Il ne dessine aucune image.
 
 [Produire le SDK](sdk-llvm22.md) · [Compiler une application](profil-llvm22.md)
+
+## 🎧 Audio Xiph en Debug
+
+Télécharger les cinq archives du [verrou](../toolchain/xiph.lock.json) depuis [Xiph](https://downloads.xiph.org/releases/) en conservant leurs noms dans un dossier commun. Chaque chemin du verrou est relatif à cette racine. Définir SDK, ARCHIVES et PORTS avec des chemins absolus distincts.
+
+```bash
+./ps4-kit port xiph --sdk "$SDK" --archives "$ARCHIVES" --output "$PORTS"
+bash toolchain/test-xiph.sh "$SDK" "$ARCHIVES" "$PORTS"
+```
+
+La commande vérifie les SHA-256 et affiche les cinq préfixes. La [sonde](../samples/xiph/main.c) utilise les sept archives statiques. Le script de test montre les options de liaison et nécessite create-fself dans le PATH. Il contrôle le cache, la conversion Orbis et deux refus. Aucun décodage sur console n’est qualifié.
+
+Le cache distingue les sources et dépendances de chaque composant. Conserver les notices COPYING et COPYING.Xiph de chaque préfixe lors de la redistribution. Opusfile est limité aux fichiers locaux, FLAC à la bibliothèque C. Les programmes amont sont exclus.
