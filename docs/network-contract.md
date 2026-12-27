@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.16 | Dernière mise à jour : 2026-12-27 22:45 (Europe/Paris)
+> Version : 1.17 | Dernière mise à jour : 2026-12-27 23:35 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -84,6 +84,17 @@ Le préprocesseur Orbis injecte des déclarations avant le test de drapeaux de g
 
 
 ## 🌐 Serveur HTTP/HTTPS embarqué libmicrohttpd (#339)
+
+### 🔁 Compatibilité des paquets TLS/MHD immuables avec SDK zlib 1.4 (#430)
+
+Les deux exports exacts b72030c et 5b55519 sont attestés par le [verrou de compatibilité](../toolchain/tls-mhd-sdk-compatibility.json), distinct des manifestes d'origine. Le diff comprend seulement zlib headers/archive/PC/licence, quatre archives Mesa, ajout fd.h et retrait du raccord optionnel historique. Le runtime et tous les autres fichiers sont identiques. GnuTLS est construit `--without-zlib`; aucune dépendance PC zlib/Mesa ni présence des headers zlib/zconf dans les tables DWARF des neuf archives. 234 symboles externes hors fermeture D/R, aucune intersection avec les définitions exportées de toutes les archives SDK modifiées (ancienne et nouvelle). Aucune raison de reconstruire ni de retaguer.
+
+```bash
+./toolchain/test-tls-mhd-sdk-compatibility.sh "$MODE" "$OLD_SDK" "$NEW_SDK" "$TLS_PREFIX" "$MHD_PREFIX" "$CREATE_FSELF"
+# MODE=debug ou release ; chemin des paquets historiques exacts.
+```
+
+D/R RC0 : 12 OELF C/C++ (TLS relocalisé + MHD préfixe initial et relocalisé), trace de la fermeture des neuf archives exactes après déplacement, aucune sélection d'archive SDK modifiée. Les SHA des manifestes TLS/MHD restent strictement ceux du verrou ; preuve de requalification du nouveau SDK, pas une reconstruction ni une validation réelle. Essais hôtes antérieurs sur les mêmes bytes restent attribués à ces paquets, pas de nouveau test réseau. Les consommateurs doivent verrouiller le nouvel export et conserver les manifests de paquets existants exacts, puis revalider leur intégration. Contrat transport Orbis inchangé, aucun test PS4 réel.
 
 La [recette libmicrohttpd](../toolchain/build-microhttpd.sh) fournit **GNU libmicrohttpd 1.0.11** statique avec GnuTLS 3.8.14 issu du préfixe TLS précédent, sans le reconstruire ni le dupliquer. L'[archive officielle](https://ftp.gnu.org/gnu/libmicrohttpd/libmicrohttpd-1.0.11.tar.gz) est verrouillée par SHA-256 dans la recette ; signature OpenPGP GNU vérifiée (empreinte D8423BCB326C7907033929C7939E6BE1E29FC3CC). Fonctionnalités : HTTP, HTTPS, Basic et Digest SHA-256, POSIX threads, poll et socketpair sur Orbis, sans epoll. Le lien statique avec HTTPS relève de la LGPL 2.1 ; conserver la notice, le code source correspondant et les obligations de reliaison avant une éventuelle redistribution.
 
