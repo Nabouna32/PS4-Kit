@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+[ "$#" = 1 ] || { echo "Usage : $0 OUTPUT" >&2; exit 2; }
+out=$1 prefix=$1/prefix
+test ! -e "$prefix/share/ffmpeg-artifacts.sha256"
+toolchain=$(cd "$(dirname "$0")" && pwd)
+python3 "$toolchain/relocate-ffmpeg-pc.py" "$prefix"
+mkdir -p "$prefix/lib/cmake/FFmpeg"
+cp "$toolchain/FFmpegConfig.cmake" "$prefix/lib/cmake/FFmpeg/"
+cat > "$prefix/lib/cmake/FFmpeg/FFmpegConfigVersion.cmake" <<'EOF'
+set(PACKAGE_VERSION "9.1")
+if(PACKAGE_FIND_VERSION STREQUAL PACKAGE_VERSION)
+  set(PACKAGE_VERSION_EXACT TRUE)
+  set(PACKAGE_VERSION_COMPATIBLE TRUE)
+else()
+  set(PACKAGE_VERSION_COMPATIBLE FALSE)
+endif()
+EOF
+# FCD, actual configured components and toolchain provenance; no personal paths.
+cp "$out/build/config_components.h" "$prefix/share/ffmpeg-config-components.h"
+grep -E '^#define (CONFIG_(GPL|VERSION3|NONFREE|OPENSSL|LIBDAV1D|ZLIB|BZLIB|LZMA|ICONV|RUNTIME_CPUDETECT)|HAVE_(X86ASM|PTHREADS)) ' "$out/build/config.h" > "$prefix/share/ffmpeg-config-profile"
+cat > "$prefix/share/ffmpeg-build-contract" <<'EOF'
+FFmpeg 9.1, static, explicit LGPLv3 or GPLv3, nonfree disabled, no autodetection.
+NASM 3.01, clang/LLVM 22, native HTTP(S)/OpenSSL, libdav1d, zlib, bzip2, xz, iconv, pthreads.
+No CLI, libavdevice, libpostproc or libcurl transport. No guarantee of PS4 runtime.
+EOF
+test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
+(
+    cd "$prefix"
+    test -z "$(find . -type l -print -quit)"
+    find . -type f ! -path './share/ffmpeg-artifacts.sha256' -print0 | sort -z | xargs -0 sha256sum > share/ffmpeg-artifacts.sha256
+)

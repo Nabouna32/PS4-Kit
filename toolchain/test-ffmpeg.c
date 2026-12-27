@@ -1,5 +1,8 @@
 /* SPDX-License-Identifier: MIT */
 /* Témoin de consommation statique : uniquement mires audio/vidéo synthétiques. */
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include <libavcodec/avcodec.h>
 #include <libavfilter/avfilter.h>
 #include <libavformat/avformat.h>
@@ -9,6 +12,9 @@
 #include <libavutil/sha.h>
 #include <libswresample/swresample.h>
 #include <libswscale/swscale.h>
+#ifdef __cplusplus
+}
+#endif
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -49,7 +55,7 @@ static int frame(Test *t, const AVFrame *f)
             return -1;
         if (!t->swr) {
             AVChannelLayout mono = AV_CHANNEL_LAYOUT_MONO;
-            AVChannelLayout input = {0};
+            AVChannelLayout input = {AV_CHANNEL_ORDER_UNSPEC};
             if (av_channel_layout_copy(&input, &f->ch_layout) < 0)
                 return -1;
             int rc = swr_alloc_set_opts2(&t->swr, &mono, AV_SAMPLE_FMT_S16, 48000,

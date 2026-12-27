@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+[ "$#" = 10 ] || { echo "Usage : $0 MODE LICENSE_PROFILE SDK PREFIX OPENSSL DAV1D BZIP2 XZ CREATE_FSELF FIXTURES" >&2; exit 2; }
+mode=$1 license=$2 sdk=$3 prefix=$4 openssl=$5 dav1d=$6 bzip2=$7 xz=$8 fself=$9 fixtures=${10}
+toolchain=$(cd "$(dirname "$0")" && pwd)
+grep -Fx "$mode" "$prefix/share/ffmpeg-profile"
+grep -Fx "$license" "$prefix/share/ffmpeg-license-profile"
+(cd "$prefix"; sha256sum --quiet -c share/ffmpeg-artifacts.sha256)
+for pair in "openssl:$openssl" "dav1d:$dav1d" "bzip2:$bzip2" "xz:$xz"; do
+    name=${pair%%:*}; root=${pair#*:}
+    grep -Fx "$mode" "$root/share/$name-profile"
+    (cd "$root"; sha256sum --quiet -c "share/$name-artifacts.sha256")
+    grep -Fx "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)  $name-artifacts.sha256" "$prefix/share/ffmpeg-dependencies.sha256"
+done
+args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
+cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"
+zlibpc="$sdk/lib/pkgconfig"; zliblib="$sdk/lib/libz.a"; zlibinc="$sdk/include"
+if [ "$mode" = host ]; then
+    unset PS4_KIT_MODE
+    args=(-DCMAKE_C_COMPILER=clang-22)
+    cc=clang-22; cxx=clang++-22
+    zlibpc=/usr/lib/x86_64-linux-gnu/pkgconfig
+    zliblib=/usr/lib/x86_64-linux-gnu/libz.a; zlibinc=/usr/include
+else
+    case "$mode" in debug|release) ;; *) exit 2;; esac
+    export PS4_KIT_MODE="$mode"
+fi
+sha256sum "$zliblib" "$zlibinc/zlib.h" | sed -E 's|  .*/|  |' | cmp - "$prefix/share/ffmpeg-zlib.sha256"
+unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
+export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$openssl/lib/pkgconfig:$dav1d/lib/pkgconfig:$bzip2/lib/pkgconfig:$xz/lib/pkgconfig:$zlibpc"
+modules=(libavfilter libavformat libavcodec libswscale libswresample libavutil)
+for module in "${modules[@]}"; do
+    test "$(realpath "$(pkg-config --path "$module")")" = "$(realpath "$prefix/lib/pkgconfig/$module.pc")"
+done
+for pair in "openssl:$openssl" "dav1d:$dav1d" "bzip2:$bzip2" "liblzma:$xz"; do
+    name=${pair%%:*}; root=${pair#*:}
+    test "$(realpath "$(pkg-config --path "$name")")" = "$(realpath "$root/lib/pkgconfig/$name.pc")"
+done
+test "$(realpath "$(pkg-config --path zlib)")" = "$(realpath "$zlibpc/zlib.pc")"
+read -r -a cflags <<< "$(pkg-config --static --cflags "${modules[@]}")"
+read -r -a libs <<< "$(pkg-config --static --libs "${modules[@]}")"
+# En hôte, pkg-config peut indiquer -lz sans distinguer le .so ; fermeture statique exacte.
+for i in "${!libs[@]}"; do
+    if [ "${libs[i]}" = -lz ]; then libs[i]="$zliblib"; fi
+done
+paths=()
+for module in "${modules[@]}"; do paths+=("$prefix/lib/$module.a"); done
+paths+=("$openssl/lib/libssl.a" "$openssl/lib/libcrypto.a" "$dav1d/lib/libdav1d.a"
+        "$bzip2/lib/libbz2.a" "$xz/lib/liblzma.a" "$zliblib")
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+check_trace() {
+    local trace=$1 archive selected
+    for archive in "${paths[@]}"; do
+        selected=$(grep -m1 -E "/$(basename "$archive")(\\(|$)" "$trace" | sed 's/(.*$//')
+        test "$(realpath "$selected")" = "$(realpath "$archive")" || { echo "Archive non conforme $archive : $selected"; return 1; }
+    done
+    if [ "$mode" = host ]; then
+        ! grep -F 'libSceNet' "$trace"
+    else
+        grep -F 'libSceNet' "$trace"
+        ! grep -E '/usr/lib/.*lib(ssl|crypto|dav1d|bz2|lzma|z)\.(a|so)' "$trace"
+    fi
+}
+check_binary() {
+    local binary=$1
+    if [ "$mode" = host ]; then
+        timeout 30 "$binary" "$fixtures/ffmpeg-fixtures/h264.mp4" "$fixtures/ffmpeg-fixtures/vp9.webm" \
+            "$fixtures/ffmpeg-fixtures/pcm.wav" "$fixtures/ffmpeg-fixtures/aac.m4a" \
+            "$fixtures/av1-fixtures/synthetic8.ivf" "$fixtures/av1-fixtures/synthetic10.ivf"
+    else
+        OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
+        cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
+        sha256sum "$binary.oelf"
+    fi
+}
+if [ "$mode" = host ]; then
+    (cd "$fixtures/ffmpeg-fixtures"; printf '%s  %s\n' \
+        52ed8bad0b86af836d80a22719a677493e5e24f396ffec0336d904dab9edcbe8 h264.mp4 \
+        b345b9db429967a86362b17f902470f5f4195a332900ce60ce55af079173f09b vp9.webm \
+        3c0174ea30f8a579ce49402de88254fb6078844833636777988bed43cc13a62c pcm.wav \
+        8491e8f17dab6f44eaffe9b0fc58301c4c842075d6d4cf47d36f391e1e6ee474 aac.m4a | sha256sum -c -)
+    (cd "$fixtures/av1-fixtures"; printf '%s  %s\n' \
+        41ac6944e0b05a4e83a8118e100a5a8d40e6d32be90caaf4110d198c4cd56805 synthetic8.ivf \
+        f081ce9ddc4772d732fb4149326dd7fa8f378f653f734cc4247c1ce8a6e208dd synthetic10.ivf | sha256sum -c -)
+fi
+for lang in c cpp; do
+    driver=$cc; std=c17; xlang=c
+    if [ "$lang" = cpp ]; then driver=$cxx; std=c++20; xlang=c++; fi
+    "$driver" -std="$std" -Wall -Wextra -Werror -Wno-missing-field-initializers -x "$xlang" "${cflags[@]}" -c "$toolchain/test-ffmpeg.c" -o "$tmp/$lang.o"
+    "$driver" "$tmp/$lang.o" -Wl,-t "${libs[@]}" -o "$tmp/$lang" > "$tmp/$lang.trace" 2>&1 || { cat "$tmp/$lang.trace" >&2; exit 1; }
+    check_trace "$tmp/$lang.trace"
+    check_binary "$tmp/$lang"
+done
+mkdir "$tmp/consumer"
+cp "$toolchain/test-ffmpeg.c" "$tmp/consumer/probe.c"
+cat > "$tmp/consumer/CMakeLists.txt" <<'EOF'
+cmake_minimum_required(VERSION 3.20)
+project(ffmpeg_consumer C)
+find_package(FFmpeg 9.1 EXACT CONFIG REQUIRED PATHS "${FFMPEG_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+add_executable(probe probe.c)
+target_link_libraries(probe PRIVATE FFmpeg::FFmpeg)
+target_link_options(probe PRIVATE -Wl,-t)
+EOF
+cmake -S "$tmp/consumer" -B "$tmp/build" -G Ninja "${args[@]}" "-DFFMPEG_PREFIX=$prefix" \
+    "-DFFMPEG_LICENSE_PROFILE=$license" "-DFFMPEG_OPENSSL_ROOT=$openssl" "-DFFMPEG_DAV1D_ROOT=$dav1d" \
+    "-DFFMPEG_BZIP2_ROOT=$bzip2" "-DFFMPEG_XZ_ROOT=$xz" "-DFFMPEG_ZLIB_LIBRARY=$zliblib" \
+    "-DFFMPEG_ZLIB_HEADER_DIR=$zlibinc"
+cmake --build "$tmp/build" > "$tmp/cmake.trace" 2>&1 || { cat "$tmp/cmake.trace" >&2; exit 1; }
+check_trace "$tmp/cmake.trace"
+check_binary "$tmp/build/probe"
+echo "FFmpeg $mode $license : consommation ordinaire ; aucun test console"
