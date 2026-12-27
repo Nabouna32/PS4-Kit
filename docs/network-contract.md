@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.14 | Dernière mise à jour : 2026-12-27 22:30 (Europe/Paris)
+> Version : 1.15 | Dernière mise à jour : 2026-12-27 22:42 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -227,18 +227,22 @@ La [recette libcurl](../toolchain/build-libcurl.sh) fournit une bibliothèque r�
 
 ### 🔒 Composition du candidat
 
-OpenSSL 3.5.10, zlib SDK 1.3 (hôte 1.3.1), Zstandard 1.6.0, Brotli decoder/common 1.2.1, nghttp2 1.72.0 et libidn2 2.3.8/libunistring 1.5 du préfixe TLS. Pas de GnuTLS comme backend concurrent, ni libpsl, libssh2, Kerberos/GSSAPI, LDAP, c-ares ou HTTP/3 non qualifiés. Les options privées sont déclarées, les versions et profils refusés s'ils diffèrent. DNS threadé et IPv6 compilés, HTTP/HTTPS, FTP/FTPS et autres protocoles affichés par les métadonnées réelles ; leur comportement cible reste à tester. Un consommateur doit configurer une ancre de confiance autorisée explicite (pas de CA intégrée, aucun repli sur la validation désactivée).
+OpenSSL 3.5.10, zlib SDK 1.4 et hôte source 1.4 pour le paquet #412 (anciens paquets : SDK 1.3/hôte 1.3.1), Zstandard 1.6.0, Brotli decoder/common 1.2.1, nghttp2 1.72.0 et libidn2 2.3.8/libunistring 1.5 du préfixe TLS. Pas de GnuTLS comme backend concurrent, ni libpsl, libssh2, Kerberos/GSSAPI, LDAP, c-ares ou HTTP/3 non qualifiés. Les options privées sont déclarées, les versions et profils refusés s'ils diffèrent. DNS threadé et IPv6 compilés, HTTP/HTTPS, FTP/FTPS et autres protocoles affichés par les métadonnées réelles ; leur comportement cible reste à tester. Un consommateur doit configurer une ancre de confiance autorisée explicite (pas de CA intégrée, aucun repli sur la validation désactivée).
 
 Le [patch FD](../toolchain/curl-8.24.0-fd.patch) applique la relecture du non-blocage/non-héritage au lieu de présumer le succès de la libc, y compris les sockets acceptés et les pipes de réveil ; pipe2 atomique hôte conservé si disponible, eventfd non qualifié cible exclu, pipe cible vérifié. Le SDK expose un header STREAMS stropts.h dont ioctl est incompatible avec sys/ioctl.h ; il est explicitement exclu sur Orbis. Pas de constante SO_NONBLOCK native inventée, aucune promesse de transport réel (#357). Le caractère fail-closed peut refuser l'ouverture plutôt que laisser un socket bloquant continuer.
 
 ### 📦 Préparer le candidat
 
 ```bash
-./toolchain/build-libcurl.sh "$MODE" "$SDK" "$CURL_ARCHIVE" "$OPENSSL_PREFIX" "$ZSTD_PREFIX" "$BROTLI_PREFIX" "$NGHTTP2_PREFIX" "$IDNA_PREFIX" "$OUTPUT"
-./toolchain/test-libcurl.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$OPENSSL_PREFIX" "$ZSTD_PREFIX" "$BROTLI_PREFIX" "$NGHTTP2_PREFIX" "$IDNA_PREFIX" "$CREATE_FSELF"
+# Cible : MODE=debug/release, ZLIB_PREFIX=$SDK.
+# Hôte : MODE=host, ZLIB_PREFIX=préfixe hôte source exact.
+zlib_args=()
+if [ "$MODE" = host ]; then zlib_args+=("$ZLIB_PREFIX"); fi
+./toolchain/build-libcurl.sh "$MODE" "$SDK" "$CURL_ARCHIVE" "$OPENSSL_PREFIX" "$ZSTD_PREFIX" "$BROTLI_PREFIX" "$NGHTTP2_PREFIX" "$IDNA_PREFIX" "$OUTPUT" "${zlib_args[@]}"
+./toolchain/test-libcurl.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$OPENSSL_PREFIX" "$ZSTD_PREFIX" "$BROTLI_PREFIX" "$NGHTTP2_PREFIX" "$IDNA_PREFIX" "$CREATE_FSELF" "${zlib_args[@]}"
 ```
 
-Conserver chaque préfixe distinct ; les profils et SHA des manifestes sont vérifiés par la recette et le témoin. En CMake, définir CURL_OPENSSL_PREFIX, CURL_ZSTD_PREFIX, CURL_BROTLI_PREFIX, CURL_NGHTTP2_PREFIX, CURL_IDNA_PREFIX, CURL_ZLIB_LIBRARY et CURL_ZLIB_INCLUDE aux valeurs exactes. Le paquet refuse un manifeste/profil ou archive zlib différent.
+Conserver chaque préfixe distinct ; les profils et SHA des manifestes sont vérifiés par la recette et le témoin. En CMake, définir CURL_OPENSSL_PREFIX, CURL_ZSTD_PREFIX, CURL_BROTLI_PREFIX, CURL_NGHTTP2_PREFIX, CURL_IDNA_PREFIX, CURL_ZLIB_LIBRARY et CURL_ZLIB_INCLUDE aux valeurs exactes. Le paquet refuse un manifeste/profil ou identité zlib différente. `curl-zlib.identity` fixe version, archive et deux headers ; doit être identique à l'identité OpenSSL #402, et PC/CMake/curl-config la contrôlent. Aucun choix implicite de zlib hôte.
 
 ```cmake
 find_package(CURL 8.24.0 EXACT CONFIG REQUIRED PATHS "${CURL_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
@@ -254,6 +258,8 @@ WSL le 27 décembre 2026 : constructions host/Debug/Release rc0 après correctio
 Les [témoins HTTP/1.1](../toolchain/test-libcurl-http.c) et [HTTP/2 indépendants](../toolchain/test-libcurl-h2.c) hôtes sont confinés à 127.0.0.1 et ports éphémères par wrappers bind/connect. Quatre requêtes HTTP/1.1 200 : contenu exact après décompression br/zstd/gzip et Basic synthétique. HTTP/2 h2c et TLS 1.3 avec ALPN h2 : réponse 200/Brotli, 46 octets UTF-8 synthétiques exacts ; CA synthétique et SAN IP vérifiés (verify 0). Le nouveau témoin H2 regroupe les dernières trames HEADERS/DATA/GOAWAY, puis échange close_notify sur TLS et TCP FIN/drainage (2 lectures observées), client et serveur RC0. Le premier témoin inachevé échouait par fermeture prématurée ; cette preuve distincte montre réponse et fermeture complètes, sans désactiver aucune vérification. Pas de connexion externe, identifiants ou certificat réel, aucune injection de messages invalides ; certificats/clé de fixture temporaires. Délais bornés et connexions séparées observés, pas de test d'interruption réseau réelle ni expiration de délai forcée.
 
 `curl-config` relocalisé conserve versions, protocoles/features effectifs et renvoie la fermeture statique via PKG_CONFIG_LIBDIR explicite ; profils et manifestes des dépendances, archives libcurl et zlib exactes. Les préfixes PC/CMake et l'outil ont été retestés après relocation. Aucun changement de SDK actif ; conserver les consommateurs historiques utilisant SMB/NTLM jusqu'à résolution compatible et qualification d'intégration. Sur PS4, FD, réseau et tous les comportements matériels restent ⚪ non validés (#357 et [grille permanente](a-tester.md)).
+
+Requalification #412 sur SDK 5b55519/zlib 1.4 et OpenSSL #402 exacts : H/D/R RC0, trois exécutions H C/C++/CMake, HTTP1 200 br/zstd/gzip/Basic quatre connexions locales, h2c + TLS1.3/ALPN H2 HTTP200/Brotli 46 octets exacts et GOAWAY/FIN/drainage complet, TLS vérif0. Six OELF D/R puis six depuis préfixes relocalisés et PC/CMake/curl-config exacts, 24 fichiers D/R ; manifestes D 724264ad42b7a9499f1780a15dbd0bd74d7da3c5e8149ab3d88b31dd64d999a8 et R 5ca4bc406bbfe77997e13bfcbe89a8a957b6e4c398d2661c616c37aa5b672989. Les protocoles retirés restent absents ; aucune promotion de curl historique, aucune PS4 réelle.
 
 ## 📡 librtmp 2.6 / API 0x020300 client statique
 
