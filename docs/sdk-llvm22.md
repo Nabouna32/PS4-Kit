@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.34 | Dernière mise à jour : 2026-12-27 22:15 (Europe/Paris)
+> Version : 1.35 | Dernière mise à jour : 2026-12-27 22:33 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -652,10 +652,14 @@ L'application choisit explicitement XML_PARSE_NONET et XML_PARSE_NO_XXE et, si e
 ### 📦 Préfixe et consommation
 
 ```bash
-./toolchain/build-libxml2.sh "$MODE" "$SDK" "$LIBXML2_ARCHIVE" "$OUTPUT"
-./toolchain/test-libxml2.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+# Cible : ZLIB_PREFIX=$SDK, MODE=debug/release.
+# Hôte : MODE=host, ZLIB_PREFIX=préfixe hôte qualifié par build-host-zlib.sh.
+zlib_args=()
+if [ "$MODE" = host ]; then zlib_args+=("$ZLIB_PREFIX"); fi
+./toolchain/build-libxml2.sh "$MODE" "$SDK" "$LIBXML2_ARCHIVE" "$OUTPUT" "${zlib_args[@]}"
+./toolchain/test-libxml2.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF" "${zlib_args[@]}"
 export PKG_CONFIG_PATH=
-export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$SDK/lib/pkgconfig"
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$ZLIB_PREFIX/lib/pkgconfig"
 pkg-config --static --cflags --libs libxml-2.0
 ```
 
@@ -667,13 +671,15 @@ find_package(LibXml2 2.15.4 EXACT CONFIG REQUIRED PATHS "${LIBXML2_PREFIX}"
 target_link_libraries(application PRIVATE LibXml2::LibXml2)
 ```
 
-Le paquet fournit libxml2.a, headers sous include/libxml2, pkg-config et xml2-config relocalisés, CMake vérifiant le profil et l'archive/en-tête zlib exacts (SDK 1.3, hôte 1.3.1), manifeste, patch et notice. Le script xml2-config renseigne les flags ; choisir l'archive zlib du profil explicitement, plutôt que résoudre un .so hôte. Aucun xmllint, bindings Python ou module dynamique distribué.
+Le paquet fournit libxml2.a, headers sous include/libxml2, pkg-config et xml2-config relocalisés, CMake vérifiant le profil et l'identité zlib exacte, manifeste, patch et notice. Depuis #406, `share/libxml2-zlib.identity` fixe version, archive et deux en-têtes (SDK/hôte source 1.4) ; remplace l'ancien fichier `libxml2-zlib.sha256` uniquement dans ce nouveau paquet. Les anciens paquets restent qualifiés pour SDK 1.3/hôte 1.3.1. Les consommateurs XSLT/Blu-ray doivent migrer séparément avec leurs preuves ; aucun retag ni choix implicite. Le script xml2-config renseigne les flags ; choisir l'archive zlib du profil explicitement, plutôt que résoudre un .so hôte. Aucun xmllint, bindings Python ou module dynamique distribué.
 
 ### 🧪 Qualification
 
 Le catalogue XML global ne charge plus aucun fichier implicite (ancien chemin de préfixe de build non relocalisable supprimé). Fonction catalogue préservée via API locale explicite ou `XML_CATALOG_FILES` choisi par l'application ; aucun repli sur /etc, HOME ou dossier du build. Les chemins de débogage ne sont pas un catalogue runtime. Le témoin hôte vérifie résolution d'une URN synthétique par API locale et environnement, aucune résolution implicite ni consultation de catalogue système. Le paquet corrigé est distinct du paquet initial et doit être préféré à celui-ci, puis les consommateurs sont reconstruits avec son manifeste.
 
 Sur WSL SDK b72030c / LLVM 22.1.2 : hôte/Debug/Release construits, getentropy référencé dans archive et sonde réelle iconv libc Orbis liée. [Témoin C API](../toolchain/test-libxml2.c) C/C++/CMake 3/3 : XML Unicode synthétique, XPath, validation XSD, sérialisation canonique C14N, writer, XML gzip local. Politique explicite : NO_XXE empêche le chargement du DTD, puis ressource URN synthétique demandée avec chargeur local qui refuse (une demande, une erreur visible XML_IO_EACCES code 1501), aucune I/O externe ni connexion. Les schémas, HTML, XInclude, Schematron et Relax-NG déclarés compilés ne signifient pas une qualification exhaustive ; XSD testé uniquement sur témoin ordinaire. Six OELF D/R puis six depuis préfixes relocalisés (56 fichiers chacun), liens fournisseurs exacts et xml2-config revalidé. Aucun test PS4 réel, pas de test de panne système ou entrée adversariale.
+
+Requalification #406 : SDK 5b55519/zlib 1.4 et zlib hôte source exacts. H/D/R RC0, trois exécutions hôte C/C++/CMake du témoin XML/gzip et catalogue explicite, six OELF puis six depuis préfixes relocalisés, version PC et archive/en-têtes exacts. Refus de l'ancien SDK 1.3 avant liaison (identité différente). 57 fichiers par profil ; manifestes D 9726d6368626ba02dcc826c7832215d5810b5a54c2ac5e566ea98b7e279dbfef et R 050ad15af36dddcd9f60be8420fc0f6036a7abd7c08124bf55cf6de98e5719d8. Aucune modification du catalogue ni des protections de ressources ; aucun test matériel, pas de substitution du fournisseur précédent.
 
 ## 🔤 Fontconfig statique 2.18.2
 

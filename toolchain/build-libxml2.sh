@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 4 ] || { echo "Usage : $0 MODE SDK ARCHIVE OUTPUT" >&2; exit 2; }
+{ [ "$#" = 4 ] || [ "$#" = 5 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE OUTPUT [HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 out=$4
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
-for path in "$sdk" "$archive" "$out"; do
+if [ "$mode" = host ]; then
+    [ "$#" = 5 ] || exit 2
+    zlib=$(realpath -e "$5")
+else
+    [ "$#" = 4 ] || exit 2
+    zlib=$(realpath -e "$sdk")
+fi
+for path in "$zlib" "$sdk" "$archive" "$out"; do
     [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || { echo "Chemin absolu sans espace requis" >&2; exit 2; }
 done
 test ! -e "$out"
@@ -13,6 +20,9 @@ export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
 printf '%s  %s\n' 98087fd181d9070724f3fbc65c7377db03038eb92bd882374daff44940138821 "$archive" | sha256sum -c -
 mkdir -p "$out"
+bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib" > "$out/zlib-identity"
+zliblib="$zlib/lib/libz.a"; zlibinc="$zlib/include"; zlibpc="$zlib/lib/pkgconfig"
+zlibversion=$(sed -n 's/^version //p' "$out/zlib-identity")
 tar -xf "$archive" -C "$out"
 source="$out/libxml2-2.15.4"
 prefix="$out/prefix"
@@ -23,14 +33,9 @@ args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
     args+=(-DCMAKE_C_COMPILER=clang-22 -DCMAKE_BUILD_TYPE=Release)
-    zliblib=/usr/lib/x86_64-linux-gnu/libz.a; zlibinc=/usr/include
-    zlibpc=/usr/lib/x86_64-linux-gnu/pkgconfig
-    zlibversion=1.3.1
 else
     export PS4_KIT_MODE="$mode"
     args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
-    zliblib="$sdk/lib/libz.a"; zlibinc="$sdk/include"; zlibpc="$sdk/lib/pkgconfig"
-    zlibversion=1.3
     # FindIconv ne sonde pas libc sous CMAKE_SYSTEM_NAME=Generic.
     # Vérifier réellement les trois fonctions avec le pilote Orbis avant
     # de déclarer ce résultat au module CMake (aucune exécution cible).
@@ -75,4 +80,4 @@ llvm-nm-22 --undefined-only "$prefix/lib/libxml2.a" > "$out/undefined.txt"
 grep -E ' U getentropy$' "$out/undefined.txt"
 if grep -E ' U (dlopen|dlsym|dlclose)$' "$out/undefined.txt"; then exit 1; fi
 printf 'Préfixe de travail libxml2 : %s\n' "$prefix"
-"$toolchain/package-libxml2.sh" "$mode" "$sdk" "$out"
+"$toolchain/package-libxml2.sh" "$mode" "$sdk" "$out" "$zlib"
