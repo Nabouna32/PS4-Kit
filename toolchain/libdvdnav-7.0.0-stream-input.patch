@@ -1,0 +1,131 @@
+--- a/src/vm/vm.c
++++ b/src/vm/vm.c
+@@ -79 +79 @@
+-    return 1;
++    return -1;
+@@ -87 +87 @@
+-    return 1;
++    return -1;
+@@ -95 +95 @@
+-    return 1;
++    return -1;
+@@ -193,55 +193,25 @@
+-static int dvd_read_name(const vm_t *vm, char *name, char *serial, const char *device) {
+-  /* Because we are compiling with _FILE_OFFSET_BITS=64
+-   * all off_t are 64bit.
+-   */
+-  off_t off;
+-  ssize_t read_size = 0;
+-  int fd = -1;
+-  uint8_t data[DVD_VIDEO_LB_LEN];
+-
+-  /* Read DVD name */
+-  if (device == NULL) {
+-    Log0(vm, "Device name string NULL");
+-    goto fail;
+-  }
+-  if ((fd = open(device, O_RDONLY)) == -1) {
+-    Log0(vm, "Unable to open device file %s.", device);
+-    goto fail;
+-  }
+-
+-  if ((off = lseek( fd, 32 * (off_t) DVD_VIDEO_LB_LEN, SEEK_SET )) == (off_t) - 1) {
+-    Log0(vm, "Unable to seek to the title block %u.", 32);
+-    goto fail;
+-  }
+-
+-  if( off != ( 32 * (off_t) DVD_VIDEO_LB_LEN ) ) {
+-    Log0(vm, "Can't seek to block %u", 32 );
+-    goto fail;
+-  }
+-
+-  if ((read_size = read( fd, data, DVD_VIDEO_LB_LEN )) == -1) {
+-    Log0(vm, "Can't read name block. Probably not a DVD-ROM device.");
+-    goto fail;
+-  }
+-
+-  close(fd);
+-  fd = -1;
+-  if (read_size != DVD_VIDEO_LB_LEN) {
+-    Log0(vm, "Can't read name block. Probably not a DVD-ROM device.");
+-    goto fail;
+-  }
+-
+-  char buffer[49] = {0};
+-  strncpy(name, (const char*) &data[25], 48);
+-  name[48] = 0;
+-  escaped_strcpy(buffer, name, 48);
+-  Log2(vm, "DVD Title: %s", buffer);
+-
+-  strncpy(serial, (const char*) &data[73], 14);
+-  serial[14] = 0;
+-  escaped_strcpy(buffer, serial, 14);
+-  Log2(vm, "DVD Serial Number: %s", buffer);
+-
+-  escaped_strcpy(buffer, (const char *) &data[89], 128 - 89);
+-  Log2(vm, "DVD Title (Alternative): %s", buffer);
+-
++static int dvd_read_name(const vm_t *vm, char *name, char *serial) {
++  unsigned char set_id[128] = {0};
++  char escaped[49] = {0};
++
++  /* Use only the already validated DVDread input; no second device/file open. */
++  name[0] = 0;
++  serial[0] = 0;
++  if (DVDUDFVolumeInfo(vm->dvd, name, 50, set_id, sizeof(set_id)) < 0) {
++    name[0] = 0;
++    Log2(vm, "DVD volume metadata unavailable for this input.");
++    return 0;
++  }
++
++  /* Preserve the legacy 14-character serial only for the corresponding
++   * 8-bit encoding, otherwise leave it unavailable rather than guess. */
++  if (set_id[0] == 8) {
++    memcpy(serial, set_id + 1, 14);
++    serial[14] = 0;
++  }
++  escaped_strcpy(escaped, name, 48);
++  Log2(vm, "DVD Title: %s", escaped);
++  if (serial[0]) {
++    escaped_strcpy(escaped, serial, 14);
++    Log2(vm, "DVD Serial Number: %s", escaped);
++  }
+@@ -249,6 +218,0 @@
+-
+-fail:
+-  if (fd >= 0)
+-    close(fd);
+-
+-  return 0;
+@@ -408,2 +372,4 @@
+-  /* save target callbacks */
+-  if(stream_cb)
++  /* A navigation reset without a new source retains callbacks owned by
++   * the active DVD reader. Rebinding NULL here would invalidate its input. */
++  if (!vm->dvd || dvdroot || (priv && stream_cb)) {
++    if (stream_cb)
+@@ -411 +377 @@
+-  else
++    else
+@@ -413,5 +379,4 @@
+-
+-  /* bind local callbacks */
+-  vm->dvdstreamcb.pf_seek = vm->streamcb.pf_seek ? dvd_reader_seek_handler : NULL;
+-  vm->dvdstreamcb.pf_read = vm->streamcb.pf_read ? dvd_reader_read_handler : NULL;
+-  vm->dvdstreamcb.pf_readv = vm->streamcb.pf_readv ? dvd_reader_readv_handler : NULL;
++    vm->dvdstreamcb.pf_seek = vm->streamcb.pf_seek ? dvd_reader_seek_handler : NULL;
++    vm->dvdstreamcb.pf_read = vm->streamcb.pf_read ? dvd_reader_read_handler : NULL;
++    vm->dvdstreamcb.pf_readv = vm->streamcb.pf_readv ? dvd_reader_readv_handler : NULL;
++  }
+@@ -473,3 +438 @@
+-    if(dvd_read_name(vm, vm->dvd_name, vm->dvd_serial, dvdroot) != 1) {
+-      Log1(vm, "vm: dvd_read_name failed");
+-    }
++    dvd_read_name(vm, vm->dvd_name, vm->dvd_serial);
+--- a/src/dvdnav.c
++++ b/src/dvdnav.c
+@@ -189,2 +189,2 @@
+-  /* Pre-open and close a file so that the CSS-keys are cached. */
+-  this->file = DVDOpenFile(vm_get_dvd_reader(this->vm), 0, DVD_READ_MENU_VOBS);
++  /* The selected DVDread provider has no decryption support. Open actual
++   * title/menu VOBs only when requested by navigation. */
