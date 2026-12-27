@@ -41,7 +41,7 @@ check_binary() {
     local binary=$1
     if [ "$mode" = host ]; then
         local source
-        for source in directory image stream; do
+        for source in directory image stream filesystem; do
             timeout 15 "$binary" "$source" "$tmp/dvd" "$tmp/original.iso" \
                 "$tmp/dvd/VIDEO_TS/VTS_01_1.VOB" > "$tmp/$source-result.txt" 2>&1 || { cat "$tmp/$source-result.txt"; return 1; }
             cat "$tmp/$source-result.txt"
