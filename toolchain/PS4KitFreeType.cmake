@@ -11,7 +11,13 @@ function(ps4kit_add_freetype)
   set(root "${CMAKE_CURRENT_BINARY_DIR}/PS4Kit/freetype-${version}")
   set(recipe "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/prepare-freetype.py")
   find_program(PS4KIT_FT_PYTHON python3 REQUIRED NO_CMAKE_FIND_ROOT_PATH)
-  execute_process(COMMAND "${PS4KIT_FT_PYTHON}" -B "${recipe}" "${FREETYPE_ARCHIVE}" "${root}"
+  if(NOT DEFINED FREETYPE_FEATURE_PROFILE)
+    set(FREETYPE_FEATURE_PROFILE autonomous)
+  endif()
+  if(NOT FREETYPE_FEATURE_PROFILE MATCHES "^(autonomous|rich-bootstrap)$")
+    message(FATAL_ERROR "Profil FreeType inconnu")
+  endif()
+  execute_process(COMMAND "${PS4KIT_FT_PYTHON}" -B "${recipe}" "${FREETYPE_ARCHIVE}" "${root}" "${FREETYPE_FEATURE_PROFILE}"
     COMMAND_ERROR_IS_FATAL ANY)
   file(GLOB_RECURSE inputs "${root}/*")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
@@ -69,6 +75,23 @@ function(ps4kit_add_freetype)
   add_library(PS4Kit::FreeType ALIAS ps4kit_freetype)
   target_compile_definitions(ps4kit_freetype PRIVATE FT2_BUILD_LIBRARY)
   target_include_directories(ps4kit_freetype BEFORE PUBLIC "${root}/include")
+  if(FREETYPE_FEATURE_PROFILE STREQUAL "rich-bootstrap")
+    foreach(root_var FREETYPE_ZLIB_ROOT FREETYPE_BZIP2_ROOT FREETYPE_PNG_ROOT FREETYPE_BROTLI_ROOT)
+      if(NOT IS_ABSOLUTE "${${root_var}}")
+        message(FATAL_ERROR "${root_var} explicite requis")
+      endif()
+    endforeach()
+    set(PNG_ZLIB_LIBRARY "${FREETYPE_ZLIB_ROOT}/lib/libz.a")
+    set(PNG_ZLIB_HEADER_DIR "${FREETYPE_ZLIB_ROOT}/include")
+    find_package(PNG 1.6.59 EXACT CONFIG REQUIRED PATHS "${FREETYPE_PNG_ROOT}"
+      NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+    find_package(BZip2 1.0.8 EXACT CONFIG REQUIRED PATHS "${FREETYPE_BZIP2_ROOT}"
+      NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+    find_package(brotli 1.2.1 EXACT CONFIG REQUIRED PATHS "${FREETYPE_BROTLI_ROOT}"
+      NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+    target_include_directories(ps4kit_freetype PRIVATE "${FREETYPE_ZLIB_ROOT}/include")
+    target_link_libraries(ps4kit_freetype PUBLIC PNG::PNG BZip2::BZip2 brotli::brotlidec)
+  endif()
   foreach(notice LICENSE.TXT docs/FTL.TXT docs/GPLv2.TXT src/bdf/README src/pcf/README
                  src/gzip/zlib.h src/autofit/ft-hb-ft.c)
     configure_file("${root}/${notice}" "${CMAKE_CURRENT_BINARY_DIR}/licenses/freetype/${notice}" COPYONLY)
