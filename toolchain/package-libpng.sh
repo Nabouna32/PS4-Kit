@@ -8,9 +8,15 @@ source="$out/libpng-1.6.59"; prefix="$out/prefix"
 test ! -e "$prefix"
 bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib" | cmp - "$out/zlib-identity"
 zlibversion=$(sed -n 's/^version //p' "$out/zlib-identity")
-test -s "$out/build/libpng16.a"
+# CMAKE_SYSTEM_NAME=Generic conserve le nom amont non-UNIX ; exporter un seul nom logique.
+case "$mode" in
+ host) archive="$out/build/libpng16.a";;
+ debug|release) archive="$out/build/liblibpng16_static.a";;
+ *) exit 2;;
+esac
+test -s "$archive"
 mkdir -p "$prefix/lib/pkgconfig" "$prefix/lib/cmake/PNG" "$prefix/include/libpng16" "$prefix/share/licenses/libpng"
-cp "$out/build/libpng16.a" "$prefix/lib/"
+cp "$archive" "$prefix/lib/libpng16.a"
 cp "$source/png.h" "$source/pngconf.h" "$out/build/pnglibconf.h" "$prefix/include/libpng16/"
 cp "$source/LICENSE" "$source/LICENSES/"*.txt "$prefix/share/licenses/libpng/"
 cp "$toolchain/libpng.lock.json" "$prefix/share/"
