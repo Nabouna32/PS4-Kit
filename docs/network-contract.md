@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.13 | Dernière mise à jour : 2026-12-27 22:23 (Europe/Paris)
+> Version : 1.14 | Dernière mise à jour : 2026-12-27 22:30 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -161,20 +161,21 @@ Le [patch](../toolchain/libsmb2-7.0.0-security.patch) impose OpenSSL 3.5.10/RAND
 
 ### 📦 Préfixe et consommation
 
-Préparer Bash, patch, tar, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Préparer le fournisseur OpenSSL exact du même profil et le SDK. Sortie neuve, séparée du SDK actif :
+Préparer Bash, patch, tar, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Préparer le fournisseur OpenSSL exact du même profil et le SDK. Depuis #404, l'identité zlib transitive #402 doit aussi correspondre ; hôte : préfixe zlib 1.4 source qualifié, cible : SDK vérifié. Sortie neuve, séparée du SDK actif :
 
 ```bash
+# Cibles : ZLIB_PREFIX=$SDK, MODE=debug/release.
 ./toolchain/build-libsmb2.sh "$MODE" "$SDK" "$SMB_ARCHIVE" "$OPENSSL_PREFIX" "$OUTPUT"
-# Cibles debug/release (contrôle OELF, pas d'exécution cible)
 ./toolchain/test-libsmb2.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$OPENSSL_PREFIX" "$CREATE_FSELF"
-# Hôte : archive source épinglée supplémentaire pour les sondes internes
-./toolchain/test-libsmb2.sh host "$SDK" "$OUTPUT/prefix" "$OPENSSL_PREFIX" "$CREATE_FSELF" "$SMB_ARCHIVE"
+# Hôte : ZLIB_PREFIX=préfixe hôte qualifié, MODE=host.
+./toolchain/build-libsmb2.sh host "$SDK" "$SMB_ARCHIVE" "$OPENSSL_PREFIX" "$OUTPUT" "$ZLIB_PREFIX"
+./toolchain/test-libsmb2.sh host "$SDK" "$OUTPUT/prefix" "$OPENSSL_PREFIX" "$CREATE_FSELF" "$SMB_ARCHIVE" "$ZLIB_PREFIX"
 export PKG_CONFIG_PATH=
-export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$OPENSSL_PREFIX/lib/pkgconfig"
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$OPENSSL_PREFIX/lib/pkgconfig:$ZLIB_PREFIX/lib/pkgconfig"
 pkg-config --static --cflags --libs libsmb2
 ```
 
-En CMake, définir SMB2_OPENSSL_PREFIX à la racine exacte du paquet OpenSSL. Le fournisseur refuse un manifeste/profil différent et la substitution hôte.
+En CMake, définir SMB2_OPENSSL_PREFIX à la racine exacte du paquet OpenSSL. Le fournisseur refuse un manifeste/profil différent et la substitution hôte ; OpenSSL vérifie la fermeture statique zlib exacte. Sur hôte, fixer ZLIB_ROOT au préfixe hôte qualifié.
 
 ```cmake
 find_package(libsmb2 7.0.0 EXACT CONFIG REQUIRED
@@ -187,6 +188,8 @@ Le préfixe fournit libsmb2.a, en-têtes (dont libsmb2-share-enum.h), notices, p
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026 : constructions host/Debug/Release avec SDK b72030c (LLVM 22.1.2) et OpenSSL 3.5.10 exact ; exécutions C/C++/CMake du témoin hors connexion (version, URL, refus niveau srvsvc invalide et hors connexion). [Injection](../toolchain/test-libsmb2-security.c) de défaillance RAND_bytes : trois étapes d'initialisation, tampon effacé, nonce libéré et challenge non publié ; échec de signature provoque callback SHUTDOWN sans mise en file. [Fixture réseau](../toolchain/test-libsmb2-loopback.c) sur 127.0.0.1/port éphémère, restrictions bind/connect au lien, vérification getsockname, processus enfant arrêté et réattendu. SMB 3.1.1 réel, identifiants synthétiques : echo signé, echo signé et chiffré/déchiffré, mauvais mot de passe refusé (STATUS_LOGON_FAILURE), IPC$ DCE/RPC srvsvc niveaux 0/1/2 (noms et champs vérifiés), fichier synthétique lu, seek, EOF et position négative refusée. Le serveur ne lit aucun système de fichiers utilisateur. Six OELF C/C++/CMake Debug/Release conformes puis six depuis préfixes relocalisés : traces exactes des archives libsmb2/libcrypto. Aucune connexion externe, aucun test PS4 réel, pas de preuve d'interopérabilité Samba/Windows. Voir [grille permanente](a-tester.md).
+
+Requalification #404 : SDK 5b55519/zlib 1.4 et OpenSSL #402 exacts. Hôte C/C++/CMake 3/3, tests de défaut RNG et signature existants, SMB 3.1.1 loopback signature/scellement, énumération 0/1/2, lecture/seek/EOF et refus contrôlés inchangés. Six OELF D/R puis six depuis préfixes relocalisés : trois archives exactes (libsmb2/libcrypto/libz). Manifestes des 19 fichiers D d4eb814501aff2a0d38eb6103ef6670e6481a70de300220eeee4f7d8245a9a4b et R 6aaba61355725dba73a335ce15fe53f05958a6f443d21e42ccce41bce9f2122b. L'ancien paquet reste lié à son OpenSSL exact ; aucune promotion matérielle, #357 reste.
 
 
 ## 🌐 nghttp2 statique 1.72.0 (#363)

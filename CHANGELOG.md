@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.44 | Dernière mise à jour : 2026-12-27 22:27 (Europe/Paris)
+> Version : 1.45 | Dernière mise à jour : 2026-12-27 22:30 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [libsmb2 7.0.0 requalifié](docs/network-contract.md) : OpenSSL/zlib 1.4 exacts, trois archives tracées, témoins hôte et OELF D/R relocalisés ; contrat transport inchangé.
 - [OpenSSL 3.5.10 sur zlib 1.4](docs/network-contract.md) : identité version/archives/en-têtes, PC/CMake exacts, chemins runtime virtuels sans build, confiance explicite, nouveaux paquets relocalisés D/R.
 - [zlib 1.4](docs/sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk) : fournisseur statique unique d'un nouvel export immuable, Mesa reconstruite, ABI comparée, témoins hôte et liaisons Orbis D/R ; aucune promotion automatique.
 - Retrait du raccordement optionnel LibJbc des nouveaux exports : aucun module, test ou intégration active ; historiques et exports existants préservés.
