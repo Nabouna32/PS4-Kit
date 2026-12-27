@@ -697,7 +697,7 @@ Fournisseur XML DOM/XPath C++ générique, release officielle v1.16, commit c803
 ./toolchain/test-pugixml.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
 ```
 
-Importer `find_package(pugixml 1.16 EXACT CONFIG REQUIRED PATHS "\${PUGIXML_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` et la cible `pugixml::pugixml` (statique), ou PC fermé `pkg-config --static --libs --cflags pugixml`. Profil host/debug/release vérifié par CMake. Hôte C++17/C++20/CMake 3/3 deux fois : DOM, XPath avec variable, UTF-8/UTF-16 268 octets, modification et sauvegarde fichier synthétique, document vide refusé. D/R six OELF puis six depuis préfixes relocalisés. 13 fichiers/profil H 5b9952ad2c576b2c05d5bf763bc9c4877d27c39178d419526e6fcf6317cbd153 D 167a353b926adec99713e448114a6503d77c35ae492e0a51ce0ae00f86aa376d R a0bd12cdd56d5b16b7a743eedb9304c680451fb4d97207416dfc11d8886aaeb6. Aucun test PS4 réel ni promotion automatique.
+Importer `find_package(pugixml 1.16 EXACT CONFIG REQUIRED PATHS "${PUGIXML_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` et la cible `pugixml::pugixml` (statique), ou PC fermé `pkg-config --static --libs --cflags pugixml`. Profil host/debug/release vérifié par CMake. Hôte C++17/C++20/CMake 3/3 deux fois : DOM, XPath avec variable, UTF-8/UTF-16 268 octets, modification et sauvegarde fichier synthétique, document vide refusé. D/R six OELF puis six depuis préfixes relocalisés. 13 fichiers/profil H 5b9952ad2c576b2c05d5bf763bc9c4877d27c39178d419526e6fcf6317cbd153 D 167a353b926adec99713e448114a6503d77c35ae492e0a51ce0ae00f86aa376d R a0bd12cdd56d5b16b7a743eedb9304c680451fb4d97207416dfc11d8886aaeb6. Aucun test PS4 réel ni promotion automatique.
 
 ## 📄 libxml2 statique 2.15.4
 
