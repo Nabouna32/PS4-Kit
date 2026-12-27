@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.49 | Dernière mise à jour : 2026-12-28 00:38 (Europe/Paris)
+> Version : 1.50 | Dernière mise à jour : 2026-12-28 00:44 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -738,6 +738,18 @@ Hôte C++17/C++20/C API et CMake C/C++ 5/5 deux fois, écriture/lecture Unicode 
 
 > [!WARNING]
 > Sur les cinq témoins principaux OELF Debug (avant et après relocation), llvm-readelf avertit SHT_DYNAMIC/PT_DYNAMIC ; le témoin ID3 séparé et Release ne présentent pas cet avertissement. Il apparaît après conversion create-fself, alors que l'ELF d'entrée ne comporte pas cet avertissement et le vérificateur de segments RW renvoie 0. Anomalie outillage #437 corrigée dans un candidat séparé, D/R revalidés sans avertissement. La qualification porte sur les archives et liaisons, pas l'exécution console.
+
+## 📦 nlohmann/json 3.12.0 (en-têtes C++)
+
+Paquet multi-en-têtes d'origine, source officielle épinglée et signature mainteneur vérifiée, MIT. Aucun binaire artificiel, métadonnées CMake amont et PC relocalisées ; options ABI par défaut explicites (conversions implicites, UDL globaux, diagnostics supplémentaires désactivés). Ne mélanger ni versions ni macros ABI différentes dans la même application.
+
+```bash
+./toolchain/build-nlohmann-json.sh "$ARCHIVE" "$OUTPUT"
+./toolchain/test-nlohmann-json.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig" pkg-config --cflags nlohmann_json
+```
+
+CMake : `find_package(nlohmann_json 3.12.0 EXACT CONFIG REQUIRED PATHS "${JSON_PREFIX}/share/cmake/nlohmann_json" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)`, cible `nlohmann_json::nlohmann_json`. C++17/20 et CMake vérifiés hôte et en liaison Orbis D/R : objets/tableaux, Unicode non ASCII, texte JSON, CBOR et MessagePack, type incorrect et clé absente signalés par exceptions. Hôte 3/3 deux fois ; six OELF D/R puis six depuis préfixe relocalisé, provenance des en-têtes réelle et table dynamique vérifiée. 53 fichiers attestés, manifeste bcac8c038e83080b30dd23701dd062591b89f7ef1ea7b204d67eb9d59e83576c, révision a691d9b. Aucun test PS4 réel ni promotion automatique.
 
 ## 📝 libass statique 0.17.5 / rendu ASS riche
 

@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.66 | Dernière mise à jour : 2026-12-28 00:38 (Europe/Paris)
+> Version : 1.67 | Dernière mise à jour : 2026-12-28 00:44 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [nlohmann/json 3.12.0](docs/sdk-llvm22.md#-nlohmannjson-3120-en-têtes-c) : paquet C++ d'en-têtes générique, formats JSON et binaires, exceptions et liaison Orbis qualifiées.
 - [libass 0.17.5](docs/sdk-llvm22.md#-libass-statique-0175--rendu-ass-riche) : rendu ASS Unicode avec pile typographique riche, ASM et segmentation vérifiés, fermeture statique relocalisée.
 - [libunibreak 8.0.1](docs/sdk-llvm22.md#-libunibreak-statique-801--unicode-1700) : segmentation Unicode17 attestée, conformance hôte et liaison C/C++/CMake relocalisée.
 - [FriBidi 1.0.18 / Unicode18](docs/sdk-llvm22.md#-fribidi-statique-1018--unicode-1800) : corrige tables dist14 périmées, générateurs natifs et tables réellement compilées exactes H/D/R, conformance Unicode18, témoins bidi, OELF et relocation.
