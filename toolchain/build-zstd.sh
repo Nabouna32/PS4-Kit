@@ -25,7 +25,8 @@ if [ "$mode" = host ]; then
     build_type=Release
 else
     export PS4_KIT_MODE="$mode"
-    args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake")
+    # OpenOrbis create-fself ne résout pas les imports faibles optionnels de traces.
+    args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_C_FLAGS=-DZSTD_TRACE=0")
     build_type="${mode^}"
 fi
 cmake -S "$source/build/cmake" -B "$out/build" -G Ninja "${args[@]}" \
@@ -38,6 +39,13 @@ cmake -S "$source/build/cmake" -B "$out/build" -G Ninja "${args[@]}" \
 cmake --build "$out/build" --target libzstd_static --parallel "${JOBS:-3}"
 cmake --install "$out/build"
 test -s "$prefix/lib/libzstd.a"
+if [ "$mode" != host ]; then
+    llvm-nm-22 --undefined-only "$prefix/lib/libzstd.a" > "$out/zstd-undefined.txt"
+    if grep -E '[[:space:]]ZSTD_trace_' "$out/zstd-undefined.txt"; then
+        echo "Imports de traces non résolus : export refusé" >&2
+        exit 1
+    fi
+fi
 test -s "$prefix/include/zstd.h"
 test -s "$prefix/include/zdict.h"
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
