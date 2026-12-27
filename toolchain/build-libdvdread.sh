@@ -50,8 +50,9 @@ meson compile -C "$out/build" -j "${JOBS:-2}"
 meson install -C "$out/build" --no-rebuild
 test -s "$prefix/lib/libdvdread.a"
 grep -Fx '#define DVDREAD_NO_CSS 1' "$out/build/config.h"
-! grep -E '^#define (HAVE_DLFCN_H|HAVE_DVDCSS_DVDCSS_H|HAVE_DVDCSS_DVDCPXM_H) 1' "$out/build/config.h"
+if grep -E '^#define (HAVE_DLFCN_H|HAVE_DVDCSS_DVDCSS_H|HAVE_DVDCSS_DVDCPXM_H) 1' "$out/build/config.h"; then exit 1; fi
 llvm-nm-22 --undefined-only "$prefix/lib/libdvdread.a" > "$out/undefined.txt"
-! grep -Ei ' U (dlopen|dlsym|dlclose|dvdcss_|dvdcpxm_|getmntent|getmntent_r|getfsfile|setmntent)' "$out/undefined.txt"
-! strings "$prefix/lib/libdvdread.a" | grep -E 'libdvdcss\.(so|dylib)|libdvdcss-2\.dll|dvdcss_open_stream|dvdcss_crack|Attempting to use device'
+if grep -Ei ' U (dlopen|dlsym|dlclose|dvdcss_|dvdcpxm_|getmntent|getmntent_r|getfsfile|setmntent)' "$out/undefined.txt"; then exit 1; fi
+strings "$prefix/lib/libdvdread.a" > "$out/strings.txt"
+if grep -E 'libdvdcss\.(so|dylib)|libdvdcss-2\.dll|dvdcss_open_stream|dvdcss_crack|Attempting to use device' "$out/strings.txt"; then exit 1; fi
 printf 'Préfixe de travail libdvdread sans déchiffrement : %s\n' "$prefix"
