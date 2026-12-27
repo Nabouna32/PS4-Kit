@@ -1,6 +1,6 @@
 # 🎨 Mesa EGL/GLES — qualification hors écran
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-27 22:15 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -43,7 +43,7 @@ des variables ci-dessous sont des chemins absolus distincts :
 - WORK : dossier candidat Mesa ; RUNTIME : résultat de `./ps4-kit build-runtime` ;
 - C_INPUTS : openorbis-link-inputs issu de `./ps4-kit inputs` ;
 - OPENORBIS : archive OpenOrbis 0.5.4 verrouillée ;
-- ZLIB : archive zlib-1.3.tar.xz verrouillée.
+- ZLIB : archive zlib-1.4.tar.xz verrouillée.
 
 Dans un WORK neuf, récupérer le tag verrouillé dans WORK/mesa-stable, vérifier
 son commit, puis appliquer dans l'ordre gpu/mesa-patches/*.patch et
@@ -59,17 +59,7 @@ de l'hôte ; seuls les headers libdrm sont consommés côté cible.
 Reconstruire zlib depuis l'archive vérifiée SHA-512, dans un dossier distinct :
 
 ```bash
-tar -xJf "$ZLIB" -C "$WORK"
-flags="--target=x86_64-pc-freebsd12-elf -D_GNU_SOURCE -D__PS4__ -D__ORBIS__ -D__OPENORBIS__ -fPIC -march=btver2 -fshort-wchar --sysroot=$RUNTIME/base -isystem $RUNTIME/sysroot/libc-overlay -isystem $RUNTIME/base/include"
-cmake -S "$WORK/zlib-1.3" -B "$WORK/zlib-build" -G Ninja \
-  -DCMAKE_SYSTEM_NAME=FreeBSD -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
-  -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=/usr/bin/clang-22 \
-  -DCMAKE_AR=/usr/bin/llvm-ar-22 -DCMAKE_RANLIB=/usr/bin/llvm-ranlib-22 \
-  -DCMAKE_C_FLAGS="$flags" -DZLIB_BUILD_EXAMPLES=OFF
-cmake --build "$WORK/zlib-build" --target zlibstatic
-mkdir -p "$WORK/target-zlib/lib" "$WORK/target-zlib/include"
-cp "$WORK/zlib-build/libz.a" "$WORK/target-zlib/lib/"
-cp "$WORK/zlib-1.3/zlib.h" "$WORK/zlib-build/zconf.h" "$WORK/target-zlib/include/"
+JOBS=2 bash gpu/prepare-orbis-stat72.sh "$WORK" "$RUNTIME" "$ZLIB"
 ```
 
 Le script ne télécharge rien, vérifie les entrées préparées, écrit le fichier

@@ -301,7 +301,7 @@ def metadata(output, archives):
         ("ps4kit-graphics", "26.0.8", tokens, ""),
         ("egl", "1.5", [], "ps4kit-graphics"),
         ("glesv2", "3.2", [], "ps4kit-graphics"),
-        ("zlib", "1.3", ["-lz"], ""),
+        ("zlib", graphics.LOCK["zlib"]["version"], ["-lz"], ""),
     ):
         (pc / (package + ".pc")).write_text(prefix + "\nName: " + package +
             "\nDescription: PS4 Kit target library\nVersion: " + version +
@@ -469,7 +469,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
               output / "licenses/LLVM-LICENSE")
     copy_tree(work / "mesa-stable/licenses", output / "licenses/Mesa")
     copy_file(work / "mesa-stable/docs/license.rst", output / "licenses/Mesa-license.rst")
-    copy_file(work / "zlib-1.3/LICENSE", output / "licenses/zlib-LICENSE")
+    copy_file(work / ("zlib-" + graphics.LOCK["zlib"]["version"]) / "LICENSE", output / "licenses/zlib-LICENSE")
     metadata(output, archives)
     record = {"schema_version": 2,
               "kit_commit": run("git", "rev-parse", "HEAD").strip(),

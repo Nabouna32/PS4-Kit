@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.33 | Dernière mise à jour : 2026-12-27 21:32 (Europe/Paris)
+> Version : 1.34 | Dernière mise à jour : 2026-12-27 22:15 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -76,6 +76,18 @@ args=(--workspace "$WORK" --runtime "$RUNTIME" --c-inputs "$C_INPUTS" --openorbi
 - Pour remplacer la sonde EGL intégrée, passer `--probe /chemin/main.c` à `mesa`. La preuve enregistre l’empreinte du fichier.
 - Pour reconstruire les objets du runtime séparément, utiliser `./ps4-kit runtime --sdk "$SDK" --output "$OUT"`. Lier ensuite `$OUT/lib/libps4kit-presenter.a` à la place de l’archive de l’export pour utiliser les modifications VideoOut. Une modification des wrappers exige un nouvel export complet.
 - Le fichier `link.x` de l’export aligne le segment TLS sur 32 octets. Avec un runtime reconstruit séparément, utiliser `$OUT/link.x` avec les objets de ce même dossier.
+
+## 🗜️ zlib 1.4 : fournisseur unique du SDK
+
+Le [verrou Mesa](../gpu/orbis-mesa.lock.json) fixe la version de zlib, archive et signature amont, notice et hashes de l'archive Orbis et des deux en-têtes. La [recette unique](../gpu/prepare-orbis-stat72.sh) prépare cette archive statique. Le PC de qualification et le PC exporté dérivent la version du verrou ; ni seconde bibliothèque publique ni substitution par zlib hôte. Aucun ancien SDK n'est modifié.
+
+Les zlib 1.3 et 1.4 compilées pour Orbis exposent respectivement 104 et 113 symboles externes : tous les symboles anciens sont conservés. Comparaison des layouts C cible : z_stream 112, gz_header 80 et z_off_t 8 octets, alignements et offsets identiques. Cette compatibilité de liaison n'implique pas que les paquets déjà verrouillés sur l'ancienne archive deviennent interchangeables.
+
+Le [témoin](../toolchain/test-zlib-sdk.sh) teste sur hôte C/C++/CMake la compression historique et les API _z, CRC, gzip seek/relecture de données synthétiques ; en Debug et Release il lie et convertit le même code en OELF sans exécution cible. Le générateur d'export vérifie la fermeture Mesa reconstruite. La validation matérielle reste ⚪.
+
+### 🔄 Migration coordonnée des consommateurs
+
+Vérifier le manifeste du nouveau SDK ; garder son chemin immuable. Requalifier OpenSSL et libxml2 en premier, puis libxslt/libbluray, libcurl/FFmpeg/librtmp, CPython et le profil typographique riche. Les paquets existants dans les sections ci-dessous décrivent leurs versions réellement qualifiées (1.3 cible, 1.3.1 hôte le cas échéant), pas une déclaration de compatibilité avec 1.4. Exiger les nouveaux hashes de chaque fermeture et métadonnée PC/CMake, reconstruire uniquement les fournisseurs concernés. Ne jamais substituer le nouveau libz.a à l'ancien dans un SDK ou retagger une preuve. Changer le verrou de l'application uniquement après compilation et vérification de toute sa fermeture. Revenir au chemin SDK et aux paquets précédents en cas d'échec. Pas de promotion automatique.
 
 ## Déclarations libc pour les consommateurs
 

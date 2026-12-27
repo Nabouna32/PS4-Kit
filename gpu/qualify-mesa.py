@@ -113,6 +113,9 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
     for name, sha in proof["openorbis_inputs"].items():
         require(digest(c_inputs / name) == sha, f"C input differs: {name}")
     require(digest(archive) == LOCK["runtime"]["openorbis_sha256"], "OpenOrbis digest differs")
+    zlib = LOCK["zlib"]
+    require(digest(work / ("zlib-" + zlib["version"]) / "LICENSE") == zlib["license_sha256"],
+            "zlib license differs from lock")
     for name, sha in LOCK["zlib"]["outputs_sha256"].items():
         require(digest(work / "target-zlib" / name) == sha, f"zlib output differs: {name}")
     for name, entry in LOCK["host_packages"].items():
@@ -165,7 +168,7 @@ def build(work, runtime, c_inputs, jobs):
                 f"Version: 2.4.134\nCflags: -I{drm} -I{drm}/libdrm\nLibs:\n")
     write_exact(pc / "zlib.pc",
                 f"prefix={zlib}\nName: zlib\nDescription: zlib rebuilt for Orbis\n"
-                f"Version: 1.3\nLibs: -L{zlib}/lib -lz\nCflags: -I{zlib}/include\n")
+                f'Version: {LOCK["zlib"]["version"]}\nLibs: -L{zlib}/lib -lz\nCflags: -I{zlib}/include\n')
     env = os.environ.copy()
     for key in ("CFLAGS", "CPPFLAGS", "CXXFLAGS", "LDFLAGS", "CPATH", "C_INCLUDE_PATH",
                 "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "PKG_CONFIG_PATH", "PKG_CONFIG_LIBDIR",

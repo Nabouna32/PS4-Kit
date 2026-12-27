@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.25 | Dernière mise à jour : 2026-12-27 22:07 (Europe/Paris)
+> Version : 1.26 | Dernière mise à jour : 2026-12-27 22:15 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
@@ -17,12 +17,12 @@ Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique
 | Images et textes | SDL2_image, PNG/JPEG/WebP, FreeType et Fontconfig statiques | [Images](images.md), [fournisseurs](sdk-llvm22.md) ; profil typographique riche à compléter. |
 | Disques et médias | UDF, DVDRead/DVDNav, callbacks filesystem virtuel, libbluray sur fournisseurs Kit | [Lecteurs et preuves](video-codecs.md) ; lecture DVD-Video/BDMV synthétique hors console, ni lecteur physique ni menus BD-J qualifiés. |
 | Réseau | TLS OpenSSL/GnuTLS, libmicrohttpd HTTPS, HTTP/2, SMB2/3, curl moderne, RTMP/RTMPS | [Contrats réseau](network-contract.md) ; modes et protocoles testés précisés, pas de service actif par défaut. NFS générique reste à qualifier. |
-| Données et compression | SQLite, Expat, libxml2, libxslt, XZ, BZip2, Brotli, Zstd | [Fournisseurs](sdk-llvm22.md) ; zlib du socle en cours de modernisation, aucun export actif remplacé. |
+| Données et compression | SQLite, Expat, libxml2, libxslt, XZ, BZip2, Brotli, Zstd | [Fournisseurs](sdk-llvm22.md) ; zlib 1.4 du nouveau SDK qualifiée en construction/liaison, aucun export actif remplacé. |
 | Python | CPython statique, libffi pour les appels, bibliothèque standard et dépendances | [Fournisseurs](sdk-llvm22.md) ; extensions natives dynamiques et closures non exposées, contrat runtime [#357](https://github.com/Nabouna32/PS4-Kit/issues/357) à qualifier. |
 
 **Comment lire cet état :** « qualifié hors console » indique les preuves hôtes et/ou liaisons Orbis D/R documentées pour chaque fournisseur ; ce n'est pas une garantie de fonctionnement sur PS4. Les [changements](../CHANGELOG.md) et les guides spécialisés donnent les versions et recettes exactes, la [grille permanente](a-tester.md) conserve les essais matériels à réaliser et leurs résultats. Ne pas dupliquer ces inventaires dans les descriptions générales.
 
-**Priorités ouvertes :** [moderniser zlib et qualifier un nouvel export](https://github.com/Nabouna32/PS4-Kit/issues/395), [fermeture typographique complète](https://github.com/Nabouna32/PS4-Kit/issues/389), [compléter les capacités optiques](https://github.com/Nabouna32/PS4-Kit/issues/368), [interfaces protégées officiellement accessibles](https://github.com/Nabouna32/PS4-Kit/issues/335) et [préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149). Aucune utilisation de LibJbc : [mécanisme optionnel retiré des nouveaux exports](https://github.com/Nabouna32/PS4-Kit/pull/400). Aucun contournement de protection.
+**Priorités ouvertes :** migration des fournisseurs vers le SDK zlib 1.4 (voir le [guide](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk)), [fermeture typographique complète](https://github.com/Nabouna32/PS4-Kit/issues/389), [compléter les capacités optiques](https://github.com/Nabouna32/PS4-Kit/issues/368), [interfaces protégées officiellement accessibles](https://github.com/Nabouna32/PS4-Kit/issues/335) et [préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149). Aucune utilisation de LibJbc : [mécanisme optionnel retiré des nouveaux exports](https://github.com/Nabouna32/PS4-Kit/pull/400). Aucun contournement de protection.
 
 Mettre à jour cette vue lorsque l'état d'un domaine change ; conserver les résultats, paramètres et versions détaillés dans le guide canonique concerné.
 
