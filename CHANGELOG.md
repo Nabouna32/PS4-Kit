@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.55 | Dernière mise à jour : 2026-12-27 23:25 (Europe/Paris)
+> Version : 1.56 | Dernière mise à jour : 2026-12-27 23:29 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [pugixml 1.16 statique](docs/sdk-llvm22.md#-pugixml-statique-116) : DOM/XPath C++17/C++20, UTF-8/UTF-16, métadonnées PC/CMake et profils H/D/R relocalisés, aucun test console.
 - [Fontconfig 2.18.2 riche](docs/sdk-llvm22.md) : fermeture finale FT/HB, zlib1.4 et Expat exacts ; recherche de polices et cache hôte, D/R relocalisés, ancien autonome revalidé, cycle #389 complet sans promotion automatique.
 - [Paire FreeType/HarfBuzz riche finale](docs/sdk-llvm22.md#-paire-finale-riche-freetype-2150--harfbuzz-1520) : cycle statique fermé, sans archive FT bootstrap, 55 appels réels hb_shape depuis auto-hint FT sur hôte, glyphes/PNG/vector/subset, H/D/R relocalisés et source CMake vérifiées. Fontconfig final à suivre.
 - [HarfBuzz 15.2.0 intermédiaire](docs/sdk-llvm22.md#-harfbuzz-1520--étape-intermédiaire-du-profil-typographique-riche) : shaping latin/arabe, SVG/PDF, raster PNG et subset hôte, D/R relocalisés, dix archives exactes. Étape avant FreeType final, aucune promotion runtime.
