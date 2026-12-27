@@ -19,6 +19,9 @@ extern "C" {
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <fcntl.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 typedef struct {
     enum AVCodecID codec;
@@ -142,6 +145,86 @@ end:
     return status;
 }
 
+static int subtitle(const char *file)
+{
+    AVFormatContext *fmt = NULL;
+    AVCodecContext *ctx = NULL;
+    AVPacket *pkt = NULL;
+    AVSubtitle sub = {0};
+    const AVCodec *decoder = avcodec_find_decoder_by_name("subrip");
+    int stream, got = 0, status = 1;
+    if (!decoder || avformat_open_input(&fmt, file, NULL, NULL) < 0
+        || avformat_find_stream_info(fmt, NULL) < 0) goto end;
+    stream = av_find_best_stream(fmt, AVMEDIA_TYPE_SUBTITLE, -1, -1, NULL, 0);
+    if (stream < 0 || fmt->streams[stream]->codecpar->codec_id != AV_CODEC_ID_SUBRIP
+        || !(ctx = avcodec_alloc_context3(decoder))) goto end;
+    if (avcodec_parameters_to_context(ctx, fmt->streams[stream]->codecpar) < 0) goto end;
+    ctx->pkt_timebase = fmt->streams[stream]->time_base;
+    if (avcodec_open2(ctx, decoder, NULL) < 0 || !(pkt = av_packet_alloc())
+        || av_read_frame(fmt, pkt) < 0 || pkt->stream_index != stream) goto end;
+    if (av_rescale_q(pkt->pts, ctx->pkt_timebase, (AVRational){1,1000}) != 1000
+        || av_rescale_q(pkt->duration, ctx->pkt_timebase, (AVRational){1,1000}) != 1500
+        || avcodec_decode_subtitle2(ctx, &sub, &got, pkt) < 0 || !got
+        || sub.num_rects != 1 || !sub.rects[0]->ass
+        || !strstr(sub.rects[0]->ass, "PS4-Kit test")) goto end;
+    av_packet_unref(pkt);
+    if (av_read_frame(fmt, pkt) != AVERROR_EOF) goto end;
+    status = 0;
+end:
+    fprintf(stderr, "SubRip texte synthétique, PTS 1000 ms, durée 1500 ms : %s\n",
+            status ? "ECHEC" : "OK");
+    avsubtitle_free(&sub); av_packet_free(&pkt); avcodec_free_context(&ctx);
+    avformat_close_input(&fmt);
+    return status;
+}
+
+static int protocols(void)
+{
+    const char *name;
+    void *state = NULL;
+    int file = 0, http = 0, https = 0, tcp = 0;
+    while ((name = avio_enum_protocols(&state, 0))) {
+        if (!strcmp(name, "file")) file = 1;
+        if (!strcmp(name, "http")) http = 1;
+        if (!strcmp(name, "https")) https = 1;
+        if (!strcmp(name, "tcp")) tcp = 1;
+    }
+    fprintf(stderr, "Protocoles déclarés file/http/https/tcp : %d/%d/%d/%d (aucune connexion)\n",
+            file, http, https, tcp);
+    return !(file && http && https && tcp);
+}
+
+/* Symboles internes du contrat réseau vérifiés dans ce témoin de fournisseur,
+ * sans adresse, bind, écoute ni connexion. Les applications n'en dépendent pas. */
+#ifdef __cplusplus
+extern "C" {
+#endif
+int ff_socket(int af, int type, int proto, void *logctx);
+int ff_socket_nonblock(int socket, int enable);
+#ifdef __cplusplus
+}
+#endif
+
+static int socket_flags(void)
+{
+    int fd = ff_socket(AF_INET, SOCK_STREAM, 0, NULL);
+    if (fd < 0) return 1;
+    int flags = fcntl(fd, F_GETFD, 0);
+    int status = 1;
+    if (flags < 0 || !(flags & FD_CLOEXEC)) goto end;
+    if (ff_socket_nonblock(fd, 1) < 0) goto end;
+    flags = fcntl(fd, F_GETFL, 0);
+    if (flags < 0 || !(flags & O_NONBLOCK)) goto end;
+    if (ff_socket_nonblock(fd, 0) < 0) goto end;
+    flags = fcntl(fd, F_GETFL, 0);
+    if (flags < 0 || (flags & O_NONBLOCK)) goto end;
+    status = 0;
+end:
+    if (close(fd) != 0) status = 1;
+    fprintf(stderr, "Drapeaux socket non connectée relus : %s\n", status ? "ECHEC" : "OK");
+    return status;
+}
+
 int main(int argc, char **argv)
 {
     /* Les six archives doivent intervenir dans la liaison. */
@@ -150,7 +233,8 @@ int main(int argc, char **argv)
         AV_PIX_FMT_YUV420P, SWS_BILINEAR, NULL, NULL, NULL);
     if (!graph || !scale) return 1;
     avfilter_graph_free(&graph); sws_freeContext(scale);
-    if (argc != 7) return 2;
+    if (argc != 8) return 2;
+    if (protocols() || socket_flags() || subtitle(argv[7])) return 1;
     printf("%s\n%s\n", av_version_info(), avcodec_license());
     Test tests[] = {
         {AV_CODEC_ID_H264,NULL,"3ba3474da6551c7dd5e6a6c22140f57c18661c492b43b5090d8796f71ed8bcad",64,48,AV_PIX_FMT_YUV420P},

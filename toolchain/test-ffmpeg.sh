@@ -50,6 +50,7 @@ paths+=("$openssl/lib/libssl.a" "$openssl/lib/libcrypto.a" "$dav1d/lib/libdav1d.
         "$bzip2/lib/libbz2.a" "$xz/lib/liblzma.a" "$zliblib")
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
+printf '1\n00:00:01,000 --> 00:00:02,500\nPS4-Kit test\n\n' > "$tmp/synthetic.srt"
 check_trace() {
     local trace=$1 archive selected
     for archive in "${paths[@]}"; do
@@ -68,7 +69,7 @@ check_binary() {
     if [ "$mode" = host ]; then
         timeout 30 "$binary" "$fixtures/ffmpeg-fixtures/h264.mp4" "$fixtures/ffmpeg-fixtures/vp9.webm" \
             "$fixtures/ffmpeg-fixtures/pcm.wav" "$fixtures/ffmpeg-fixtures/aac.m4a" \
-            "$fixtures/av1-fixtures/synthetic8.ivf" "$fixtures/av1-fixtures/synthetic10.ivf"
+            "$fixtures/av1-fixtures/synthetic8.ivf" "$fixtures/av1-fixtures/synthetic10.ivf" "$tmp/synthetic.srt"
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"

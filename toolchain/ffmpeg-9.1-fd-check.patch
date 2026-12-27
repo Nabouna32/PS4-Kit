@@ -1,0 +1,129 @@
+--- a/libavformat/network.c
++++ b/libavformat/network.c
+@@ -33,6 +33,9 @@
+ #include <sys/eventfd.h>
+ #endif
+ #include "network.h"
++#if !HAVE_WINSOCK2_H
++#include "ps4kit-fd.h"
++#endif
+ #include "tls.h"
+ #include "url.h"
+ #include "libavutil/avassert.h"
+@@ -313,13 +316,27 @@
+ #endif
+     {
+         fd = socket(af, type, proto);
+-#if HAVE_FCNTL
++#if HAVE_FCNTL && HAVE_WINSOCK2_H
+         if (fd != -1) {
+             if (fcntl(fd, F_SETFD, FD_CLOEXEC) == -1)
+                 av_log(logctx, AV_LOG_DEBUG, "Failed to set close on exec\n");
+         }
+ #endif
+     }
++#if !HAVE_WINSOCK2_H
++    if (fd >= 0) {
++        int close_error;
++        fd = ps4_kit_fd_prepare_new(fd, -1, &close_error);
++        if (fd < 0) {
++            int error = errno;
++            av_log(logctx, AV_LOG_ERROR, "Socket descriptor flags not verified: %s\n", av_err2str(AVERROR(error)));
++            if (close_error)
++                av_log(logctx, AV_LOG_ERROR, "Socket close failed: %s\n", av_err2str(AVERROR(close_error)));
++            errno = error;
++            return -1;
++        }
++    }
++#endif
+ #ifdef SO_NOSIGPIPE
+     if (fd != -1) {
+         if (setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &(int){1}, sizeof(int))) {
+@@ -360,9 +377,21 @@
+     ret = accept(fd, NULL, NULL);
+     if (ret < 0)
+         return ff_neterrno();
++#if !HAVE_WINSOCK2_H
++    {
++        int close_error;
++        ret = ps4_kit_fd_prepare_new(ret, 1, &close_error);
++        if (ret < 0) {
++            int error = ff_neterrno();
++            if (close_error)
++                av_log(h, AV_LOG_ERROR, "Accepted socket close failed: %s\n", av_err2str(AVERROR(close_error)));
++            return error;
++        }
++    }
++#else
+     if (ff_socket_nonblock(ret, 1) < 0)
+         av_log(h, AV_LOG_DEBUG, "ff_socket_nonblock failed\n");
+-
++#endif
+     return ret;
+ }
+ 
+@@ -387,7 +416,7 @@
+     socklen_t optlen;
+ 
+     if (ff_socket_nonblock(fd, 1) < 0)
+-        av_log(h, AV_LOG_DEBUG, "ff_socket_nonblock failed\n");
++        return ff_neterrno();
+ 
+     while ((ret = connect(fd, addr, addrlen))) {
+         ret = ff_neterrno();
+@@ -491,7 +520,13 @@
+     attempt->deadline_us = av_gettime_relative() + timeout_ms * 1000;
+     attempt->addr = ai;
+ 
+-    ff_socket_nonblock(attempt->fd, 1);
++    if (ff_socket_nonblock(attempt->fd, 1) < 0) {
++        ret = ff_neterrno();
++        if (closesocket(attempt->fd) != 0)
++            av_log(h, AV_LOG_ERROR, "Socket close failed: %s\n", av_err2str(ff_neterrno()));
++        attempt->fd = -1;
++        return ret;
++    }
+ 
+     if (customize_fd) {
+         ret = customize_fd(customize_ctx, attempt->fd, ai->ai_family);
+--- a/libavformat/os_support.c
++++ b/libavformat/os_support.c
+@@ -41,6 +41,9 @@
+ #endif /* !HAVE_POLL_H */
+ 
+ #include "network.h"
++#if !HAVE_WINSOCK2_H
++#include "ps4kit-fd.h"
++#endif
+ 
+ #if !HAVE_GETADDRINFO
+ #if !HAVE_INET_ATON
+@@ -214,10 +217,7 @@
+     u_long param = enable;
+     return ioctlsocket(socket, FIONBIO, &param);
+ #else
+-    if (enable)
+-        return fcntl(socket, F_SETFL, fcntl(socket, F_GETFL) | O_NONBLOCK);
+-    else
+-        return fcntl(socket, F_SETFL, fcntl(socket, F_GETFL) & ~O_NONBLOCK);
++    return ps4_kit_fd_set_nonblocking(socket, enable);
+ #endif /* HAVE_WINSOCK2_H */
+ }
+ 
+--- a/libavformat/whip.c
++++ b/libavformat/whip.c
+@@ -1289,7 +1289,13 @@
+     }
+ 
+     /* Make the socket non-blocking, set to READ and WRITE mode after connected */
+-    ff_socket_nonblock(ffurl_get_file_handle(whip->udp), 1);
++    if (ff_socket_nonblock(ffurl_get_file_handle(whip->udp), 1) < 0) {
++        ret = ff_neterrno();
++        int close_error = ffurl_closep(&whip->udp);
++        if (close_error < 0)
++            av_log(whip, AV_LOG_ERROR, "UDP close failed: %s\n", av_err2str(close_error));
++        goto end;
++    }
+     whip->udp->flags |= AVIO_FLAG_READ | AVIO_FLAG_NONBLOCK;
+ 
+     if (whip->state < WHIP_STATE_UDP_CONNECTED)
