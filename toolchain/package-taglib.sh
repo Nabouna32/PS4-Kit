@@ -19,10 +19,12 @@ cp "$out/utfcpp-manifest" "$prefix/share/taglib-utfcpp-manifest.sha256"
 printf '%s\n' "$mode" > "$prefix/share/taglib-profile"
 for name in taglib taglib_c; do
     pc="$prefix/lib/pkgconfig/$name.pc"
+    if [ "$name" = taglib_c ]; then cp "$out/build/bindings/c/taglib_c.pc" "$pc"; else cp "$out/build/taglib.pc" "$pc"; fi
     sed -i 's|^prefix=.*$|prefix=${pcfiledir}/../..|;s/^Requires.private: zlib$/Requires.private: zlib = 1.4/;s/^Cflags:.*/& -DTAGLIB_STATIC/' "$pc"
 done
 cp "$toolchain/taglib-profile.cmake" "$prefix/lib/cmake/taglib/"
 config="$prefix/lib/cmake/taglib/taglib-config.cmake"
+cp "$out/build/taglib-config.cmake" "$config"
 sed -i '1i include("${CMAKE_CURRENT_LIST_DIR}/taglib-profile.cmake")' "$config"
 cp "$toolchain/taglib-config.sh" "$prefix/bin/taglib-config"
 chmod +x "$prefix/bin/taglib-config"
