@@ -228,6 +228,14 @@
 +        disc_close(&p);
 +        return NULL;
 +    }
+@@ -622 +637,6 @@
+-    cache_home = file_get_cache_home();
++    const char *explicit_root = getenv("LIBBLURAY_PROPERTIES_ROOT");
++    if (!explicit_root || explicit_root[0] != '/') {
++        BD_DEBUG(DBG_FILE | DBG_CRIT, "Disc properties disabled: explicit absolute LIBBLURAY_PROPERTIES_ROOT required\n");
++        return NULL;
++    }
++    cache_home = strdup(explicit_root);
 --- a/src/libbluray/bluray.c
 +++ b/src/libbluray/bluray.c
 @@ -993,15 +993,2 @@

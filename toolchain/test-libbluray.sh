@@ -38,6 +38,9 @@ if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
     cc=clang-22; cxx=clang++-22
     args=(-DCMAKE_C_COMPILER=clang-22)
+    mkdir "$tmp/home" "$tmp/cache"
+    export HOME="$tmp/home" XDG_CACHE_HOME="$tmp/cache" XDG_DATA_HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/home"
+    unset LIBBLURAY_PROPERTIES_ROOT FONTCONFIG_FILE FONTCONFIG_PATH XML_CATALOG_FILES
     "$toolchain/make-test-bluray-fixture.sh" "$ffmpeg" "$muxer" "$generator" "$tmp"
 else
     case "$mode" in debug|release) ;; *) exit 2;; esac
@@ -58,6 +61,7 @@ check_binary() {
             timeout 15 "$binary" "$source" "$tmp/disc" "$tmp/disc.iso" "$tmp/disc/BDMV/STREAM/00000.m2ts" metadata
         done
         (cd "$tmp"; sha256sum -c image.sha256)
+        test -z "$(find "$tmp/home" "$tmp/cache" -type f -print -quit)"
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
