@@ -30,6 +30,25 @@ else
     args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
     zliblib="$sdk/lib/libz.a"; zlibinc="$sdk/include"; zlibpc="$sdk/lib/pkgconfig"
     zlibversion=1.3
+    # FindIconv ne sonde pas libc sous CMAKE_SYSTEM_NAME=Generic.
+    # Vérifier réellement les trois fonctions avec le pilote Orbis avant
+    # de déclarer ce résultat au module CMake (aucune exécution cible).
+    cat > "$out/iconv-probe.c" <<'PROBE'
+#include <iconv.h>
+#include <stddef.h>
+int main(void) {
+    char input[] = "x", output[8];
+    char *in = input, *out = output;
+    size_t il = 1, ol = sizeof(output);
+    iconv_t cd = iconv_open("UTF-8", "ISO-8859-1");
+    if (cd == (iconv_t)-1) return 1;
+    size_t rc = iconv(cd, &in, &il, &out, &ol);
+    return iconv_close(cd) || rc == (size_t)-1;
+}
+PROBE
+    "$sdk/bin/ps4-kit-cc" -Werror "$out/iconv-probe.c" -Wl,-t -o "$out/iconv-probe" > "$out/iconv-link.trace" 2>&1
+    grep -F "$sdk/lib/libc.a" "$out/iconv-link.trace"
+    args+=(-DIconv_IS_BUILT_IN=TRUE)
 fi
 test -s "$zliblib"
 export PKG_CONFIG_LIBDIR="$zlibpc"
