@@ -70,3 +70,43 @@ Le préfixe fournit libdav1d.a, en-têtes/version (API 7.0.0), configuration CMa
 Sur WSL le 27 décembre 2026 : hôte/Debug/Release construits avec SDK b72030c (LLVM 22.1.2) et ASM contrôlée. [Adaptation Orbis](../toolchain/dav1d-1.5.5-orbis-affinity.patch) : le triplet FreeBSD ne remplace pas le typedef cpu_set_t de la libc Kit par cpuset_t. Audit du SDK b72030c : libc.a(affinity.lo), pthread_getaffinity_np retourne -1, errno ENOSYS, pas de masque d'affinité valide. L'amont contrôle le code de retour avant CPU_COUNT et journalise l'impossibilité ; mode par défaut un thread (n_threads=0). Pour profiter du multithreading en cible, le consommateur doit choisir explicitement n_threads selon les ressources CPU autorisées et mesurer réellement. Aucun nombre magique ni affinité simulée.
 
 Le [témoin](../toolchain/test-dav1d.c) décode deux [mires AV1 synthétiques](../toolchain/test-dav1d-fixtures.h), 3 images de 32×24, 8/10 bits, générées avec FFmpeg 7.0.2 testsrc2/libaom-av1. Références libaom et libdav1d hôte préexistant identiques ; codes de retour et dimensions contrôlés, plans visibles sans padding, 2 threads explicites et trois masques CPU (C pur, SSE2/SSSE3/SSE4.1 seulement, détection native). Trois exécutions C/C++/CMake du candidat hôte : 18 sorties YUV et SHA-256 exacts (8 bits 86b9d9a3c2e079dc8aba5e7f163dcf2ade0a1293769ceb4778bf5e4c063cb1a9, 3456 octets ; 10 bits 5ded9121b7885caa2e13e9d44b1cfdbc566eba5cb6410573cb43b254701ca7bf, 6912 octets). Environ 10 ms pour un témoin 6 décodages minuscules sur hôte (avec sorties); pas un benchmark ni une mesure Jaguar. Six OELF C/C++/CMake Debug/Release, puis six depuis préfixes relocalisés : conformes. Aucun test PS4 réel, débit 720p/1080p/4K et performance/thermique Jaguar inconnus ; voir [grille permanente](a-tester.md), #188 et intégration FFmpeg #367.
+
+## 🎬 FFmpeg statique 9.1
+
+[Fournisseur facultatif générique](../toolchain/build-ffmpeg.sh), source [FFmpeg 9.1](https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz), SHA-256 1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433, signature GPG traditionnelle FCF986EA15E6E293A5644F10B4322F04D67658D8 vérifiée avec clé officielle (signature PQ non vérifiée). Aucun CLI, aucun binaire tiers distribué ; conserver les notices, sources et adaptations correspondantes.
+
+### 📦 Contrat du paquet
+
+Six archives statiques : avformat 63.16.100, avcodec 63.24.100, avfilter 12.8.100, avutil 61.19.100, swscale 10.5.100, swresample 7.6.100. Choisir explicitement le profil `lgpl3` (sans composants GPL) ou `gpl3` (GPL version 3 ou ultérieure). OpenSSL 3 exige le contrat version3 ; aucun nonfree ni autodétection de fournisseurs. Respecter les obligations applicables à la redistribution des archives liées statiquement (sources correspondantes, notices et, selon profil, conformité GPL de l'ensemble ou possibilité de relier une application LGPL à une variante modifiée, y compris les conditions de débogage). Aucune publication binaire.
+
+Dépendances exactes : OpenSSL 3.5.10, dav1d 1.5.5, bzip2 1.0.8, liblzma 5.8.5, zlib du SDK (1.3 ; hôte 1.3.1), iconv et pthreads du socle, LLVM 22/NASM 3.01, configuration cible x86-64 btver2 (Jaguar) et dispatch CPU. SceNet explicite seulement cible ; atomic/dl hôtes si requis. HTTP(S) natif OpenSSL compilé, libcurl transport explicitement OFF tant que #361 n'est pas entièrement qualifiée. Pas de libpostproc dans FFmpeg amont 9.x, pas de libavdevice, pas de bibliothèques externes non qualifiées (libass notamment) ni accélération matérielle présumée. Les éventuels ajouts spécifiques, profils et patches des intégrateurs restent chez eux ; aucun remplacement silencieux d'un FFmpeg consommé avec API ou fonctionnalités différentes.
+
+```bash
+./toolchain/build-ffmpeg.sh "$MODE" "$LICENSE_PROFILE" "$SDK" "$FFMPEG_ARCHIVE" \
+    "$OPENSSL_PREFIX" "$DAV1D_PREFIX" "$BZIP2_PREFIX" "$XZ_PREFIX" "$OUTPUT"
+./toolchain/test-ffmpeg.sh "$MODE" "$LICENSE_PROFILE" "$SDK" "$OUTPUT/prefix" \
+    "$OPENSSL_PREFIX" "$DAV1D_PREFIX" "$BZIP2_PREFIX" "$XZ_PREFIX" "$CREATE_FSELF"
+```
+
+Utiliser un dossier neuf par licence et mode. Les manifestes verrouillent les fournisseurs (SHA-256 de leur inventaire vérifié), l'archive et l'en-tête zlib exacts, la configuration des composants et les archives finales. Ils permettent de vérifier et relocaliser les paquets sans présumer une identité binaire entre répertoires de compilation (chemins de debug/configuration). Les métadonnées pkg-config sont relatives, sans objets de démarrage ni préfixes locaux hardcodés ; toujours renseigner explicitement `PKG_CONFIG_LIBDIR` avec le paquet, ses quatre fournisseurs et le répertoire pkg-config zlib du SDK, vider PKG_CONFIG_PATH et utiliser `pkg-config --static --cflags --libs libavfilter libavformat libavcodec libswscale libswresample libavutil`. En hôte, choisir explicitement l'archive zlib (pas un .so). Pour CMake :
+
+```cmake
+set(FFMPEG_LICENSE_PROFILE gpl3) # ou lgpl3 selon le paquet réellement choisi
+set(FFMPEG_OPENSSL_ROOT "${OPENSSL_PREFIX}")
+set(FFMPEG_DAV1D_ROOT "${DAV1D_PREFIX}")
+set(FFMPEG_BZIP2_ROOT "${BZIP2_PREFIX}")
+set(FFMPEG_XZ_ROOT "${XZ_PREFIX}")
+set(FFMPEG_ZLIB_LIBRARY "${SDK}/lib/libz.a")
+set(FFMPEG_ZLIB_HEADER_DIR "${SDK}/include")
+find_package(FFmpeg 9.1 EXACT CONFIG REQUIRED PATHS "${FFMPEG_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE FFmpeg::FFmpeg)
+```
+
+CMake refuse un profil incompatible, une licence non explicitement choisie, un manifeste différent ou une archive manquante. Contrôler aussi les inventaires complets avant déploiement.
+
+### 🧪 Qualification et limites
+
+[Témoins C API](../toolchain/test-ffmpeg.c), trois chemins de consommation C/C++/CMake, [mires originales](../toolchain/fixtures/ffmpeg-fixtures/README.md) dans Git, AV1 réutilisant la source canonique dav1d. H264 MP4 et VP9 WebM : trois images 64×48, YUV420p 13824 octets, SHA-256 de référence exact. PCM WAV mono 48 kHz : 4800 échantillons, SHA-256 exact. AAC : 4800 échantillons, 100 passages positifs par zéro (1 kHz), pic 5091, SHA-256 5e0a7243361ba4d4ffb17f4547245b2f18b1d6df8d318c12c975f15a8c4f1b73 pour GPL3 hôte. L'avertissement amont de timestamps pour les échantillons écartés reste visible ; la vérification n'impose pas les arrondis d'une ancienne version. AV1 libdav1d 8 et 10 bits : trois images 32×24, plans visibles sans padding, hashes exacts du témoin dav1d. SubRip : texte synthétique, PTS 1000 ms, durée 1500 ms, EOF. Les filtres/conversions sont liés et leurs contextes alloués ; pas de benchmark. HEVC compilé mais décodage non testé (ancienne référence inutilisable), ASS/SSA/WebVTT/PGS déclarés, pas de rendu de sous-titres testé.
+
+[Adaptation des sockets](../toolchain/ffmpeg-9.1-fd-check.patch) : le helper FD du Kit contrôle effectivement non-héritage et nonblocage par lecture, modification, relecture ; création/acceptation refusées et fd neuf fermé si état non établi, échec de fermeture visible. Les chemins connect/WHIP ne continuent pas après échec du nonblocage. Le témoin hôte ouvre une socket sans connexion, ni bind, ni écoute, vérifie les drapeaux et ferme ; il énumère file/http/https/tcp mais n'établit aucune connexion. Pas de validation DNS/TLS/streaming, ni de preuve du contrat des descripteurs sur console. L'obstacle transversal #357 reste : fichier et réseau Orbis réels à qualifier avant intégration produit. Aucun test PS4 réel, débit et performance Jaguar non mesurés. Conserver les consommateurs existants jusqu'à qualification de leur profil et des adaptations nécessaires.
