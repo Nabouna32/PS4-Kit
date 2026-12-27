@@ -30,7 +30,8 @@ static int scalar(sqlite3 *db, const char *sql, const char *wanted)
 static int options(void)
 {
     const char *required[] = {
-        "THREADSAFE=1", "OMIT_LOAD_EXTENSION", "ENABLE_FTS3", "ENABLE_FTS5",
+        "THREADSAFE=1", "OMIT_LOAD_EXTENSION", "ENABLE_FTS3", "ENABLE_FTS4", "ENABLE_FTS5",
+        "TEMP_STORE=3", "DEFAULT_MMAP_SIZE=0x10000000", "ENABLE_GEOPOLY",
         "ENABLE_RTREE", "ENABLE_COLUMN_METADATA", "ENABLE_DBSTAT_VTAB",
         "ENABLE_MATH_FUNCTIONS", "ENABLE_SESSION", "ENABLE_PREUPDATE_HOOK"
     };
@@ -71,6 +72,7 @@ static int features(sqlite3 *db)
         !scalar(db, "SELECT count(*) FROM olddocs WHERE olddocs MATCH 'beta'", "1") ||
         exec_sql(db, "CREATE VIRTUAL TABLE geo USING rtree(id,minx,maxx,miny,maxy); INSERT INTO geo VALUES(1,0,10,0,10)") != SQLITE_OK ||
         !scalar(db, "SELECT count(*) FROM geo WHERE minx<=5 AND maxx>=5 AND miny<=5 AND maxy>=5", "1") ||
+        !scalar(db, "SELECT geopoly_contains_point('[[0,0],[10,0],[10,10],[0,10],[0,0]]',5,5)", "2") ||
         !scalar(db, "SELECT count(*)>0 FROM dbstat WHERE name='items'", "1"))
         return 0;
     sqlite3_session *session = NULL;

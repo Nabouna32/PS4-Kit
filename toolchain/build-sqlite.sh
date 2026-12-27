@@ -20,6 +20,7 @@ mkdir -p "$out"
 unzip -q "$archive" -d "$out"
 source="$out/sqlite-amalgamation-3550000"
 prefix="$out/prefix"
+patch --fuzz=0 -p1 -d "$source" < "$toolchain/sqlite-3.55.0-orbis-vfs.patch"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
@@ -48,6 +49,8 @@ grep -Fq 'The author disclaims copyright to this source code' "$source/sqlite3.h
 sed -n '1,10p' "$source/sqlite3.h" > "$prefix/share/licenses/SQLite-source-notice.txt"
 printf '%s\n' '*/' 'https://sqlite.org/copyright.html' >> "$prefix/share/licenses/SQLite-source-notice.txt"
 printf '%s\n' "$mode" > "$prefix/share/sqlite-profile"
+cp "$toolchain/sqlite-3.55.0-orbis-vfs.patch" "$prefix/share/"
+printf '%s\n' 'orbis-vfs-identity-v1' > "$prefix/share/sqlite-vfs-contract"
 cat > "$prefix/share/sqlite-source.sha256" <<'EOF'
 # https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip
 # SHA3-256 officiel : d1ae05ff834bde94ce8d795034d3727ea12fae09711b96703539ba580b824214
