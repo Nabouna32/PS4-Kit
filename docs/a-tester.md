@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.12 | Dernière mise à jour : 2026-12-27 14:09 (Europe/Paris)
+> Version : 1.13 | Dernière mise à jour : 2026-12-27 16:53 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -46,6 +46,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **libffi (appel ABI uniquement)** — Préparer les [sondes C/C++20](network-contract.md) du candidat. Attendre 0 pour les quatre essais d'appel mixte et retour de structure. Aucune allocation ou exécution de closure sur console ; elle nécessite d'abord une qualification séparée des droits W^X.
 - [ ] ⚪ **PKCS#11 statique (témoin expérimental)** — Préparer un paquet de contrôle dédié avec les fichiers synthétiques du [protocole de qualification](network-contract.md), le module de configuration critique et la seule ancre sous `/app0/ps4kit-proof`. Lancer la sonde ; attendre 0 et les deux cycles réussis, avec certificat étranger absent. Ne pas importer de certificat système ni tester TLS ou serveur à partir de cette seule preuve.
 - [ ] ⚪ **GnuTLS statique** — Construire le préfixe autonome de contrôle selon le [contrat réseau](network-contract.md), avec la seule racine de test et la configuration critique ; lancer la sonde, attendre 0. Ensuite, avec un client de test dédié, établir TLS vers un serveur local autorisé, vérifier l’échange chiffré, puis refus du mauvais nom et d’une racine étrangère ; conserver les codes de vérification anonymisés. Aucun TLS Orbis exécuté à ce jour.
+- [ ] ⚪ **libmicrohttpd HTTP/HTTPS** — Préparer une application de contrôle issue du [contrat réseau](network-contract.md), avec certificat synthétique approuvé et client local. Adapter le témoin à l'environnement d'exécution cible ; démarrer uniquement sur boucle locale, vérifier 200/401/404, Basic/Digest SHA-256 avec bons et mauvais identifiants, refus de démarrer HTTPS avec certificat invalide, refus client CA et nom incorrects. Arrêter, constater le refus de connexion TCP, redémarrer puis arrêter. Relever les erreurs et le profil. Ne pas ouvrir de port LAN sans qualification et accord séparés.
 - [ ] ⚪ **Réseau réel** — Vérifier DNS, IPv6, perte et changement d’interface, reconnexion et refus TLS sur service autorisé ([#220](https://github.com/Nabouna32/PS4-Kit/issues/220)). La simulation locale ne couvre pas ces conditions.
 - [ ] ⚪ **Périphériques** — Relever modèle, disposition et connexion USB ou Bluetooth puis vérifier branchement, événements et retrait du clavier ([#213](https://github.com/Nabouna32/PS4-Kit/issues/213)). Contrôler les capacités de manette disponibles ([#217](https://github.com/Nabouna32/PS4-Kit/issues/217)).
 - [ ] ⚪ **[Détection par chemin](volumes.md)** — Comparer les emplacements avant et après branchement. Vérifier que le refus de capacité ne masque pas un dossier accessible et qu’une erreur ne supprime pas les résultats voisins. Relever état et erreur sans conclure à une éjection.

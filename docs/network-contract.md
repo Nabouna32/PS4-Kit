@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-27 14:18 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-27 16:53 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -62,3 +62,29 @@ La [recette TLS autonome](../toolchain/build-tls-prefix.sh) compose GnuTLS **3.8
 Le SDK expose `NL_LOCALE_NAME` et `nl_langinfo_l` (liaison C et C++ vérifiée sans exécution). Le [patch libunistring](../toolchain/libunistring-1.5-orbis-locale.patch) choisit ce contrat sur Orbis plutôt que `querylocale` non déclaré ; aucune locale n’est simulée.
 
 Le préprocesseur Orbis injecte des déclarations avant le test de drapeaux de gnulib ; le [filtre borné des dépendances](../toolchain/filter-gnulib-warning-flags.py) est utilisé pour les trois configure libtasn1/libunistring/libidn2, et le [patch de configure](../toolchain/gnutls-3.8.14-warning-flags.patch) ne conserve que des options -W valides, sans désactiver le diagnostic SDK. Le [namespaceur](../toolchain/namespace-p11kit-static.py) préserve la carte publique amont et renomme les symboles externes privés, évitant les collisions réelles hex_encode, hex_decode et pkix_asn1_tab entre archives. Il vérifie la correspondance des définitions et refuse les collisions fortes. PKCS#11 local et IDNA2008 restent activés ; pas de serveur p11-kit, closures exécutables, DANE, TPM, ni compression optionnelle dans cette composition. La validation TLS et du nom n'est jamais désactivée. Aucun test PS4 réel : TCP, RNG, horloge, magasins de certificats et comportement TLS sur Orbis restent à qualifier.
+
+
+## 🌐 Serveur HTTP/HTTPS embarqué libmicrohttpd (#339)
+
+La [recette libmicrohttpd](../toolchain/build-microhttpd.sh) fournit **GNU libmicrohttpd 1.0.11** statique avec GnuTLS 3.8.14 issu du préfixe TLS précédent, sans le reconstruire ni le dupliquer. L'[archive officielle](https://ftp.gnu.org/gnu/libmicrohttpd/libmicrohttpd-1.0.11.tar.gz) est verrouillée par SHA-256 dans la recette ; signature OpenPGP GNU vérifiée (empreinte D8423BCB326C7907033929C7939E6BE1E29FC3CC). Fonctionnalités : HTTP, HTTPS, Basic et Digest SHA-256, POSIX threads, poll et socketpair sur Orbis, sans epoll. Le lien statique avec HTTPS relève de la LGPL 2.1 ; conserver la notice, le code source correspondant et les obligations de reliaison avant une éventuelle redistribution.
+
+### 📦 Préparer le paquet et le consommateur
+
+- Préparer le SDK et le préfixe TLS du même profil, Clang/LLVM 22, GCC hôte, GNU make, pkg-config et l'archive verrouillée. Aucun téléchargement ni écriture de l'export SDK dans la recette.
+- La commande ci-dessous construit dans un répertoire neuf et produit `OUTPUT/prefix` avec archive, en-tête, notice, métadonnées pkg-config relatives et manifestes SHA-256 (profil, source et identité du préfixe TLS).
+- Conserver les préfixes TLS et MHD séparément, dans des emplacements pérennes distincts par version et profil. Vérifier leurs manifestes avant de déplacer le paquet, et relancer la qualification depuis le nouvel emplacement.
+
+```bash
+bash toolchain/build-microhttpd.sh "$MODE" "$SDK" "$MHD_ARCHIVE" "$TLS_PREFIX" "$OUTPUT"
+bash toolchain/test-microhttpd.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$TLS_PREFIX" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$TLS_PREFIX/lib/pkgconfig"
+pkg-config --static --cflags libmicrohttpd
+pkg-config --static --libs libmicrohttpd
+```
+
+Conserver les archives de la fermeture statique (GnuTLS et ses dépendances privées), les options whole-archive/no-whole-archive de p11-kit et l'encadrement start-group/end-group. Ne pas substituer une bibliothèque hôte ni un autre profil. TLS ne doit jamais provoquer un repli HTTP silencieux : si HTTPS est demandé, une identité serveur absente ou invalide doit empêcher le démarrage.
+
+### 🧪 Qualification
+
+Sur WSL (27 décembre 2026), le script final du commit `206ebe397b49195e1cc159fb404c7ef705e96d88` a compilé et exécuté le témoin hôte avec préfixes MHD et GnuTLS construits localement. HTTP et HTTPS sur boucle locale : réponses 200/401/404, authentification Basic et Digest SHA-256 positive et négative, certificat serveur invalide refusé au démarrage, CA étrangère et mauvais nom refusés (curl 60), arrêt de l'écoute (curl 7) et redémarrage. Certificats et identifiants synthétiques temporaires seulement. Les quatre liens C/C++ Orbis Debug/Release passent `check-oelf` avec symboles MHD, gnutls_handshake et constructeur statique trust. L'exécution sur PS4, le packaging d'une application et l'accessibilité hors boucle locale demeurent non vérifiés ; aucun service activé par le Kit. Voir la [grille permanente](a-tester.md).

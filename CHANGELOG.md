@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.13 | Dernière mise à jour : 2026-12-27 14:09 (Europe/Paris)
+> Version : 1.14 | Dernière mise à jour : 2026-12-27 16:53 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [libmicrohttpd 1.0.11](docs/network-contract.md) : recette statique HTTP/HTTPS, Basic et Digest SHA-256, préfixes par profil ; qualification hôte et liaison C/C++ Orbis, sans activation de serveur ni test console.
 - [GnuTLS 3.8.14](docs/network-contract.md) : préfixe statique autonome avec dépendances épinglées, notices, PKCS#11 local et consommation pkg-config ; sans activation dans l’export SDK ni validation sur console.
 - [FreeType 2.15.0](docs/sdk-llvm22.md) en option pour charger des polices et produire des glyphes sans dépendre de SceFreeType.
 - [libwebp 1.6.0](docs/sdk-llvm22.md) ajoute le décodage et le démultiplexage statiques WebP, seuls ou avec SDL2_image.
