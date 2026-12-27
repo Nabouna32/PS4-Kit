@@ -23,6 +23,7 @@ if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
     export CC=clang-22 CXX=clang++-22
     build_type=Release
+    args+=(-DXZ_TOOL_SCRIPTS=OFF)
 else
     export PS4_KIT_MODE="$mode"
     args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake")
@@ -32,7 +33,7 @@ cmake -S "$source" -B "$out/build" -G Ninja "${args[@]}" \
     -DCMAKE_BUILD_TYPE="$build_type" -DCMAKE_INSTALL_PREFIX="$prefix" \
     -DBUILD_SHARED_LIBS=OFF -DXZ_THREADS=posix -DXZ_NLS=OFF \
     -DXZ_TOOL_XZDEC=OFF -DXZ_TOOL_LZMADEC=OFF -DXZ_TOOL_LZMAINFO=OFF \
-    -DXZ_TOOL_XZ=OFF -DXZ_TOOL_SCRIPTS=OFF -DXZ_DOC=OFF \
+    -DXZ_TOOL_XZ=OFF -DXZ_DOC=OFF \
     -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_INCLUDEDIR=include
 cmake --build "$out/build" --target liblzma --parallel "${JOBS:-3}"
 cmake --install "$out/build" --component liblzma_Development
