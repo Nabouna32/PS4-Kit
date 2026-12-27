@@ -9,7 +9,7 @@
 @@ -95 +95 @@
 -    return 1;
 +    return -1;
-@@ -193,55 +193,25 @@
+@@ -193,55 +193,26 @@
 -static int dvd_read_name(const vm_t *vm, char *name, char *serial, const char *device) {
 -  /* Because we are compiling with _FILE_OFFSET_BITS=64
 -   * all off_t are 64bit.
@@ -88,6 +88,7 @@
 +  Log2(vm, "DVD Title: %s", escaped);
 +  if (serial[0]) {
 +    escaped_strcpy(escaped, serial, 14);
++    escaped[14] = 0;
 +    Log2(vm, "DVD Serial Number: %s", escaped);
 +  }
 @@ -249,6 +218,0 @@

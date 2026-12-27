@@ -18,7 +18,10 @@ test -s "$dvdread/share/libdvdread-7.1.1-no-css.patch"
 export PKG_CONFIG_LIBDIR="$dvdread/lib/pkgconfig"
 pkg-config --exact-version=7.1.1 dvdread
 test "$(realpath "$(pkg-config --path dvdread)")" = "$(realpath "$dvdread/lib/pkgconfig/dvdread.pc")"
-llvm-nm-22 --undefined-only "$dvdread/lib/libdvdread.a" > /dev/null
+dvdread_symbols=$(llvm-nm-22 --undefined-only "$dvdread/lib/libdvdread.a")
+if grep -Ei ' U (dlopen|dlsym|dlclose|dvdcss_|dvdcpxm_)' <<< "$dvdread_symbols"; then
+    echo "Fournisseur DVDread inattendu" >&2; exit 1
+fi
 
 printf '%s  %s\n' a2a18f5ad36d133c74bf9106b6445806fa253b09141a46392550394b647b221e "$archive" | sha256sum -c -
 mkdir -p "$out"
@@ -26,6 +29,7 @@ tar -xf "$archive" -C "$out"
 source="$out/libdvdnav-7.0.0"
 prefix="$out/prefix"
 printf '%s  %s\n' 32b1062f7da84967e7019d01ab805935caa7ab7321a7ced0e30ebe75e5df1670 "$source/COPYING" | sha256sum -c -
+patch --fuzz=0 -p1 -d "$source" < "$toolchain/libdvdnav-7.0.0-stream-input.patch"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
