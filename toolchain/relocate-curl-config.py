@@ -18,15 +18,15 @@ static_flags() {
   unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
   export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$PKG_CONFIG_LIBDIR"
   mode=$(cat "$prefix/share/curl-profile") || return 1
-  for pair in openssl:openssl zstd:libzstd brotli:libbrotlidec nghttp2:libnghttp2 tls:libidn2; do
+  for pair in openssl:openssl zstd:libzstd brotli:libbrotlidec brotli:libbrotlicommon nghttp2:libnghttp2 tls:libidn2 tls:libunistring; do
     name=${pair%%:*}; pc=${pair#*:}
     root=$(CDPATH= cd -- "$(dirname -- "$(pkg-config --path "$pc")")/../.." && pwd) || return 1
     test "$(cat "$root/share/$name-profile")" = "$mode" || return 1
     hash=$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1) || return 1
     grep -Fx "$hash  $name-artifacts.sha256" "$prefix/share/curl-dependencies.sha256" >/dev/null || return 1
   done
-  zlib=$(pkg-config --variable=libdir zlib)/libz.a
-  zheader=$(pkg-config --variable=includedir zlib)/zlib.h
+  zlib=$(realpath "$(pkg-config --variable=libdir zlib)/libz.a") || return 1
+  zheader=$(realpath "$(pkg-config --variable=includedir zlib)/zlib.h") || return 1
   grep -Fx "$(sha256sum "$zlib" | cut -d' ' -f1)  libz.a" "$prefix/share/curl-zlib.sha256" >/dev/null || return 1
   grep -Fx "$(sha256sum "$zheader" | cut -d' ' -f1)  zlib.h" "$prefix/share/curl-zlib.sha256" >/dev/null || return 1
   flags=$(pkg-config --static --libs libcurl) || return 1
