@@ -31,6 +31,7 @@ if [ "$mode" != host ]; then
         "$sources/libtasn1-4.21.0/configure" \
         "$sources/libunistring-1.5/configure" \
         "$sources/libidn2-2.3.8/configure"
+    patch -d "$sources/libunistring-1.5" -p1 < "$toolchain/libunistring-1.5-orbis-locale.patch"
 fi
 gnu_args=()
 if [ "$mode" = host ]; then
@@ -120,7 +121,7 @@ make_pc libtasn1 4.21.0 'libtasn1' '-ltasn1' '' ''
 make_pc libunistring 1.5 'GNU libunistring' '-lunistring' '' ''
 make_pc libidn2 2.3.8 'GNU libidn2' '-lidn2' 'libunistring' '-pthread'
 cp "$toolchain/tls-sources.sha256" "$prefix/share/"
-cp "$toolchain/p11-kit-0.26.6-static.patch" "$toolchain/gnutls-3.8.14-warning-flags.patch" "$toolchain/filter-gnulib-warning-flags.py" "$prefix/share/"
+cp "$toolchain/p11-kit-0.26.6-static.patch" "$toolchain/gnutls-3.8.14-warning-flags.patch" "$toolchain/filter-gnulib-warning-flags.py" "$toolchain/libunistring-1.5-orbis-locale.patch" "$prefix/share/"
 printf '%s\n' "$mode" > "$prefix/share/tls-profile"
 printf '%s\n' "$runtime" > "$prefix/share/tls-runtime-prefix"
 export PKG_CONFIG_LIBDIR="$pc"
