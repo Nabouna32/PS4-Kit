@@ -56,3 +56,4 @@ if grep -Ei ' U (dlopen|dlsym|dlclose|dvdcss_|dvdcpxm_|getmntent|getmntent_r|get
 strings "$prefix/lib/libdvdread.a" > "$out/strings.txt"
 if grep -E 'libdvdcss\.(so|dylib)|libdvdcss-2\.dll|dvdcss_open_stream|dvdcss_crack|Attempting to use device' "$out/strings.txt"; then exit 1; fi
 printf 'Préfixe de travail libdvdread sans déchiffrement : %s\n' "$prefix"
+"$toolchain/package-libdvdread.sh" "$mode" "$out"
