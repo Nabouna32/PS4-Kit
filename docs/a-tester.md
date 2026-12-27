@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-27 12:34 (Europe/Paris)
+> Version : 1.8 | Dernière mise à jour : 2026-12-27 12:45 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -22,6 +22,7 @@ Avant de changer de candidat, conserver les résultats dans l’historique Git e
 Préparer un exécutable de contrôle du SDK courant avant la session. Consigner les compteurs et erreurs sans données privées. Les liens renvoient aux protocoles détaillés ou aux issues responsables.
 
 - [ ] ⚪ **FreeType** — Inclure une police autorisée contenant « é » sous `/app0/test.ttf`. Lancer les [sondes C et C++](../samples/freetype/) en Debug et Release. Attendre 0 pour les quatre essais. Dans un paquet distinct sans police, attendre 2. Voir les [codes de retour](sdk-llvm22.md).
+- [ ] ⚪ **WebP** — Avec `WEBP_ARCHIVE`, lancer les [sondes image](../samples/image/) C et C++ en Debug et Release. Attendre 0 pour les quatre essais. Le témoin sans perte doit restituer un pixel rouge et un vert opaques. Voir les [codes de retour](sdk-llvm22.md).
 - [ ] ⚪ **SDL2_image** — Lancer les [sondes C et C++](../samples/image/) en Debug et Release. Attendre 0 pour les quatre essais. Les sondes vérifient la version, l’initialisation PNG et JPEG, deux pixels PNG, un pixel JPEG avec tolérance et le refus d’un PNG tronqué. Voir les [codes de retour](sdk-llvm22.md).
 - [ ] ⚪ **Décodage SDL2_image** — Dans une application de contrôle, charger un PNG transparent et un JPEG avec IMG_Load. Vérifier dimensions, couleurs et transparence du PNG. Libérer les surfaces puis vérifier le refus d’un fichier vide.
 - [ ] ⚪ **Pixels** — Exécuter [les 16 conversions](../toolchain/test-pixels.c) en debug et release. Attendre un retour nul, des marges intactes et le refus des chevauchements ([#249](https://github.com/Nabouna32/PS4-Kit/issues/249)).

@@ -4,13 +4,17 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 sdk=$(realpath -e "$1")
 archive=$(realpath -e "$2")
+webp=()
+if [[ -n "${3:-}" ]]; then
+    webp=("-DWEBP_ARCHIVE=$(realpath -e "$3")")
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 
 configure() {
     cmake -G Ninja -S samples/image -B "$2" -DCMAKE_BUILD_TYPE="$3" \
         -DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" \
-        -DSDL_IMAGE_ARCHIVE="$1"
+        -DSDL_IMAGE_ARCHIVE="$1" "${webp[@]}"
 }
 
 for mode in debug release; do
@@ -28,6 +32,13 @@ for mode in debug release; do
     test -s "$build/licenses/SDL2_image.txt"
     llvm-nm-22 --defined-only "$build/libps4kit_image.a" >"$tmp/symbols"
     grep -q ' T IMG_LoadPNG_RW$' "$tmp/symbols"
+    if (( ${#webp[@]} )); then
+        test -s "$build/licenses/webp/COPYING"
+        test -s "$build/licenses/webp/PATENTS"
+        llvm-nm-22 --defined-only "$build/libps4kit_webp.a" >"$tmp/webp-symbols"
+        grep -q ' T WebPDecodeRGBAInto$' "$tmp/webp-symbols"
+        grep -q ' T WebPDemuxInternal$' "$tmp/webp-symbols"
+    fi
     for language in c cpp; do
         OO_PS4_TOOLCHAIN="$sdk" create-fself -in="$build/probe-$language" \
             -out="$tmp/$mode-$language.oelf" \
@@ -59,4 +70,10 @@ if python3 -B toolchain/prepare-image.py "$tmp/bad" "$tmp/bad-output" \
     exit 1
 fi
 grep -q 'Empreinte SDL2_image incorrecte' "$tmp/archive-error"
+if (( ${#webp[@]} )); then
+    if python3 -B toolchain/prepare-webp.py "$tmp/bad" "$tmp/webp-bad" >"$tmp/error" 2>&1; then
+        exit 1
+    fi
+    grep -q 'Empreinte WebP incorrecte' "$tmp/error"
+fi
 echo "SDL2_image 2.8.12 : C/C++20, Debug/Release, liaison, cache, notices, OELF, SDL minimal et refus vérifiés"

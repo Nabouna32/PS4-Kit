@@ -66,3 +66,16 @@ target_link_libraries(ps4kit_image PUBLIC
 )
 configure_file("${_image}/LICENSE.txt"
   "${CMAKE_BINARY_DIR}/licenses/SDL2_image.txt" COPYONLY)
+
+if(WEBP_ARCHIVE)
+  include("${CMAKE_CURRENT_LIST_DIR}/PS4KitWebP.cmake")
+  target_compile_definitions(ps4kit_image PRIVATE LOAD_WEBP)
+  # SDL 2.0.9 names packed XBGR 8:8:8:8 (24 bits in 4 bytes) BGR888.
+  file(STRINGS "${PS4_KIT_ROOT}/include/SDL2/SDL_pixels.h" _xbgr
+    REGEX "SDL_PIXELFORMAT_XBGR8888[ \t]*=")
+  if(NOT _xbgr)
+    set_property(SOURCE "${_image}/src/IMG_webp.c" APPEND PROPERTY
+      COMPILE_DEFINITIONS SDL_PIXELFORMAT_XBGR8888=SDL_PIXELFORMAT_BGR888)
+  endif()
+  target_link_libraries(ps4kit_image PUBLIC PS4Kit::WebP)
+endif()

@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.17 | Dernière mise à jour : 2026-12-27 12:34 (Europe/Paris)
+> Version : 1.18 | Dernière mise à jour : 2026-12-27 12:45 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -200,7 +200,7 @@ Ces 844 contrôles ne valident ni chaque fonction, ni les permissions ou modules
 Le Kit conserve SDL2 2.0.9 dans son export. SDL2_image 2.8.12 déclare SDL 2.0.9 comme version minimale ; cette révision peut donc être construite à côté du Kit sans remplacer son SDL ni modifier le sysroot. L’archive officielle et l’empreinte de sa licence sont verrouillées dans [`toolchain/image.lock.json`](../toolchain/image.lock.json).
 
 
-La cible statique facultative `PS4Kit::SDL2_image` est préparée à partir de l’archive vérifiée. Elle active BMP, GIF, JPEG, LBM, PCX, PNG, PNM, QOI, SVG, TGA, XCF, XPM et XV. JPEG et PNG utilisent le backend stb fourni dans la source. AVIF, JPEG XL, TIFF et WebP restent désactivés : leurs dépendances externes ne sont pas intégrées. Les unités sources de ces backends restent présentes uniquement pour fournir les fonctions de repli requises par SDL_image.
+La cible statique facultative `PS4Kit::SDL2_image` est préparée à partir de l’archive vérifiée. Elle active BMP, GIF, JPEG, LBM, PCX, PNG, PNM, QOI, SVG, TGA, XCF, XPM et XV. JPEG et PNG utilisent le backend stb fourni dans la source. Le WebP est facultatif. AVIF, JPEG XL et TIFF restent désactivés : leurs dépendances externes ne sont pas intégrées. Les unités sources de ces backends restent présentes uniquement pour fournir les fonctions de repli requises par SDL_image.
 
 Exemple CMake :
 
@@ -236,6 +236,8 @@ la signature seule. Le JPEG de 1 × 1 pixel doit restituer le triplet RVB (32, 1
 | 10 ou 11 | Création du flux JPEG ou décodage impossible |
 | 12 ou 13 | Dimensions JPEG incorrectes ou conversion impossible |
 | 14 | Écart de couleur JPEG excessif ou alpha incorrect |
+| 15 ou 16 | Initialisation WebP ou création du flux impossible |
+| 17 ou 18 | Décodage WebP en échec, dimensions ou pixels incorrects |
 
 Reporter les résultats dans la [grille PS4](a-tester.md). Le chargement depuis un fichier reste un essai distinct.
 
@@ -294,3 +296,35 @@ redistribution. Pour la voie FTL, conserver la mention du projet.
 
 Portions of this software are copyright © 2026 The FreeType Project
 (https://freetype.org). All rights reserved.
+
+## 🌐 WebP 1.6.0 facultatif
+
+Télécharger [l’archive officielle](https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz)
+du [verrou WebP](../toolchain/webp.lock.json). Ajouter
+`-DWEBP_ARCHIVE=/chemin/libwebp-1.6.0.tar.gz` à la configuration SDL2_image
+pour activer son chargeur WebP. Pour le retirer d’un cache existant, passer
+`-U WEBP_ARCHIVE` à CMake. Sans ce paramètre dans le cache, la construction
+de SDL2_image ne requiert aucune archive WebP.
+
+Pour appeler directement le décodeur et le démultiplexeur sans SDL,
+utiliser la même option et la cible statique suivante.
+
+```cmake
+include("/chemin/vers/ps4-kit/toolchain/PS4KitWebP.cmake")
+target_link_libraries(app PRIVATE PS4Kit::WebP)
+```
+
+Utiliser les en-têtes `webp/decode.h` et `webp/demux.h`. La recette ne lie
+ni encodeur ni multiplexeur. Les notices sont sous `licenses/webp`.
+Le sysroot reste inchangé.
+
+```bash
+PATH="/chemin/vers/host-tools/bin:$PATH" \
+  bash toolchain/test-image.sh "$SDK" "$SDL_IMAGE_ARCHIVE" "$WEBP_ARCHIVE"
+```
+
+La commande vérifie la liaison et les segments OELF, sans exécuter les sondes.
+Les sondes activées contrôlent aussi les deux pixels opaques d’un WebP sans
+perte de 2 × 1. Le rendu animé et les fichiers avec perte restent à qualifier.
+Sur SDL 2.0.9, le chargeur utilise le nom historique BGR888 pour le format
+XBGR8888 équivalent. Cette adaptation est limitée au fichier IMG_webp.c.

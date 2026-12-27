@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+include_guard(GLOBAL)
+
+function(ps4kit_add_webp)
+  if(NOT IS_ABSOLUTE "${WEBP_ARCHIVE}")
+    message(FATAL_ERROR "WEBP_ARCHIVE doit être un chemin absolu")
+  endif()
+  set(lock "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/webp.lock.json")
+  file(READ "${lock}" metadata)
+  string(JSON version GET "${metadata}" version)
+  set(root "${CMAKE_CURRENT_BINARY_DIR}/PS4Kit/libwebp-${version}")
+  set(recipe "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/prepare-webp.py")
+  find_program(PS4KIT_WEBP_PYTHON python3 REQUIRED NO_CMAKE_FIND_ROOT_PATH)
+  execute_process(COMMAND "${PS4KIT_WEBP_PYTHON}" -B "${recipe}" "${WEBP_ARCHIVE}" "${root}"
+    COMMAND_ERROR_IS_FATAL ANY)
+  file(GLOB_RECURSE inputs "${root}/*")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${WEBP_ARCHIVE}" "${recipe}" "${lock}"
+    "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/install-port.py" ${inputs})
+
+  file(GLOB sources "${root}/src/dec/*.c" "${root}/src/demux/*.c")
+  foreach(unit alpha_processing cpu dec dec_clip_tables filters lossless rescaler upsampling yuv)
+    list(APPEND sources "${root}/src/dsp/${unit}.c")
+    foreach(isa sse2 sse41)
+      if(EXISTS "${root}/src/dsp/${unit}_${isa}.c")
+        list(APPEND sources "${root}/src/dsp/${unit}_${isa}.c")
+      endif()
+    endforeach()
+  endforeach()
+  foreach(unit bit_reader_utils color_cache_utils filters_utils huffman_utils palette
+               quant_levels_dec_utils rescaler_utils random_utils thread_utils utils)
+    list(APPEND sources "${root}/src/utils/${unit}.c")
+  endforeach()
+  add_library(ps4kit_webp STATIC ${sources})
+  add_library(PS4Kit::WebP ALIAS ps4kit_webp)
+  target_include_directories(ps4kit_webp PRIVATE "${root}" PUBLIC "${root}/src")
+  foreach(notice COPYING PATENTS AUTHORS)
+    configure_file("${root}/${notice}" "${CMAKE_CURRENT_BINARY_DIR}/licenses/webp/${notice}" COPYONLY)
+  endforeach()
+endfunction()
+ps4kit_add_webp()

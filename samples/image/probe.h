@@ -95,6 +95,33 @@ static int check_jpeg(void) {
     return result;
 }
 
+#ifdef PROBE_WEBP
+// Two opaque pixels, red and green, encoded with cwebp 1.6.0 -lossless.
+static int check_webp(void) {
+    const Uint8 data[] = {
+        0x52, 0x49, 0x46, 0x46, 0x1e, 0x00, 0x00, 0x00, 0x57, 0x45,
+        0x42, 0x50, 0x56, 0x50, 0x38, 0x4c, 0x11, 0x00, 0x00, 0x00,
+        0x2f, 0x01, 0x00, 0x00, 0x00, 0x0f, 0xb0, 0xff, 0xf3, 0x1f,
+        0xf3, 0x1f, 0x15, 0x32, 0xa2, 0xff, 0x01, 0x00
+    };
+    if (!(IMG_Init(IMG_INIT_WEBP) & IMG_INIT_WEBP)) return 15;
+    SDL_RWops *input = SDL_RWFromConstMem(data, sizeof(data));
+    if (!input) return 16;
+    SDL_Surface *surface = IMG_Load_RW(input, 1);
+    if (!surface) return 17;
+    int result = 18;
+    if (surface->w == 2 && surface->h == 1) {
+        Uint8 pixels[8];
+        const Uint8 expected[] = {255, 0, 0, 255, 0, 255, 0, 255};
+        if (SDL_ConvertPixels(2, 1, surface->format->format, surface->pixels,
+                              surface->pitch, SDL_PIXELFORMAT_RGBA32, pixels, 8) == 0 &&
+            !SDL_memcmp(pixels, expected, sizeof(expected))) result = 0;
+    }
+    SDL_FreeSurface(surface);
+    return result;
+}
+#endif
+
 static int probe_image(void) {
     const SDL_version *version = IMG_Linked_Version();
     if (version == NULL || version->major != 2 ||
@@ -108,6 +135,9 @@ static int probe_image(void) {
     }
     int result = check_png();
     if (!result) result = check_jpeg();
+#ifdef PROBE_WEBP
+    if (!result) result = check_webp();
+#endif
     IMG_Quit();
     return result;
 }
