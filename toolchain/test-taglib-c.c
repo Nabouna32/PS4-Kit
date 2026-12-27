@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT */
-#include <taglib/tag_c.h>
+#include <tag_c.h>
 #include <stdio.h>
 #include <string.h>
 int main(int argc,char **argv)
