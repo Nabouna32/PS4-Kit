@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-27 20:19 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-27 20:25 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -112,3 +112,32 @@ CMake refuse un profil incompatible, une licence non explicitement choisie, un m
 [Adaptation des sockets](../toolchain/ffmpeg-9.1-fd-check.patch) : le helper FD du Kit contrôle effectivement non-héritage et nonblocage par lecture, modification, relecture ; création/acceptation refusées et fd neuf fermé si état non établi, échec de fermeture visible. Les chemins connect/WHIP ne continuent pas après échec du nonblocage. Le témoin hôte ouvre une socket sans connexion, ni bind, ni écoute, vérifie les drapeaux et ferme ; il énumère file/http/https/tcp mais n'établit aucune connexion. Pas de validation DNS/TLS/streaming, ni de preuve du contrat des descripteurs sur console. L'obstacle transversal #357 reste : fichier et réseau Orbis réels à qualifier avant intégration produit. Aucun test PS4 réel, débit et performance Jaguar non mesurés. Conserver les consommateurs existants jusqu'à qualification de leur profil et des adaptations nécessaires.
 
 Résultats WSL du 27 décembre 2026 (SDK b72030c, LLVM 22.1.2) : les trois builds (hôte, Debug, Release) de chaque licence ont réussi. Hôte : licence effective contrôlée à l'exécution, trois consommations C/C++/CMake par profil, 36 décodages au total puis répétition depuis les fixtures du dépôt, mêmes résultats pour LGPLv3 et GPLv3. Douze OELF Debug/Release conformes (3 consommations × 2 modes × 2 licences), puis douze depuis les quatre préfixes relocalisés ; 198 fichiers vérifiés chacun, aucun fournisseur hôte en cible. CMake refuse également une licence incohérente. Tous les contrôles natifs du Kit ont passé. Artefacts locaux distincts du SDK actif ; aucune publication ni substitution d'une application.
+
+## 💿 libudfread statique 1.2.0
+
+[Fournisseur UDF](../toolchain/build-libudfread.sh) générique ([archive VideoLAN](https://download.videolan.org/pub/videolan/libudfread/1.2.0/libudfread-1.2.0.tar.xz)), lecture seule d'une image UDF autorisée, via chemin local ou callback blocs explicite. SHA-512 publiée vérifiée, SHA-256 bb477cbd4cfbfc7787d9d05b71ee5e70430f5cfebf1297497f7e83547958050f ; aucune signature publiée constatée. LGPL-2.1-or-later, notice conservée et obligations de reliaison en statique à respecter. Aucun accès au lecteur optique, aucun déchiffrement ou contournement de protection. Les applications restent responsables de leurs sources, droits et ressources.
+
+### 📦 Préfixe et consommation
+
+Meson 1.10.1/Ninja, LLVM 22, bibliothèque statique et API publique (SONAME amont 3.0.0, paquet 1.2.0), pthreads et pread détectés à la configuration. Les exemples CLI ne sont pas distribués. Le [correctif](../toolchain/libudfread-1.2.0-version-cxx.patch) ajoute la déclaration C manquante autour de udfread_get_version dans le header version : lien C++ amont échouait par symbole manglé, correction sans changement d'ABI C. Les valeurs d'erreur amont restent visibles.
+
+```bash
+./toolchain/build-libudfread.sh "$MODE" "$SDK" "$UDFREAD_ARCHIVE" "$OUTPUT"
+./toolchain/test-libudfread.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF" "$GENISOIMAGE"
+# GENISOIMAGE requis seulement pour le test hôte (version 1.1.11).
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags --libs libudfread
+```
+
+```cmake
+find_package(libudfread 1.2.0 EXACT CONFIG REQUIRED
+             PATHS "${UDFREAD_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE libudfread::udfread)
+```
+
+Paquet relocalisable : libudfread.a, trois en-têtes, pkg-config relatif et CMake contrôlant le profil, source/notice/patch et manifeste d'artefacts. Construire chaque mode dans un dossier neuf, hors SDK actif. Pas de fallback vers un fournisseur hôte.
+
+### 🧪 Qualification
+
+WSL, SDK b72030c / LLVM 22.1.2 : hôte, Debug et Release compilés. [Témoin C API](../toolchain/test-libudfread.c) et [génération d'image](../toolchain/test-libudfread.sh) exclusivement synthétiques : genisoimage 1.1.11 déjà disponible, volume PS4KIT_UDF_TEST, 437 blocs de 2048 octets (894976 octets), deux fichiers texte dont un vide, répertoire et nom UTF-8 « café.txt », charge binaire déterministe de 7003 octets. Trois consommations hôtes C/C++/CMake valident volume et taille, inventaire et rewind, openat, adresse de bloc, trois blocs exacts, lecture traversant frontière, seek/tell/EOF, texte/Unicode et refus d'un fichier inexistant. Chaque exécution lit aussi l'image via callback mémoire borné, 26 lectures et une unique fermeture ; SHA-256 de l'image inchangé avant/après. Aucune image binaire ni outil tiers ajouté au dépôt. L'empreinte d'image varie avec les métadonnées du générateur ; la comparaison de contenu est déterministe. Six OELF C/C++/CMake D/R puis six depuis préfixes relocalisés : conformité du lien, pas d'exécution cible. Pas de test PS4 réel, accès lecteur physique non établi ; voir #368 et la grille matérielle permanente.
