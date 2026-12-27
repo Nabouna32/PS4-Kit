@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-27 20:25 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-27 20:39 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -141,3 +141,34 @@ Paquet relocalisable : libudfread.a, trois en-têtes, pkg-config relatif et CMak
 ### 🧪 Qualification
 
 WSL, SDK b72030c / LLVM 22.1.2 : hôte, Debug et Release compilés. [Témoin C API](../toolchain/test-libudfread.c) et [génération d'image](../toolchain/test-libudfread.sh) exclusivement synthétiques : genisoimage 1.1.11 déjà disponible, volume PS4KIT_UDF_TEST, 437 blocs de 2048 octets (894976 octets), deux fichiers texte dont un vide, répertoire et nom UTF-8 « café.txt », charge binaire déterministe de 7003 octets. Trois consommations hôtes C/C++/CMake valident volume et taille, inventaire et rewind, openat, adresse de bloc, trois blocs exacts, lecture traversant frontière, seek/tell/EOF, texte/Unicode et refus d'un fichier inexistant. Chaque exécution lit aussi l'image via callback mémoire borné, 26 lectures et une unique fermeture ; SHA-256 de l'image inchangé avant/après. Aucune image binaire ni outil tiers ajouté au dépôt. L'empreinte d'image varie avec les métadonnées du générateur ; la comparaison de contenu est déterministe. Six OELF C/C++/CMake D/R puis six depuis préfixes relocalisés : conformité du lien, pas d'exécution cible. Pas de test PS4 réel, accès lecteur physique non établi ; voir #368 et la grille matérielle permanente.
+
+## 📀 libdvdread statique 7.1.1
+
+[Fournisseur générique DVD-Video](../toolchain/build-libdvdread.sh), source [VideoLAN 7.1.1](https://download.videolan.org/videolan/libdvdread/last/libdvdread-7.1.1.tar.xz), SHA-256 a0d47876548bec806774bbf8dbf20bb19ba139464383156b32eb8e59915b90a9, signature GPG 65F7C6B4206BD057A7EB73787180713BE58D1ADC vérifiée. Bibliothèque GPL-2.0-or-later (amont GPLv2/v3), conserver licences, notices, sources correspondantes et respecter GPL pour la redistribution liée statiquement. Aucun binaire publié.
+
+### 📦 Profil explicite sans déchiffrement
+
+L'option Meson amont libdvdcss=disabled autorisait encore le chargement dynamique. Le [correctif](../toolchain/libdvdread-7.1.1-no-css.patch) interdit la liaison, le chargement et les wrappers CSS/CPXM dans ce profil sans déchiffrement. Il supprime aussi le sondage préalable d'une entrée inconnue, la substitution d'un périphérique à un répertoire, l'inspection des montages et les chemins physiques implicites. DVDOpen et DVDOpenStream acceptent uniquement DVD-Video via image régulière explicite, répertoire ou callback fourni, VMG IFO et table de titres réellement vérifiés ; les types DVD-Audio et DVD-VR sont explicitement refusés avant I/O. Ce profil ne prétend pas faire de détection automatique. Le contrat DVDOpenFiles (système de fichiers fourni par l'application) conserve la propriété du callback en cas d'échec, mais n'a pas reçu de test fonctionnel spécifique. Aucun droit au lecteur physique ni support de contenu protégé établi. Aucun contournement.
+
+Meson 1.10.1/Ninja, LLVM 22, bibliothèque statique (SONAME amont 8.2.0, paquet 7.1.1). En-têtes et pkg-config relatif, CMake profilé, notices et manifeste. Fermeture vérifiée : pas de dlopen/dlsym/dlclose, symboles CSS ni inspection des montages dans les archives. Le contrat FD/fichiers réel Orbis reste à qualifier (#357).
+
+```bash
+./toolchain/build-libdvdread.sh "$MODE" "$SDK" "$DVDREAD_ARCHIVE" "$OUTPUT"
+./toolchain/test-libdvdread.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF" \
+    "$FFMPEG" "$DVDAUTHOR" "$GENISOIMAGE" # trois outils requis seulement en hôte
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags --libs dvdread
+```
+
+```cmake
+find_package(dvdread 7.1.1 EXACT CONFIG REQUIRED PATHS "${DVDREAD_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE dvdread::dvdread)
+```
+
+### 🧪 Qualification
+
+[Témoin C API](../toolchain/test-libdvdread.c) et [génération](../toolchain/test-libdvdread.sh) : mire originale PAL 720×576 à 25 images/s, une seconde de vidéo synthétique MPEG-2 et signal 1 kHz AC3 mono 48 kHz. FFmpeg hôte 7.0.2, dvdauthor 0.7.2 (paquet officiel Ubuntu 0.7.2-3build2 amd64, SHA-256 c80200b9d8eb9bd4c31b69afd4c9c5df15feeb5fb2b5b134b0e171f406284e92, extrait isolément sans installation), genisoimage 1.1.11, aucun outil ou image ajouté à Git. Pas de contenu tiers, clé ni média utilisateur.
+
+Sur WSL SDK b72030c/LLVM22.1.2, hôte, D/R construits RC0. Trois chemins C/C++/CMake × trois entrées (dossier, ISO, callback mémoire) : 9 exécutions réussies ; DiscID identique 904e6d5498c6fd2da183daf8e1b6fe8f, une table titre, VMG/VTS IFO et signatures exactes, 413 blocs VOB, premiers et derniers trois blocs concordants avec le VOB généré, 23 lectures et 17 seeks du callback. DVD-Audio et DVD-VR refusés explicitement. Les SHA des ISO/IFO/VOB restent inchangés avant/après chaque exécution ; pas de test sur une entrée corrompue ni lecteur réel. Les 6 OELF D/R puis 6 depuis paquet relocalisé sont conformes (24 fichiers par paquet). L'amont émet un avertissement de prototype manquant ifoFree_UD_PGCIT ; conservé et non masqué, aucun échec de compilation. Préparer libdvdnav séparément, aucune navigation interactive ni exécution console acquise.
