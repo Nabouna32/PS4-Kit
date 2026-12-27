@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-27 18:03 (Europe/Paris)
+> Version : 1.8 | Dernière mise à jour : 2026-12-27 19:06 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -141,3 +141,41 @@ Conserver un paquet par profil, versionné et vérifié avant et après copie ; 
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec recette verrouillée, SDK b72030c (LLVM 22.1.2). Trois exécutions hôte (C/C++ et CMake) ont contrôlé SHA-256, AES-GCM et refus de tag invalide, zlib, démarrage avec certificat serveur valide et rejet du certificat invalide, échanges TLS 1.2+ sur loopback, mauvais CA (code X509 20), mauvais nom (62), arrêt TCP et nouveau cycle valide. Les six OELF C/C++/CMake Debug/Release sont conformes, y compris depuis les préfixes relocalisés. La trace du lieur vérifie libcrypto/libssl du paquet et libz.a du SDK, les symboles deflate/inflate et l'import libSceNet.so. Aucun test PS4 réel : RNG, connexion et threads Orbis, horloge/certificats et changement de réseau à qualifier dans la [grille permanente](a-tester.md).
+
+
+## 🌐 libsmb2 statique 7.0.0 (#301)
+
+La [recette SMB2/3](../toolchain/build-libsmb2.sh) fournit libsmb2 7.0.0 (19 novembre 2026), avec énumération srvsvc autonome niveaux 0/1/2, sans libdcerpc. [Tag officiel](https://github.com/sahlberg/libsmb2/releases/tag/libsmb2-7.0.0) annoté bfda90bfb7634b99bcbc978855e91a9a551edf82 vers commit 62a861a043fadb69ee375464efb17e94099f8f76, archive officielle codeload par commit vérifiée par SHA-256. Tag et commit non signés, pas de signature revendiquée. Le macro LIBSMB2_SRVSVC_V2 identifie l'API d'énumération 7.x, incompatible avec des consommateurs de l'ancienne API. QUIC, RDMA, Kerberos/GSSAPI, outils et libdcerpc ne sont pas inclus ; leur activation demande une qualification séparée.
+
+### 🔒 Sécurité et transport
+
+Le [patch](../toolchain/libsmb2-7.0.0-security.patch) impose OpenSSL 3.5.10/RAND_bytes (aucun repli random), efface le tampon en cas d'échec et refuse l'initialisation, le challenge NTLMSSP ou le nonce de scellement. Le PDU dont la signature ou le scellement échoue n'est pas envoyé. Le contrôle FD opt-in du [Kit](sdk-llvm22.md) exige non-héritage et non-blocage relus : échec explicite, pas de traduction d'option socket non qualifiée. Les conversions endian Orbis utilisent les fonctions inline du SDK. Un consommateur qui exige signature et chiffrement doit les demander explicitement ; le témoin utilise SMB 3.1.1 + NTLMSSP, signature requise et scellement obligatoire dans le mode chiffré. Aucun SMB1, aucune désactivation de sécurité pour rendre une connexion possible. Le chemin transport sur Orbis reste non vérifié (#357) : les liens OELF ne prouvent pas qu'un descripteur puisse accepter les drapeaux nécessaires.
+
+### 📦 Préfixe et consommation
+
+Préparer Bash, patch, tar, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Préparer le fournisseur OpenSSL exact du même profil et le SDK. Sortie neuve, séparée du SDK actif :
+
+```bash
+./toolchain/build-libsmb2.sh "$MODE" "$SDK" "$SMB_ARCHIVE" "$OPENSSL_PREFIX" "$OUTPUT"
+# Cibles debug/release (contrôle OELF, pas d'exécution cible)
+./toolchain/test-libsmb2.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$OPENSSL_PREFIX" "$CREATE_FSELF"
+# Hôte : archive source épinglée supplémentaire pour les sondes internes
+./toolchain/test-libsmb2.sh host "$SDK" "$OUTPUT/prefix" "$OPENSSL_PREFIX" "$CREATE_FSELF" "$SMB_ARCHIVE"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$OPENSSL_PREFIX/lib/pkgconfig"
+pkg-config --static --cflags --libs libsmb2
+```
+
+En CMake, définir SMB2_OPENSSL_PREFIX à la racine exacte du paquet OpenSSL. Le fournisseur refuse un manifeste/profil différent et la substitution hôte.
+
+```cmake
+find_package(libsmb2 7.0.0 EXACT CONFIG REQUIRED
+             PATHS "${SMB2_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE SMB2::SMB2)
+```
+
+Le préfixe fournit libsmb2.a, en-têtes (dont libsmb2-share-enum.h), notices, profil, source, patch, en-tête FD, manifeste SHA-256 et métadonnées relatives. Fermeture statique : libcrypto exact, zlib, Threads, import SceNet sur Orbis seulement. Conserver les préfixes versionnés distincts, vérifier leurs manifestes et relancer les sondes après relocalisation. Bibliothèque LGPL-2.1-or-later et modifications sous les mêmes conditions ; préserver notices, code source correspondant, modifications et possibilité de relier le consommateur avec une bibliothèque modifiée avant toute redistribution statique. Le dépôt ne contient pas les binaires. libdcerpc sous BSD-2 séparée, non construit. Ni NFS ni option combinée PS4_KIT_NETFS ne sont déclarés qualifiés par ce seul fournisseur.
+
+### 🧪 Qualification
+
+Sur WSL le 27 décembre 2026 : constructions host/Debug/Release avec SDK b72030c (LLVM 22.1.2) et OpenSSL 3.5.10 exact ; exécutions C/C++/CMake du témoin hors connexion (version, URL, refus niveau srvsvc invalide et hors connexion). [Injection](../toolchain/test-libsmb2-security.c) de défaillance RAND_bytes : trois étapes d'initialisation, tampon effacé, nonce libéré et challenge non publié ; échec de signature provoque callback SHUTDOWN sans mise en file. [Fixture réseau](../toolchain/test-libsmb2-loopback.c) sur 127.0.0.1/port éphémère, restrictions bind/connect au lien, vérification getsockname, processus enfant arrêté et réattendu. SMB 3.1.1 réel, identifiants synthétiques : echo signé, echo signé et chiffré/déchiffré, mauvais mot de passe refusé (STATUS_LOGON_FAILURE), IPC$ DCE/RPC srvsvc niveaux 0/1/2 (noms et champs vérifiés), fichier synthétique lu, seek, EOF et position négative refusée. Le serveur ne lit aucun système de fichiers utilisateur. Six OELF C/C++/CMake Debug/Release conformes puis six depuis préfixes relocalisés : traces exactes des archives libsmb2/libcrypto. Aucune connexion externe, aucun test PS4 réel, pas de preuve d'interopérabilité Samba/Windows. Voir [grille permanente](a-tester.md).

@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.24 | Dernière mise à jour : 2026-12-27 18:45 (Europe/Paris)
+> Version : 1.25 | Dernière mise à jour : 2026-12-27 19:06 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [libsmb2 7.0.0](docs/network-contract.md) : fournisseur statique, crypto fail-closed, SMB 3.1.1 signé/chiffré, lecture et srvsvc 0/1/2 qualifiés sur boucle locale ; liaisons Orbis, sans validation matérielle.
 - [Contrat FD POSIX](docs/sdk-llvm22.md) : helper opt-in, vérification après modification des drapeaux et refus/fermeture contrôlés, intégration CPython et tests hôtes/mock TCP/TLS ; comportement Orbis non validé, #357 reste bloquant.
 - [CPython 3.14.11](docs/sdk-llvm22.md) : runtime embarqué statique générique, compression.zstd, TLS, XML, SQLite et bibliothèque standard ZIP ; dépendances exactes, qualification hôte/liaisons Orbis, sans extensions natives dynamiques ni closures.
 - [libffi 3.8.3](docs/network-contract.md) : fournisseur statique relocalisable, ABI appel seul sur Orbis sans closures et callback hôte qualifié.
