@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+get_filename_component(_nghttp2_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+file(STRINGS "${_nghttp2_prefix}/share/nghttp2-profile" _nghttp2_mode)
+if(_nghttp2_mode STREQUAL "host")
+  if(CMAKE_CROSSCOMPILING)
+    message(FATAL_ERROR "nghttp2 hôte choisi sur cible")
+  endif()
+elseif(_nghttp2_mode MATCHES "^(debug|release)$")
+  string(TOLOWER "${CMAKE_BUILD_TYPE}" _build_mode)
+  if(NOT CMAKE_CROSSCOMPILING OR NOT _build_mode STREQUAL _nghttp2_mode)
+    message(FATAL_ERROR "Profil nghttp2 différent")
+  endif()
+else()
+  message(FATAL_ERROR "Profil nghttp2 inconnu")
+endif()
+if(TARGET nghttp2::nghttp2_static)
+  get_target_property(_previous nghttp2::nghttp2_static IMPORTED_LOCATION)
+  if(NOT _previous STREQUAL "${_nghttp2_prefix}/lib/libnghttp2.a")
+    message(FATAL_ERROR "Fournisseur nghttp2 concurrent")
+  endif()
+else()
+  add_library(nghttp2::nghttp2_static STATIC IMPORTED)
+  set_target_properties(nghttp2::nghttp2_static PROPERTIES
+    IMPORTED_LOCATION "${_nghttp2_prefix}/lib/libnghttp2.a"
+    INTERFACE_INCLUDE_DIRECTORIES "${_nghttp2_prefix}/include"
+    INTERFACE_COMPILE_DEFINITIONS NGHTTP2_STATICLIB)
+endif()

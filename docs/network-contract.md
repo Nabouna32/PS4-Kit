@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.8 | Dernière mise à jour : 2026-12-27 19:06 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-27 19:32 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -179,3 +179,32 @@ Le préfixe fournit libsmb2.a, en-têtes (dont libsmb2-share-enum.h), notices, p
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026 : constructions host/Debug/Release avec SDK b72030c (LLVM 22.1.2) et OpenSSL 3.5.10 exact ; exécutions C/C++/CMake du témoin hors connexion (version, URL, refus niveau srvsvc invalide et hors connexion). [Injection](../toolchain/test-libsmb2-security.c) de défaillance RAND_bytes : trois étapes d'initialisation, tampon effacé, nonce libéré et challenge non publié ; échec de signature provoque callback SHUTDOWN sans mise en file. [Fixture réseau](../toolchain/test-libsmb2-loopback.c) sur 127.0.0.1/port éphémère, restrictions bind/connect au lien, vérification getsockname, processus enfant arrêté et réattendu. SMB 3.1.1 réel, identifiants synthétiques : echo signé, echo signé et chiffré/déchiffré, mauvais mot de passe refusé (STATUS_LOGON_FAILURE), IPC$ DCE/RPC srvsvc niveaux 0/1/2 (noms et champs vérifiés), fichier synthétique lu, seek, EOF et position négative refusée. Le serveur ne lit aucun système de fichiers utilisateur. Six OELF C/C++/CMake Debug/Release conformes puis six depuis préfixes relocalisés : traces exactes des archives libsmb2/libcrypto. Aucune connexion externe, aucun test PS4 réel, pas de preuve d'interopérabilité Samba/Windows. Voir [grille permanente](a-tester.md).
+
+
+## 🌐 nghttp2 statique 1.72.0 (#363)
+
+La [recette nghttp2](../toolchain/build-nghttp2.sh) fournit la bibliothèque HTTP/2 seule (client/serveur en mémoire, HPACK et trames), version [1.72.0](https://github.com/nghttp2/nghttp2/releases/tag/v1.72.0) publiée le 21 décembre 2026. Archive officielle SHA-256 concordante avec le digest de l'asset, signature détachée vérifiée (clé 516B622918D15C478AB1EA3A5339A2BE82E07DEC, empreinte primaire F4F3B91474D1EB29889BD0EF7E8403D5D673C366, confiance locale non certifiée). Notice MIT conservée. Pas d'applications nghttp/nghttpd/nghttpx, de serveur démarré, d'HTTP/3 ou de dépendance TLS dans ce fournisseur. L'application consommatrice garde la charge du transport et de la validation de ses certificats.
+
+### 📦 Préfixe et consommation
+
+Préparer Bash, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Construire chaque profil dans un répertoire neuf et séparer les préfixes versionnés du SDK actif.
+
+```bash
+./toolchain/build-nghttp2.sh "$MODE" "$SDK" "$NGHTTP2_ARCHIVE" "$OUTPUT"
+./toolchain/test-nghttp2.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags --libs libnghttp2
+```
+
+```cmake
+find_package(nghttp2 1.72.0 EXACT CONFIG REQUIRED
+             PATHS "${NGHTTP2_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE nghttp2::nghttp2_static)
+```
+
+Le préfixe fournit libnghttp2.a, en-têtes/version, configuration CMake profilée, pkg-config relatif, notice, verrou source, profil et manifeste SHA-256. Ne pas substituer une bibliothèque hôte ni mélanger profils. Le contrat CMake propage NGHTTP2_STATICLIB. Aucun service ni droit réseau n'est requis pour les tests ordinaires du fournisseur.
+
+### 🧪 Qualification
+
+Sur WSL le 27 décembre 2026, hôte/Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte C/C++/CMake du [témoin](../toolchain/test-nghttp2.c) : versions exactes, deux streams HTTP/2 concurrents en mémoire avec SETTINGS, deux requêtes GET et réponses 200, en-têtes, DATA exactes, segmentation en petits blocs, fermeture streams et GOAWAY ; valeurs de retour contrôlées. Six OELF C/C++/CMake Debug/Release, puis six depuis préfixes relocalisés : conformes et trace de liaison libnghttp2 exacte. Aucun socket, aucun message malformé, aucun test PS4 réel. Horloge/transport cible et intégration libcurl encore à qualifier (#361). Voir [grille permanente](a-tester.md).
