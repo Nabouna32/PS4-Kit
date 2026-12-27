@@ -32,7 +32,7 @@ cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" \
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_INCLUDEDIR=include "-DCMAKE_INSTALL_PREFIX=$out/prefix"
 grep -Fx "ZLIB_LIBRARY:UNINITIALIZED=$zlib/lib/libz.a" "$out/build/CMakeCache.txt" || grep -Fx "ZLIB_LIBRARY:FILEPATH=$zlib/lib/libz.a" "$out/build/CMakeCache.txt"
 grep -Fx "utf8cpp_DIR:UNINITIALIZED=$utf/share/utf8cpp/cmake" "$out/build/CMakeCache.txt" || grep -Fx "utf8cpp_DIR:PATH=$utf/share/utf8cpp/cmake" "$out/build/CMakeCache.txt"
-grep -Fx '#define HAVE_ZLIB 1' "$out/build/config.h"
+grep -E '^#define[[:space:]]+HAVE_ZLIB[[:space:]]+1$' "$out/build/config.h"
 cmake --build "$out/build" --parallel "${JOBS:-2}"
 cmake --install "$out/build"
 test -s "$out/prefix/lib/libtag.a"
