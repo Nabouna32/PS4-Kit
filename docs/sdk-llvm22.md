@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.30 | Dernière mise à jour : 2026-12-27 21:02 (Europe/Paris)
+> Version : 1.31 | Dernière mise à jour : 2026-12-27 21:14 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -660,3 +660,38 @@ Le paquet fournit libxml2.a, headers sous include/libxml2, pkg-config et xml2-co
 ### 🧪 Qualification
 
 Sur WSL SDK b72030c / LLVM 22.1.2 : hôte/Debug/Release construits, getentropy référencé dans archive et sonde réelle iconv libc Orbis liée. [Témoin C API](../toolchain/test-libxml2.c) C/C++/CMake 3/3 : XML Unicode synthétique, XPath, validation XSD, sérialisation canonique C14N, writer, XML gzip local. Politique explicite : NO_XXE empêche le chargement du DTD, puis ressource URN synthétique demandée avec chargeur local qui refuse (une demande, une erreur visible XML_IO_EACCES code 1501), aucune I/O externe ni connexion. Les schémas, HTML, XInclude, Schematron et Relax-NG déclarés compilés ne signifient pas une qualification exhaustive ; XSD testé uniquement sur témoin ordinaire. Six OELF D/R puis six depuis préfixes relocalisés (56 fichiers chacun), liens fournisseurs exacts et xml2-config revalidé. Aucun test PS4 réel, pas de test de panne système ou entrée adversariale.
+
+## 🔤 Fontconfig statique 2.18.2
+
+Fournisseur générique facultatif pour la sélection des polices. Source officielle tag 2.18.2, commit a4e25ec391d417e4bca052fbfa5cd7ce5f7fd39e et SHA256 verrouillé ; signature non vérifiée. Meson 1.12.1 épinglé (SHA256 publié PyPI), aucune installation système ni téléchargement implicite. Licence permissive Fontconfig, notice conservée et modèles de configuration fournis sans activation automatique.
+
+Profil statique FreeType Kit 2.15.0 (version PC 26.7.20) et Expat Kit 2.11.0 exacts, manifestes verrouillés. Iconv activé ; Fontations/Rust, outils, NLS, docs, tests externes, construction de cache lors de l'installation désactivés. Le préprocesseur Orbis conserve ses contrôles de mode ; le générateur gperf sépare les données de grammaire des déclarations C injectées par le compilateur.
+
+```bash
+./toolchain/build-fontconfig.sh "$MODE" "$SDK" "$ARCHIVE" "$MESON_SCRIPT" "$FREETYPE_PREFIX" "$EXPAT_PREFIX" "$OUTPUT"
+./toolchain/package-fontconfig.sh "$MODE" "$FREETYPE_PREFIX" "$EXPAT_PREFIX" "$OUTPUT"
+./toolchain/test-fontconfig.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$FREETYPE_PREFIX" "$EXPAT_PREFIX" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$FREETYPE_PREFIX/lib/pkgconfig:$EXPAT_PREFIX/lib/pkgconfig"
+pkg-config --static --cflags --libs fontconfig
+```
+
+```cmake
+set(FONTCONFIG_FREETYPE_ROOT "/chemin/freetype")
+set(FONTCONFIG_EXPAT_ROOT "/chemin/expat")
+find_package(Fontconfig 2.18.2 EXACT CONFIG REQUIRED PATHS "${FONTCONFIG_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE Fontconfig::Fontconfig)
+```
+
+L'application fournit un fichier XML absolu `FONTCONFIG_FILE` ou utilise `FcConfigCreate` + `FcConfigParseAndLoadFromMemory` puis `FcConfigBuildFonts`. Les directories des polices et du cache writable sont explicitement renseignées dans le XML, sans reprise implicite de /etc, HOME, XDG ou répertoires système ; absence de configuration explicite = échec observable. Les modèles upstream restent à disposition de l'application ; aucun lien conf.d préactivé. Exemple pour un dossier de données applicatif (adapter aux montages disponibles) :
+
+```xml
+<fontconfig>
+  <dir>/app0/fonts</dir>
+  <cachedir>/data/application/fonts-cache</cachedir>
+  <config><rescan><int>0</int></rescan></config>
+</fontconfig>
+```
+
+Qualification hôte C/C++/CMake 3/3 : deux polices libres DejaVu Sans/Serif (paquet distribution, aucune police redistribuée), fichier et XML mémoire, sélection de famille et U+00E9, cache explicite relu, absence de fichier de config signalée. Compilations Debug/Release et six OELF, puis six OELF après relocalisation complète. Les appels lstat/readlink du SDK ne prouvent pas la disponibilité réelle des capacités filesystem ; ne pas assimiler cache, résolution des liens, mmap ou rendu console à une validation matérielle. Aucun test PS4 réel, préfixes optionnels distincts du SDK actif.
