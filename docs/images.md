@@ -1,6 +1,6 @@
 # 🖼️ Pixels, images et glyphes
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-27 12:54 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-27 22:51 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -59,3 +59,36 @@ Ces voies ne constituent pas une qualification des interfaces natives `Sce*`. Le
 ## ⚠️ Limites Orbis
 
 Dans [l’audit C et C++](evidence/orbis-capabilities.json), PngDec, PngEnc et JpegDec compilent. JpegEnc référence OrbisJpgEncOutputInfo, type inconnu. Font et FontFt dépendent de orbis/_types/font.h absent. La compilation des en-têtes ne prouve ni liaison, ni droits de redistribution, ni fidélité sur console. Comparer les mêmes pixels après qualification des interfaces et des droits dans #225. La composition de texte complexe reste hors de cet essai.
+
+
+## 🧩 libpng 1.6.59 statique
+
+[Fournisseur générique](../toolchain/build-libpng.sh) facultatif, indépendant de SDL2_image et des interfaces Sce*. Source et avis verrouillés dans [libpng.lock.json](../toolchain/libpng.lock.json) (digest officiel de l'asset, signature non vérifiée). Licence PNG Reference Library v2 et notices MIT/MIT-0 conservées. Compilation statique avec optimisations SSE ordonnancées par la cible x86/LLVM du Kit (Jaguar btver2 sur Orbis), aucune bibliothèque zlib interne : imports inflate/deflate uniquement. Outils CLI, bibliothèques dynamiques et tests amont non construits dans ce profil.
+
+```bash
+# Cible : MODE=debug/release, ZLIB_PREFIX=$SDK.
+# Hôte : MODE=host, ZLIB_PREFIX=préfixe hôte source exact.
+zlib_args=()
+if [ "$MODE" = host ]; then zlib_args+=("$ZLIB_PREFIX"); fi
+./toolchain/build-libpng.sh "$MODE" "$SDK" "$LIBPNG_ARCHIVE" "$OUTPUT" "${zlib_args[@]}"
+./toolchain/test-libpng.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF" "${zlib_args[@]}"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$ZLIB_PREFIX/lib/pkgconfig"
+pkg-config --static --cflags --libs libpng
+```
+
+Le préfixe fournit une seule archive libpng16.a (normalisation du nom amont Generic), headers sous include/libpng16, aliases PC libpng/libpng16, CMake PNG::PNG, notices, source et manifeste. Fixer la fermeture zlib explicitement :
+
+```cmake
+set(PNG_ZLIB_LIBRARY "/chemin/libz.a")
+set(PNG_ZLIB_HEADER_DIR "/chemin/include")
+find_package(PNG 1.6.59 EXACT CONFIG REQUIRED PATHS "${PNG_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE PNG::PNG)
+```
+
+Version/empreintes archive/zlib.h/zconf.h exactes comparées par CMake ; aucun choix hôte implicite. Ne pas mélanger deux versions libpng/zlib dans une même application.
+
+### 🧪 Qualification
+
+Hôte C/C++/CMake 3/3 : image RGBA originale 17×11, écriture/lecture mémoire, PNG 157 octets, pixels/alpha identiques, CRC b160dc92. D/R six OELF puis six depuis préfixes relocalisés, liens libpng16/libz exacts. Deux profils 14 fichiers ; manifestes D 4506912398f1687b6c0e3aff1eec8ae91289f8723171e5b4c6f1d38294464ac1 et R 0f76f62bf275b1a1396d43c0c5f59d0f4a11289235661081d1594180c0837982. Pas de test PS4 réel, pas d'entrée adversariale ; profil typographique riche #389 à construire séparément, aucune mutation ancien SDK.
