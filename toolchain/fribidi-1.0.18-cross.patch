@@ -1,0 +1,18 @@
+--- a/gen.tab/meson.build
++++ b/gen.tab/meson.build
+@@ -1,6 +1,6 @@
+ # gen.tab
+ 
+-native_cc = meson.get_compiler('c')
++native_cc = meson.get_compiler('c', native: true)
+ 
+ # Don't pick up top-level config.h, as that has defines for the cross-compiler
+ # (if we're cross-compiling), but here we need values for the host compiler/env
+--- a/meson.build
++++ b/meson.build
+@@ -90,4 +90,5 @@
+   description: 'Unicode Bidirectional Algorithm Library',
+   extra_cflags: fribidi_static_cargs,
+   subdirs: 'fribidi',
++  install_dir: join_paths(get_option('libdir'), 'pkgconfig'),
+   version: meson.project_version())

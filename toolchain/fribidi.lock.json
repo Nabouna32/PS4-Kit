@@ -1,0 +1,8 @@
+{
+  "version": "1.0.18",
+  "commit": "15393e4937aa95bcf865d92143735746aeb654fa",
+  "url": "https://github.com/fribidi/fribidi/releases/download/v1.0.18/fribidi-1.0.18.tar.xz",
+  "sha256": "1de5e8073d035388b71d0b2d452b1da1f8caeea8a7702997b401fe1b6250727f",
+  "license_sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+  "meson": "1.12.1"
+}
