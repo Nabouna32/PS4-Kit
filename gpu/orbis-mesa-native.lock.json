@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "offscreen_lock_sha256": "6f1d5a7a84e3324ba054b813b032afec1e0f9c570209628e1b62f55dc1939248",
+  "offscreen_lock_sha256": "75f56d4a7dfa3f2e2bba6a91e25262e20a3a79c2c463197ee5138515fd2ccfca",
   "base_tree": "2ffe8a0659c9aa182e502127e7e33c8a16c9992d",
   "patched_tree": "06a591d2fa9bed376c738d8455a70dab1b903e71",
   "reference_commit": "a2836980408bad785a2c06ccb76596f694ba1b48",
@@ -25,5 +25,5 @@
     "gpu/orbis-presenter/videoout.h": "e573ea94ea25520d38ca2c3e73a8c1c67b4aa3dd525a08e7f09fd1d7c9660224",
     "gpu/orbis-presenter/test_timing.c": "79514f8429687073ed0ee0385005692def621e77907caed7d4941cdff4c57c31"
   },
-  "radv_build_id": "8bbf26ce80d3757129561cf7eedfb59cd6aa6e88"
+  "radv_build_id": "34b0211cb5a589ad415cdfe9676e273a5135947a"
 }

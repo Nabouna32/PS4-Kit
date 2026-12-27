@@ -122,13 +122,16 @@
     "openorbis_sha256": "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526"
   },
   "zlib": {
-    "version": "1.3",
-    "archive": "zlib-1.3.tar.xz",
-    "sha512": "3868ac4da5842dd36c9dad794930675b9082ce15cbd099ddb79c0f6bd20a24aa8f33a123f378f26fe0ae02d91f31f2994dccaac565cedeaffed7b315e6ded2a2",
+    "version": "1.4",
+    "archive": "zlib-1.4.tar.xz",
+    "sha256": "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c",
+    "sha512": "c6701ef216f2ea451056466794c520df62af0a7ddf57c907c3263678dc625f3d6466e0187106dec0d7721ad6fc6cf105e0f93a4cac82fbcc2ba919eebd29c0b0",
+    "license_sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+    "signature_fingerprint": "5ED46A6721D365587791E2AA783FCD8E58BCAFBA",
     "outputs_sha256": {
-      "lib/libz.a": "b94241331577045694901951d176d945093d0fdbca801621e9b69bfcd7c22c8a",
-      "include/zlib.h": "6f1c7ebe0ac0f0794852b770c20efae041a451f833c91f60f837b599ea81679e",
-      "include/zconf.h": "32302c2d1612698d848bbb95a1927ab7cde8d9d7fbe736da3bffe7fc9228e680"
+      "lib/libz.a": "0dc777ff8848a0c75e6466fa40f08d11c19c13f9a35fdb6ae4a00c95a39f4386",
+      "include/zlib.h": "2c404dcaa08709c2a129aea18f3dad4fb5acc5cb52ef12b6223bf8e78c195801",
+      "include/zconf.h": "62f885c2cc83e6177a44b254f5a2e0f2f4e81c018c08bc6ade4f641b4fa13978"
     }
   },
   "host_packages": {
@@ -182,7 +185,7 @@
     "-Dspirv-tools=disabled",
     "-Dperfetto=false",
     "-Dselinux=false",
-    "-Dradv-build-id=a2415db9e5ae01f5fa00f42be252bafcc56eff75"
+    "-Dradv-build-id=56bc414e93e7fac6181b7ccd8360df3b941d22f9"
   ],
   "targets": [
     "src/egl/libEGL.a",

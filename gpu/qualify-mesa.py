@@ -165,7 +165,7 @@ def build(work, runtime, c_inputs, jobs):
                 f"Version: 2.4.134\nCflags: -I{drm} -I{drm}/libdrm\nLibs:\n")
     write_exact(pc / "zlib.pc",
                 f"prefix={zlib}\nName: zlib\nDescription: zlib rebuilt for Orbis\n"
-                f"Version: 1.3\nLibs: -L{zlib}/lib -lz\nCflags: -I{zlib}/include\n")
+                f'Version: {LOCK["zlib"]["version"]}\nLibs: -L{zlib}/lib -lz\nCflags: -I{zlib}/include\n')
     env = os.environ.copy()
     for key in ("CFLAGS", "CPPFLAGS", "CXXFLAGS", "LDFLAGS", "CPATH", "C_INCLUDE_PATH",
                 "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "PKG_CONFIG_PATH", "PKG_CONFIG_LIBDIR",
