@@ -88,7 +88,7 @@ static int features(sqlite3 *db)
 
 int main(int argc, char **argv)
 {
-    if (argc != 3 || !options()) return 1;
+    if (argc != 4 || !options()) return 1;
     sqlite3 *a = NULL, *b = NULL;
     int rc = 2;
     if (sqlite3_open_v2(argv[1], &a, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, NULL) != SQLITE_OK ||
@@ -108,8 +108,14 @@ int main(int argc, char **argv)
     if ((sqlite3_open_v2(argv[2], &b, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, NULL) & 0xff) != SQLITE_CANTOPEN) {
         rc = 8; goto done;
     }
+    sqlite3_close(b);
+    b = NULL;
+    if (sqlite3_open_v2(argv[3], &b, SQLITE_OPEN_READONLY, NULL) != SQLITE_OK ||
+        !scalar(b, "PRAGMA user_version", "7") ||
+        !scalar(b, "SELECT value FROM old_items WHERE id=1", "older") ||
+        !scalar(b, "PRAGMA integrity_check", "ok")) { rc = 9; goto done; }
     rc = 0;
-    puts("PASS SQLite 3.55.0 : WAL, transactions/verrous, FTS/JSON/RTree/math/session et réouverture");
+    puts("PASS SQLite 3.55.0 : WAL, transactions/verrous, FTS/JSON/RTree/math/session et base ancienne");
 done:
     sqlite3_close(b);
     sqlite3_close(a);

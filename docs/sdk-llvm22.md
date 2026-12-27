@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.21 | Dernière mise à jour : 2026-12-27 17:32 (Europe/Paris)
+> Version : 1.21 | Dernière mise à jour : 2026-12-27 17:34 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -422,4 +422,4 @@ Ne pas mélanger profils ni modifier un SDK actif. Toute migration d'une applica
 
 ### 🧪 Qualification
 
-Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte (C/C++/CMake) sur bases synthétiques temporaires vérifient WAL, verrou second écrivain (SQLITE_BUSY), lecture concurrente, rollback/commit, refus contrainte/SQL/chemin invalide, FTS3/4/5, JSON, RTree, math, DBSTAT, changeset Session, intégrité et réouverture. Six OELF C/C++/CMake D/R conformes puis six depuis préfixes relocalisés ; trace du lien et pkg-config vérifient le fournisseur réel. Le comportement VFS, WAL, fsync, verrous et fichiers sur Orbis reste non exécuté sur matériel, voir [grille permanente](a-tester.md).
+Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte (C/C++/CMake) sur bases synthétiques temporaires vérifient WAL, verrou second écrivain (SQLITE_BUSY), lecture concurrente, rollback/commit, refus contrainte/SQL/chemin invalide, FTS3/4/5, JSON, RTree, math, DBSTAT, changeset Session, intégrité et réouverture. Une base synthétique créée par SQLite hôte 3.46.1 est ouverte en lecture seule, avec contenu, version du schéma et empreinte inchangés ; aucune garantie de migration spécifique depuis 3.39.4 sans les tests du consommateur. Six OELF C/C++/CMake D/R conformes puis six depuis préfixes relocalisés ; trace du lien et pkg-config vérifient le fournisseur réel. Le comportement VFS, WAL, fsync, verrous et fichiers sur Orbis reste non exécuté sur matériel, voir [grille permanente](a-tester.md).

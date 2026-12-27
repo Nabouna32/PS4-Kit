@@ -28,6 +28,17 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
+    # Générer une base synthétique avec une SQLite hôte antérieure, sans la modifier ensuite.
+    python3 - "$out/older.sqlite" <<'PY'
+import sqlite3
+import sys
+if sqlite3.sqlite_version_info >= (3, 55, 0):
+    raise SystemExit("Une version hôte SQLite antérieure est nécessaire au test de compatibilité")
+with sqlite3.connect(sys.argv[1]) as db:
+    db.executescript("PRAGMA user_version=7; CREATE TABLE old_items(id INTEGER PRIMARY KEY, value TEXT NOT NULL); INSERT INTO old_items VALUES(1,'older');")
+print("Base synthétique créée par SQLite", sqlite3.sqlite_version)
+PY
+    sha256sum "$out/older.sqlite" > "$out/older.sha256"
 else
     export PS4_KIT_MODE="$mode"
 fi
@@ -45,7 +56,7 @@ for lang in c cpp; do
     selected=$(grep -m1 -E '/libsqlite3.a(\(|$)' "$out/$lang-link.log" | sed 's/(.*$//')
     test "$(realpath "$selected")" = "$(realpath "$prefix/lib/libsqlite3.a")"
     if [ "$mode" = host ]; then
-        timeout 30 "$name" "$out/$lang.sqlite" "$out/missing/$lang.sqlite"
+        timeout 30 "$name" "$out/$lang.sqlite" "$out/missing/$lang.sqlite" "$out/older.sqlite"
     else
         llvm-nm-22 --defined-only "$name" > "$name.symbols"
         for symbol in sqlite3_open_v2 sqlite3_exec sqlite3_prepare_v2 sqlite3session_changeset; do
@@ -76,7 +87,8 @@ fi
 cmake -S "$out/consumer" -B "$out/build" -G Ninja "${args[@]}" "-DSQLITE_PREFIX=$prefix"
 cmake --build "$out/build"
 if [ "$mode" = host ]; then
-    timeout 30 "$out/build/probe" "$out/cmake.sqlite" "$out/missing/cmake.sqlite"
+    timeout 30 "$out/build/probe" "$out/cmake.sqlite" "$out/missing/cmake.sqlite" "$out/older.sqlite"
+    sha256sum -c "$out/older.sha256"
 else
     OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$out/build/probe" -out="$out/probe-cmake.oelf" --eboot "$out/probe-cmake.eboot" --paid 0x3800000000000055 >/dev/null
     cmake -DOELF="$out/probe-cmake.oelf" -P "$sdk/cmake/check-oelf.cmake"
