@@ -50,3 +50,4 @@ if grep -E ' [TDB] (inflate.*|deflate.*|crc32.*|adler32.*|zlibVersion|gz(open|re
     echo "Symboles zlib publics concurrents" >&2; exit 1
 fi
 printf 'Préfixe de travail FreeType : %s\n' "$prefix"
+"$toolchain/package-freetype.sh" "$mode" "$out"
