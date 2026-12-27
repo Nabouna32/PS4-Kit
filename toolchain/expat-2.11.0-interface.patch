@@ -1,0 +1,8 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -982,1 +982,4 @@
++# The installed public headers conditionally declare resource policy APIs.
++target_compile_definitions(expat INTERFACE XML_DTD=1 XML_GE=1 XML_NS=1)
++
+ export(

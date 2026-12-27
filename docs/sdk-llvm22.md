@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.21 | Dernière mise à jour : 2026-12-27 17:34 (Europe/Paris)
+> Version : 1.22 | Dernière mise à jour : 2026-12-27 17:45 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -423,3 +423,40 @@ Ne pas mélanger profils ni modifier un SDK actif. Toute migration d'une applica
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte (C/C++/CMake) sur bases synthétiques temporaires vérifient WAL, verrou second écrivain (SQLITE_BUSY), lecture concurrente, rollback/commit, refus contrainte/SQL/chemin invalide, FTS3/4/5, JSON, RTree, math, DBSTAT, changeset Session, intégrité et réouverture. Une base synthétique créée par SQLite hôte 3.46.1 est ouverte en lecture seule, avec contenu, version du schéma et empreinte inchangés ; aucune garantie de migration spécifique depuis 3.39.4 sans les tests du consommateur. Six OELF C/C++/CMake D/R conformes puis six depuis préfixes relocalisés ; trace du lien et pkg-config vérifient le fournisseur réel. Le comportement VFS, WAL, fsync, verrous et fichiers sur Orbis reste non exécuté sur matériel, voir [grille permanente](a-tester.md).
+
+## 📄 Expat statique 2.11.0
+
+La [recette Expat](../toolchain/build-expat.sh) fournit le parseur XML **2.11.0**, [publication officielle du 23 novembre 2026](https://github.com/libexpat/libexpat/releases/tag/R_2_11_0). Archive et notice MIT verrouillées SHA-256, signature vérifiée (clé primaire 3176EF7DB2367F1FCA4F306B1F9B0E909AF37285 obtenue sur profil mainteneur, confiance locale non certifiée). La bibliothèque statique conserve XML UTF-8 (char), espaces de noms, entités générales et DTD. Les exécutables, exemples, tests et docs amont ne sont pas inclus dans le paquet.
+
+### 🔒 Entropie et ressources
+
+Expat amont se replie sur temps/PID si les sources de vraie entropie échouent. Le [patch strict](../toolchain/expat-2.11.0-entropy.patch) exige getentropy (API du Kit), exclut l'implémentation faible et ne journalise pas le sel de hachage. Les deux entrées `XML_Parse` et `XML_ParseBuffer` échouent par `XML_STATUS_ERROR` et `XML_ERROR_UNEXPECTED_STATE` avec errno explicite en l'absence d'entropie ; une vraie erreur d'allocation garde `XML_ERROR_NO_MEMORY`. Aucun changement d'ABI publique. L'appelant peut fournir un sel de 16 octets issu d'une source de vraie entropie via `XML_SetHashSalt16Bytes`, jamais une constante ; le package ne remplace pas cette politique applicative.
+
+Les protections d'amplification d'entités et d'allocation sont disponibles : les [définitions d'interface](../toolchain/expat-2.11.0-interface.patch) propagent XML_DTD/GE/NS vers CMake et pkg-config (les en-têtes amont conditionnent les déclarations de ces API). L'application doit fixer les limites selon son usage, conserver la protection de reparsing, refuser les entités externes si non autorisées (callback explicite qui retourne une erreur), et ne jamais résoudre implicitement des fichiers ou services externes. Le support DTD n'est pas une garantie de sécurité par défaut de tout usage XML.
+
+### 📦 Préfixe et consommation
+
+Préparer Bash, CMake, Ninja, LLVM 22, pkg-config, patch et archive verrouillée ; construire host/debug/release dans une sortie neuve.
+
+```bash
+./toolchain/build-expat.sh "$MODE" "$SDK" "$EXPAT_ARCHIVE" "$OUTPUT"
+./toolchain/test-expat.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags expat
+pkg-config --static --libs expat
+```
+
+Le préfixe fournit libexpat.a, expat.h/expat_external.h, notice MIT, profil, source, patches, inventaire SHA-256 et métadonnées relocalisables. Sélection explicite de la racine :
+
+```cmake
+find_package(expat 2.11.0 EXACT CONFIG REQUIRED
+             PATHS "${EXPAT_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE expat::expat)
+```
+
+Ne pas mélanger profils, fournisseurs hôte et cible ni modifier le SDK actif.
+
+### 🧪 Qualification
+
+Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois témoins hôte C/C++/CMake valident XML incrémental, UTF-8 multioctet et namespace, arrêt/reprise, DTD interne, XML malformé/Unicode invalide, refus entité externe sans I/O, amplification, limite d'allocation/configuration et erreur d'allocation injectée. L'injection d'échec getentropy teste uniquement les refus Parse/ParseBuffer ; le parcours positif utilise l'entropie système réelle (y compris sel explicitement fourni) et aucun sel n'est logué même avec diagnostic d'entropie demandé. Six OELF C/C++/CMake D/R puis six depuis préfixes relocalisés conformes ; trace du lien atteste libexpat du paquet, symboles publics de l'archive et getentropy réel du SDK. L'entropie et le comportement mémoire sur PS4 ne sont pas exécutés, voir la [grille permanente](a-tester.md).

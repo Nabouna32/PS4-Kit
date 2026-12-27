@@ -1,0 +1,64 @@
+diff --git a/lib/xmlparse.c b/lib/xmlparse.c
+--- a/lib/xmlparse.c
++++ b/lib/xmlparse.c
+@@ -606,0 +607 @@
++#if ! defined(PS4KIT_EXPAT_REQUIRE_GETENTROPY)
+@@ -608 +609,4 @@
+-static XML_Bool startParsing(XML_Parser parser);
++#elif ! defined(HAVE_GETENTROPY)
++#  error PS4Kit requires getentropy
++#endif
++static enum XML_Error startParsing(XML_Parser parser);
+@@ -1105 +1109,2 @@
+-#if ! defined(HAVE_ARC4RANDOM_BUF) && ! defined(HAVE_ARC4RANDOM)
++#if ! defined(PS4KIT_EXPAT_REQUIRE_GETENTROPY) \
++    && ! defined(HAVE_ARC4RANDOM_BUF) && ! defined(HAVE_ARC4RANDOM)
+@@ -1133,0 +1139,3 @@
++#if defined(PS4KIT_EXPAT_REQUIRE_GETENTROPY)
++  (void)label; /* Never log the parser hash secret in this configuration. */
++#else
+@@ -1140,0 +1149 @@
++#endif
+@@ -1143,0 +1153 @@
++#if ! defined(PS4KIT_EXPAT_REQUIRE_GETENTROPY)
+@@ -1194,0 +1205 @@
++#endif /* ! PS4KIT_EXPAT_REQUIRE_GETENTROPY */
+@@ -1296 +1307 @@
+-static XML_Bool /* only valid for root parser */
++static enum XML_Error /* only valid for root parser */
+@@ -1299,0 +1311,9 @@
++#if defined(PS4KIT_EXPAT_REQUIRE_GETENTROPY)
++    /* getentropy has an explicit failure result. Do not fall back to time/PID. */
++    if (! writeRandomBytes_getentropy(&parser->m_hash_secret_salt_128,
++                                     sizeof(parser->m_hash_secret_salt_128))) {
++      if (errno == 0)
++        errno = EIO;
++      return XML_ERROR_UNEXPECTED_STATE;
++    }
++#else
+@@ -1300,0 +1321 @@
++#endif
+@@ -1307,3 +1328,4 @@
+-    return setContext(parser, implicitContext);
+-  }
+-  return XML_TRUE;
++    return setContext(parser, implicitContext) ? XML_ERROR_NONE
++                                               : XML_ERROR_NO_MEMORY;
++  }
++  return XML_ERROR_NONE;
+@@ -2374,3 +2396,4 @@
+-    if (parser->m_parentParser == NULL && ! startParsing(parser)) {
+-      parser->m_errorCode = XML_ERROR_NO_MEMORY;
+-      return XML_STATUS_ERROR;
++    if (parser->m_parentParser == NULL) {
++      parser->m_errorCode = startParsing(parser);
++      if (parser->m_errorCode != XML_ERROR_NONE)
++        return XML_STATUS_ERROR;
+@@ -2640,3 +2663,4 @@
+-    if (parser->m_parentParser == NULL && ! startParsing(parser)) {
+-      parser->m_errorCode = XML_ERROR_NO_MEMORY;
+-      return XML_STATUS_ERROR;
++    if (parser->m_parentParser == NULL) {
++      parser->m_errorCode = startParsing(parser);
++      if (parser->m_errorCode != XML_ERROR_NONE)
++        return XML_STATUS_ERROR;
