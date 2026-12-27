@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.42 | Dernière mise à jour : 2026-12-27 23:44 (Europe/Paris)
+> Version : 1.43 | Dernière mise à jour : 2026-12-27 23:53 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -686,6 +686,25 @@ Le préfixe fournit libbrotlicommon.a/libbrotlidec.a/libbrotlienc.a, en-têtes, 
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026, hôte/Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte C/C++/CMake du [témoin](../toolchain/test-brotli.c) vérifient les versions exactes, compression/décompression d'octets synthétiques 8 Kio, flux vide et streaming en blocs de tailles différentes, identités des contenus. Six OELF C/C++/CMake Debug/Release, puis six depuis préfixes relocalisés, conformes ; trace exacte des trois archives. Pas de test PS4 réel, pas de test de flux malformé dans cette qualification. Voir [grille permanente](a-tester.md). Intégration libcurl à qualifier dans #361.
+
+## 🎧 TagLib statique 2.3.2
+
+Fournisseur générique métadonnées audio C++17 et binding C, release officielle v2.3.2 SHA publié 3ca2d8afaa7f1cf7f6ed10e511ebc368bfacd6dcaa3dbfa690b89e502e8963dc, tag signé vérifié par API officielle. Notices LGPL2.1/MPL1.1 ; en redistribution statique respecter les obligations relatives aux sources et possibilités de reliaison. Aucun binaire publié. UtfCpp4.2.1 header-only exact et zlib1.4 unique verrouillés. Tous les formats WITH_* amont activés, binding C statique ; tests hôtes ci-dessous ne prétendent pas qualifier tous les formats.
+
+```bash
+./toolchain/build-taglib.sh "$MODE" "$SDK" "$TAGLIB_ARCHIVE" "$UTFCPP_PREFIX" "$ZLIB_PREFIX" "$OUTPUT"
+./toolchain/package-taglib.sh "$MODE" "$OUTPUT" "$UTFCPP_PREFIX" "$ZLIB_PREFIX"
+./toolchain/test-taglib.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$UTFCPP_PREFIX" "$ZLIB_PREFIX" "$CREATE_FSELF"
+# Hôte : ajouter le dossier synthétique silence.wav/.flac/.mp3, puis FFMPEG.
+./toolchain/test-taglib-compressed.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$ZLIB_PREFIX" "$CREATE_FSELF"
+```
+
+CMake : fixer TAGLIB_ZLIB_ROOT et TAGLIB_UTFCPP_ROOT, puis importer TagLib 2.3.2 EXACT CONFIG depuis le préfixe exact ; cibles TagLib::tag et TagLib::tag_c (lier le binding C avec le driver C++). PC exact taglib/taglib_c, `--static`, zlib résolue vers l'archive exacte. `taglib-config --libs` requiert TAGLIB_ZLIB_ROOT explicite et vérifie les trois empreintes. CMake, PC et taglib-config relocalisables.
+
+Hôte C++17/C++20/C API et CMake C/C++ 5/5 deux fois, écriture/lecture Unicode et piste WAV/FLAC/MP3 silencieux (durées 200/200/240ms, mono 48000Hz, PCM décodé préservé SHA 17744bb6a4ed1d9d51d85d7eb645cde30352530d494233c434027f9e3193bae4). Témoins silencieux produits par FFmpeg depuis anullsrc, aucun contenu protégé ni média utilisateur. Témoin séparé ID3v2.4 valide TIT2 zlib compressé 42 octets et texte exact ; D/R deux OELF supplémentaires. D/R dix OELF puis dix depuis préfixes relocalisés, traces exactes de tag/tag_c/zlib. 149 fichiers/profil H 7bd8abf2d1c2ef1fd56be8466d10022b186aa36efecc8148bcf60d6dad026901 D db90752ac7c9a8a754c09f99c1fd2bb60516021797ba2743cbf17107d2eb2b20 R 0e42d88cdbf19b2e333726584ecbd454ee37b3459ac50fbcf7fe08125647ca96.
+
+> [!WARNING]
+> Sur les cinq témoins principaux OELF Debug (avant et après relocation), llvm-readelf avertit SHT_DYNAMIC/PT_DYNAMIC ; le témoin ID3 séparé et Release ne présentent pas cet avertissement. Il apparaît après conversion create-fself, alors que l'ELF d'entrée ne comporte pas cet avertissement et le vérificateur de segments RW renvoie 0. Anomalie outillage tracée #437, cause/impact de lancement encore inconnus. La qualification porte sur les archives et liaisons, pas l'exécution console. Ne pas masquer l'avertissement.
 
 ## 🔤 UtfCpp 4.2.1 header-only
 
