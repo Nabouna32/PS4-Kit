@@ -195,7 +195,7 @@ int main(int argc, char **argv)
     (void)signal(SIGPIPE, SIG_IGN);
     if (!OPENSSL_init_ssl(OPENSSL_INIT_NO_LOAD_CONFIG, NULL) ||
         OpenSSL_version_num() != OPENSSL_VERSION_NUMBER ||
-        OPENSSL_version_major() != 3 || OPENSSL_version_minor() != 5 || OPENSSL_version_patch() != 10)
+        OPENSSL_version_major() != 3 || OPENSSL_version_minor() != 5 || OPENSSL_version_patch() != 10 || !runtime_paths(argv[6]))
         return 3;
     OSSL_PROVIDER *provider = OSSL_PROVIDER_load(NULL, "default");
     if (!provider || !crypto_test() || !zlib_test()) return 4;
