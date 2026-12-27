@@ -104,6 +104,9 @@ cd "$gnubuild"
 "$gnusrc/configure" "${gnu_args[@]}" --prefix="$prefix" --libdir="$prefix/lib" --disable-shared --enable-static --disable-doc --disable-tools --disable-tests --disable-cxx --disable-nls --disable-libdane --without-tpm --without-tpm2 --without-zlib --without-brotli --without-zstd --with-p11-kit --with-default-trust-store-pkcs11=pkcs11: --without-default-trust-store-file
 grep -Fx '#define ENABLE_PKCS11 1' config.h
 grep -Fx '#define DEFAULT_TRUST_STORE_PKCS11 "pkcs11:"' config.h
+grep -Fx '#define HAVE_LIBIDN2 1' config.h
+grep -Fx '/* #undef DEFAULT_TRUST_STORE_FILE */' config.h
+grep -Fx '/* #undef DEFAULT_TRUST_STORE_DIR */' config.h
 make -j"${JOBS:-3}"
 )
 cp "$gnubuild/lib/.libs/libgnutls.a" "$prefix/lib/"
