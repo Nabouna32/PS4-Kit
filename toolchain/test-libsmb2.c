@@ -7,6 +7,7 @@
 #include <string.h>
 #include <smb2/smb2.h>
 #include <smb2/libsmb2.h>
+#include <zlib.h>
 
 #ifndef LIBSMB2_SRVSVC_V2
 #error "libsmb2 share enumeration API v2 required"
@@ -22,6 +23,7 @@ static void unexpected(struct smb2_context *ctx, int status, void *result, void 
 
 int main(void)
 {
+    CHECK(!strcmp(zlibVersion(), ZLIB_VERSION));
     struct smb2_libversion version;
     smb2_get_libsmb2Version(&version);
     CHECK(version.major_version == 7 && version.minor_version == 0 && version.patch_version == 0);

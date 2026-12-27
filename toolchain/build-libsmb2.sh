@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 5 ] || { echo "Usage : $0 MODE SDK ARCHIVE OPENSSL_PREFIX OUTPUT" >&2; exit 2; }
+{ [ "$#" = 5 ] || [ "$#" = 6 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE OPENSSL_PREFIX OUTPUT [HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 openssl=$4 out=$5
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
-for path in "$sdk" "$archive" "$openssl" "$out"; do
+if [ "$mode" = host ]; then
+    [ "$#" = 6 ] || exit 2
+    zlib=$(realpath -e "$6")
+else
+    [ "$#" = 5 ] || exit 2
+    zlib=$(realpath -e "$sdk")
+fi
+for path in "$zlib" "$sdk" "$archive" "$openssl" "$out"; do
     [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || { echo "Chemin absolu sans espace requis" >&2; exit 2; }
 done
 test ! -e "$out"
@@ -15,6 +22,7 @@ unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LI
 printf '%s  %s\n' b5a55dd1597f1de81f927015cf4cb865fe58ea48d80a0a6006f74c94eb915e29 "$archive" | sha256sum -c -
 grep -Fx "$mode" "$openssl/share/openssl-profile"
 (cd "$openssl"; sha256sum --quiet -c share/openssl-artifacts.sha256)
+bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib" | cmp - "$openssl/share/openssl-zlib.identity"
 mkdir -p "$out"
 tar -xf "$archive" -C "$out"
 source="$out/libsmb2-62a861a043fadb69ee375464efb17e94099f8f76"
@@ -27,6 +35,7 @@ if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
     export CC=clang-22 CXX=clang++-22
     build_type=Release
+    args+=("-DZLIB_ROOT=$zlib")
 else
     export PS4_KIT_MODE="$mode"
     args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake")
@@ -85,7 +94,7 @@ EOF
     test -z "$(find . -type l -print -quit)"
     find . -type f ! -path './share/libsmb2-artifacts.sha256' -print0 | sort -z | xargs -0 sha256sum > share/libsmb2-artifacts.sha256
 )
-export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$openssl/lib/pkgconfig"
+export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$openssl/lib/pkgconfig:$zlib/lib/pkgconfig"
 pkg-config --exact-version=7.0.0 libsmb2
 pkg-config --static --cflags --libs libsmb2
 printf 'Préfixe autonome libsmb2 : %s\n' "$prefix"
