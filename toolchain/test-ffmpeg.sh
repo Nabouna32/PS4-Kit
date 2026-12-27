@@ -140,4 +140,14 @@ cmake -S "$tmp/consumer" -B "$tmp/build" -G Ninja "${args[@]}" "-DFFMPEG_PREFIX=
 cmake --build "$tmp/build" > "$tmp/cmake.trace" 2>&1 || { cat "$tmp/cmake.trace" >&2; exit 1; }
 check_trace "$tmp/cmake.trace"
 check_binary "$tmp/build/probe"
+# Une licence de consommation différente doit échouer à la configuration,
+# et non choisir silencieusement les archives d'une autre distribution.
+other=gpl3
+if [ "$license" = gpl3 ]; then other=lgpl3; fi
+if cmake -S "$tmp/consumer" -B "$tmp/reject-license" -G Ninja "${args[@]}" \
+    "-DFFMPEG_PREFIX=$prefix" "-DFFMPEG_LICENSE_PROFILE=$other" > "$tmp/reject-license.log" 2>&1; then
+    echo "Profil de licence incorrect accepté" >&2
+    exit 1
+fi
+grep -F 'Profil de licence FFmpeg explicite requis' "$tmp/reject-license.log"
 echo "FFmpeg $mode $license : consommation ordinaire ; aucun test console"
