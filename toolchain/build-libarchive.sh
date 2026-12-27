@@ -18,6 +18,7 @@ patch --fuzz=0 -p1 -d "$src" < "$toolchain/libarchive-3.8.12-no-external-filter.
 patch --fuzz=0 -p1 -d "$src" < "$toolchain/libarchive-3.8.12-orbis-static.patch"
 patch --fuzz=0 -p1 -d "$src" < "$toolchain/libarchive-3.8.12-declared-flags.patch"
 patch --fuzz=0 -p1 -d "$src" < "$toolchain/libarchive-3.8.12-no-process-object.patch"
+patch --fuzz=0 -p1 -d "$src" < "$toolchain/libarchive-3.8.12-expat-header.patch"
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 export PKG_CONFIG_LIBDIR="$archive_pc_path"
@@ -47,7 +48,7 @@ cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" -DCMAKE_BUILD_TYPE="$type"
     -DCMAKE_REQUIRE_FIND_PACKAGE_BZip2=ON -DCMAKE_REQUIRE_FIND_PACKAGE_LibLZMA=ON \
     -DCMAKE_REQUIRE_FIND_PACKAGE_EXPAT=ON -DCMAKE_REQUIRE_FIND_PACKAGE_OpenSSL=ON
 config="$out/build/config.h"
-for feature in HAVE_LIBZ HAVE_LIBBZ2 HAVE_LIBLZMA HAVE_LIBZSTD HAVE_LIBEXPAT HAVE_LIBCRYPTO HAVE_ICONV HAVE_PKCS5_PBKDF2_HMAC_SHA1 ARCHIVE_CRYPTO_MD5_OPENSSL ARCHIVE_CRYPTO_SHA1_OPENSSL ARCHIVE_CRYPTO_SHA256_OPENSSL ARCHIVE_CRYPTO_SHA384_OPENSSL ARCHIVE_CRYPTO_SHA512_OPENSSL ARCHIVE_CRYPTO_RMD160_OPENSSL; do
+for feature in HAVE_LIBZ HAVE_LIBBZ2 HAVE_LIBLZMA HAVE_LIBZSTD HAVE_LIBEXPAT HAVE_EXPAT_H HAVE_LIBCRYPTO HAVE_ICONV HAVE_PKCS5_PBKDF2_HMAC_SHA1 ARCHIVE_CRYPTO_MD5_OPENSSL ARCHIVE_CRYPTO_SHA1_OPENSSL ARCHIVE_CRYPTO_SHA256_OPENSSL ARCHIVE_CRYPTO_SHA384_OPENSSL ARCHIVE_CRYPTO_SHA512_OPENSSL ARCHIVE_CRYPTO_RMD160_OPENSSL; do
     grep -Fx "#define $feature 1" "$config"
 done
 if grep -E '^#define (HAVE_WAITPID|HAVE_FORK|HAVE_VFORK|HAVE_POSIX_SPAWNP|HAVE_LIBLZ4|HAVE_LIBLZO2) ' "$config"; then exit 1; fi

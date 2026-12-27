@@ -1,0 +1,9 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1286,5 +1286,5 @@
+       LIST(APPEND ADDITIONAL_LIBS ${EXPAT_LIBRARIES})
+       SET(HAVE_LIBEXPAT 1)
+-      LA_CHECK_INCLUDE_FILE("expat.h" HAVE_EXPAT_H)
++      CHECK_INCLUDE_FILE("expat.h" HAVE_EXPAT_H)
+       CMAKE_POP_CHECK_STATE()	# Restore the state of the variables
+     ENDIF(EXPAT_FOUND)
