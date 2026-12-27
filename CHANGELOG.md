@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.46 | Dernière mise à jour : 2026-12-27 22:33 (Europe/Paris)
+> Version : 1.47 | Dernière mise à jour : 2026-12-27 22:35 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [libxslt/EXSLT requalifié](docs/sdk-llvm22.md#-libxslt-statique-1145--exslt-0825) : libxml2/zlib 1.4 exacts, transformation hôte et D/R relocalisés, politique I/O inchangée.
 - [libxml2 2.15.4 sur zlib 1.4](docs/sdk-llvm22.md#-libxml2-statique-2154) : identité version/archives/deux headers et PC/CMake exacts, témoins XML/gzip/catalogue et OELF D/R, sans substitution ancienne.
 - [libsmb2 7.0.0 requalifié](docs/network-contract.md) : OpenSSL/zlib 1.4 exacts, trois archives tracées, témoins hôte et OELF D/R relocalisés ; contrat transport inchangé.
 - [OpenSSL 3.5.10 sur zlib 1.4](docs/network-contract.md) : identité version/archives/en-têtes, PC/CMake exacts, chemins runtime virtuels sans build, confiance explicite, nouveaux paquets relocalisés D/R.
