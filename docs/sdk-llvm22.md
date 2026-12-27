@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.39 | Dernière mise à jour : 2026-12-27 23:20 (Europe/Paris)
+> Version : 1.40 | Dernière mise à jour : 2026-12-27 23:25 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -734,6 +734,10 @@ Requalification #406 : SDK 5b55519/zlib 1.4 et zlib hôte source exacts. H/D/R R
 ## 🔤 Fontconfig statique 2.18.2
 
 Fournisseur générique facultatif pour la sélection des polices. Source officielle tag 2.18.2, commit a4e25ec391d417e4bca052fbfa5cd7ce5f7fd39e et SHA256 verrouillé ; signature non vérifiée. Meson 1.12.1 épinglé (SHA256 publié PyPI), aucune installation système ni téléchargement implicite. Licence permissive Fontconfig, notice conservée et modèles de configuration fournis sans activation automatique.
+
+**Profil riche final #427.** Même recette et mêmes adaptations d'initialisation explicite, fermeture exacte de la paire FT/HB finale (#425), zlib1.4 unique, BZip2/PNG/Brotli et Expat. Aucun bootstrap accepté. En mode riche, ajouter les cinq racines suivantes aux trois commandes documentées ci-dessous : `"$HB_PREFIX" "$ZLIB_PREFIX" "$BZIP2_PREFIX" "$PNG_PREFIX" "$BROTLI_PREFIX"`. Choisir `FREETYPE_FEATURE_PROFILE=rich-final`, `FREETYPE_HARFBUZZ_ROOT` et les quatre racines FT dépendantes en CMake. En PC, liste fermée de tous préfixes et grouper la liaison statique de la paire FT/HB, remplacer -lz par l'archive exacte. La config/cache applicatifs restent explicites. Le profil autonome d'origine est compatible via son contrat historique attesté (pas de détection implicite).
+
+Hôte C/C++/CMake 3/3 deux fois : deux fontes DejaVu Sans/Serif, sélection U+00E9, cache explicite créé, fichiers inchangés SHA, config fichier et mémoire, refus de démarrage sans config explicite. D/R six OELF puis six depuis préfixes relocalisés, neuf archives réellement sélectionnées exactes. 63 fichiers/profil, manifestes H 8e4661b559405e80346b9dda5b7ccb71a30ff126063a3b430c18cc89078b7ef0, D 5caa0698a544e3ff65dd0ce381b361481aa53ab5264f766b67e63c5ee1709218, R adc0e285e9bb17c4fb5bb9340a1568dde9fc5e1d547677cbe3eec1a03526e2bd. Ancien autonome H 3/3 et D/R six OELF également repassés sans modification. Aucun test PS4 réel, aucun remplacement automatique de fournisseur.
 
 Profil statique FreeType Kit 2.15.0 (version PC 26.7.20) et Expat Kit 2.11.0 exacts, manifestes verrouillés. Iconv activé ; Fontations/Rust, outils, NLS, docs, tests externes, construction de cache lors de l'installation désactivés. Le préprocesseur Orbis conserve ses contrôles de mode ; le générateur gperf sépare les données de grammaire des déclarations C injectées par le compilateur.
 

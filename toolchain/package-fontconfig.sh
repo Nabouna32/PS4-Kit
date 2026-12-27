@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 4 ] || { echo "Usage : $0 MODE FREETYPE EXPAT OUTPUT" >&2; exit 2; }
+{ [ "$#" = 4 ] || [ "$#" = 9 ]; } || { echo "Usage : $0 MODE FREETYPE EXPAT OUTPUT [HB ZLIB BZIP2 PNG BROTLI]" >&2; exit 2; }
 mode=$1 ft=$2 expat=$3 out=$4 prefix=$4/prefix
+shift 4
 toolchain=$(cd "$(dirname "$0")" && pwd)
 source="$out/fontconfig-a4e25ec391d417e4bca052fbfa5cd7ce5f7fd39e"
 test -s "$prefix/lib/libfontconfig.a"
 for h in fontconfig.h fcfreetype.h fcprivate.h; do test -s "$prefix/include/fontconfig/$h"; done
-for pair in "freetype:$ft" "expat:$expat"; do
-    name=${pair%%:*}; root=${pair#*:}
-    grep -Fx "$mode" "$root/share/$name-profile"
-    (cd "$root"; sha256sum --quiet -c "share/$name-artifacts.sha256")
-done
+source "$toolchain/fontconfig-closure.sh"
+fontconfig_closure "$mode" "$ft" "$expat" "$@"
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
 llvm-nm-22 --defined-only "$prefix/lib/libfontconfig.a" > "$out/defined.txt"
 for symbol in FcGetVersion FcConfigCreate FcConfigParseAndLoadFromMemory FcConfigBuildFonts FcFontMatch FcDirCacheRead; do
@@ -30,6 +28,7 @@ if [ -f "$prefix/libdata/pkgconfig/fontconfig.pc" ]; then
     mv "$prefix/libdata/pkgconfig/fontconfig.pc" "$pc"
     rmdir "$prefix/libdata/pkgconfig" "$prefix/libdata"
 fi
+cp "$out/build/meson-private/fontconfig.pc" "$pc"
 sed -i -e 's|^prefix=.*$|prefix=${pcfiledir}/../..|' -e 's|^sysconfdir=.*$|sysconfdir=${prefix}/etc|' \
     -e 's|^localstatedir=.*$|localstatedir=${prefix}/var|' -e 's|^confdir=.*$|confdir=${sysconfdir}/fonts|' \
     -e 's|^cachedir=.*$|cachedir=${localstatedir}/cache/fontconfig|' "$pc"
@@ -40,10 +39,8 @@ cp "$source/COPYING" "$prefix/share/licenses/fontconfig-COPYING"
 cp "$toolchain"/fontconfig-2.18.2-*.patch "$prefix/share/"
 cp "$toolchain/FontconfigConfig.cmake" "$toolchain/FontconfigConfigVersion.cmake" "$prefix/lib/cmake/Fontconfig/"
 printf '%s\n' "$mode" > "$prefix/share/fontconfig-profile"
-for pair in "freetype:$ft" "expat:$expat"; do
-    name=${pair%%:*}; root=${pair#*:}
-    printf '%s  %s-artifacts.sha256\n' "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)" "$name"
-done > "$prefix/share/fontconfig-dependencies.sha256"
+printf '%s\n' "$fc_feature" > "$prefix/share/fontconfig-feature-profile"
+fontconfig_manifest > "$prefix/share/fontconfig-dependencies.sha256"
 cat > "$prefix/share/fontconfig-source.sha256" <<'PROVENANCE'
 # https://github.com/fontconfig/fontconfig/archive/a4e25ec391d417e4bca052fbfa5cd7ce5f7fd39e.tar.gz
 # Tag 2.18.2 : 17ffce3e3fcf00182e3c288e99f97958caf1c88f ; signature non vérifiée.
@@ -56,7 +53,8 @@ PROVENANCE
     test -z "$(find . -type l -print -quit)"
     find . -type f ! -path './share/fontconfig-artifacts.sha256' -print0 | sort -z | xargs -0 sha256sum > share/fontconfig-artifacts.sha256
 )
-export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$ft/lib/pkgconfig:$expat/lib/pkgconfig"
+test -z "$(grep -rlF "$out" "$prefix/lib/pkgconfig" "$prefix/lib/cmake" || true)"
+export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$fc_pc_path"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 pkg-config --exact-version=2.18.2 fontconfig
 pkg-config --static --cflags --libs fontconfig
