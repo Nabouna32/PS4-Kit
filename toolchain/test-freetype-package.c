@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include <stdio.h>
 #include <string.h>
-#include "../samples/freetype/probe.h"
+#include "probe.h"
 int main(int argc,char **argv)
 {
     if(argc != 2) return 1;
