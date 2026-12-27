@@ -60,3 +60,17 @@ diff --git a/src/tramp.c b/src/tramp.c
 +#if FFI_CLOSURES
 @@ -1095,0 +1099 @@
 +#endif /* FFI_CLOSURES */
+diff --git a/src/types.c b/src/types.c
+--- a/src/types.c
++++ b/src/types.c
+@@ -50,0 +51 @@
++#if FFI_CLOSURES
+@@ -55,0 +57 @@
++#endif /* FFI_CLOSURES */
+diff --git a/include/ffi.h.in b/include/ffi.h.in
+--- a/include/ffi.h.in
++++ b/include/ffi.h.in
+@@ -340,0 +341 @@
++#if FFI_CLOSURES
+@@ -341,0 +343 @@
++#endif

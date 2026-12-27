@@ -61,7 +61,7 @@ test -s "$prefix/include/ffi.h"
 test -s "$prefix/include/ffitarget.h"
 pc="$prefix/lib/pkgconfig/libffi.pc"
 grep -Fx "prefix=$stage" "$pc"
-sed -i 's|^prefix=.*$|prefix=${pcfiledir}/../..|' "$pc"
+sed -i -e 's|^prefix=.*$|prefix=${pcfiledir}/../..|' -e 's|^libdir=.*$|libdir=${prefix}/lib|' "$pc"
 if [ "$mode" != host ]; then
     grep -Fx '#define FFI_CLOSURES 0' "$prefix/include/ffitarget.h"
     if grep -E '^#define FFI_GO_CLOSURES' "$prefix/include/ffitarget.h"; then exit 1; fi
