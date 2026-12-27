@@ -1,6 +1,6 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.29 | Dernière mise à jour : 2026-12-27 20:18 (Europe/Paris)
+> Version : 1.29 | Dernière mise à jour : 2026-12-27 20:19 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
