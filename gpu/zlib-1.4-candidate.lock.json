@@ -1,0 +1,11 @@
+{
+  "zlib": {
+    "version": "1.4",
+    "archive": "zlib-1.4.tar.xz",
+    "sha256": "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c",
+    "sha512": "c6701ef216f2ea451056466794c520df62af0a7ddf57c907c3263678dc625f3d6466e0187106dec0d7721ad6fc6cf105e0f93a4cac82fbcc2ba919eebd29c0b0",
+    "license_sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+    "signature_fingerprint": "5ED46A6721D365587791E2AA783FCD8E58BCAFBA",
+    "status": "PROTOTYPE_NOT_QUALIFIED"
+  }
+}
