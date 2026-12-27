@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+prefix=${pcfiledir}/../..
+exec_prefix=${prefix}
+libdir=${prefix}/@CMAKE_INSTALL_LIBDIR@
+includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+
+Name: bzip2
+Description: bzip2 statique (PS4 Kit)
+Version: @PROJECT_VERSION@
+Libs: -L${libdir} -lbz2
+Cflags: -I${includedir}

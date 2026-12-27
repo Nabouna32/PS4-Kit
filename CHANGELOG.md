@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.19 | Dernière mise à jour : 2026-12-27 17:45 (Europe/Paris)
+> Version : 1.20 | Dernière mise à jour : 2026-12-27 17:51 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [bzip2 1.0.8](docs/sdk-llvm22.md) : fournisseur statique, buffers/streaming concaténé et stdio, préfixes relocalisables et qualification hôte/liaisons Orbis.
 - [Expat 2.11.0](docs/sdk-llvm22.md) : parseur XML UTF-8 statique, DTD/NS, politiques de ressources et entropie sans repli faible ; qualification hôte et liaisons Orbis.
 - [SQLite 3.55.0](docs/sdk-llvm22.md) : fournisseur statique SQL, WAL, FTS/JSON/RTree/math/Session, qualification hôte sur bases synthétiques et liaisons Orbis, sans accès aux données utilisateur.
 - [Zstandard 1.6.0](docs/sdk-llvm22.md) : fournisseur statique compression, streaming multithread et dictionnaires, préfixes relocalisables et qualification hôte/liaisons Orbis.

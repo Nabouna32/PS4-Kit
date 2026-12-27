@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.22 | Dernière mise à jour : 2026-12-27 17:45 (Europe/Paris)
+> Version : 1.23 | Dernière mise à jour : 2026-12-27 17:51 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -460,3 +460,34 @@ Ne pas mélanger profils, fournisseurs hôte et cible ni modifier le SDK actif.
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois témoins hôte C/C++/CMake valident XML incrémental, UTF-8 multioctet et namespace, arrêt/reprise, DTD interne, XML malformé/Unicode invalide, refus entité externe sans I/O, amplification, limite d'allocation/configuration et erreur d'allocation injectée. L'injection d'échec getentropy teste uniquement les refus Parse/ParseBuffer ; le parcours positif utilise l'entropie système réelle (y compris sel explicitement fourni) et aucun sel n'est logué même avec diagnostic d'entropie demandé. Six OELF C/C++/CMake D/R puis six depuis préfixes relocalisés conformes ; trace du lien atteste libexpat du paquet, symboles publics de l'archive et getentropy réel du SDK. L'entropie et le comportement mémoire sur PS4 ne sont pas exécutés, voir la [grille permanente](a-tester.md).
+
+## 🗜️ bzip2 statique 1.0.8
+
+La [recette bzip2](../toolchain/build-bzip2.sh) fournit la dernière stable officielle **1.0.8**, [archive Sourceware](https://sourceware.org/bzip2/downloads.html) du 13 juillet 2019. Archive et notice de licence épinglées SHA-256, signature vérifiée (clé primaire EC3CFE88F6CA0788774F5C1D1AA44BE649DE760A). Le [projet CMake générique](../toolchain/bzip2/CMakeLists.txt) construit uniquement les sept sources de la bibliothèque, selon l'option amont de gros fichiers _FILE_OFFSET_BITS=64. Les APIs buffers, streaming et stdio sont conservées ; aucun exécutable ni dépendance tierce n'est inclus.
+
+### 📦 Préfixe et consommation
+
+Préparer Bash, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Construire un paquet par profil host/debug/release, dans une sortie neuve.
+
+```bash
+./toolchain/build-bzip2.sh "$MODE" "$SDK" "$BZIP2_ARCHIVE" "$OUTPUT"
+./toolchain/test-bzip2.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags bzip2
+pkg-config --static --libs bzip2
+```
+
+Le préfixe fournit libbz2.a, bzlib.h, notice, profil, source, inventaire SHA-256 et métadonnées relocalisables. Sélection explicite de la racine :
+
+```cmake
+find_package(BZip2 1.0.8 EXACT CONFIG REQUIRED
+             PATHS "${BZIP2_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE BZip2::BZip2)
+```
+
+Conserver un paquet par profil, sans duplication de recette par consommateur ni substitution hôte. Pour les flux concaténés, l'appelant doit respecter la fin de chaque flux BZ_STREAM_END, préserver l'entrée restante et réinitialiser le décodeur ; aucune erreur CRC ou troncature ne doit être masquée.
+
+### 🧪 Qualification
+
+Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte C/C++/CMake valident version, compression/décompression et égalité octets, streaming, deux flux concaténés, erreurs CRC/troncature/capacité/allocation et stdio sur fichier temporaire synthétique. Six OELF C/C++/CMake D/R puis six depuis préfixes relocalisés conformes ; trace du lien et pkg-config attestent le fournisseur réel. Exécution Orbis et comportement VFS/tempfile restent à qualifier sur console, voir la [grille permanente](a-tester.md).
