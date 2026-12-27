@@ -63,8 +63,12 @@ for lang in c cpp; do
         run_host "$name"
     else
         llvm-nm-22 --defined-only "$name" > "$name.symbols"
+        llvm-nm-22 --defined-only "$prefix/lib/libexpat.a" > "$out/expat-archive.symbols"
+        for symbol in XML_Parse XML_ParseBuffer XML_ResumeParser XML_SetHashSalt16Bytes XML_SetAllocTrackerMaximumAmplification; do
+            grep -E " T ${symbol}$" "$out/expat-archive.symbols"
+        done
         for symbol in XML_Parse XML_ParseBuffer XML_ResumeParser XML_SetHashSalt16Bytes XML_SetAllocTrackerMaximumAmplification getentropy; do
-            grep -E " T ${symbol}$" "$name.symbols"
+            grep -E " [Tt] ${symbol}$" "$name.symbols"
         done
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$name" -out="$name.oelf" --eboot "$name.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$name.oelf" -P "$sdk/cmake/check-oelf.cmake"
