@@ -35,7 +35,7 @@ if [ "$mode" = host ]; then
     zlibversion=1.3.1
 else
     export PS4_KIT_MODE="$mode"
-    args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" -DHAVE_ACCEPT4=OFF)
+    args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" -DHAVE_ACCEPT4=OFF -DHAVE_PIPE2=OFF)
     build_type="${mode^}"
     zlibpc="$sdk/lib/pkgconfig"
     zliblib="$sdk/lib/libz.a"
@@ -56,15 +56,21 @@ cmake -S "$source" -B "$out/build" -G Ninja "${args[@]}" \
     -DCMAKE_C_FLAGS="-I$runtime" -DCMAKE_FIND_PACKAGE_PREFER_CONFIG=ON \
     -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON -DBUILD_CURL_EXE=OFF \
     -DBUILD_LIBCURL_DOCS=OFF -DBUILD_MISC_DOCS=OFF -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF \
-    -DCURL_USE_PKGCONFIG=ON -DCURL_USE_CMAKECONFIG=ON \
+    -DCURL_USE_PKGCONFIG=OFF -DCURL_USE_CMAKECONFIG=ON \
     -DCURL_USE_OPENSSL=ON -DOPENSSL_USE_STATIC_LIBS=ON "-DOpenSSL_DIR=$openssl/lib/cmake/OpenSSL" \
     -DCURL_ZLIB=ON "-DZLIB_LIBRARY=$zliblib" "-DZLIB_INCLUDE_DIR=$zlibinc" \
-    -DCURL_BROTLI=ON -DBROTLI_USE_STATIC_LIBS=ON -DCURL_ZSTD=ON -DZSTD_USE_STATIC_LIBS=ON \
-    -DUSE_NGHTTP2=ON -DNGHTTP2_USE_STATIC_LIBS=ON -DUSE_LIBIDN2=ON -DLIBIDN2_USE_STATIC_LIBS=ON \
+    -DCURL_BROTLI=ON -DBROTLI_USE_STATIC_LIBS=ON \
+    "-DBROTLI_INCLUDE_DIR=$brotli/include" "-DBROTLICOMMON_LIBRARY=$brotli/lib/libbrotlicommon.a" \
+    "-DBROTLIDEC_LIBRARY=$brotli/lib/libbrotlidec.a" -DCURL_ZSTD=ON -DZSTD_USE_STATIC_LIBS=ON \
+    "-DZSTD_INCLUDE_DIR=$zstd/include" "-DZSTD_LIBRARY=$zstd/lib/libzstd.a" \
+    -DUSE_NGHTTP2=ON -DNGHTTP2_USE_STATIC_LIBS=ON \
+    "-DNGHTTP2_INCLUDE_DIR=$nghttp2/include" "-DNGHTTP2_LIBRARY=$nghttp2/lib/libnghttp2.a" \
+    -DUSE_LIBIDN2=ON "-DLIBIDN2_INCLUDE_DIR=$idna/include" \
+    "-DLIBIDN2_LIBRARY=$idna/lib/libidn2.a;$idna/lib/libunistring.a" \
     -DCURL_USE_LIBPSL=OFF -DCURL_USE_LIBSSH2=OFF -DCURL_USE_LIBSSH=OFF -DCURL_USE_GSSAPI=OFF \
     -DCURL_DISABLE_LDAP=ON -DCURL_DISABLE_LDAPS=ON -DENABLE_ARES=OFF -DENABLE_IPV6=ON \
     -DCURL_CA_FALLBACK=OFF -DCURL_CA_BUNDLE=none -DCURL_CA_PATH=none \
-    -DCURL_DISABLE_OPENSSL_AUTO_LOAD_CONFIG=ON -DHAVE_EVENTFD=OFF -DHAVE_PIPE2=OFF \
+    -DCURL_DISABLE_OPENSSL_AUTO_LOAD_CONFIG=ON -DHAVE_EVENTFD=OFF \
     -DUSE_NGTCP2=OFF -DUSE_QUICHE=OFF
 cmake --build "$out/build" --target libcurl_static --parallel "${JOBS:-2}"
 cmake --install "$out/build"
@@ -89,5 +95,33 @@ cat > "$prefix/share/curl-source.sha256" <<'EOF'
 # Signature détachée : 27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2
 879678355aba249bff88332d297dae28c606dbd435720faa52d166c2abf15ef4  curl-8.24.0.tar.gz
 EOF
-# Métadonnées finales CMake/pkg-config et validation de la fermeture à compléter.
-printf 'Préfixe de travail curl : %s\n' "$prefix"
+# La métadonnée amont contient des chemins de build et des libs transitives.
+# Remplacer par les fournisseurs exacts et garder la liste de capacités réelle.
+pc="$prefix/lib/pkgconfig/libcurl.pc"
+for feature in HTTP HTTPS FTP FTPS; do
+    grep '^supported_protocols=' "$pc" | grep -qw "$feature"
+done
+for feature in HTTP2 brotli zstd IDN IPv6 libz SSL; do
+    grep '^supported_features=' "$pc" | grep -qw "$feature"
+done
+if grep '^supported_protocols=' "$pc" | grep -Eqw 'SMB|SMBS'; then
+    echo "Contrat amont incohérent : SMB retiré" >&2; exit 1
+fi
+sed -i -e 's|^prefix=.*$|prefix=${pcfiledir}/../..|' -e 's|^exec_prefix=.*$|exec_prefix=${prefix}|' \
+    -e 's|^libdir=.*$|libdir=${prefix}/lib|' -e 's|^includedir=.*$|includedir=${prefix}/include|' \
+    -e '/^Requires:/d' -e '/^Requires.private:/d' -e '/^Libs:/d' -e '/^Libs.private:/d' "$pc"
+printf '%s\n' 'Libs: -L${libdir} -lcurl' \
+    "Requires.private: openssl = 3.5.10, zlib = $zlibversion, libbrotlidec = 1.2.1, libbrotlicommon = 1.2.1, libzstd = 1.6.0, libnghttp2 = 1.72.0, libidn2 = 2.3.8, libunistring = 1.5" >> "$pc"
+if [ "$mode" = host ]; then printf '%s\n' 'Libs.private: -pthread -lm -ldl' >> "$pc"
+else printf '%s\n' 'Libs.private: -pthread -lm -lSceNet' >> "$pc"; fi
+cp "$toolchain/CURLConfig.cmake" "$prefix/lib/cmake/CURL/"
+rm -f -- "$prefix/lib/cmake/CURL"/CURLTargets*.cmake "$prefix/lib/cmake/CURL"/Find*.cmake
+(
+    cd "$prefix"
+    test -z "$(find . -type l -print -quit)"
+    find . -type f ! -path './share/curl-artifacts.sha256' -print0 | sort -z | xargs -0 sha256sum > share/curl-artifacts.sha256
+)
+export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$PKG_CONFIG_LIBDIR"
+pkg-config --exact-version=8.24.0 libcurl
+pkg-config --static --cflags --libs libcurl
+printf 'Préfixe autonome curl : %s\n' "$prefix"
