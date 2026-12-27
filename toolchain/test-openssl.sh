@@ -20,7 +20,10 @@ test -s "$prefix/lib/libssl.a"
 test -s "$prefix/share/licenses/OpenSSL-LICENSE.txt"
 export PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
 unset PKG_CONFIG_SYSROOT_DIR
-pkg-config --exact-version=3.5.10 openssl
+for package in openssl libssl libcrypto; do
+    pkg-config --exact-version=3.5.10 "$package"
+    test "$(realpath "$(pkg-config --path "$package")")" = "$(realpath "$prefix/lib/pkgconfig/$package.pc")"
+done
 read -r -a cflags <<< "$(pkg-config --static --cflags openssl)"
 read -r -a libs <<< "$(pkg-config --static --libs openssl)"
 out=$(mktemp -d)
@@ -48,14 +51,24 @@ for lang in c cpp; do
     fi
     name="$out/probe-$mode-$lang"
     "$driver" -std="$std" -x "$xlang" "${cflags[@]}" -c "$toolchain/test-openssl.c" -o "$name.o"
-    "$driver" "$name.o" -Wl,--start-group "${libs[@]}" -Wl,--end-group -o "$name"
+    "$driver" "$name.o" -Wl,-t -Wl,--start-group "${libs[@]}" -Wl,--end-group -o "$name" > "$out/$lang-link.log" 2>&1 || { cat "$out/$lang-link.log" >&2; exit 1; }
+    for library in libssl.a libcrypto.a; do
+        selected=$(grep -m1 -E "/$library(\\(|$)" "$out/$lang-link.log" | sed 's/(.*$//')
+        test "$(realpath "$selected")" = "$(realpath "$prefix/lib/$library")"
+    done
+    if [ "$mode" != host ]; then
+        selected=$(grep -m1 -E '/libz.a(\(|$)' "$out/$lang-link.log" | sed 's/(.*$//')
+        test "$(realpath "$selected")" = "$(realpath "$sdk/lib/libz.a")"
+        echo "$lang : archives OpenSSL du préfixe et zlib du SDK vérifiées"
+    fi
     if [ "$mode" = host ]; then
         timeout 30 "$name" "$out/server.pem" "$out/server.key" "$out/trusted.pem" "$out/foreign.pem" "$out/bad.pem"
     else
         llvm-nm-22 --defined-only "$name" > "$name.symbols"
-        for symbol in SSL_connect SSL_accept EVP_Q_digest COMP_zlib OPENSSL_init_ssl; do
+        for symbol in SSL_connect SSL_accept EVP_Q_digest COMP_zlib OPENSSL_init_ssl deflate inflate; do
             grep -E " T ${symbol}$" "$name.symbols"
         done
+        llvm-readelf-22 -d "$name" | grep -E 'NEEDED.*libSceNet\.so'
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$name" -out="$name.oelf" --eboot "$name.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$name.oelf" -P "$sdk/cmake/check-oelf.cmake"
         sha256sum "$name.oelf"
