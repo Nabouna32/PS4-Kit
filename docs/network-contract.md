@@ -148,6 +148,8 @@ Conserver un paquet par profil, versionné et vérifié avant et après copie ; 
 
 Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec recette verrouillée, SDK b72030c (LLVM 22.1.2). Trois exécutions hôte (C/C++ et CMake) ont contrôlé SHA-256, AES-GCM et refus de tag invalide, zlib, démarrage avec certificat serveur valide et rejet du certificat invalide, échanges TLS 1.2+ sur loopback, mauvais CA (code X509 20), mauvais nom (62), arrêt TCP et nouveau cycle valide. Les six OELF C/C++/CMake Debug/Release sont conformes, y compris depuis les préfixes relocalisés. La trace du lieur vérifie libcrypto/libssl du paquet et libz.a du SDK, les symboles deflate/inflate et l'import libSceNet.so. Aucun test PS4 réel : RNG, connexion et threads Orbis, horloge/certificats et changement de réseau à qualifier dans la [grille permanente](a-tester.md).
 
+Requalification #402 avec SDK 5b55519 (zlib 1.4) et zlib hôte source 1.4 : C/C++/CMake 3/3, chemins runtime et magasin initial vide vérifiés, TLS loopback synthétique et compression, six OELF D/R puis six depuis préfixes relocalisés. Refus de la fermeture cible 1.3 avant liaison (identité différente, CMake EXACT), aucune substitution. Le paquet #402 contient 155 fichiers par profil ; manifestes D bc737a9b85d622e96ac323648ceb0b41725f7492b925fa048e6be9785d4179e8 et R 72389560b88e62aab99a2ba2ecdb337a57c01dad241d4d11c9cb8e5d84251ee5. Les anciennes preuves ci-dessus restent historiques, les paquets consommateurs doivent être requalifiés. Audit GnuTLS/TLS/MHD D/R : manifests intègres, fermeture PC sans zlib et aucune référence à ses symboles dans les archives ; GnuTLS construit sans zlib. Pas de reconstruction de ces fournisseurs indépendants pour ce changement.
+
 
 ## 🌐 libsmb2 statique 7.0.0 (#301)
 
