@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.37 | Dernière mise à jour : 2026-12-27 21:26 (Europe/Paris)
+> Version : 1.38 | Dernière mise à jour : 2026-12-27 21:32 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [libxslt 1.1.45 / EXSLT 0.8.25](docs/sdk-llvm22.md) : fournisseur statique sur libxml2 corrigé, ressources explicites, transformations hôtes et liaisons Orbis D/R sans exécution cible.
 - [libbluray 1.5.0](docs/video-codecs.md) : fournisseur statique sur cinq paquets Kit exacts, profil légal sans lecteur physique ni BD-J, playlist et métadonnées BDMV synthétiques sur hôte, liaisons Orbis D/R sans exécution cible.
 - [Catalogue libxml2 explicite](docs/sdk-llvm22.md#-libxml2-statique-2154) : supprime la valeur implicite du chemin de build, préserve la résolution catalogue API/env et requalifie le paquet H/D/R relocalisable.
 - [Fontconfig 2.18.2](docs/sdk-llvm22.md) : sélection de polices générique statique sur FreeType/Expat Kit exacts, configuration et cache explicites, témoins hôtes et liaisons Orbis D/R sans exécution réelle.
