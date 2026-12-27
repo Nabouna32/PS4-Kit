@@ -57,7 +57,7 @@ printf '%s\n' "$mode" > "$prefix/share/libunibreak-profile"
  cd "$src/src"
  for corpus in LineBreakTest WordBreakTest GraphemeBreakTest; do head -6 "$corpus.txt"; done
 ) > "$prefix/share/licenses/libunibreak/Unicode-notices.txt"
-sed -i 's|^prefix=.*$|prefix=${pcfiledir}/../..|' "$prefix/lib/pkgconfig/libunibreak.pc"
+sed -i -e '/^libunibreak:$/d' -e 's|^prefix=.*$|prefix=${pcfiledir}/../..|' -e 's|^libdir=.*$|libdir=${prefix}/lib|' "$prefix/lib/pkgconfig/libunibreak.pc"
 test -z "$(grep -rlF "$out" "$prefix/lib/pkgconfig" "$prefix/lib/cmake" || true)"
 (
  cd "$prefix"
