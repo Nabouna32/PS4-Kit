@@ -1,0 +1,268 @@
+--- a/lib/socket.c
++++ b/lib/socket.c
+@@ -96,6 +96,7 @@
+ #include "libnfs-raw.h"
+ #include "libnfs-private.h"
+ #include "slist.h"
++#include "ps4-kit/fd.h"
+ 
+ #ifdef WIN32
+ //has to be included after stdlib!!
+@@ -126,46 +127,51 @@
+ #define RESOLVE_RETRIES      3
+ #define RESOLVE_RETRY_NSECS  (100 * 1000 * 1000)
+ 
++/*
++ * The Kit's POSIX profile must actually observe FD_CLOEXEC and, for TCP,
++ * O_NONBLOCK. A libc success code alone is not proof of their state.
++ * Keep optional datagram packet information, without requiring Linux
++ * SOCK_CLOEXEC or a native socket option on Orbis.
++ */
+ static int
+-create_socket(int domain, int type, int protocol)
+-{
+-#ifdef SOCK_CLOEXEC
++prepare_socket(struct rpc_context *rpc, int nonblocking)
++{
++        int fd = rpc->fd;
++        int close_error;
++        if (ps4_kit_fd_prepare_new(fd, nonblocking, &close_error) >= 0)
++                return 0;
++        int saved = errno;
++        rpc->fd = -1;
++        if (rpc->old_fd == fd)
++                rpc->old_fd = 0;
++        rpc->is_nonblocking = 0;
++        rpc_set_error(rpc, "Socket descriptor flags unavailable: %s; close errno=%d",
++                      strerror(saved), close_error);
++        errno = saved;
++        return -1;
++}
++
++static int
++create_socket(struct rpc_context *rpc, int domain, int type, int protocol)
++{
++        rpc->fd = socket(domain, type, protocol);
++        if (rpc->fd < 0) {
++                rpc_set_error(rpc, "Failed to open socket: %s", strerror(errno));
++                return -1;
++        }
++        if (prepare_socket(rpc, type == SOCK_STREAM ? 1 : -1) < 0)
++                return -1;
+ #ifdef __linux__
+-    /* Linux-specific extension (since 2.6.27): set the
+-	   close-on-exec flag on all sockets to avoid leaking file
+-	   descriptors to child processes */
+-	int fd = socket(domain, type|SOCK_CLOEXEC, protocol);
+-	if (fd >= 0 || errno != EINVAL) {
+-                if (type == SOCK_DGRAM) {
+-                        int opt;
+-                        if (domain == AF_INET) {
+-                                opt = 1;
+-                                setsockopt(fd, IPPROTO_IP, IP_PKTINFO, &opt, sizeof(opt));
+-                        } else {
+-                                opt = 1;
+-                                setsockopt(fd, IPPROTO_IPV6, IPV6_PKTINFO, &opt, sizeof(opt));
+-                        }
++        if (type == SOCK_DGRAM) {
++                int opt = 1;
++                if (domain == AF_INET) {
++                        setsockopt(rpc->fd, IPPROTO_IP, IP_PKTINFO, &opt, sizeof(opt));
++                } else {
++                        setsockopt(rpc->fd, IPPROTO_IPV6, IPV6_PKTINFO, &opt, sizeof(opt));
+                 }
+-		return fd;
+-        }
+-#endif
+-#endif
+-
+-	return socket(domain, type, protocol);
+-}
+-
+-static int
+-set_nonblocking(int fd)
+-{
+-	int v = 0;
+-#if defined(WIN32)
+-	u_long nonblocking=1;
+-	v = ioctl(fd, FIONBIO, &nonblocking);
+-#else
+-	v = fcntl(fd, F_GETFL, 0);
+-	v = fcntl(fd, F_SETFL, v | O_NONBLOCK);
+-#endif
+-	return v;
++        }
++#endif
++        return rpc->fd;
+ }
+ 
+ static void
+@@ -1888,6 +1894,10 @@
+         socklen_t socksize;
+ 
+ 	assert(rpc->magic == RPC_CONTEXT_MAGIC);
++        if (rpc->kit_gss_required) {
++                rpc_set_error(rpc, "Kerberos/GSSAPI unavailable; connection refused");
++                return -1;
++        }
+ 
+ 	/*
+ 	 * The user asked for the server name to be resolved afresh on every
+@@ -1921,10 +1931,9 @@
+ 	switch (s->ss_family) {
+ 	case AF_INET:
+ 		socksize = sizeof(struct sockaddr_in);
+-		rpc->fd = create_socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
++		rpc->fd = create_socket(rpc, AF_INET, SOCK_STREAM, IPPROTO_TCP);
+ 		if (rpc->fd == -1) {
+-			/* Report the socket error, not a bogus bind error */
+-			break;
++			return -1;
+ 		}
+ 		if (set_bind_device(rpc->fd, rpc->ifname) != 0) {
+ 			rpc_set_error (rpc, "Failed to bind to interface");
+@@ -1939,10 +1948,9 @@
+ 		break;
+ 	case AF_INET6:
+ 		socksize = sizeof(struct sockaddr_in6);
+-		rpc->fd = create_socket(AF_INET6, SOCK_STREAM, IPPROTO_TCP);
++		rpc->fd = create_socket(rpc, AF_INET6, SOCK_STREAM, IPPROTO_TCP);
+ 		if (rpc->fd == -1) {
+-			/* Report the socket error, not a bogus bind error */
+-			break;
++			return -1;
+ 		}
+ 		if (set_bind_device(rpc->fd, rpc->ifname) != 0) {
+ 			rpc_set_error (rpc, "Failed to bind to interface");
+@@ -1977,6 +1985,9 @@
+ 		}
+ 		close(rpc->fd);
+ 		rpc->fd = rpc->old_fd;
++                /* dup2 clears FD_CLOEXEC even when the source was guarded. */
++                if (prepare_socket(rpc, 1) < 0)
++                        return -1;
+ #else
+ 		/* On Windows dup2 does not work on sockets
+ 		 * instead just close the old socket */
+@@ -2063,7 +2074,7 @@
+ 		} while (rc != 0 && portOfs != startOfs);
+ 	}
+ 
+-	rpc->is_nonblocking = !set_nonblocking(rpc->fd);
++	rpc->is_nonblocking = 1;
+ 	set_nolinger(rpc->fd);
+ 
+ #ifdef HAVE_NETINET_TCP_H
+@@ -2182,6 +2193,10 @@
+                   rpc_cb cb, void *private_data)
+ {
+ 	assert(rpc->magic == RPC_CONTEXT_MAGIC);
++        if (rpc->kit_gss_required) {
++                rpc_set_error(rpc, "Kerberos/GSSAPI unavailable; connection refused");
++                return -1;
++        }
+ 
+         if (rpc->is_server_context) {
+ 		rpc_set_error(rpc, "Can not connect on a server context");
+@@ -2551,10 +2566,8 @@
+ 
+ 	switch(ai->ai_family) {
+ 	case AF_INET:
+-		rpc->fd = create_socket(ai->ai_family, SOCK_DGRAM, 0);
++		rpc->fd = create_socket(rpc, ai->ai_family, SOCK_DGRAM, 0);
+ 		if (rpc->fd == -1) {
+-			rpc_set_error(rpc, "Failed to create UDP socket: %s",
+-                                      strerror(errno));
+ 			freeaddrinfo(ai);
+ 			return -1;
+ 		}
+--- a/lib/libnfs.c
++++ b/lib/libnfs.c
+@@ -187,6 +187,15 @@
+ {
+ #ifdef HAVE_LIBKRB5
+         nfs->rpc->wanted_sec = sec;
++#else
++        nfs->rpc->kit_gss_required = sec != RPC_SEC_UNDEFINED;
++        if (nfs->rpc->kit_gss_required) {
++                nfs_set_error(nfs, "Kerberos/GSSAPI unavailable; security request refused");
++                /* Revoke a live plaintext transport too. A new mount is
++                 * refused until the caller explicitly clears the request. */
++                if (rpc_get_fd(nfs->rpc) >= 0)
++                        rpc_disconnect(nfs->rpc, "Kerberos/GSSAPI unavailable");
++        }
+ #endif
+ }
+ 
+@@ -372,18 +381,25 @@
+ 		} else {
+ 			nfs_set_readdir_max_buffer_size(nfs, atoi(val), atoi(val));
+ 		}
++        } else if (nfs->rpc && !strcmp(arg, "xprtsec")) {
+ #ifdef HAVE_TLS
+-	} else if (nfs->rpc && !strcmp(arg, "xprtsec")) {
+-		if (!strcmp(val, "none")) {
+-			nfs_set_xprtsecurity(nfs, RPC_XPRTSEC_NONE);
+-		} else if (!strcmp(val, "tls")) {
+-			nfs_set_xprtsecurity(nfs, RPC_XPRTSEC_TLS);
+-		} else  if (!strcmp(val, "mtls")) {
+-			nfs_set_xprtsecurity(nfs, RPC_XPRTSEC_MTLS);
+-		} else {
+-			nfs_set_error(nfs, "Unknown/unsupported xprtsec type : %s", val);
+-			return -1;
+-		}
++                if (!strcmp(val, "none")) {
++                        nfs_set_xprtsecurity(nfs, RPC_XPRTSEC_NONE);
++                } else if (!strcmp(val, "tls")) {
++                        nfs_set_xprtsecurity(nfs, RPC_XPRTSEC_TLS);
++                } else if (!strcmp(val, "mtls")) {
++                        nfs_set_xprtsecurity(nfs, RPC_XPRTSEC_MTLS);
++                } else {
++                        nfs_set_error(nfs, "Unknown/unsupported xprtsec type : %s", val);
++                        return -1;
++                }
++#else
++                /* An explicit plaintext request is supported. Never convert
++                 * a requested secure transport into a plaintext connection. */
++                if (strcmp(val, "none")) {
++                        nfs_set_error(nfs, "RPC-with-TLS unavailable; xprtsec=%s refused", val);
++                        return -1;
++                }
+ #endif /* HAVE_TLS */
+ #ifdef HAVE_LIBKRB5
+ 	} else if (nfs->rpc && !strcmp(arg, "sec")) {
+@@ -1351,6 +1367,10 @@
+ _nfs_mount_async(struct nfs_context *nfs, const char *server,
+                 const char *export, nfs_cb cb, void *private_data)
+ {
++        if (nfs->rpc->kit_gss_required) {
++                nfs_set_error(nfs, "Kerberos/GSSAPI unavailable; mount refused");
++                return -1;
++        }
+ 	switch (nfs->nfsi->version) {
+         case NFS_V3:
+                 return nfs3_mount_async(nfs, server, export, cb, private_data);
+--- a/lib/pdu.c
++++ b/lib/pdu.c
+@@ -759,6 +759,11 @@
+         assert(prio == PDU_Q_PRIO_LOW || prio == PDU_Q_PRIO_HI);
+ 
+ 	assert(rpc->magic == RPC_CONTEXT_MAGIC);
++        if (rpc->kit_gss_required) {
++                rpc_set_error(rpc, "Kerberos/GSSAPI unavailable; PDU refused");
++                rpc_free_pdu(rpc, pdu);
++                return -1;
++        }
+ 
+ #ifdef HAVE_LIBKRB5
+         switch (rpc->sec) {
+--- a/include/libnfs-private.h
++++ b/include/libnfs-private.h
+@@ -356,6 +356,7 @@
+ 	uint32_t magic;
+ 	int fd;
+         int socket_disabled; /* Do not allow read/write to the socket */
++        int kit_gss_required; /* Unavailable, explicitly requested security */
+ 	int old_fd;
+ 	/*
+ 	 * eventfd used to wake the multithreading service thread out of poll()
