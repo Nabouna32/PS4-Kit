@@ -20,7 +20,7 @@ printf '%s\n' "$mode" > "$prefix/share/taglib-profile"
 for name in taglib taglib_c; do
     pc="$prefix/lib/pkgconfig/$name.pc"
     if [ "$name" = taglib_c ]; then cp "$out/build/bindings/c/taglib_c.pc" "$pc"; else cp "$out/build/taglib.pc" "$pc"; fi
-    sed -i 's|^prefix=.*$|prefix=${pcfiledir}/../..|;s/^Requires.private: zlib$/Requires.private: zlib = 1.4/;s/^Cflags:.*/& -DTAGLIB_STATIC/' "$pc"
+    sed -i 's|^prefix=.*$|prefix=${pcfiledir}/../..|;s/^Requires.private: zlib$/Requires.private: zlib = 1.4/;s/^Requires: taglib$/Requires: taglib = 2.3.2/;s/^Cflags:.*/& -DTAGLIB_STATIC/' "$pc"
 done
 cp "$toolchain/taglib-profile.cmake" "$prefix/lib/cmake/taglib/"
 config="$prefix/lib/cmake/taglib/taglib-config.cmake"
