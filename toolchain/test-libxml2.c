@@ -56,11 +56,11 @@ static int catalog(const char *path)
     if(unsetenv("XML_CATALOG_FILES")!=0) return 1;
     xmlChar *resolved=xmlCatalogResolveURI(uri);
     if(resolved) { xmlFree(resolved); return 1; }
-    xmlCatalog *local=xmlLoadACatalog(path);
+    void *local=xmlCatalogAddLocal(NULL,BAD_CAST path);
     if(!local) return 1;
-    resolved=xmlACatalogResolveURI(local,uri);
+    resolved=xmlCatalogLocalResolveURI(local,uri);
     const int local_ok=resolved && !xmlStrcmp(resolved,expected);
-    xmlFree(resolved); xmlFreeCatalog(local);
+    xmlFree(resolved); xmlCatalogFreeLocal(local);
     if(!local_ok) return 1;
     xmlCatalogCleanup();
     if(setenv("XML_CATALOG_FILES",path,1)!=0) return 1;
