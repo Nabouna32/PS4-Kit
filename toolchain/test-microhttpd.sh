@@ -79,10 +79,21 @@ if [ "$mode" = host ]; then
         shift 3
         local caflags=()
         [ "$scheme" != https ] || caflags+=(--cacert "$out/trusted.pem")
-        status=$(curl --silent --show-error --noproxy '*' --connect-timeout 2 --max-time 5 --resolve "localhost:$port:127.0.0.1" "${caflags[@]}" "$@" -D "$out/headers" -o "$out/body" -w '%{http_code}' "$scheme://localhost:$port$route")
+        status=$(curl -q --silent --show-error --noproxy '*' --connect-timeout 2 --max-time 5 --resolve "localhost:$port:127.0.0.1" "${caflags[@]}" "$@" -D "$out/headers" -o "$out/body" -w '%{http_code}' "$scheme://localhost:$port$route")
         test "$status" = "$expected"
         test "$(cat "$out/body")" = "$body"
         printf '%s %s => %s\n' "$scheme" "$route" "$status"
+    }
+    # Un échec quelconque (timeout, erreur de protocole...) ne prouve pas le refus attendu.
+    expect_curl_failure() {
+        local expected=$1 log=$2 rc=0
+        shift 2
+        curl -q --silent --show-error --noproxy '*' --connect-timeout 2 --max-time 5 "$@" >"$log" 2>&1 || rc=$?
+        if [ "$rc" -ne "$expected" ]; then
+            printf 'Échec curl attendu %s, obtenu %s : %s\n' "$expected" "$rc" "$log" >&2
+            cat "$log" >&2
+            return 1
+        fi
     }
     for scheme in http https; do
         start "$scheme"
@@ -96,18 +107,17 @@ if [ "$mode" = host ]; then
         request 401 denied /digest --digest -u probe-user:wrong
         request 404 'not found' /missing
         if [ "$scheme" = https ]; then
-            if curl -sS --noproxy '*' --connect-timeout 2 --max-time 5 --cacert "$out/foreign.pem" --resolve "localhost:$port:127.0.0.1" "https://localhost:$port/public" >"$out/foreign.log" 2>&1; then
-                echo "CA étrangère acceptée" >&2; exit 1
-            fi
-            if curl -sS --noproxy '*' --connect-timeout 2 --max-time 5 --cacert "$out/trusted.pem" --resolve "wrong.invalid:$port:127.0.0.1" "https://wrong.invalid:$port/public" >"$out/hostname.log" 2>&1; then
-                echo "Nom étranger accepté" >&2; exit 1
-            fi
-            echo "CA étrangère et mauvais nom refusés"
+            request 200 ok /public
+            expect_curl_failure 60 "$out/foreign.log" --cacert "$out/foreign.pem" --resolve "localhost:$port:127.0.0.1" "https://localhost:$port/public"
+            request 200 ok /public
+            expect_curl_failure 60 "$out/hostname.log" --cacert "$out/trusted.pem" --resolve "wrong.invalid:$port:127.0.0.1" "https://wrong.invalid:$port/public"
+            request 200 ok /public
+            echo "CA étrangère et mauvais nom refusés (curl 60)"
         fi
         stop
-        if curl -sS --noproxy '*' --connect-timeout 1 --max-time 2 "http://127.0.0.1:$port/public" >/dev/null 2>&1; then
-            echo "Écoute encore active après arrêt" >&2; exit 1
-        fi
+        caflags=()
+        [ "$scheme" != https ] || caflags+=(--cacert "$out/trusted.pem")
+        expect_curl_failure 7 "$out/stopped.log" --resolve "localhost:$port:127.0.0.1" "${caflags[@]}" "$scheme://localhost:$port/public"
         start "$scheme"
         request 200 ok /public
         stop
