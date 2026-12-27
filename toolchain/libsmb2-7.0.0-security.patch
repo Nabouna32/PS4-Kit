@@ -1,0 +1,224 @@
+--- a/lib/init.c
++++ b/lib/init.c
+@@ -83,0 +84,6 @@
++#ifndef HAVE_OPENSSL
++#error "PS4 Kit libsmb2 requires the qualified OpenSSL CSPRNG"
++#endif
++#include <openssl/rand.h>
++#include <openssl/crypto.h>
++#include <limits.h>
+@@ -327,19 +333,3 @@
+- * Fill buf with len random bytes.
+- *
+- * Several of the values libsmb2 generates - the NTLMv2 client challenge,
+- * the SMB 3.1.1 preauth salt and above all the AES-CCM nonce - are only
+- * worth anything if an attacker can not predict them. A repeated or
+- * predicted CCM nonce under a given key breaks both the confidentiality
+- * and the integrity of the sealed traffic, so use a real CSPRNG where the
+- * platform has one.
+- *
+- * Not all of the platforms libsmb2 supports have one, so every strong
+- * source is optional and we always fall back to the random() based
+- * sequence rather than failing. Returns 0 when the bytes came from a
+- * strong source and -1 when the fallback was used.
+- *
+- * On Linux, getrandom() with flags 0 blocks until the CRNG is seeded,
+- * and glibc arc4random_buf() calls it that way. smb2_init_context()
+- * would then hang at early boot, and the /dev/urandom fallback below
+- * would never run. Use GRND_NONBLOCK there, and prefer that chain over
+- * arc4random_buf().
++ * The Kit requires cryptographically strong entropy. Never substitute
++ * random(), a clock or process identity, even after a source failure.
++ * Do not leave a partially filled buffer usable by an authentication path.
+@@ -351,5 +341,13 @@
+-
+-#if defined(HAVE_ARC4RANDOM_BUF) && \
+-        !(defined(__linux__) && (defined(HAVE_GETRANDOM) || \
+-                                 defined(HAVE_DEV_URANDOM)))
+-        arc4random_buf(p, len);
++        if (!len) return 0;
++        if (!buf) { errno = EINVAL; return -1; }
++        size_t done = 0;
++        while (done < len) {
++                size_t remaining = len - done;
++                int count = remaining > INT_MAX ? INT_MAX : (int)remaining;
++                if (RAND_bytes(p + done, count) != 1) {
++                        OPENSSL_cleanse(buf, len);
++                        errno = EIO;
++                        return -1;
++                }
++                done += (size_t)count;
++        }
+@@ -357,67 +354,0 @@
+-#else /* !HAVE_ARC4RANDOM_BUF, or Linux with getrandom or urandom */
+-
+-#ifdef HAVE_GETRANDOM
+-        {
+-                size_t done = 0;
+-                unsigned int flags = 0;
+-
+-#ifdef GRND_NONBLOCK
+-                flags = GRND_NONBLOCK;
+-#endif
+-                while (done < len) {
+-                        ssize_t count = getrandom(p + done, len - done, flags);
+-
+-                        if (count < 0) {
+-                                if (errno == EINTR) {
+-                                        continue;
+-                                }
+-                                break;
+-                        }
+-                        done += (size_t)count;
+-                }
+-                if (done == len) {
+-                        return 0;
+-                }
+-        }
+-#endif /* HAVE_GETRANDOM */
+-
+-#ifdef HAVE_DEV_URANDOM
+-        {
+-                int fd = open("/dev/urandom", O_RDONLY);
+-
+-                if (fd != -1) {
+-                        size_t done = 0;
+-
+-                        while (done < len) {
+-                                ssize_t count = read(fd, p + done, len - done);
+-
+-                                if (count <= 0) {
+-                                        if (count < 0 && errno == EINTR) {
+-                                                continue;
+-                                        }
+-                                        break;
+-                                }
+-                                done += (size_t)count;
+-                        }
+-                        close(fd);
+-                        if (done == len) {
+-                                return 0;
+-                        }
+-                }
+-        }
+-#endif /* HAVE_DEV_URANDOM */
+-
+-        /*
+-         * Either this platform has no strong source or the one it has
+-         * failed at runtime. Fall back to the random() sequence seeded in
+-         * smb2_init_context().
+-         */
+-        {
+-                size_t i;
+-
+-                for (i = 0; i < len; i++) {
+-                        p[i] = random() & 0xff;
+-                }
+-        }
+-        return -1;
+-#endif /* !HAVE_ARC4RANDOM_BUF, or Linux with getrandom or urandom */
+@@ -436,5 +366,0 @@
+-        /* Only seeds the fallback path in smb2_random_bytes(). The context's
+-         * address tells contexts apart without a counter that threads
+-         * creating contexts at once would race on. */
+-        srandom((unsigned)time(NULL) ^ getpid() ^ (unsigned)(uintptr_t)smb2);
+-
+@@ -452,4 +378,9 @@
+-        smb2_random_bytes(smb2->client_challenge,
+-                          sizeof(smb2->client_challenge));
+-        smb2_random_bytes(smb2->salt, sizeof(smb2->salt));
+-        smb2_random_bytes(smb2->client_guid, sizeof(smb2->client_guid));
++        if (smb2_random_bytes(smb2->client_challenge,
++                              sizeof(smb2->client_challenge)) < 0 ||
++            smb2_random_bytes(smb2->salt, sizeof(smb2->salt)) < 0 ||
++            smb2_random_bytes(smb2->client_guid, sizeof(smb2->client_guid)) < 0) {
++                int saved = errno;
++                smb2_destroy_context(smb2);
++                errno = saved;
++                return NULL;
++        }
+--- a/lib/ntlmssp.c
++++ b/lib/ntlmssp.c
+@@ -1009,2 +1009,5 @@
+-        smb2_random_bytes(auth_data->server_challenge,
+-                          sizeof(auth_data->server_challenge));
++        if (smb2_random_bytes(auth_data->server_challenge,
++                              sizeof(auth_data->server_challenge)) < 0) {
++                smb2_set_error(smb2, "NTLM challenge entropy unavailable");
++                return -1;
++        }
+--- a/lib/smb3-seal.c
++++ b/lib/smb3-seal.c
+@@ -155 +155,7 @@
+-        smb2_random_bytes(&pdu->crypt[20], SMB3_GCM(smb2) ? 12 : 11);
++        if (smb2_random_bytes(&pdu->crypt[20], SMB3_GCM(smb2) ? 12 : 11) < 0) {
++                smb2_set_error(smb2, "SMB3 sealing nonce entropy unavailable");
++                free(pdu->crypt);
++                pdu->crypt = NULL;
++                pdu->crypt_len = 0;
++                return -1;
++        }
+--- a/lib/pdu.c
++++ b/lib/pdu.c
+@@ -764,3 +764,2 @@
+-                                smb2_set_error(smb2, "Failure to add "
+-                                               "signature. %s",
+-                                               smb2_get_error(smb2));
++                                smb2_set_error(smb2, "Failure to add signature; PDU not sent");
++                                goto abort_queue;
+@@ -771,0 +771 @@
++abort_queue:
+--- a/lib/socket.c
++++ b/lib/socket.c
+@@ -107,0 +108 @@
++#include <ps4-kit/fd.h>
+@@ -1615 +1616 @@
+-static void
++static int
+@@ -1617,0 +1619,4 @@
++#if defined(PS4KIT_SMB2_STRICT_FD)
++        if (ps4_kit_fd_set_inheritable(fd, 0) < 0) return -1;
++        return ps4_kit_fd_set_nonblocking(fd, 1);
++#else
+@@ -1647,0 +1653,2 @@
++        return 0;
++#endif
+@@ -1744 +1751,6 @@
+-        set_nonblocking(fd);
++        if (set_nonblocking(fd) < 0) {
++                int saved = errno;
++                smb2_set_error(smb2, "Socket state verification failed (%d)", saved);
++                close(fd);
++                return -saved;
++        }
+@@ -2023 +2035,5 @@
+-        set_nonblocking(fd);
++        if (set_nonblocking(fd) < 0) {
++                int saved = errno;
++                close(fd);
++                return -saved;
++        }
+@@ -2103 +2119,5 @@
+-                        set_nonblocking(clientfd);
++                        if (set_nonblocking(clientfd) < 0) {
++                                int saved = errno;
++                                close(clientfd);
++                                return -saved;
++                        }
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -196 +196,5 @@
+-    find_package(OpenSSL 3.0 COMPONENTS Crypto)
++    if(PS4KIT_SMB2_OPENSSL_ROOT)
++      find_package(OpenSSL 3.5.10 EXACT CONFIG REQUIRED PATHS "${PS4KIT_SMB2_OPENSSL_ROOT}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
++    else()
++      find_package(OpenSSL 3.0 COMPONENTS Crypto)
++    endif()
+@@ -203 +207 @@
+-    list(APPEND core_DEPENDS ${OPENSSL_CRYPTO_LIBRARY})
++    list(APPEND core_DEPENDS OpenSSL::Crypto)
+@@ -325,0 +330,4 @@
++    if(PS4KIT_SMB2_FD_ROOT)
++      target_compile_definitions(smb2 PRIVATE PS4KIT_SMB2_STRICT_FD)
++      target_include_directories(smb2 PRIVATE "${PS4KIT_SMB2_FD_ROOT}")
++    endif()
