@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.57 | Dernière mise à jour : 2026-12-27 23:35 (Europe/Paris)
+> Version : 1.58 | Dernière mise à jour : 2026-12-27 23:40 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [libbluray 1.5.0 riche](docs/video-codecs.md#-libbluray-statique-150) : paire typographique finale, fermeture douze archives et zlib1.4 exacts, BDMV original local hôte, D/R relocalisés, aucune collision de symboles dans la fermeture, ancien autonome revalidé.
 - [TLS/MHD : compatibilité SDK zlib1.4](docs/network-contract.md) : preuve distincte des deux exports, aucune intersection symboles modifiés, 12 OELF et closure relocalisée ; archives historiques inchangées, aucune reconstruction ni retag.
 - [pugixml 1.16 statique](docs/sdk-llvm22.md#-pugixml-statique-116) : DOM/XPath C++17/C++20, UTF-8/UTF-16, métadonnées PC/CMake et profils H/D/R relocalisés, aucun test console.
 - [Fontconfig 2.18.2 riche](docs/sdk-llvm22.md) : fermeture finale FT/HB, zlib1.4 et Expat exacts ; recherche de polices et cache hôte, D/R relocalisés, ancien autonome revalidé, cycle #389 complet sans promotion automatique.
