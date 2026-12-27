@@ -3,6 +3,29 @@
 #include <stdio.h>
 #include <string.h>
 
+/* Exerce IDNA2008 réellement, avec une entrée UTF-8 valide et une entrée invalide. */
+static int check_idna(void)
+{
+    const char input[] = "b\xc3\xbc" "cher.example";
+    const char expected[] = "xn--bcher-kva.example";
+    const char invalid[] = "\xff.example";
+    gnutls_datum_t encoded = { NULL, 0 };
+    int ret = gnutls_idna_map(input, sizeof(input) - 1, &encoded, GNUTLS_IDNA_FORCE_2008);
+    if (ret < 0) return 1;
+    int ok = encoded.size == sizeof(expected) - 1 &&
+             memcmp(encoded.data, expected, encoded.size) == 0;
+    gnutls_free(encoded.data);
+    encoded.data = NULL;
+    encoded.size = 0;
+    ret = gnutls_idna_map(invalid, sizeof(invalid) - 1, &encoded, GNUTLS_IDNA_FORCE_2008);
+    if (ret >= 0) {
+        gnutls_free(encoded.data);
+        return 2;
+    }
+    printf("IDNA2008: valide=%d invalide=%d\n", ok, ret);
+    return ok ? 0 : 3;
+}
+
 static int prepare_client(gnutls_certificate_credentials_t *cred, gnutls_session_t *session,
                           const char *hostname)
 {
@@ -30,7 +53,7 @@ int main(void)
     gnutls_session_t session = NULL;
     if (strcmp(gnutls_check_version(NULL), "3.8.14") != 0) return 1;
     if (gnutls_global_init() < 0) return 2;
-    int ret = prepare_client(&cred, &session, "localhost");
+    int ret = check_idna() == 0 ? prepare_client(&cred, &session, "localhost") : -1;
     if (session) gnutls_deinit(session);
     if (cred) gnutls_certificate_free_credentials(cred);
     gnutls_global_deinit();
@@ -149,7 +172,12 @@ int main(int argc, char **argv)
     signal(SIGPIPE, SIG_IGN);
     alarm(20);
     if (gnutls_global_init() < 0) return 5;
-    int rc;
+    int rc = check_idna();
+    if (rc) {
+        gnutls_global_deinit();
+        alarm(0);
+        return rc;
+    }
     if (no_trust) {
         rc = test_case(argv[1], argv[2], "localhost", GNUTLS_CERT_SIGNER_NOT_FOUND);
     } else {

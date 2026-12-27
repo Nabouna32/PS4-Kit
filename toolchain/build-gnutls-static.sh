@@ -12,9 +12,14 @@ for path in "$sdk" "$gnutls_tar" "$p11_tar" "$out" "$runtime" "$crypto" "$asn1" 
     [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || { echo "Chemin absolu sans espace requis: $path" >&2; exit 2; }
 done
 [ ! -e "$out" ] || { echo "La sortie existe déjà" >&2; exit 2; }
-if [ "$mode" = host ]; then [ "$runtime" = "$out/prefix" ]; fi
+if [ "$mode" = host ]; then [ ! -e "$runtime" ]; fi
 toolchain=$(cd "$(dirname "$0")" && pwd)
-printf '%s  %s\n' 7e2d258071f5db9620aa7ff34259331d004f7beafa3eb18560cfaf60acfbf02a "$gnutls_tar" 5fda95dc89964af32dbd8e01b139c166717cf96c4fee3d601bcd60bdb23d23c6 "$p11_tar" | sha256sum -c -
+for name in gnutls-3.8.14.tar.xz p11-kit-0.26.6.tar.xz; do
+    archive="$gnutls_tar"
+    [ "$name" != p11-kit-0.26.6.tar.xz ] || archive="$p11_tar"
+    digest=$(awk -v name="$name" '$2 == name {print $1}' "$toolchain/tls-sources.sha256")
+    printf '%s  %s\n' "$digest" "$archive" | sha256sum -c -
+done
 export PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$crypto/lib/pkgconfig:$asn1/lib/pkgconfig:$text/lib/pkgconfig:$idn/lib/pkgconfig"
 unset PKG_CONFIG_SYSROOT_DIR
 for dep in 'gmp=6.3.0' 'nettle=3.10.2' 'hogweed=3.10.2' 'libtasn1=4.21.0' 'libidn2=2.3.8'; do
