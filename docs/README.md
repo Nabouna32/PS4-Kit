@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.24 | Dernière mise à jour : 2026-12-27 22:04 (Europe/Paris)
+> Version : 1.25 | Dernière mise à jour : 2026-12-27 22:07 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
@@ -22,7 +22,7 @@ Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique
 
 **Comment lire cet état :** « qualifié hors console » indique les preuves hôtes et/ou liaisons Orbis D/R documentées pour chaque fournisseur ; ce n'est pas une garantie de fonctionnement sur PS4. Les [changements](../CHANGELOG.md) et les guides spécialisés donnent les versions et recettes exactes, la [grille permanente](a-tester.md) conserve les essais matériels à réaliser et leurs résultats. Ne pas dupliquer ces inventaires dans les descriptions générales.
 
-**Priorités ouvertes :** [moderniser zlib et qualifier un nouvel export](https://github.com/Nabouna32/PS4-Kit/issues/395), [fermeture typographique complète](https://github.com/Nabouna32/PS4-Kit/issues/389), [compléter les capacités optiques](https://github.com/Nabouna32/PS4-Kit/issues/368), [interfaces protégées officiellement accessibles](https://github.com/Nabouna32/PS4-Kit/issues/335) et [préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149). Aucune bibliothèque LibJbc réelle n'est utilisée ; [retrait du raccordement optionnel](https://github.com/Nabouna32/PS4-Kit/issues/397) en cours. Aucun contournement de protection.
+**Priorités ouvertes :** [moderniser zlib et qualifier un nouvel export](https://github.com/Nabouna32/PS4-Kit/issues/395), [fermeture typographique complète](https://github.com/Nabouna32/PS4-Kit/issues/389), [compléter les capacités optiques](https://github.com/Nabouna32/PS4-Kit/issues/368), [interfaces protégées officiellement accessibles](https://github.com/Nabouna32/PS4-Kit/issues/335) et [préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149). Aucune utilisation de LibJbc : [mécanisme optionnel retiré des nouveaux exports](https://github.com/Nabouna32/PS4-Kit/pull/400). Aucun contournement de protection.
 
 Mettre à jour cette vue lorsque l'état d'un domaine change ; conserver les résultats, paramètres et versions détaillés dans le guide canonique concerné.
 
