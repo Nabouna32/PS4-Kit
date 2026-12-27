@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.30 | Dernière mise à jour : 2026-12-27 20:25 (Europe/Paris)
+> Version : 1.31 | Dernière mise à jour : 2026-12-27 20:39 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [libdvdread 7.1.1](docs/video-codecs.md) : fournisseur statique DVD-Video en lecture seule, sans CSS ni découverte optique, trois entrées synthétiques qualifiées hôte et liens Orbis D/R ; aucun accès matériel.
 - [libudfread 1.2.0](docs/video-codecs.md) : fournisseur statique UDF générique en lecture seule, image synthétique fichier/callback qualifiée sur hôte, liens Orbis D/R, sans accès matériel.
 - [FFmpeg 9.1](docs/video-codecs.md) : fournisseur statique facultatif, profils LGPLv3/GPLv3 explicites, six archives et chaîne de dépendances verrouillée, témoins multimédias synthétiques et garde FD réseau ; exécution console non validée.
 - [dav1d 1.5.5](docs/video-codecs.md) : fournisseur statique AV1 logiciel, dispatch CPU, mires synthétiques 8/10 bits qualifiées sur hôte et liaisons Orbis D/R, sans mesure console.
