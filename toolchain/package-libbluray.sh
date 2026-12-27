@@ -1,18 +1,15 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 8 ] || { echo "Usage : $0 MODE UDFREAD FREETYPE FONTCONFIG EXPAT LIBXML2 OUTPUT ZLIB_PREFIX" >&2; exit 2; }
-mode=$1 udf=$2 ft=$3 fc=$4 expat=$5 xml=$6 out=$7 prefix=$7/prefix
+{ [ "$#" = 8 ] || [ "$#" = 12 ]; } || { echo "Usage : $0 MODE UDFREAD FREETYPE FONTCONFIG EXPAT LIBXML2 OUTPUT ZLIB_PREFIX [HB BZIP2 PNG BROTLI]" >&2; exit 2; }
+mode=$1 udf=$2 ft=$3 fc=$4 expat=$5 xml=$6 out=$7 prefix=$7/prefix zlib=$8
+shift 8
 toolchain=$(cd "$(dirname "$0")" && pwd)
 source="$out/libbluray-1.5.0"
 test -s "$prefix/lib/libbluray.a"
 for h in bluray.h bluray-version.h meta_data.h overlay.h; do test -s "$prefix/include/libbluray/$h"; done
-for pair in "libudfread:$udf" "freetype:$ft" "fontconfig:$fc" "expat:$expat" "libxml2:$xml"; do
-    name=${pair%%:*}; root=${pair#*:}
-    grep -Fx "$mode" "$root/share/$name-profile"
-    (cd "$root"; sha256sum --quiet -c "share/$name-artifacts.sha256")
-done
-bash "$toolchain/check-zlib-provider.sh" "$mode" "$8" | cmp - "$xml/share/libxml2-zlib.identity"
+source "$toolchain/libbluray-closure.sh"
+libbluray_closure "$mode" "$udf" "$ft" "$fc" "$expat" "$xml" "$zlib" "$@"
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
 llvm-nm-22 --defined-only "$prefix/lib/libbluray.a" > "$out/defined.txt"
 llvm-nm-22 --undefined-only "$prefix/lib/libbluray.a" > "$out/undefined.txt"
@@ -30,6 +27,7 @@ if [ -f "$prefix/libdata/pkgconfig/libbluray.pc" ]; then
     mv "$prefix/libdata/pkgconfig/libbluray.pc" "$pc"
     rmdir "$prefix/libdata/pkgconfig" "$prefix/libdata"
 fi
+cp "$out/build/meson-private/libbluray.pc" "$pc"
 sed -i 's|^prefix=.*$|prefix=${pcfiledir}/../..|' "$pc"
 grep -E '^Requires: fontconfig, freetype2, libudfread >= +1.2.0, libxml-2.0 >= +2.6$' "$pc"
 sed -i 's/^Requires:.*/Requires: fontconfig = 2.18.2, freetype2 = 26.7.20, libudfread = 1.2.0, libxml-2.0 = 2.15.4/' "$pc"
@@ -38,10 +36,8 @@ cp "$source/COPYING" "$prefix/share/licenses/libbluray-COPYING"
 cp "$toolchain/libbluray-1.5.0-static-input.patch" "$prefix/share/"
 cp "$toolchain/libblurayConfig.cmake" "$toolchain/libblurayConfigVersion.cmake" "$prefix/lib/cmake/libbluray/"
 printf '%s\n' "$mode" > "$prefix/share/libbluray-profile"
-for pair in "libudfread:$udf" "freetype:$ft" "fontconfig:$fc" "expat:$expat" "libxml2:$xml"; do
-    name=${pair%%:*}; root=${pair#*:}
-    printf '%s  %s-artifacts.sha256\n' "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)" "$name"
-done > "$prefix/share/libbluray-dependencies.sha256"
+printf '%s\n' "$fc_feature" > "$prefix/share/libbluray-feature-profile"
+libbluray_manifest > "$prefix/share/libbluray-dependencies.sha256"
 cat > "$prefix/share/libbluray-source.sha256" <<'PROVENANCE'
 # https://download.videolan.org/videolan/libbluray/last/libbluray-1.5.0.tar.xz
 # Signature GPG VideoLAN vérifiée : 65F7C6B4206BD057A7EB73787180713BE58D1ADC.

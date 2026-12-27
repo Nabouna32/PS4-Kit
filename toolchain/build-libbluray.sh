@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-{ [ "$#" = 10 ] || [ "$#" = 11 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE MESON_SCRIPT UDFREAD FREETYPE FONTCONFIG EXPAT LIBXML2 OUTPUT [HOST_ZLIB_PREFIX]" >&2; exit 2; }
+{ [ "$#" = 10 ] || [ "$#" = 11 ] || [ "$#" = 14 ] || [ "$#" = 15 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE MESON_SCRIPT UDFREAD FREETYPE FONTCONFIG EXPAT LIBXML2 OUTPUT [HOST_ZLIB_PREFIX] [HB BZIP2 PNG BROTLI]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 meson=$4 udf=$5 ft=$6 fc=$7 expat=$8 xml=$9 out=${10}
+shift 10
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
 if [ "$mode" = host ]; then
-    [ "$#" = 11 ] || exit 2
-    zlib=$(realpath -e "${11}")
+    { [ "$#" = 1 ] || [ "$#" = 5 ]; } || exit 2
+    zlib=$(realpath -e "$1")
+    shift
 else
-    [ "$#" = 10 ] || exit 2
+    { [ "$#" = 0 ] || [ "$#" = 4 ]; } || exit 2
     zlib=$(realpath -e "$sdk")
 fi
 for path in "$zlib" "$sdk" "$archive" "$meson" "$udf" "$ft" "$fc" "$expat" "$xml" "$out"; do
@@ -19,15 +21,8 @@ toolchain=$(cd "$(dirname "$0")" && pwd)
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
 test "$(python3 "$meson" --version)" = 1.12.1
-for pair in "libudfread:$udf" "freetype:$ft" "fontconfig:$fc" "expat:$expat" "libxml2:$xml"; do
-    name=${pair%%:*}; root=${pair#*:}
-    grep -Fx "$mode" "$root/share/$name-profile"
-    (cd "$root"; sha256sum --quiet -c "share/$name-artifacts.sha256")
-done
-for pair in "freetype:$ft" "expat:$expat"; do
-    name=${pair%%:*}; root=${pair#*:}
-    grep -Fx "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)  $name-artifacts.sha256" "$fc/share/fontconfig-dependencies.sha256"
-done
+source "$toolchain/libbluray-closure.sh"
+libbluray_closure "$mode" "$udf" "$ft" "$fc" "$expat" "$xml" "$zlib" "$@"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
@@ -41,7 +36,7 @@ zliblib="$zlib/lib/libz.a"; zlibinc="$zlib/include/zlib.h"; zlibpc="$zlib/lib/pk
 identity=$(bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib")
 printf '%s\n' "$identity" | cmp - "$xml/share/libxml2-zlib.identity"
 zlibversion=$(sed -n 's/^version //p' <<< "$identity")
-export PKG_CONFIG_LIBDIR="$udf/lib/pkgconfig:$ft/lib/pkgconfig:$fc/lib/pkgconfig:$expat/lib/pkgconfig:$xml/lib/pkgconfig:$zlibpc"
+export PKG_CONFIG_LIBDIR="$bluray_pc_path"
 for pair in "libudfread:1.2.0" "freetype2:26.7.20" "fontconfig:2.18.2" "expat:2.11.0" "libxml-2.0:2.15.4" "zlib:$zlibversion"; do
     pkg-config --exact-version="${pair#*:}" "${pair%%:*}"
 done
@@ -57,6 +52,7 @@ prefix="$out/prefix"
 printf '%s  %s\n' b3aa400aca6d2ba1f0bd03bd98d03d1fe7489a3bbb26969d72016360af8a5c9d "$source/COPYING" | sha256sum -c -
 patch --fuzz=0 -p1 -d "$source" < "$toolchain/libbluray-1.5.0-static-input.patch"
 if [ "$mode" != host ]; then
+    pc_list=$(python3 -B -c 'import sys; print(repr(sys.argv[1:]))' "${bluray_pkg_dirs[@]}")
     cat > "$out/cross.ini" <<CROSS
 [binaries]
 c = '$sdk/bin/ps4-kit-cc'
@@ -65,7 +61,7 @@ strip = 'llvm-strip-22'
 pkg-config = '/usr/bin/pkg-config'
 [properties]
 needs_exe_wrapper = true
-pkg_config_libdir = ['$udf/lib/pkgconfig', '$ft/lib/pkgconfig', '$fc/lib/pkgconfig', '$expat/lib/pkgconfig', '$xml/lib/pkgconfig', '$zlibpc']
+pkg_config_libdir = $pc_list
 [host_machine]
 system = 'freebsd'
 cpu_family = 'x86_64'
@@ -76,7 +72,7 @@ CROSS
 fi
 python3 "$meson" setup "$out/build" "$source" --prefix "$prefix" --libdir lib --includedir include \
     "${args[@]}" --buildtype "$build_type" --wrap-mode=nofallback \
-    -Ddefault_library=static -Db_lto=false -Dbdj_jar=disabled -Denable_docs=false -Denable_tools=false \
+    -Ddefault_library=static -Dprefer_static=true -Db_lto=false -Dbdj_jar=disabled -Denable_docs=false -Denable_tools=false \
     -Denable_devtools=false -Denable_examples=false -Dembed_udfread=false \
     -Dfontconfig=enabled -Dfreetype=enabled -Dlibxml2=enabled
 python3 "$meson" compile -C "$out/build" -j "${JOBS:-2}"
