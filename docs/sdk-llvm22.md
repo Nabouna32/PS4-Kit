@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.14 | Dernière mise à jour : 2026-12-27 12:20 (Europe/Paris)
+> Version : 1.15 | Dernière mise à jour : 2026-12-27 12:23 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -220,3 +220,18 @@ PATH="/chemin/vers/host-tools/bin:$PATH" \
 ```
 
 Le contrôle construit et convertit des sondes C et C++ en Debug et Release, vérifie le symbole PNG, le cache Ninja, la notice, les segments OELF et le refus d’une archive dont l’empreinte diffère. Il ne lance pas l’application et ne valide pas le décodage sur PS4. La compatibilité d’exécution reste à cocher dans la campagne matérielle du consommateur.
+
+Les [sondes C et C++](../samples/image/probe.h) chargent le même PNG en mémoire.
+Elles attendent un pixel rouge opaque puis un vert d’alpha 128, et rejettent
+la signature seule. Interpréter le code de sortie lors d’une exécution autorisée.
+
+| Code | Résultat |
+|---|---|
+| 0 | Tous les contrôles de la sonde ont réussi |
+| 1 ou 2 | Version inattendue ou échec d’initialisation PNG/JPEG |
+| 3 ou 8 | Création du flux mémoire impossible |
+| 4 ou 5 | Échec de décodage ou dimensions différentes de 2 × 1 |
+| 6 ou 7 | Échec de conversion RGBA ou pixels incorrects |
+| 9 | Signature tronquée acceptée |
+
+Reporter les résultats dans la [grille PS4](a-tester.md). Le décodage JPEG reste un essai distinct.

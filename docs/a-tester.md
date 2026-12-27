@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-27 12:20 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-27 12:23 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -21,7 +21,7 @@ Avant de changer de candidat, conserver les résultats dans l’historique Git e
 
 Préparer un exécutable de contrôle du SDK courant avant la session. Consigner les compteurs et erreurs sans données privées. Les liens renvoient aux protocoles détaillés ou aux issues responsables.
 
-- [ ] ⚪ **SDL2_image** — Lancer les [sondes C et C++](../samples/image/) en Debug et Release. Attendre le code 0 pour la version et l’initialisation PNG/JPEG.
+- [ ] ⚪ **SDL2_image** — Lancer les [sondes C et C++](../samples/image/) en Debug et Release. Attendre 0 pour les quatre essais. Les sondes vérifient la version, l’initialisation PNG et JPEG, deux pixels RGBA et le refus d’un PNG tronqué. Voir les [codes de retour](sdk-llvm22.md).
 - [ ] ⚪ **Décodage SDL2_image** — Dans une application de contrôle, charger un PNG transparent et un JPEG avec IMG_Load. Vérifier dimensions, couleurs et transparence du PNG. Libérer les surfaces puis vérifier le refus d’un fichier vide.
 - [ ] ⚪ **Pixels** — Exécuter [les 16 conversions](../toolchain/test-pixels.c) en debug et release. Attendre un retour nul, des marges intactes et le refus des chevauchements ([#249](https://github.com/Nabouna32/PS4-Kit/issues/249)).
 - [ ] ⚪ **Mixage** — Exécuter [les 131 blocs et cas limites](../toolchain/test-audio-mix.c). Vérifier l’égalité avec la référence et mesurer séparément le coût CPU ([#251](https://github.com/Nabouna32/PS4-Kit/issues/251)).

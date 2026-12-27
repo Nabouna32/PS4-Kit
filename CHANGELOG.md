@@ -1,11 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-27 12:20 (Europe/Paris)
+> Version : 1.8 | Dernière mise à jour : 2026-12-27 12:23 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
-- [SDL2_image 2.8.12](docs/sdk-llvm22.md) en option pour C et C++, avec PNG et JPEG intégrés à la bibliothèque statique.
+- [SDL2_image 2.8.12](docs/sdk-llvm22.md) en option pour C et C++, avec PNG et JPEG intégrés à la bibliothèque statique. Les sondes C et C++ contrôlent un PNG en mémoire sans accès au disque.
 - Le manifeste v2 supprime les identifiants de profil et le sélecteur ABI. [Migrer les consommateurs](docs/sdk-llvm22.md).
 
 | Domaine | Changement |
