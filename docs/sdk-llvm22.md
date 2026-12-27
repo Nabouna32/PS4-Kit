@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.23 | Dernière mise à jour : 2026-12-27 17:51 (Europe/Paris)
+> Version : 1.24 | Dernière mise à jour : 2026-12-27 18:14 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -395,11 +395,19 @@ Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b
 
 La [recette SQLite](../toolchain/build-sqlite.sh) fournit l'amalgamation **3.55.0** du 7 décembre 2026, [archive officielle](https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip) verrouillée par SHA3-256 publié et SHA-256 calculé. Le code distribué par le projet est [dédié au domaine public](https://sqlite.org/copyright.html) ; le paquet conserve la notice des sources. Le Shell SQLite n'est pas compilé.
 
-Le [projet CMake générique](../toolchain/sqlite/CMakeLists.txt) impose VFS Unix et threads POSIX sérialisés (SQLITE_THREADSAFE=1), garde JSON natif et WAL ainsi que FTS3/4/5, RTree, métadonnées des colonnes, fonctions mathématiques, DBSTAT, Session/préupdate, notification et STMTVTAB. Le chargement dynamique non qualifié est explicitement omis (SQLITE_OMIT_LOAD_EXTENSION, absence des symboles load_extension vérifiée). Les applications peuvent enregistrer des extensions intégrées autorisées explicitement ; aucun chargement arbitraire de code.
+Le [projet CMake générique](../toolchain/sqlite/CMakeLists.txt) impose VFS Unix et threads POSIX sérialisés (SQLITE_THREADSAFE=1), garde JSON natif et WAL ainsi que FTS3/4/5, RTree/Geopoly, métadonnées des colonnes, fonctions mathématiques, DBSTAT, Session/préupdate, notification et STMTVTAB. Le chargement dynamique non qualifié est explicitement omis (SQLITE_OMIT_LOAD_EXTENSION, absence des symboles load_extension vérifiée). Les applications peuvent enregistrer des extensions intégrées autorisées explicitement ; aucun chargement arbitraire de code.
+
+### 📁 Contrat VFS Orbis (#354)
+
+Le [patch VFS](../toolchain/sqlite-3.55.0-orbis-vfs.patch) est appliqué à l'amalgamation verrouillée. Le profil hôte qualifie la même adaptation ; aucune résolution de liens symboliques n'est revendiquée quand lstat/readlink ne sont pas disponibles (contrat ENOSYS). La normalisation lexicale des chemins est conservée, le dernier composant est ouvert avec O_NOFOLLOW. Utiliser uniquement des chemins physiques autorisés, sans dépendance à des liens symboliques ; l'option explicite SQLITE_OPEN_NOFOLLOW, qui promet également la vérification des composants parents, est refusée par SQLITE_CANTOPEN_SYMLINK sur le VFS Unix intégré. Pas de repli qui prétend avoir résolu un lien.
+
+Le déplacement est contrôlé avec device/inode. Si stat masque l'inode (zéro), ouvrir en lecture seule et non bloquant, vérifier fstat et l'identité réelle, sans comparer les longueurs. Conserver les descripteurs du bon inode jusqu'à la fin des verrous POSIX ; ne jamais les réutiliser pour une autre ouverture. Un fstat nul/erroné échoue : aucune identité inventée. Si l'inode du descripteur est inconnu, le garder en quarantaine sous mutex jusqu'à fermeture du dernier inode suivi, refuser de nouvelles ouvertures/probes ambiguës (les appels déjà en vol peuvent encore être mis en quarantaine). L'application doit journaliser l'erreur et fermer/reprendre proprement ; ne pas ignorer un résultat HAS_MOVED.
+
+SQLite conserve les options génériques TEMP_STORE=3 (temporaires en mémoire), DEFAULT_MMAP_SIZE=0x10000000 (limite initiale de mapping 256 Mio, pas une réservation de mémoire physique), FTS4 et Geopoly. L'amalgamation 3.55.0 utilise MAP_SHARED ; ne pas imposer MAP_POPULATE ni précharger les pages. Le profil effectif et l'usage des ressources restent à mesurer sur console.
 
 ### 📦 Préfixe et consommation
 
-Préparer Bash, unzip, OpenSSL pour l'empreinte SHA3, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Construire un paquet par profil host/debug/release, dans une sortie neuve.
+Préparer Bash, patch, unzip, OpenSSL pour l'empreinte SHA3, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Construire un paquet par profil host/debug/release, dans une sortie neuve.
 
 ```bash
 ./toolchain/build-sqlite.sh "$MODE" "$SDK" "$SQLITE_ARCHIVE" "$OUTPUT"
@@ -410,7 +418,7 @@ pkg-config --static --cflags sqlite3
 pkg-config --static --libs sqlite3
 ```
 
-Le préfixe fournit libsqlite3.a, sqlite3.h/sqlite3ext.h, notice, profil, source, inventaire SHA-256 et métadonnées relocalisables. La fermeture statique exige Threads et math, les définitions de Session/préupdate et omission du chargement dynamique sont propagées au consommateur. Utiliser une racine exacte et éviter SQLite hôte ou les recettes dupliquées :
+Le préfixe fournit libsqlite3.a, sqlite3.h/sqlite3ext.h, notice, profil, source, patch versionné, marqueur sqlite-vfs-contract (orbis-vfs-identity-v1), inventaire SHA-256 et métadonnées relocalisables. La fermeture statique exige Threads et math, les définitions de Session/préupdate et omission du chargement dynamique sont propagées au consommateur. Utiliser une racine exacte et éviter SQLite hôte ou les recettes dupliquées :
 
 ```cmake
 find_package(SQLite3 3.55.0 EXACT CONFIG REQUIRED
@@ -422,7 +430,15 @@ Ne pas mélanger profils ni modifier un SDK actif. Toute migration d'une applica
 
 ### 🧪 Qualification
 
-Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte (C/C++/CMake) sur bases synthétiques temporaires vérifient WAL, verrou second écrivain (SQLITE_BUSY), lecture concurrente, rollback/commit, refus contrainte/SQL/chemin invalide, FTS3/4/5, JSON, RTree, math, DBSTAT, changeset Session, intégrité et réouverture. Une base synthétique créée par SQLite hôte 3.46.1 est ouverte en lecture seule, avec contenu, version du schéma et empreinte inchangés ; aucune garantie de migration spécifique depuis 3.39.4 sans les tests du consommateur. Six OELF C/C++/CMake D/R conformes puis six depuis préfixes relocalisés ; trace du lien et pkg-config vérifient le fournisseur réel. Le comportement VFS, WAL, fsync, verrous et fichiers sur Orbis reste non exécuté sur matériel, voir [grille permanente](a-tester.md).
+Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte (C/C++/CMake) sur bases synthétiques vérifient WAL, second écrivain (SQLITE_BUSY), lecture concurrente, rollback/commit, refus contrainte/SQL/chemin invalide, FTS3/4/5, JSON, RTree/Geopoly, math, DBSTAT, Session, temporaires en mémoire, mmap_size, intégrité/réouverture. [Sonde VFS](../toolchain/test-sqlite-vfs.c) avec injections ENOSYS, stat/fstat inode zéro et EIO, déplacement/replacement, test de verrous POSIX sur deux inodes par processus séparés, refus et reprise après quarantaine, récupération du journal après sortie brutale du processus. Base synthétique SQLite 3.46.1 contrôlée en lecture seule (contenu, version, SHA inchangés).
+
+Migration générique 3.39.4 : archive officielle repérée par SHA-512, compilée uniquement pour produire et relire une base temporaire ; création par 3.39.4, lecture/écriture WAL avec 3.55.0 puis intégrité et contenu relus par 3.39.4, user_version intact. Aucune base utilisateur. Reproductible avec :
+
+```bash
+./toolchain/test-sqlite-migration.sh "$HOST_PREFIX" "$SQLITE_3390400_ARCHIVE"
+```
+
+Six OELF C/C++/CMake D/R puis six depuis préfixes relocalisés conformes ; trace du lien et pkg-config vérifient le fournisseur réel. Ces preuves hôtes n'établissent ni le comportement des syscalls Orbis, ni les permissions/montages réels, ni la persistance matérielle. L'ancien paquet reste intact ; ne pas migrer une application sans qualification de ses propres schémas et fonctionnalités. Voir la [grille permanente](a-tester.md).
 
 ## 📄 Expat statique 2.11.0
 
