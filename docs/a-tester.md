@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.37 | Dernière mise à jour : 2026-12-27 21:26 (Europe/Paris)
+> Version : 1.38 | Dernière mise à jour : 2026-12-27 21:32 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -28,6 +28,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **SDL2_image** — Lancer les [sondes C et C++](../samples/image/) en Debug et Release. Attendre 0 pour les quatre essais. Les sondes vérifient la version, l’initialisation PNG et JPEG, deux pixels PNG, un pixel JPEG avec tolérance et le refus d’un PNG tronqué. Voir les [codes de retour](sdk-llvm22.md).
 - [ ] ⚪ **Décodage SDL2_image** — Dans une application de contrôle, charger un PNG transparent et un JPEG avec IMG_Load. Vérifier dimensions, couleurs et transparence du PNG. Libérer les surfaces puis vérifier le refus d’un fichier vide.
 - [ ] ⚪ **bzip2** — Préparer les [sondes C et C++](sdk-llvm22.md), lancer en Debug/Release. Attendre 0 pour compression/décompression buffer, streaming concaténé, refus CRC/troncature/capacité/allocation et stdio sur fichier synthétique temporaire autorisé. Relever erreurs, durée et ressources.
+- [ ] ⚪ **libxslt / EXSLT** — Préparer le [témoin XSLT](sdk-llvm22.md#-libxslt-statique-1145--exslt-0825) C/C++ D/R avec style synthétique local. Attendre code 0 : deux transformations Unicode/tri/math:max identiques, droit de lecture absent explicitement refusé puis fichier style autorisé. Aucun réseau ni écriture de fichier de sortie ; consigner les erreurs.
 - [ ] ⚪ **libxml2** — Préparer le [témoin XML](sdk-llvm22.md#-libxml2-statique-2154) C/C++ D/R avec XML gzip et catalogue synthétiques locaux, attendre code 0 (catalogue absent puis choisi par API/env explicites) pour Unicode, XPath, XSD, C14N/writer, zlib et refus URI par chargeur explicite (EACCES 1501) ; relever erreurs et entropie système sans exposer de sel. Aucun réseau externe, panne réelle ou données utilisateur.
 - [ ] ⚪ **Expat** — Préparer les [sondes XML](sdk-llvm22.md), lancer en Debug/Release. Attendre 0 pour parsing incrémental UTF-8/namespace, suspension/reprise, DTD interne, refus XML/entités externes/amplification et entropie explicite. Relever erreurs et ressources sans journaliser le sel, aucun fichier/service externe. Ne simuler aucun succès d’entropie et ne provoquer aucune panne réelle du système.
 - [ ] ⚪ **FD POSIX** — Construire les [témoins FD](sdk-llvm22.md) C/C++ D/R, fournir un fichier synthétique autorisé contenant probe, initialiser le réseau selon l'application et vérifier uniquement sur loopback autorisée. Lire/seek, vérifier F_GETFD/F_SETFD et F_GETFL/F_SETFL réellement relus, refus d'un fd fermé, erreur EINVAL et éventuelle erreur de fermeture, bascule TCP non bloquant (EAGAIN sans donnée) puis échange réel. Consigner séparément les codes bruts POSIX et sceKernelFcntl ; ne jamais déduire une identité sceNet ou ignorer un échec.

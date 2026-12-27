@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.32 | Dernière mise à jour : 2026-12-27 21:23 (Europe/Paris)
+> Version : 1.33 | Dernière mise à jour : 2026-12-27 21:32 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -697,3 +697,34 @@ L'application fournit un fichier XML absolu `FONTCONFIG_FILE` ou utilise `FcConf
 ```
 
 Qualification hôte C/C++/CMake 3/3 : deux polices libres DejaVu Sans/Serif (paquet distribution, aucune police redistribuée), fichier et XML mémoire, sélection de famille et U+00E9, cache explicite relu, absence de fichier de config signalée. Compilations Debug/Release et six OELF, puis six OELF après relocalisation complète. Les appels lstat/readlink du SDK ne prouvent pas la disponibilité réelle des capacités filesystem ; ne pas assimiler cache, résolution des liens, mmap ou rendu console à une validation matérielle. Aucun test PS4 réel, préfixes optionnels distincts du SDK actif.
+
+## 📄 libxslt statique 1.1.45 / EXSLT 0.8.25
+
+Fournisseur XSLT générique facultatif sur libxml2 2.15.4 corrigé (catalogue explicite #390), zlib transitif exact. Source [GNOME officielle](https://download.gnome.org/sources/libxslt/1.1/libxslt-1.1.45.tar.xz), SHA-256 officiel verrouillé, signature non vérifiée. Licence MIT (Copyright copié), aucune redistribution binaire. XSLT et EXSLT statiques, threads/profiler activés ; programmes, Python, plugins dynamiques et crypto EXSLT/Gcrypt non qualifiés désactivés (le reste d'EXSLT est compilé). Ne pas confondre version de l'archive 1.1.45 et EXSLT/PC 0.8.25.
+
+La politique embarquée exige une décision explicite de l'application pour toute I/O XSLT : lecture de styles chargés par chemin, document(), import/include et sorties secondaires ; droits absents/refus/erreurs de callback ne permettent pas l'I/O. Conserve les fonctions publiques de sécurité et leur contrat ; le chargeur XML standard applique NO_XXE et NONET aux documents qu'il parse, aucun repli catalogue implicite. Les transformations locales sur arbres mémoire restent utilisables sans politique de fichiers. Pour un style local explicitement autorisé, l'application choisit un callback précis avec `xsltSetSecurityPrefs` et le contexte approprié (politique globale uniquement pour lecture initiale du style, restaurer ensuite ; éviter les mutations concurrentes). Les sorties mémoire sont privilégiées ; la sérialisation directe par l'application et un chargeur personnalisé restent sous sa propre responsabilité, pas une sandbox système. Pas de test réseau, entrée adversariale ou écriture de fichier par l'API effectué.
+
+```bash
+./toolchain/build-libxslt.sh "$MODE" "$SDK" "$ARCHIVE" "$LIBXML2_PREFIX" "$OUTPUT"
+./toolchain/package-libxslt.sh "$MODE" "$SDK" "$LIBXML2_PREFIX" "$OUTPUT"
+./toolchain/test-libxslt.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$LIBXML2_PREFIX" "$CREATE_FSELF"
+export LIBXSLT_LIBXML2_ROOT="$LIBXML2_PREFIX"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$LIBXML2_PREFIX/lib/pkgconfig:$ZLIB_PC_DIR"
+pkg-config --static --cflags --libs libexslt
+"$OUTPUT/prefix/bin/xslt-config" --cflags --libs
+```
+
+`xslt-config` statique et `xsltConf.sh` (à sourcer avec XSLT_PREFIX explicite) n'utilisent aucun préfixe de build ; les options de plugins/dynamique ne sont pas disponibles. En CMake fixer les racines exactes y compris zlib :
+
+```cmake
+set(LIBXSLT_LIBXML2_ROOT "/chemin/libxml2")
+set(LIBXML2_ZLIB_LIBRARY "/chemin/libz.a")
+set(LIBXML2_ZLIB_HEADER_DIR "/chemin/include")
+find_package(LibXslt 1.1.45 EXACT CONFIG REQUIRED PATHS "${LIBXSLT_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE LibXslt::LibExslt)
+# LibXslt::LibXslt disponible séparément.
+```
+
+Hôte C/C++/CMake 3/3 : deux transformations mémoire originales identiques, Unicode/tri/math:max, droit local absent refusé visiblement puis lecture style synthétique choisie via callback. H/D/R RC0 ; six OELF puis six après relocalisation complète, PC/CMake/outils vérifiés. Aucun chemin de préfixe temporaire dans les chaînes de libxslt runtime ni métadonnées PC/CMake/outils. Aucun test PS4 réel, préfixes versionnés distincts du SDK actif.
