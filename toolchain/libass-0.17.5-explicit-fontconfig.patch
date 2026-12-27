@@ -1,8 +1,6 @@
 --- a/libass/ass_fontconfig.c
 +++ b/libass/ass_fontconfig.c
-@@ -375,10 +375,11 @@
-     if (fc->config)
-         rc = FcConfigParseAndLoad(fc->config, (unsigned char *) config, FcTrue);
+@@ -377,6 +377,7 @@
      if (!rc) {
 -        ass_msg(lib, MSGL_WARN, "No usable fontconfig configuration "
 -                "file found, using fallback.");
@@ -13,5 +11,3 @@
 +        free(fc);
 +        return NULL;
      }
- 
-     if (fc->config)
