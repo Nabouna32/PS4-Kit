@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-27 20:48 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-27 21:26 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -202,3 +202,33 @@ target_link_libraries(application PRIVATE dvdnav::dvdnav)
 ### 🧪 Qualification
 
 [Témoin C API](../toolchain/test-libdvdnav.c), [générateur commun](../toolchain/make-test-dvd-fixture.sh) avec libdvdread : DVD PAL synthétique 1 s, aucun contenu tiers. Sur WSL SDK b72030c / LLVM 22.1.2, builds hôte/D/R RC0. C/C++/CMake × dossier/ISO/callback mémoire, neuf exécutions réussies ; 1 titre/1 chapitre, événements VTS et cellule, 411 blocs de données + 2 paquets NAV dans l'ordre exact des 413 blocs VOB, STOP, reset et rejeu identiques, callback 844 lectures/13 seeks. Vérification métadonnées volume exactes sur image/flux, absence explicite sur dossier. Hashes ISO, IFO et VOB inchangés ; témoins DVDread repassés après mutualisation du générateur. Le reset amont effaçait des callbacks encore référencés : correction qualifiée sur cette navigation ordinaire. Six OELF D/R puis six depuis préfixes relocalisés (18 fichiers chacun) avec fermeture DVDread exacte. Pas de menu interactif ni navigation complexe testés, aucun décodage vidéo/audio mesuré, aucun test PS4 réel, #357 reste pour fichiers et réseau réels. Aucun remplacement consommateur sans validation d'intégration.
+
+## 🎬 libbluray statique 1.5.0
+
+[Fournisseur Blu-ray générique](../toolchain/build-libbluray.sh), source [VideoLAN 1.5.0](https://download.videolan.org/videolan/libbluray/last/libbluray-1.5.0.tar.xz), SHA-256 f676408e91a5d321abf8b8d4dfdae36205c297dab5c54c3ec519639025f474a2 et signature GPG 65F7C6B4206BD057A7EB73787180713BE58D1ADC vérifiée. LGPL-2.1-or-later, SONAME amont 4.0.0, paquet 1.5.0. Notice incluse ; fournir sources correspondantes, notices et moyens de reliaison requis par la LGPL en redistribution statique. Aucun binaire publié.
+
+Profil statique sans doublons : Meson 1.12.1, libudfread 1.2.0 externe, FreeType 2.15.0 (PC 26.7.20), Fontconfig 2.18.2, Expat 2.11.0, libxml2 2.15.4 avec catalogue explicite corrigé #390, zlib verrouillé transitivement. Fontes et métadonnées XML activées (XML_PARSE_NO_XXE et NONET, pas de nettoyage global libxml2). Les chemins config/polices/cache Fontconfig restent explicites par application. Le profil de FreeType autonome ne prétend pas disposer du profil typographique complet HarfBuzz/PNG/Brotli/bzip2. Aucun accès à un lecteur physique ni détection de montage ; fournir dossier absolu, fichier image régulier ou callbacks. Un échec du fournisseur I/O personnalisé ne retombe pas silencieusement sur le fichier natif. AACS/BD+ détectés sans chargement dynamique, refus observable avant lecture ; aucune clé ni composant de déprotection. BD-J absent, champ bdj_supported=0, aucun chargeur JVM implicite ni JAR, support légitime à qualifier distinctement. Aucun outil, exemples ou composant tiers implicite.
+
+La persistance optionnelle des propriétés de disque utilise uniquement un `LIBBLURAY_PROPERTIES_ROOT` absolu fourni par l'application ; sinon désactivée avec diagnostic visible, aucun cache HOME/XDG implicite. Ne pas confondre ce cache (heuristiques de playlist) avec le cache de fontes.
+
+```bash
+./toolchain/build-libbluray.sh "$MODE" "$SDK" "$ARCHIVE" "$MESON_SCRIPT" \
+  "$UDFREAD_PREFIX" "$FREETYPE_PREFIX" "$FONTCONFIG_PREFIX" "$EXPAT_PREFIX" "$LIBXML2_PREFIX" "$OUTPUT"
+./toolchain/package-libbluray.sh "$MODE" "$UDFREAD_PREFIX" "$FREETYPE_PREFIX" \
+  "$FONTCONFIG_PREFIX" "$EXPAT_PREFIX" "$LIBXML2_PREFIX" "$OUTPUT"
+./toolchain/test-libbluray.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$UDFREAD_PREFIX" \
+  "$FREETYPE_PREFIX" "$FONTCONFIG_PREFIX" "$EXPAT_PREFIX" "$LIBXML2_PREFIX" "$CREATE_FSELF" \
+  "$FFMPEG" "$TSMUXER" "$GENISOIMAGE" # trois outils uniquement pour hôte
+```
+
+CMake : fixer `LIBBLURAY_LIBUDFREAD_ROOT`, `LIBBLURAY_FREETYPE_ROOT`, `LIBBLURAY_FONTCONFIG_ROOT`, `LIBBLURAY_EXPAT_ROOT`, `LIBBLURAY_LIBXML2_ROOT`, `LIBXML2_ZLIB_LIBRARY` et `LIBXML2_ZLIB_HEADER_DIR` aux fournisseurs exacts, puis :
+
+```cmake
+find_package(libbluray 1.5.0 EXACT CONFIG REQUIRED PATHS "${LIBBLURAY_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE libbluray::bluray)
+```
+
+pkg-config : sélectionner uniquement les préfixes PC listés et zlib exact ; `pkg-config --static --cflags --libs libbluray`. [Témoin](../toolchain/test-libbluray.c), [générateur](../toolchain/make-test-bluray-fixture.sh) avec FFmpeg 7.0.2, tsMuxeR 2.7.0 et genisoimage 1.1.11 hôtes exacts : mire originale 720p24 une seconde, sans contenu tiers, image UDF logiciel (pas une preuve accès/format physique Blu-ray), XML original.
+
+H/D/R construits RC0. H C/C++/CMake × dossier/image UDF/callback : neuf exécutions, playlist 0, un clip et chapitre, durée 93750 ticks, contenu M2TS brut intégral exact via bd_read_file, lecture playlist filtrée avec synchronisation MPEG-TS et seek/rejeu exact, XML original, 52 lectures callback. L'avertissement timestamp SPN 0 amont reste visible ; aucune prétention de décodage vidéo, menus HDMV interactifs, AVCHD distinct, rendu texte/graphique ou BD-J validés. Hashes image/dossier invariants, HOME/XDG isolés vides. Six OELF D/R puis six depuis préfixes relocalisés, fermeture statique exacte. Aucun test PS4 réel ni promotion automatique consommateur.
