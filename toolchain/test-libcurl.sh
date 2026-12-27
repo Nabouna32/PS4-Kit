@@ -38,6 +38,11 @@ unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$openssl/lib/pkgconfig:$zstd/lib/pkgconfig:$brotli/lib/pkgconfig:$nghttp2/lib/pkgconfig:$idna/lib/pkgconfig:$zlibpc"
 pkg-config --exact-version=8.24.0 libcurl
 test "$(realpath "$(pkg-config --path libcurl)")" = "$(realpath "$prefix/lib/pkgconfig/libcurl.pc")"
+test "$("$prefix/bin/curl-config" --prefix)" = "$(realpath "$prefix")"
+test "$("$prefix/bin/curl-config" --version)" = "libcurl 8.24.0"
+"$prefix/bin/curl-config" --features | grep -Fx HTTP2
+"$prefix/bin/curl-config" --protocols | grep -Fx HTTPS
+"$prefix/bin/curl-config" --static-libs | grep -F "$prefix/lib/libcurl.a" | grep -F "$zliblib"
 read -r -a cflags <<< "$(pkg-config --static --cflags libcurl)"
 read -r -a libs <<< "$(pkg-config --static --libs libcurl)"
 # Le pkg-config hôte expose -lz même en --static ; sélectionner l'archive

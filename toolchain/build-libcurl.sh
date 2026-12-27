@@ -115,6 +115,7 @@ printf '%s\n' 'Libs: -L${libdir} -lcurl' \
 if [ "$mode" = host ]; then printf '%s\n' 'Libs.private: -pthread -lm -ldl' >> "$pc"
 else printf '%s\n' 'Libs.private: -pthread -lm -lSceNet' >> "$pc"; fi
 cp "$toolchain/CURLConfig.cmake" "$prefix/lib/cmake/CURL/"
+python3 "$toolchain/relocate-curl-config.py" "$prefix/bin/curl-config"
 rm -f -- "$prefix/lib/cmake/CURL"/CURLTargets*.cmake "$prefix/lib/cmake/CURL"/Find*.cmake
 (
     cd "$prefix"
