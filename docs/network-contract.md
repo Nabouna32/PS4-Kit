@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.6 | Dernière mise à jour : 2026-12-27 17:19 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2026-12-27 18:03 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -30,21 +30,40 @@ Le test hôte crée des certificats synthétiques et un répertoire de configura
 > Le témoin utilise les closures statiques amont avec libffi désactivée. Ni serveur/remoting, ni authentification de pairs Unix, ni intégration GnuTLS, ni validation d’une chaîne TLS réelle ne sont qualifiés. Aucun succès TLS n’est simulé. Le prochain lot doit qualifier libffi, le chargement effectif des ancres et les refus TLS sur les versions verrouillées. Voir [#328](https://github.com/Nabouna32/PS4-Kit/issues/328).
 
 
-## 🧩 Appels ABI libffi — qualification expérimentale
+## 🧩 Appels ABI libffi 3.8.3 statiques (#350)
 
-[libffi 3.8.3](https://github.com/libffi/libffi/releases/tag/v3.8.3) est la dernière version stable officielle vérifiée le 27 décembre 2026 ; elle contient les corrections amont de sécurité des closures et des retours de structures. L'[archive officielle](https://github.com/libffi/libffi/releases/download/v3.8.3/libffi-3.8.3.tar.gz), son empreinte publiée par GitHub et la notice LICENSE (MIT) sont contrôlées par le [script](../toolchain/test-libffi.sh). Le build ne modifie ni le système hôte ni le SDK.
+[libffi 3.8.3](https://github.com/libffi/libffi/releases/tag/v3.8.3) est la dernière version stable officielle vérifiée le 27 décembre 2026 ; elle contient les corrections amont de sécurité des closures et des retours de structures. L'[archive officielle](https://github.com/libffi/libffi/releases/download/v3.8.3/libffi-3.8.3.tar.gz) et la notice LICENSE (MIT) sont épinglées SHA-256 dans la [recette](../toolchain/build-libffi.sh). Aucune modification du SDK ni du système hôte.
 
-L'autoconf amont peut détecter le symbole memfd_create de libc.a, alors que le sysroot Orbis prioritaire n'expose ni la déclaration ni MFD_CLOEXEC. La recette vérifie d'abord que mmap compile, puis que les deux éléments memfd sont absents au niveau de la compilation. Elle fixe explicitement `ac_cv_func_memfd_create=no` d'après cette preuve et refuse de continuer si le contrat change. Aucun symbole, succès ou permission n'est simulé.
+L'autoconf amont peut détecter le symbole memfd_create de libc.a, alors que le sysroot Orbis n'expose ni la déclaration ni MFD_CLOEXEC. La recette vérifie cette absence et que mmap compile avant de fixer explicitement ac_cv_func_memfd_create=no. Si le contrat change, la recette échoue. Le [patch borné](../toolchain/libffi-3.8.3-orbis-call-only.patch) désactive réellement les closures et Go closures : déclarations, définitions C/assembleur, allocation, trampolines, tables d'unwind associées, API de taille closure et mappings exécutables sont absents de l'archive Orbis. Pas de stub ni de succès fictif. Le build hôte reste amont.
+
+### 📦 Préfixe et consommation
+
+Préparer Bash, autoconf/make, LLVM 22, CMake/Ninja, pkg-config et create-fself. Construire un paquet par profil host/debug/release, dans une sortie neuve.
 
 ```bash
-bash toolchain/test-libffi.sh "$SDK" "$LIBFFI_ARCHIVE"
+./toolchain/build-libffi.sh "$MODE" "$SDK" "$LIBFFI_ARCHIVE" "$OUTPUT"
+./toolchain/test-libffi-package.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags --libs libffi
 ```
 
-Le test hôte appelle une fonction mixte entier 64 bits, flottant et entier 32 bits qui retourne une structure, rejette une ABI invalide et exécute un callback libffi. Un témoin hôte séparé vérifie que le mode appel seul refuse explicitement les callbacks (code 6). En Orbis, la bibliothèque est compilée en Debug et Release ; les consommateurs C/C++20 n'invoquent que ffi_call et sont vérifiés par inspection des références et des quatre OELF.
+Le préfixe fournit libffi.a, ffi.h et ffitarget.h, notice, patch Orbis, profils et capacités explicites, inventaire SHA-256, métadonnées relocalisables. Sélection explicite :
+
+```cmake
+find_package(libffi 3.8.3 EXACT CONFIG REQUIRED
+             PATHS "${LIBFFI_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE libffi::libffi)
+```
+
+L'entrée historique test-libffi.sh SDK ARCHIVE construit et teste les trois profils dans un répertoire temporaire (create-fself dans PATH). Ne pas mélanger profils, hôte et cible.
+
+### 🧪 Qualification
+
+Sur WSL le 27 décembre 2026, hôte C/C++/CMake : appels mixtes entier/flottant avec retour structure, ABI invalide rejetée, callback réel hôte et témoin appel seul refusé (code 6). Orbis : six OELF C/C++/CMake Debug/Release, puis six depuis préfixes relocalisés, conformes ; vérification des symboles et refus explicites de la closure à la compilation et au lien. Aucune exécution PS4.
 
 > [!WARNING]
-> Le backend de closures FreeBSD/Orbis requiert des mappings de mémoire exécutable qui ne sont pas qualifiés. Le témoin cible exclut le code de callback et n’autorise pas son exécution. La réussite sur le PC, dont le backend diffère, ne prouve ni permission W^X ni exécution console. Ne pas activer les closures dans p11-kit Orbis sur cette base ; la qualification TLS réelle demeure distincte. Voir [#330](https://github.com/Nabouna32/PS4-Kit/issues/330).
-
+> Le profil Orbis est strictement appel-only, pas de closure ou callback généré, ni permission W^X présumée. Ce contrat ne suffit pas à activer p11-kit Orbis avec libffi ou CPython _ctypes complet. Une intégration consommateur doit prouver ses propres fonctionnalités et refus ; conserver _ctypes désactivé si les closures sont exigées. Voir la [grille permanente](a-tester.md).
 
 ## 🔒 GnuTLS statique et consommation applicative (#332)
 

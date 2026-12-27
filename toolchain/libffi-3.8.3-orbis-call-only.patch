@@ -1,0 +1,76 @@
+diff --git a/src/x86/ffitarget.h b/src/x86/ffitarget.h
+--- a/src/x86/ffitarget.h
++++ b/src/x86/ffitarget.h
+@@ -140,2 +140,3 @@
+-#define FFI_CLOSURES 1
+-#define FFI_GO_CLOSURES 1
++/* PS4 Kit: target package supports ABI calls only, not executable closures. */
++#define FFI_CLOSURES 0
++/* FFI_GO_CLOSURES intentionally unavailable. */
+diff --git a/src/x86/ffi64.c b/src/x86/ffi64.c
+--- a/src/x86/ffi64.c
++++ b/src/x86/ffi64.c
+@@ -1309,0 +1310 @@
++#if FFI_CLOSURES
+@@ -1544,0 +1546 @@
++#endif /* FFI_CLOSURES */
+diff --git a/src/x86/ffiw64.c b/src/x86/ffiw64.c
+--- a/src/x86/ffiw64.c
++++ b/src/x86/ffiw64.c
+@@ -256,0 +257 @@
++#if FFI_CLOSURES
+@@ -409,0 +411 @@
++#endif /* FFI_CLOSURES */
+diff --git a/src/x86/unix64.S b/src/x86/unix64.S
+--- a/src/x86/unix64.S
++++ b/src/x86/unix64.S
+@@ -394,0 +395 @@
++#if FFI_CLOSURES
+@@ -712,0 +714 @@
++#endif /* FFI_CLOSURES */
+@@ -778,0 +781 @@
++#if FFI_CLOSURES
+@@ -830,0 +834 @@
++#endif /* FFI_CLOSURES */
+@@ -842,0 +847 @@
++#if FFI_CLOSURES
+@@ -873,0 +879 @@
++#endif /* FFI_CLOSURES */
+diff --git a/src/x86/win64.S b/src/x86/win64.S
+--- a/src/x86/win64.S
++++ b/src/x86/win64.S
+@@ -178,0 +179 @@
++#if FFI_CLOSURES
+@@ -261,0 +263 @@
++#endif /* FFI_CLOSURES */
+diff --git a/src/closures.c b/src/closures.c
+--- a/src/closures.c
++++ b/src/closures.c
+@@ -39,0 +40,2 @@
++
++#if FFI_CLOSURES
+@@ -1463,0 +1466 @@
++#endif /* FFI_CLOSURES, including all allocation backends */
+diff --git a/src/tramp.c b/src/tramp.c
+--- a/src/tramp.c
++++ b/src/tramp.c
+@@ -29,0 +30,3 @@
++#include <ffi.h>
++
++#if FFI_CLOSURES
+@@ -1095,0 +1099 @@
++#endif /* FFI_CLOSURES */
+diff --git a/src/types.c b/src/types.c
+--- a/src/types.c
++++ b/src/types.c
+@@ -50,0 +51 @@
++#if FFI_CLOSURES
+@@ -55,0 +57 @@
++#endif /* FFI_CLOSURES */
+diff --git a/include/ffi.h.in b/include/ffi.h.in
+--- a/include/ffi.h.in
++++ b/include/ffi.h.in
+@@ -340,0 +341 @@
++#if FFI_CLOSURES
+@@ -341,0 +343 @@
++#endif
