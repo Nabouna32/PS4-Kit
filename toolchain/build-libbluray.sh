@@ -26,14 +26,18 @@ if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
     export CC=clang-22 CXX=clang++-22
     build_type=release
+    zliblib=/usr/lib/x86_64-linux-gnu/libz.a; zlibinc=/usr/include/zlib.h
     zlibpc=/usr/lib/x86_64-linux-gnu/pkgconfig
     zlibversion=1.3.1
 else
     export PS4_KIT_MODE="$mode"
     build_type="$mode"
+    zliblib="$sdk/lib/libz.a"; zlibinc="$sdk/include/zlib.h"
     zlibpc="$sdk/lib/pkgconfig"
     zlibversion=1.3
 fi
+grep -Fx "$(sha256sum "$zliblib" | cut -d' ' -f1)  libz.a" "$xml/share/libxml2-zlib.sha256"
+grep -Fx "$(sha256sum "$zlibinc" | cut -d' ' -f1)  zlib.h" "$xml/share/libxml2-zlib.sha256"
 export PKG_CONFIG_LIBDIR="$udf/lib/pkgconfig:$ft/lib/pkgconfig:$fc/lib/pkgconfig:$expat/lib/pkgconfig:$xml/lib/pkgconfig:$zlibpc"
 for pair in "libudfread:1.2.0" "freetype2:26.7.20" "fontconfig:2.18.2" "expat:2.11.0" "libxml-2.0:2.15.4" "zlib:$zlibversion"; do
     pkg-config --exact-version="${pair#*:}" "${pair%%:*}"

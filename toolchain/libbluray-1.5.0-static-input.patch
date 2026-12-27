@@ -261,3 +261,13 @@
 -
 -        if (result < 0) {
 +        } else {
+--- a/src/libbluray/bdnav/meta_parse.c
++++ b/src/libbluray/bdnav/meta_parse.c
+@@ -235 +235 @@
+-                doc = xmlReadMemory((char*)data, (int)size, NULL, NULL, 0);
++                doc = xmlReadMemory((char*)data, (int)size, NULL, NULL, XML_PARSE_NO_XXE | XML_PARSE_NONET);
+@@ -263 +263 @@
+-                doc = xmlReadMemory((char*)data, (int)size, NULL, NULL, 0);
++                doc = xmlReadMemory((char*)data, (int)size, NULL, NULL, XML_PARSE_NO_XXE | XML_PARSE_NONET);
+@@ -276 +275,0 @@
+-    xmlCleanupParser();
