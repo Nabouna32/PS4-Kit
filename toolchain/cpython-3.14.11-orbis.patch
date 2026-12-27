@@ -1,0 +1,38 @@
+--- a/config.sub
++++ b/config.sub
+@@ -1754 +1754 @@
+-	     | ekkobsd* | freebsd* | riscix* | lynxos* | os400* \
++	     | orbis* | ekkobsd* | freebsd* | riscix* | lynxos* | os400* \
+--- a/configure.ac
++++ b/configure.ac
+@@ -360,0 +361,3 @@
++	    ;;
++	x86_64-*-orbis)
++	    ac_sys_system=Orbis
+@@ -829,0 +833,3 @@
++		_host_ident=$host_cpu
++		;;
++	x86_64-*-orbis)
+--- a/configure
++++ b/configure
+@@ -4151,0 +4152,3 @@
++	x86_64-*-orbis)
++	    ac_sys_system=Orbis
++	    ;;
+@@ -4653,0 +4657,3 @@
++		_host_ident=$host_cpu
++		;;
++	x86_64-*-orbis)
+--- a/Python/gc_free_threading.c
++++ b/Python/gc_free_threading.c
+@@ -31 +31 @@
+-#elif defined(__FreeBSD__)
++#elif defined(__FreeBSD__) && !defined(__ORBIS__)
+@@ -2014 +2014 @@
+-#elif defined(__FreeBSD__)
++#elif defined(__FreeBSD__) && !defined(__ORBIS__)
+--- a/Modules/_hacl/Lib_Memzero0.c
++++ b/Modules/_hacl/Lib_Memzero0.c
+@@ -29 +29 @@
+-#if (defined(__APPLE__) && defined(__MACH__)) || defined(__linux__) || defined(__OpenBSD__)
++#if (defined(__APPLE__) && defined(__MACH__)) || defined(__linux__) || defined(__OpenBSD__) || defined(__ORBIS__)
