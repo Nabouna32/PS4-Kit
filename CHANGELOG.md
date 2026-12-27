@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.62 | Dernière mise à jour : 2026-12-28 00:08 (Europe/Paris)
+> Version : 1.63 | Dernière mise à jour : 2026-12-28 00:13 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [create-fself 1.3 candidat](docs/sdk-llvm22.md#-create-fself-13--candidat-correction-table-de-sections-elf-437) : corrige débordement offset SHT_DYNAMIC, propage erreur, tests ELF synthétiques, métadonnées seules modifiées, TagLib/Exiv2 D/R sans avertissement, reproductibilité bit-à-bit. Outil actif inchangé.
 - [libbluray : namespace contrôleur graphique](docs/video-codecs.md#-libbluray-statique-150) : cinq fonctions privées HIDDEN renommées bd_gc_*, API publique identique, vraie extraction Mesa ralloc.c.o et zéro collision symboles forts, nouveaux profils riche/autonome H/D/R relocalisés. Anciens paquets immuables non promus avec Mesa.
 - [Exiv2 0.28.9 statique](docs/sdk-llvm22.md#-exiv2-statique-0289) : PNG/BMFF/Brotli, zlib1.4 et iconv libc, métadonnées TIFF/PNG/JXL originales, H/D/R relocalisés. XMP/video #440 et avertissement outil Debug #437 documentés, aucun test console.
 - [TagLib 2.3.2 statique](docs/sdk-llvm22.md#-taglib-statique-232) : C++ et binding C, UtfCpp/zlib1.4 exacts, métadonnées Unicode WAV/FLAC/MP3 et PCM préservé, titre ID3 compressé, D/R relocalisés. Avertissement outil OELF Debug #437 documenté, aucune exécution cible.
