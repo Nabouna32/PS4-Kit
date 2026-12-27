@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.12 | Dernière mise à jour : 2026-12-27 21:55 (Europe/Paris)
+> Version : 1.13 | Dernière mise à jour : 2026-12-27 22:23 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -116,18 +116,24 @@ La recette cible BSD-x86_64 et garde les optimisations assembleur amont. L'[adap
 
 ### 📦 Construire et consommer
 
-Préparer Bash, Perl, make, LLVM 22, pkg-config, patch, l'archive verrouillée et le SDK (zlib déjà fourni). Le mode hôte utilise son zlib local de qualification. Le mode cible utilise uniquement le SDK pour la fermeture zlib et les imports réseau. Le préfixe de données de l'application (`RUNTIME_PREFIX`, par exemple `/app0/ps4kit-openssl`) reste distinct du préfixe de compilation.
+Préparer Bash, Perl, make, LLVM 22, pkg-config, patch, l'archive verrouillée et le SDK (zlib déjà fourni). Depuis #402 le mode hôte exige le [préfixe zlib de qualification](../toolchain/build-host-zlib.sh) reconstruit depuis le verrou source 1.4, jamais le zlib hôte implicite. Le mode cible utilise uniquement le SDK vérifié ; [check-zlib-provider](../toolchain/check-zlib-provider.sh) identifie la version et les hashes archive/zlib.h/zconf.h. Les paquets précédents restent immuables et ne sont pas retaggés. Le préfixe de données de l'application (`RUNTIME_PREFIX`, par exemple `/app0/ps4kit-openssl`) reste distinct du préfixe de compilation.
 
 ```bash
-./toolchain/build-openssl.sh "$MODE" "$SDK" "$OPENSSL_ARCHIVE" "$OUTPUT" "$RUNTIME_PREFIX"
-./toolchain/test-openssl.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+# Hôte : préparer zlib exactement depuis le verrou source, dans une sortie neuve.
+./toolchain/build-host-zlib.sh "$ZLIB_ARCHIVE" "$HOST_ZLIB_BUILD"
+# Cible : MODE=debug/release, ZLIB_PREFIX=$SDK, sans dernier argument.
+# Hôte : MODE=host, ZLIB_PREFIX=$HOST_ZLIB_BUILD/prefix, ajouter ce dernier argument.
+zlib_args=()
+if [ "$MODE" = host ]; then zlib_args+=("$ZLIB_PREFIX"); fi
+./toolchain/build-openssl.sh "$MODE" "$SDK" "$OPENSSL_ARCHIVE" "$OUTPUT" "$RUNTIME_PREFIX" "${zlib_args[@]}"
+./toolchain/test-openssl.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF" "${zlib_args[@]}"
 export PKG_CONFIG_PATH=
-export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$ZLIB_PREFIX/lib/pkgconfig"
 pkg-config --static --cflags openssl
 pkg-config --static --libs openssl
 ```
 
-Le paquet autonome contient les deux archives, les en-têtes, notice, métadonnées pkg-config et CMake relatives, identité du profil et préfixe de données, source, patch et inventaire SHA-256. La fermeture statique Orbis déclare explicitement `-lz -pthread -lSceNet` : getaddrinfo issu de la libc appelle sceNetGetDnsInfo, résolu par le SDK. Le fournisseur hôte ne déclare pas SceNet. Ne pas substituer de bibliothèque hôte ni ignorer les dépendances privées.
+Le paquet autonome contient les deux archives, les en-têtes, notice, métadonnées pkg-config et CMake relatives, identité du profil et préfixe de données, source, patch et inventaire SHA-256. Le paquet enregistre `share/openssl-zlib.identity` (version, archive et deux en-têtes) ; pkg-config déclare `Requires.private: zlib = ...` et CMake vérifie réellement les hashes de la cible statique ZLIB::ZLIB. La fermeture statique Orbis déclare explicitement zlib, `-pthread -lSceNet` : getaddrinfo issu de la libc appelle sceNetGetDnsInfo, résolu par le SDK. Le fournisseur hôte conserve `-ldl -pthread`, sans SceNet. Pour la résolution CMake hôte, fixer `ZLIB_ROOT` au préfixe hôte qualifié. Les chemins de configuration, certificats, engines et modules sont dérivés du préfixe runtime explicite, non du dossier build : staging via DESTDIR, aucune écriture à ce chemin réel. Engines/modules restent désactivés ; les valeurs API ne sont pas des capacités dynamiques. Ne pas substituer de bibliothèque hôte ni ignorer les dépendances privées.
 
 ```cmake
 set(OPENSSL_USE_STATIC_LIBS TRUE)
@@ -136,7 +142,7 @@ find_package(OpenSSL 3.5.10 EXACT CONFIG REQUIRED
 target_link_libraries(application PRIVATE OpenSSL::SSL)
 ```
 
-Conserver un paquet par profil, versionné et vérifié avant et après copie ; ne pas modifier le SDK actif. Le paquet n'inclut ni ancre de confiance réelle, ni identité serveur. Une application doit configurer explicitement la confiance et vérifier nom/certificat ; jamais de repli TLS silencieux. Respecter les notices OpenSSL et zlib/SDK pour la composition effectivement redistribuée.
+Conserver un paquet par profil, versionné et vérifié avant et après copie ; ne pas modifier le SDK actif. Le paquet n'inclut ni ancre de confiance réelle, ni identité serveur. Le témoin initialise avec `OPENSSL_INIT_NO_LOAD_CONFIG`, vérifie magasin de confiance vide avant ancre synthétique, et les chemins virtuels attendus. Une application doit configurer explicitement la confiance et vérifier nom/certificat ; jamais de repli TLS silencieux. Respecter les notices OpenSSL et zlib/SDK pour la composition effectivement redistribuée.
 
 ### 🧪 Qualification
 
