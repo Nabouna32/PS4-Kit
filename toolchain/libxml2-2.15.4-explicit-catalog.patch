@@ -1,0 +1,15 @@
+--- a/catalog.c
++++ b/catalog.c
+@@ -57,3 +56,0 @@
+-#ifndef XML_XML_DEFAULT_CATALOG
+-#define XML_XML_DEFAULT_CATALOG "file://" XML_SYSCONFDIR "/xml/catalog"
+-#endif
+@@ -3238 +3235 @@
+-	    catalogs = XML_XML_DEFAULT_CATALOG;
++	    catalogs = "";
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -452 +452,2 @@
+-set(XML_SYSCONFDIR "${CMAKE_INSTALL_FULL_SYSCONFDIR}")
++# Le profil embarqué ne contient aucun chemin de configuration d’installation.
++set(XML_SYSCONFDIR "")
