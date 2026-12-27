@@ -86,9 +86,19 @@ check_trace() {
 check_binary() {
     local binary=$1
     if [ "$mode" = host ]; then
+        local output="$tmp/$(basename "$binary")-output.txt" expected_license
+        case "$license" in
+            gpl3) expected_license="GPL version 3 or later";;
+            lgpl3) expected_license="LGPL version 3 or later";;
+            *) return 2;;
+        esac
         timeout 30 "$binary" "$fixtures/ffmpeg-fixtures/h264.mp4" "$fixtures/ffmpeg-fixtures/vp9.webm" \
             "$fixtures/ffmpeg-fixtures/pcm.wav" "$fixtures/ffmpeg-fixtures/aac.m4a" \
-            "$av1fixtures/synthetic8.ivf" "$av1fixtures/synthetic10.ivf" "$tmp/synthetic.srt"
+            "$av1fixtures/synthetic8.ivf" "$av1fixtures/synthetic10.ivf" "$tmp/synthetic.srt" \
+            > "$output" 2>&1 || { cat "$output"; return 1; }
+        cat "$output"
+        grep -Fx "$expected_license" "$output"
+        grep -Fx '9.1' "$output"
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
