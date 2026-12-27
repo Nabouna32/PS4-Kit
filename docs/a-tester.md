@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.63 | Dernière mise à jour : 2026-12-28 00:20 (Europe/Paris)
+> Version : 1.64 | Dernière mise à jour : 2026-12-28 00:27 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -36,6 +36,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **libxslt / EXSLT** — Préparer le [témoin XSLT](sdk-llvm22.md#-libxslt-statique-1145--exslt-0825) C/C++ D/R avec style synthétique local et le fournisseur XML/zlib 1.4 exact pour le profil #408. Attendre code 0 : deux transformations Unicode/tri/math:max identiques, droit de lecture absent explicitement refusé puis fichier style autorisé. Aucun réseau ni écriture de fichier de sortie ; consigner les erreurs.
 - [ ] ⚪ **Exiv2** — Préparer le [témoin métadonnées images](sdk-llvm22.md#-exiv2-statique-0289) D/R sur trois mires originales TIFF/PNG/JXL, EXIF 2×2 orientation1, commentaire PNG zTXt, Exif JXL brob et conversion Latin1→UTF8 exacts, code 0. Noter version, temps et résultat ; XMP/video hors profil #440, candidat correction outil Debug #437 à qualifier dans le consommateur.
 - [ ] ⚪ **TagLib** — Préparer le [témoin métadonnées C/C++](sdk-llvm22.md#-taglib-statique-232) avec trois fichiers silencieux synthétiques WAV/FLAC/MP3 dédiés, jamais une donnée utilisateur. Attendre écriture Unicode/piste, propriétés audio et PCM intacts, titre ID3v2.4 compressé exact. Noter version, profil, temps et résultat ; candidat correction outil OELF Debug #437 à qualifier dans le consommateur avant validation réelle.
+- [ ] ⚪ **libunibreak** — Exécuter le [témoin de segmentation](sdk-llvm22.md#-libunibreak-statique-801--unicode-1700) sur D/R ; UTF8/16/32, CJK, accent et emoji ZWJ, code 0 attendu. Noter version et résultat, aucune validation console acquise.
 - [ ] ⚪ **FriBidi** — Reprendre le [témoin bidi](sdk-llvm22.md#-fribidi-statique-1018--unicode-1800) C/C++ D/R, Unicode18.0.0 réel, latin/hébreu et chiffres, arabe RTL, maps inverses, parenthèses. Attendre code 0, noter version et temps ; aucun test console acquis.
 - [ ] ⚪ **UtfCpp** — Préparer le [témoin Unicode](sdk-llvm22.md#-utfcpp-421-header-only) C++ D/R ; attendre 6 points de code, UTF-8/16/32 et caractère non-BMP exacts, code 0. Noter version, temps et résultat.
 - [ ] ⚪ **pugixml** — Préparer le [témoin XML](sdk-llvm22.md#-pugixml-statique-116) C++ D/R, fournir un chemin fichier temporaire applicatif dédié (jamais une donnée utilisateur existante). Attendre DOM/XPath, UTF-8/UTF-16 268 octets, sauvegarde/relecture, document vide refusé et code 0. Noter version, temps et résultat.

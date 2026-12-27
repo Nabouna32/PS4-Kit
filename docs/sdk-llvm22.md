@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.46 | Dernière mise à jour : 2026-12-28 00:20 (Europe/Paris)
+> Version : 1.48 | Dernière mise à jour : 2026-12-28 00:29 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -738,6 +738,20 @@ Hôte C++17/C++20/C API et CMake C/C++ 5/5 deux fois, écriture/lecture Unicode 
 
 > [!WARNING]
 > Sur les cinq témoins principaux OELF Debug (avant et après relocation), llvm-readelf avertit SHT_DYNAMIC/PT_DYNAMIC ; le témoin ID3 séparé et Release ne présentent pas cet avertissement. Il apparaît après conversion create-fself, alors que l'ELF d'entrée ne comporte pas cet avertissement et le vérificateur de segments RW renvoie 0. Anomalie outillage #437 corrigée dans un candidat séparé, D/R revalidés sans avertissement. La qualification porte sur les archives et liaisons, pas l'exécution console.
+
+## 🔤 libunibreak statique 8.0.1 / Unicode 17.0.0
+
+Fournisseur sans dépendance de segmentation lignes/mots/graphèmes, source officielle épinglée, notices zlib et Unicode. Version release et PC 8.0.1, API entière 0x0800 (inchangée) ; tables et corpus Unicode17.0.0, indépendamment de la version Unicode de FriBidi. Aucun téléchargement de tables lors du build, aucun alias archive liblinebreak ni .la exporté.
+
+```bash
+./toolchain/build-libunibreak.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
+./toolchain/test-libunibreak.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig" pkg-config --static --cflags --libs libunibreak
+```
+
+En CMake, sélectionner explicitement le préfixe et lier `unibreak::unibreak`, via `find_package(unibreak 8.0.1 EXACT CONFIG REQUIRED PATHS "${UNIBREAK_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)`. Un seul fournisseur par profil.
+
+Hôte : 19338/19338 lignes, 1944/1944 mots, 766/766 graphèmes, 2/2 et 10/10 cas supplémentaires, suite incomplete RC0 ; C/C++/CMake 3/3 deux fois (UTF8/16/32, CJK, accent, séquence emoji jointe). H/D/R : empreintes des sept tables réellement compilées et des cinq corpus identiques ; six OELF D/R puis six depuis préfixes relocalisés, contrôle dynamique avec #442. 14 fichiers attestés par profil, SDK 5b55519, recette 8133b52. Flags natifs SDK seuls en cible (pas de -g -O2 automatique Autoconf) : Debug avec DWARF, Release sans DWARF. Aucun test PS4 réel, préfixes distincts non promus.
 
 ## 🔤 FriBidi statique 1.0.18 / Unicode 18.0.0
 

@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.64 | Dernière mise à jour : 2026-12-28 00:20 (Europe/Paris)
+> Version : 1.65 | Dernière mise à jour : 2026-12-28 00:27 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [libunibreak 8.0.1](docs/sdk-llvm22.md#-libunibreak-statique-801--unicode-1700) : segmentation Unicode17 attestée, conformance hôte et liaison C/C++/CMake relocalisée.
 - [FriBidi 1.0.18 / Unicode18](docs/sdk-llvm22.md#-fribidi-statique-1018--unicode-1800) : corrige tables dist14 périmées, générateurs natifs et tables réellement compilées exactes H/D/R, conformance Unicode18, témoins bidi, OELF et relocation.
 - [create-fself 1.3 candidat](docs/sdk-llvm22.md#-create-fself-13--candidat-correction-table-de-sections-elf-437) : corrige débordement offset SHT_DYNAMIC, propage erreur, tests ELF synthétiques, métadonnées seules modifiées, TagLib/Exiv2 D/R sans avertissement, reproductibilité bit-à-bit. Outil actif inchangé.
 - [libbluray : namespace contrôleur graphique](docs/video-codecs.md#-libbluray-statique-150) : cinq fonctions privées HIDDEN renommées bd_gc_*, API publique identique, vraie extraction Mesa ralloc.c.o et zéro collision symboles forts, nouveaux profils riche/autonome H/D/R relocalisés. Anciens paquets immuables non promus avec Mesa.
