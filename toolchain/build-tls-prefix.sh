@@ -49,12 +49,17 @@ build_dep() (
     shift
     cd "$sources/$name"
     ./configure "${gnu_args[@]}" --prefix="$deps" --libdir="$deps/lib" --enable-static --disable-shared "$@"
-    make -j"$jobs"
-    make install
+    if [ "$name" = libunistring-1.5 ]; then
+        make -C lib -j"$jobs"
+        make -C lib install
+    else
+        make -j"$jobs"
+        make install
+    fi
 )
 build_dep gmp-6.3.0
 build_dep nettle-3.10.2
-build_dep libtasn1-4.21.0
+build_dep libtasn1-4.21.0 --disable-doc
 if [ "$mode" != host ]; then
     # Le générateur ASN.1 doit être exécutable par l'hôte ; jamais de binaire Orbis sur l'hôte.
     mkdir "$work/host-tools"
@@ -63,7 +68,7 @@ if [ "$mode" != host ]; then
         cd "$work/host-tools/libtasn1-4.21.0"
         unset PS4_KIT_MODE
         export CC=clang-22 CXX=clang++-22 CFLAGS="-O2" CPPFLAGS= LDFLAGS= PKG_CONFIG_LIBDIR="$work/host-tools/pkgconfig"
-        ./configure --prefix="$work/host-tools" --enable-static --disable-shared
+        ./configure --prefix="$work/host-tools" --enable-static --disable-shared --disable-doc
         make -j"$jobs"
     )
     export PATH="$work/host-tools/libtasn1-4.21.0/src:$PATH"
