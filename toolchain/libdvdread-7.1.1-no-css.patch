@@ -44,20 +44,11 @@
 +#if defined(__sun) && !defined(DVDREAD_NO_CSS)
 @@ -342,0 +345 @@
 +#ifndef DVDREAD_NO_CSS
-@@ -343,0 +347 @@
-+#endif
-@@ -348,0 +353,6 @@
-+#ifdef DVDREAD_NO_CSS
-+  (void)ctx;
-+  (void)type;
-+  (void)have_css;
-+  return 0;
-+#else
-@@ -376,0 +387 @@
+@@ -377,0 +381 @@
 +#endif /* DVDREAD_NO_CSS */
-@@ -389,0 +401 @@
+@@ -389,0 +394 @@
 +#ifndef DVDREAD_NO_CSS
-@@ -428,0 +441,18 @@
+@@ -428,0 +434,18 @@
 +#else
 +/* This profile deliberately supports DVD-Video only. An explicit path or
 + * stream is not a valid DVD until the ordinary VMG IFO is verified. */
@@ -76,11 +67,11 @@
 +}
 +#endif /* DVDREAD_NO_CSS */
 +
-@@ -437,0 +468 @@
+@@ -437,0 +461 @@
 +#ifndef DVDREAD_NO_CSS
-@@ -438,0 +470 @@
+@@ -438,0 +463 @@
 +#endif
-@@ -447,0 +480,8 @@
+@@ -447,0 +473,8 @@
 +
 +#ifdef DVDREAD_NO_CSS
 +  if (type != DVD_V) {
@@ -89,24 +80,24 @@
 +    return NULL;
 +  }
 +#endif
-@@ -466,0 +507,3 @@
+@@ -466,0 +500,3 @@
 +#ifdef DVDREAD_NO_CSS
 +    return DVDReadVideoOnly(ctx, 1);
 +#else
-@@ -473,0 +517 @@
+@@ -473,0 +510 @@
 +#endif
-@@ -490,0 +535,3 @@
+@@ -490,0 +528,3 @@
 +#ifdef DVDREAD_NO_CSS
 +    return DVDReadVideoOnly(ctx, 0);
 +#else
-@@ -492,0 +540 @@
+@@ -492,0 +533 @@
 +#endif
-@@ -519 +567 @@
+@@ -519 +560 @@
 -
 +#ifndef DVDREAD_NO_CSS
-@@ -529,0 +578 @@
+@@ -529,0 +571 @@
 +#endif /* DVDREAD_NO_CSS */
-@@ -535,0 +585,16 @@
+@@ -535,0 +578,16 @@
 +#ifdef DVDREAD_NO_CSS
 +  /* The unencrypted profile accepts explicit regular images and directories
 +   * only. Never inspect mount tables or substitute a physical device. */
@@ -123,9 +114,9 @@
 +    return DVDFreeContext(ctx);
 +  return DVDReadVideoOnly(ctx, 0);
 +#else
-@@ -737,0 +803 @@
+@@ -737,0 +796 @@
 +#endif /* DVDREAD_NO_CSS */
-@@ -754,0 +821,7 @@
+@@ -754,0 +814,7 @@
 +#ifdef DVDREAD_NO_CSS
 +  /* No implicit opening before DVDOpenCommon validates an explicit input. */
 +  (void)ppath;
@@ -133,11 +124,11 @@
 +  (void)stream_cb;
 +  return DVD_V;
 +#else
-@@ -799,0 +873 @@
+@@ -799,0 +866 @@
 +#endif /* DVDREAD_NO_CSS */
-@@ -1049,0 +1124 @@
+@@ -1049,0 +1117 @@
 +#ifndef DVDREAD_NO_CSS
-@@ -1106,0 +1182 @@
+@@ -1106,0 +1175 @@
 +#endif /* DVDREAD_NO_CSS */
 --- a/src/dvdread/dvd_reader.h
 +++ b/src/dvdread/dvd_reader.h
