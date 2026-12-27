@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-27 20:39 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-27 20:48 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -172,3 +172,33 @@ target_link_libraries(application PRIVATE dvdread::dvdread)
 [Témoin C API](../toolchain/test-libdvdread.c) et [génération](../toolchain/test-libdvdread.sh) : mire originale PAL 720×576 à 25 images/s, une seconde de vidéo synthétique MPEG-2 et signal 1 kHz AC3 mono 48 kHz. FFmpeg hôte 7.0.2, dvdauthor 0.7.2 (paquet officiel Ubuntu 0.7.2-3build2 amd64, SHA-256 c80200b9d8eb9bd4c31b69afd4c9c5df15feeb5fb2b5b134b0e171f406284e92, extrait isolément sans installation), genisoimage 1.1.11, aucun outil ou image ajouté à Git. Pas de contenu tiers, clé ni média utilisateur.
 
 Sur WSL SDK b72030c/LLVM22.1.2, hôte, D/R construits RC0. Trois chemins C/C++/CMake × trois entrées (dossier, ISO, callback mémoire) : 9 exécutions réussies ; DiscID identique 904e6d5498c6fd2da183daf8e1b6fe8f, une table titre, VMG/VTS IFO et signatures exactes, 413 blocs VOB, premiers et derniers trois blocs concordants avec le VOB généré, 23 lectures et 17 seeks du callback. DVD-Audio et DVD-VR refusés explicitement. Les SHA des ISO/IFO/VOB restent inchangés avant/après chaque exécution ; pas de test sur une entrée corrompue ni lecteur réel. Les 6 OELF D/R puis 6 depuis paquet relocalisé sont conformes (24 fichiers par paquet). L'amont émet un avertissement de prototype manquant ifoFree_UD_PGCIT ; conservé et non masqué, aucun échec de compilation. Préparer libdvdnav séparément, aucune navigation interactive ni exécution console acquise.
+
+## 🧭 libdvdnav statique 7.0.0
+
+[Fournisseur navigation DVD-Video](../toolchain/build-libdvdnav.sh), source [VideoLAN 7.0.0](https://download.videolan.org/videolan/libdvdnav/last/libdvdnav-7.0.0.tar.xz), SHA-256 a2a18f5ad36d133c74bf9106b6445806fa253b09141a46392550394b647b221e, signature GPG 65F7C6B4206BD057A7EB73787180713BE58D1ADC vérifiée. GPL-2.0-or-later, SONAME amont 4.4.0, paquet 7.0.0. Respecter licences, sources correspondantes, notices et obligations de redistribution statique. Aucun binaire publié.
+
+### 📦 Fournisseur unique
+
+Consommer exclusivement libdvdread 7.1.1 Kit qualifié précédemment, profil sans déchiffrement, verrou de son manifeste et vérification des archives. Meson nofallback, pkg-config exige version exacte ; CMake exige DVDNAV_DVDREAD_ROOT et manifeste attendu. Aucun fournisseur du système ni sous-projet dupliqué. LLVM 22/Meson 1.10.1/Ninja et pthreads du socle ; aucune voie de chargement CSS/DRM.
+
+Le [correctif](../toolchain/libdvdnav-7.0.0-stream-input.patch) conserve les callbacks déjà possédés par DVDread lorsque la VM est réinitialisée sans nouvelle source ; les handlers sans callback retournent une erreur (et non un octet fictif). Le titre/volume et le serial (encodage 8 bits uniquement) utilisent l'API UDF de l'entrée déjà validée, sans second open brut ; métadonnées indisponibles pour un dossier (message et chaînes vides, contrat API conservé). Aucun préchargement spéculatif de VOB pour déchiffrement. L'entrée reste explicite, DVD-Video seul, sans lecteur physique ni auto-détection de médias protégés.
+
+```bash
+./toolchain/build-libdvdnav.sh "$MODE" "$SDK" "$DVDNAV_ARCHIVE" "$DVDREAD_PREFIX" "$OUTPUT"
+./toolchain/test-libdvdnav.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$DVDREAD_PREFIX" \
+    "$CREATE_FSELF" "$FFMPEG" "$DVDAUTHOR" "$GENISOIMAGE" # outils de génération hôte uniquement
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$DVDREAD_PREFIX/lib/pkgconfig"
+pkg-config --static --cflags --libs dvdnav
+```
+
+```cmake
+set(DVDNAV_DVDREAD_ROOT "${DVDREAD_PREFIX}")
+find_package(dvdnav 7.0.0 EXACT CONFIG REQUIRED PATHS "${DVDNAV_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE dvdnav::dvdnav)
+```
+
+### 🧪 Qualification
+
+[Témoin C API](../toolchain/test-libdvdnav.c), [générateur commun](../toolchain/make-test-dvd-fixture.sh) avec libdvdread : DVD PAL synthétique 1 s, aucun contenu tiers. Sur WSL SDK b72030c / LLVM 22.1.2, builds hôte/D/R RC0. C/C++/CMake × dossier/ISO/callback mémoire, neuf exécutions réussies ; 1 titre/1 chapitre, événements VTS et cellule, 411 blocs de données + 2 paquets NAV dans l'ordre exact des 413 blocs VOB, STOP, reset et rejeu identiques, callback 844 lectures/13 seeks. Vérification métadonnées volume exactes sur image/flux, absence explicite sur dossier. Hashes ISO, IFO et VOB inchangés ; témoins DVDread repassés après mutualisation du générateur. Le reset amont effaçait des callbacks encore référencés : correction qualifiée sur cette navigation ordinaire. Six OELF D/R puis six depuis préfixes relocalisés (18 fichiers chacun) avec fermeture DVDread exacte. Pas de menu interactif ni navigation complexe testés, aucun décodage vidéo/audio mesuré, aucun test PS4 réel, #357 reste pour fichiers et réseau réels. Aucun remplacement consommateur sans validation d'intégration.

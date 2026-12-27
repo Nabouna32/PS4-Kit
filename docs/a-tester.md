@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.31 | Dernière mise à jour : 2026-12-27 20:39 (Europe/Paris)
+> Version : 1.32 | Dernière mise à jour : 2026-12-27 20:48 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -72,6 +72,8 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **libudfread** — Générer l’image UDF synthétique du [témoin](video-codecs.md#-libudfread-statique-120), l’inclure dans un paquet de contrôle et transmettre son chemin autorisé à l’application D/R. Attendre 0 pour volume, inventaire, texte UTF-8, trois blocs et lecture/seek/EOF exacts, callback mémoire fermé une fois, image inchangée. Relever erreurs, mémoire et débit. Ne jamais utiliser un lecteur optique physique ni une image utilisateur dans ce test.
 
 - [ ] ⚪ **libdvdread DVD-Video** — Générer le DVD synthétique PAL du [témoin](video-codecs.md#-libdvdread-statique-711), préparer application D/R et chemins autorisés dossier, ISO et VOB ; exécuter les modes directory/image/stream, attendre code 0, même DiscID, signatures IFO et blocs exacts, refus types DVD-Audio/VR. Vérifier hash inchangé et relever erreurs/ressources. Aucune lecture physique ni média protégé, aucun scénario de déchiffrement.
+
+- [ ] ⚪ **libdvdnav** — Préparer le [témoin navigation](video-codecs.md#-libdvdnav-statique-700) et la même mire DVD-Video originale en D/R, modes dossier/ISO/stream. Attendre 1 titre/chapitre, 411 données+2 NAV dans l’ordre exact, STOP, reset/rejeu identique et intégrité des fichiers ; relever événements, durée, ressources. Tester séparément menus interactifs, changements de chapitre et vidéo/audio réelle selon les capacités mesurées. Aucun lecteur physique ni média protégé.
 
 ## 🔬 Études préalables, hors fonctions livrées
 
