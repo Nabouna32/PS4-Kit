@@ -126,10 +126,64 @@
 @@ -750 +715 @@
 -    RTMP_Log(RTMP_LOGERROR, "Unknown option %s", opt->av_val);
 +    RTMP_Log(RTMP_LOGERROR, "Option RTMP inconnue ou non disponible");
-@@ -892 +857 @@
+@@ -873,26 +838,23 @@
+-  char *hostname;
+-  int ret = TRUE;
+-  if (host->av_val[host->av_len])
+-    {
+-      hostname = malloc(host->av_len+1);
+-      memcpy(hostname, host->av_val, host->av_len);
+-      hostname[host->av_len] = '\0';
+-    }
+-  else
+-    {
+-      hostname = host->av_val;
+-    }
+-
+-  service->sin_addr.s_addr = inet_addr(hostname);
+-  if (service->sin_addr.s_addr == INADDR_NONE)
+-    {
+-      struct hostent *host = gethostbyname(hostname);
+-      if (host == NULL || host->h_addr == NULL)
+-	{
 -	  RTMP_Log(RTMP_LOGERROR, "Problem accessing the DNS. (addr: %s)", hostname);
-+	  RTMP_Log(RTMP_LOGERROR, "Échec résolution du serveur RTMP");
-@@ -905,0 +871,57 @@
+-	  ret = FALSE;
+-	  goto finish;
+-	}
+-      service->sin_addr = *(struct in_addr *)host->h_addr;
+-    }
+-
++  char hostname[256];
++  if (!host->av_val || host->av_len <= 0 ||
++      (size_t)host->av_len >= sizeof(hostname) ||
++      memchr(host->av_val,0,(size_t)host->av_len) || port <= 0 || port > 65535) {
++    RTMP_Log(RTMP_LOGERROR, "Adresse RTMP explicite invalide");
++    return FALSE;
++  }
++  memcpy(hostname,host->av_val,(size_t)host->av_len);
++  hostname[host->av_len] = 0;
++  if (inet_pton(AF_INET,hostname,&service->sin_addr) != 1) {
++    struct addrinfo hints = {0}, *result = NULL;
++    hints.ai_family = AF_INET;
++    hints.ai_socktype = SOCK_STREAM;
++    int rc = getaddrinfo(hostname,NULL,&hints,&result);
++    if (rc != 0 || !result || result->ai_family != AF_INET ||
++        result->ai_addrlen != sizeof(struct sockaddr_in)) {
++      if (result) freeaddrinfo(result);
++      RTMP_Log(RTMP_LOGERROR, "Échec résolution du serveur RTMP");
++      return FALSE;
++    }
++    service->sin_addr = ((struct sockaddr_in *)result->ai_addr)->sin_addr;
++    freeaddrinfo(result);
++  }
+@@ -900,4 +862,58 @@
+-finish:
+-  if (hostname != host->av_val)
+-    free(hostname);
+-  return ret;
++  return TRUE;
++}
++
 +/* Profil client : RTMP/RTMPS directs exclusivement, sans extension
 + * propriétaire ni authentification de publication héritée. */
 +static int profile_allowed(RTMP *r)
@@ -185,9 +239,7 @@
 +    if (error) { errno = error; return -1; }
 +  }
 +  return ps4_kit_fd_set_nonblocking(fd, 0);
-+}
-+
-@@ -907,3 +929,4 @@
+@@ -907,3 +923,8 @@
 -RTMP_Connect0(RTMP *r, struct sockaddr * service)
 -{
 -  int on = 1;
@@ -195,7 +247,11 @@
 +{
 +  if (!r || !service || service->sa_family != AF_INET || !profile_allowed(r))
 +    return FALSE;
-@@ -913,40 +936,6 @@
++  if (r->m_sb.sb_socket != -1) {
++    RTMP_Log(RTMP_LOGERROR, "Connexion RTMP déjà ouverte");
++    return FALSE;
++  }
+@@ -913,40 +934,10 @@
 -
 -  r->m_sb.sb_socket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 -  if (r->m_sb.sb_socket != -1)
@@ -236,13 +292,17 @@
 -        RTMP_Log(RTMP_LOGERROR, "%s, Setting socket timeout to %ds failed!",
 -	    __FUNCTION__, r->Link.timeout);
 -      }
-+  int fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
++  int type = SOCK_STREAM;
++#if defined(SOCK_CLOEXEC) && !defined(__ORBIS__)
++  type |= SOCK_CLOEXEC;
++#endif
++  int fd = socket(AF_INET, type, IPPROTO_TCP);
 +  int close_error = 0;
 +  fd = ps4_kit_fd_prepare_new(fd, 0, &close_error);
 +  if (fd < 0) {
 +    RTMP_Log(RTMP_LOGERROR, "Préparation fd RTMP refusée : %d (close=%d)", errno, close_error);
 +    return FALSE;
-@@ -954,3 +943,11 @@
+@@ -954,3 +945,11 @@
 -
 -  setsockopt(r->m_sb.sb_socket, IPPROTO_TCP, TCP_NODELAY, (char *) &on, sizeof(on));
 -
@@ -257,7 +317,7 @@
 +    RTMP_Close(r);
 +    return FALSE;
 +  }
-@@ -963,10 +960,2 @@
+@@ -963,10 +962,2 @@
 -#if defined(CRYPTO) && !defined(NO_SSL)
 -  TLS_server(ctx, r->m_sb.sb_ssl);
 -  TLS_setfd(r->m_sb.sb_ssl, r->m_sb.sb_socket);
@@ -270,7 +330,7 @@
 -#else
 +  (void)r; (void)ctx;
 +  RTMP_Log(RTMP_LOGERROR, "Profil client : serveur TLS non disponible");
-@@ -974 +963,37 @@
+@@ -974 +965,37 @@
 -#endif
 +}
 +
@@ -309,7 +369,7 @@
 +  SSL_free(ssl);
 +  SSL_CTX_free(ctx);
 +  return ok;
-@@ -980,33 +1005,9 @@
+@@ -980,33 +1007,22 @@
 -  if (r->Link.protocol & RTMP_FEATURE_SSL)
 -    {
 -#if defined(CRYPTO) && !defined(NO_SSL)
@@ -343,7 +403,20 @@
 -	}
 -      r->m_msgCounter = 0;
 -    }
-+  if (!profile_allowed(r)) {
++  if (!r || !profile_allowed(r)) {
++    if (r) RTMP_Close(r);
++    return FALSE;
++  }
++  if (r->m_sb.sb_ssl) {
++    RTMP_Log(RTMP_LOGERROR, "Connexion TLS déjà ouverte");
++    return FALSE;
++  }
++  struct timeval tv = {r->Link.timeout, 0};
++  if (ps4_kit_fd_set_inheritable(r->m_sb.sb_socket,0) != 0 ||
++      ps4_kit_fd_set_nonblocking(r->m_sb.sb_socket,0) != 0 ||
++      setsockopt(r->m_sb.sb_socket,SOL_SOCKET,SO_RCVTIMEO,&tv,sizeof(tv)) != 0 ||
++      setsockopt(r->m_sb.sb_socket,SOL_SOCKET,SO_SNDTIMEO,&tv,sizeof(tv)) != 0) {
++    RTMP_Log(RTMP_LOGERROR, "Descripteur ou délai RTMP non confirmé");
 +    RTMP_Close(r);
 +    return FALSE;
 +  }
@@ -352,10 +425,10 @@
 +    RTMP_Close(r);
 +    return FALSE;
 +  }
-@@ -1035 +1036 @@
+@@ -1035 +1051 @@
 -  if (!r->Link.hostname.av_len)
 +  if (!r->Link.hostname.av_len || !profile_allowed(r))
-@@ -1062,36 +1062,0 @@
+@@ -1062,36 +1077,0 @@
 -static int
 -SocksNegotiate(RTMP *r)
 -{
@@ -392,13 +465,13 @@
 -      }
 -  }
 -}
-@@ -1378 +1343 @@
+@@ -1378 +1358 @@
 -      RTMP_LogHex(RTMP_LOGDEBUG, packet->m_body, packet->m_nBodySize);
 +      /* Contenu réseau non journalisé. */
-@@ -1574,2 +1538,0 @@
+@@ -1574,2 +1553,0 @@
 -SAVC(secureToken);
 -SAVC(secureTokenResponse);
-@@ -2295,27 +2257,0 @@
+@@ -2295,27 +2272,0 @@
 -static int
 -SendSecureTokenResponse(RTMP *r, AVal *resp)
 -{
@@ -426,36 +499,36 @@
 -
 -  return RTMP_SendPacket(r, &packet, FALSE);
 -}
-@@ -2346,0 +2283,4 @@
+@@ -2346,0 +2298,4 @@
 +  if (nType == 0x1A || nType == 0x1B) {
 +    RTMP_Log(RTMP_LOGERROR, "Vérification SWF non disponible");
 +    return FALSE;
 +  }
-@@ -2374 +2314 @@
+@@ -2374 +2329 @@
 -      RTMP_LogHex(RTMP_LOGDEBUG, (uint8_t *)packet.m_body, packet.m_nBodySize);
 +      /* Contenu réseau non journalisé. */
-@@ -2609 +2549 @@
+@@ -2609 +2564 @@
 -          RTMP_LogHexString(RTMP_LOGDEBUG, md5sum_val, MD5_DIGEST_LENGTH);
 +      /* Contenu réseau non journalisé. */
-@@ -2631 +2571 @@
+@@ -2631 +2586 @@
 -          RTMP_LogHexString(RTMP_LOGDEBUG, md5sum_val, MD5_DIGEST_LENGTH);
 +      /* Contenu réseau non journalisé. */
-@@ -2777 +2717 @@
+@@ -2777 +2732 @@
 -          RTMP_LogHexString(RTMP_LOGDEBUG, md5sum_val, MD5_DIGEST_LENGTH);
 +      /* Contenu réseau non journalisé. */
-@@ -2796 +2736 @@
+@@ -2796 +2751 @@
 -          RTMP_LogHexString(RTMP_LOGDEBUG, md5sum_val, MD5_DIGEST_LENGTH);
 +      /* Contenu réseau non journalisé. */
-@@ -2815 +2755 @@
+@@ -2815 +2770 @@
 -          RTMP_LogHexString(RTMP_LOGDEBUG, md5sum_val, MD5_DIGEST_LENGTH);
 +      /* Contenu réseau non journalisé. */
-@@ -2933 +2873 @@
+@@ -2933 +2888 @@
 -  AMF_Dump(&obj);
 +  /* Contenu AMF non journalisé. */
-@@ -2936 +2876 @@
+@@ -2936 +2891 @@
 -  RTMP_Log(RTMP_LOGDEBUG, "%s, server invoking <%s>", __FUNCTION__, method.av_val);
 +  RTMP_Log(RTMP_LOGDEBUG, "Message invoke reçu");
-@@ -2961,9 +2900,0 @@
+@@ -2961,9 +2915,0 @@
 -	  if (r->Link.token.av_len)
 -	    {
 -	      AMFObjectProperty p;
@@ -465,33 +538,33 @@
 -		  SendSecureTokenResponse(r, &p.p_vu.p_aval);
 -		}
 -	    }
-@@ -3084 +3015 @@
+@@ -3084 +3030 @@
 -              RTMP_Log(RTMP_LOGDEBUG, "%s, error description: %s", __FUNCTION__, description.av_val);
 +              RTMP_Log(RTMP_LOGDEBUG, "Message erreur du serveur reçu");
-@@ -3116 +3047 @@
+@@ -3116 +3062 @@
 -      RTMP_Log(RTMP_LOGDEBUG, "%s, onStatus: %s", __FUNCTION__, code.av_val);
 +      RTMP_Log(RTMP_LOGDEBUG, "Message de statut serveur reçu");
-@@ -3320 +3251 @@
+@@ -3320 +3266 @@
 -  AMF_Dump(&obj);
 +  /* Contenu AMF non journalisé. */
-@@ -3676 +3607 @@
+@@ -3676 +3622 @@
 -  RTMP_LogHexString(RTMP_LOGDEBUG2, (uint8_t *)hbuf, hSize);
 +      /* Contenu réseau non journalisé. */
-@@ -3709 +3640 @@
+@@ -3709 +3655 @@
 -  RTMP_LogHexString(RTMP_LOGDEBUG2, (uint8_t *)packet->m_body + packet->m_nBytesRead, nChunk);
 +      /* Contenu réseau non journalisé. */
-@@ -3748 +3678,0 @@
+@@ -3748 +3693,0 @@
 -  int i;
-@@ -3750 +3680 @@
+@@ -3750 +3695 @@
 -  int bMatch;
 +
-@@ -3754,0 +3685 @@
+@@ -3754,0 +3700 @@
 +  (void)FP9HandShake;
-@@ -3757 +3688,2 @@
+@@ -3757 +3703,2 @@
 -  uptime = htonl(RTMP_GetTime());
 +  if (!monotonic_time(&uptime)) return FALSE;
 +  uptime = htonl(uptime);
-@@ -3762,7 +3694,4 @@
+@@ -3762,7 +3709,4 @@
 -#ifdef _DEBUG
 -  for (i = 8; i < RTMP_SIG_SIZE; i++)
 -    clientsig[i] = 0xff;
@@ -503,7 +576,7 @@
 +    RTMP_Log(RTMP_LOGERROR, "Échec génération aléatoire handshake");
 +    return FALSE;
 +  }
-@@ -3778,3 +3707,4 @@
+@@ -3778,3 +3722,4 @@
 -  if (type != clientbuf[0])
 -    RTMP_Log(RTMP_LOGWARNING, "%s: Type mismatch: client sent %d, server answered %d",
 -	__FUNCTION__, clientbuf[0], type);
@@ -511,7 +584,7 @@
 +    RTMP_Log(RTMP_LOGERROR, "Type handshake RTMP non pris en charge");
 +    return FALSE;
 +  }
-@@ -3801,5 +3731,4 @@
+@@ -3801,5 +3746,4 @@
 -  bMatch = (memcmp(serversig, clientsig, RTMP_SIG_SIZE) == 0);
 -  if (!bMatch)
 -    {
@@ -521,7 +594,7 @@
 +    RTMP_Log(RTMP_LOGERROR, "Écho handshake RTMP incorrect");
 +    return FALSE;
 +  }
-@@ -3809,62 +3737,0 @@
+@@ -3809,62 +3752,0 @@
 -static int
 -SHandShake(RTMP *r)
 -{
@@ -584,25 +657,25 @@
 -    }
 -  return TRUE;
 -}
-@@ -3881 +3748 @@
+@@ -3881 +3763 @@
 -  RTMP_LogHexString(RTMP_LOGDEBUG2, (uint8_t *)chunk->c_header, chunk->c_headerSize);
 +      /* Contenu réseau non journalisé. */
-@@ -3885 +3752 @@
+@@ -3885 +3767 @@
 -      RTMP_LogHexString(RTMP_LOGDEBUG2, (uint8_t *)chunk->c_chunk, chunk->c_chunkSize);
 +      /* Contenu réseau non journalisé. */
-@@ -4044,2 +3911,2 @@
+@@ -4044,2 +3926,2 @@
 -      RTMP_LogHexString(RTMP_LOGDEBUG2, (uint8_t *)header, hSize);
 -      RTMP_LogHexString(RTMP_LOGDEBUG2, (uint8_t *)buffer, nChunkSize);
 +      /* Contenu réseau non journalisé. */
 +      /* Contenu réseau non journalisé. */
-@@ -4125 +3992,3 @@
+@@ -4125 +4007,3 @@
 -  return SHandShake(r);
 +  (void)r;
 +  RTMP_Log(RTMP_LOGERROR, "Profil client : serveur RTMP non disponible");
 +  return FALSE;
-@@ -4264 +4132,0 @@
+@@ -4264 +4147,0 @@
 -#if defined(CRYPTO) && !defined(NO_SSL)
-@@ -4267 +4135,10 @@
+@@ -4267 +4150,10 @@
 -	  nBytes = TLS_read(sb->sb_ssl, sb->sb_start + sb->sb_size, nBytes);
 +	  nBytes = SSL_read(sb->sb_ssl, sb->sb_start + sb->sb_size, nBytes);
 +          if (nBytes <= 0) {
@@ -614,11 +687,11 @@
 +              nBytes = -1;
 +            }
 +          }
-@@ -4270 +4146,0 @@
+@@ -4270 +4161,0 @@
 -#endif
-@@ -4307 +4182,0 @@
+@@ -4307 +4197,0 @@
 -#if defined(CRYPTO) && !defined(NO_SSL)
-@@ -4310 +4185,7 @@
+@@ -4310 +4200,7 @@
 -      rc = TLS_write(sb->sb_ssl, buf, len);
 +      rc = SSL_write(sb->sb_ssl, buf, len);
 +      if (rc <= 0) {
@@ -627,9 +700,9 @@
 +        else if (error != SSL_ERROR_SYSCALL || !errno) errno = EIO;
 +        rc = -1;
 +      }
-@@ -4313 +4193,0 @@
+@@ -4313 +4208,0 @@
 -#endif
-@@ -4323,10 +4203,20 @@
+@@ -4323,10 +4218,20 @@
 -#if defined(CRYPTO) && !defined(NO_SSL)
 -  if (sb->sb_ssl)
 -    {
@@ -660,7 +733,7 @@
 +    errno = error;
 +    return -1;
 +  }
-@@ -4336,71 +4225,0 @@
+@@ -4336,71 +4240,0 @@
 -#define HEX2BIN(a)	(((a)&0x40)?((a)&0xf)+9:((a)&0xf))
 -
 -static void
