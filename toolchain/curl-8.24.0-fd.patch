@@ -1,0 +1,214 @@
+--- a/lib/curlx/nonblock.c
++++ b/lib/curlx/nonblock.c
+@@ -36,6 +36,7 @@
+ #endif
+ 
+ #include "curlx/nonblock.h"
++#include "ps4-kit/fd.h"
+ 
+ /*
+  * curlx_nonblock() set the given socket to either blocking or non-blocking
+@@ -45,48 +46,6 @@
+ int curlx_nonblock(curl_socket_t sockfd,    /* operate on this */
+                    int nonblock   /* TRUE or FALSE */)
+ {
+-#ifdef HAVE_FCNTL_O_NONBLOCK
+-  /* most recent Unix versions */
+-  int flags;
+-  flags = sfcntl(sockfd, F_GETFL, 0);
+-  if(flags < 0)
+-    return -1;
+-  /* Check if the current file status flags have already satisfied
+-   * the request, if so, it is no need to call fcntl() to replicate it.
+-   */
+-  if(!!(flags & O_NONBLOCK) == !!nonblock)
+-    return 0;
+-  if(nonblock)
+-    flags |= O_NONBLOCK;
+-  else
+-    flags &= ~O_NONBLOCK;
+-  return sfcntl(sockfd, F_SETFL, flags);
+-
+-#elif defined(HAVE_IOCTLSOCKET_CAMEL_FIONBIO)
+-
+-  /* Amiga */
+-  long flags = nonblock ? 1L : 0L;
+-  return IoctlSocket(sockfd, FIONBIO, (char *)&flags);
+-
+-#elif defined(HAVE_IOCTL_FIONBIO)
+-
+-  /* older Unix versions */
+-  int flags = nonblock ? 1 : 0;
+-  return ioctl(sockfd, FIONBIO, &flags);
+-
+-#elif defined(HAVE_IOCTLSOCKET_FIONBIO)
+-
+-  /* Windows */
+-  unsigned long flags = nonblock ? 1UL : 0UL;
+-  return ioctlsocket(sockfd, (long)FIONBIO, &flags);
+-
+-#elif defined(HAVE_SETSOCKOPT_SO_NONBLOCK)
+-
+-  /* Orbis OS */
+-  long b = nonblock ? 1L : 0L;
+-  return setsockopt(sockfd, SOL_SOCKET, SO_NONBLOCK, &b, sizeof(b));
+-
+-#else
+-#error "no non-blocking method was found/used/set"
+-#endif
++  /* POSIX Kit profile: read the actual flag after any setter. */
++  return ps4_kit_fd_set_nonblocking(sockfd, !!nonblock);
+ }
+--- a/lib/cf-socket.c
++++ b/lib/cf-socket.c
+@@ -81,6 +81,7 @@
+ #include "sockaddr.h"
+ #include "curlx/strdup.h"
+ #include "curlx/nonblock.h"
++#include "ps4-kit/fd.h"
+ #include "curlx/strcopy.h"
+ #include "curlx/version_win32.h"
+ #include "curlx/strerr.h"
+@@ -490,15 +491,16 @@
+   }
+ #endif /* USE_SO_NOSIGPIPE */
+ 
+-#if defined(HAVE_FCNTL) && !defined(SOCK_CLOEXEC)
+-  if(fcntl(*sockfd, F_SETFD, FD_CLOEXEC) < 0) {
+-    failf(data, "fcntl set CLOEXEC: %s",
+-          curlx_strerror(SOCKERRNO, errbuf, sizeof(errbuf)));
++  /* The atomic socket flag can be silently ignored on some libc ports. */
++  if(ps4_kit_fd_set_inheritable(*sockfd, 0) < 0) {
++    int saved = errno;
++    failf(data, "socket CLOEXEC unavailable: %s",
++          curlx_strerror(saved, errbuf, sizeof(errbuf)));
+     sclose(*sockfd);
+     *sockfd = CURL_SOCKET_BAD;
++    data->state.os_errno = saved;
+     return CURLE_COULDNT_CONNECT;
+   }
+-#endif
+ 
+ #if defined(USE_IPV6) && defined(HAVE_SOCKADDR_IN6_SIN6_SCOPE_ID)
+   if(addr->family == AF_INET6) {
+@@ -1379,27 +1381,13 @@
+   }
+ #endif
+ 
+-#ifndef CURL_USE_SOCK_NONBLOCK
+-  /* Set socket non-blocking, must be a non-blocking socket for
+-   * a non-blocking connect. */
++  /* Verify non-blocking mode even if SOCK_NONBLOCK was requested. */
+   error = curlx_nonblock(ctx->sock, TRUE);
+   if(error < 0) {
+     result = CURLE_UNSUPPORTED_PROTOCOL;
+     ctx->sockerr = SOCKERRNO;
+     goto out;
+   }
+-#else
+-  if(data->set.fopensocket) {
+-    /* Set socket non-blocking, must be a non-blocking socket for
+-     * a non-blocking connect. */
+-    error = curlx_nonblock(ctx->sock, TRUE);
+-    if(error < 0) {
+-      result = CURLE_UNSUPPORTED_PROTOCOL;
+-      ctx->sockerr = SOCKERRNO;
+-      goto out;
+-    }
+-  }
+-#endif
+   ctx->sock_connected = (cf_socktype(ctx->addr.socktype) != SOCK_DGRAM);
+ out:
+   if(result) {
+@@ -2371,22 +2359,13 @@
+           curlx_strerror(SOCKERRNO, errbuf, sizeof(errbuf)));
+     return CURLE_FTP_ACCEPT_FAILED;
+   }
+-#ifndef HAVE_ACCEPT4
+-#ifdef HAVE_FCNTL
+-  if(fcntl(s_accepted, F_SETFD, FD_CLOEXEC) < 0) {
+-    failf(data, "fcntl set CLOEXEC: %s",
++  if(ps4_kit_fd_set_inheritable(s_accepted, 0) < 0 ||
++     curlx_nonblock(s_accepted, TRUE) < 0) {
++    failf(data, "accepted socket flags unavailable: %s",
+           curlx_strerror(SOCKERRNO, errbuf, sizeof(errbuf)));
+     Curl_socket_close(data, CF_CONN(cf), s_accepted);
+     return CURLE_FTP_ACCEPT_FAILED;
+   }
+-#endif /* HAVE_FCNTL */
+-  if(curlx_nonblock(s_accepted, TRUE) < 0) {
+-    failf(data, "set socket NONBLOCK: %s",
+-          curlx_strerror(SOCKERRNO, errbuf, sizeof(errbuf)));
+-    Curl_socket_close(data, CF_CONN(cf), s_accepted);
+-    return CURLE_FTP_ACCEPT_FAILED;
+-  }
+-#endif /* !HAVE_ACCEPT4 */
+   infof(data, "Connection accepted from server");
+ 
+   /* Replace any filter on SECONDARY with one listening on this socket */
+--- a/lib/socketpair.c
++++ b/lib/socketpair.c
+@@ -27,6 +27,7 @@
+ #include "urldata.h"
+ #include "rand.h"
+ #include "curlx/nonblock.h"
++#include "ps4-kit/fd.h"
+ 
+ #ifndef CURL_DISABLE_SOCKETPAIR
+ 
+@@ -54,31 +55,20 @@
+ 
+ static int wakeup_pipe(curl_socket_t socks[2], bool nonblocking)
+ {
+-#ifdef HAVE_PIPE2
+-  return pipe2(socks, (nonblocking ? O_NONBLOCK : 0) | O_CLOEXEC) ? -1 : 0;
+-#else
+   if(pipe(socks))
+     return -1;
+-#ifdef HAVE_FCNTL
+-  if(fcntl(socks[0], F_SETFD, FD_CLOEXEC) ||
+-     fcntl(socks[1], F_SETFD, FD_CLOEXEC)) {
++  if(ps4_kit_fd_set_inheritable(socks[0], 0) < 0 ||
++     ps4_kit_fd_set_inheritable(socks[1], 0) < 0 ||
++     (nonblocking && (curlx_nonblock(socks[0], TRUE) < 0 ||
++                      curlx_nonblock(socks[1], TRUE) < 0))) {
++    int saved = errno;
+     sclose(socks[0]);
+     sclose(socks[1]);
+     socks[0] = socks[1] = CURL_SOCKET_BAD;
+-    return -1;
+-  }
+-#endif
+-  if(nonblocking) {
+-    if(curlx_nonblock(socks[0], TRUE) < 0 ||
+-       curlx_nonblock(socks[1], TRUE) < 0) {
+-      sclose(socks[0]);
+-      sclose(socks[1]);
+-      socks[0] = socks[1] = CURL_SOCKET_BAD;
+-      return -1;
+-    }
++    errno = saved;
++    return -1;
+   }
+   return 0;
+-#endif /* HAVE_PIPE2 */
+ }
+ 
+ #elif defined(HAVE_SOCKETPAIR)  /* !USE_EVENTFD && !HAVE_PIPE */
+--- a/CMake/FindLibidn2.cmake
++++ b/CMake/FindLibidn2.cmake
+@@ -47,6 +47,14 @@
+   set(Libidn2_FOUND TRUE)
+   set(LIBIDN2_FOUND TRUE)
+   set(LIBIDN2_VERSION ${_libidn2_VERSION})
++  # The Kit only provides static libidn2; its private libunistring
++  # dependency and archive search directory are part of the closure.
++  if(LIBIDN2_USE_STATIC_LIBS)
++    set(_libidn2_CFLAGS "${_libidn2_STATIC_CFLAGS}")
++    set(_libidn2_INCLUDE_DIRS "${_libidn2_STATIC_INCLUDE_DIRS}")
++    set(_libidn2_LIBRARY_DIRS "${_libidn2_STATIC_LIBRARY_DIRS}")
++    set(_libidn2_LIBRARIES "${_libidn2_STATIC_LIBRARIES}")
++  endif()
+   message(STATUS "Found Libidn2 (via pkg-config): ${_libidn2_INCLUDE_DIRS} (found version \"${LIBIDN2_VERSION}\")")
+ else()
+   find_path(LIBIDN2_INCLUDE_DIR NAMES "idn2.h")
