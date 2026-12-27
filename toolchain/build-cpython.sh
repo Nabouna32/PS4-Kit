@@ -5,6 +5,7 @@ set -euo pipefail
 mode=$1 out=$(realpath -e "$2") build_python=$(realpath -e "$3")
 case "$mode" in host) unset PS4_KIT_MODE;; debug|release) export PS4_KIT_MODE="$mode";; *) exit 2;; esac
 toolchain=$(cd "$(dirname "$0")" && pwd)
+runtime=$(cd "$toolchain/../runtime" && pwd)
 source="$out/Python-3.14.11"
 build="$out/build"
 prefix=${4:-"$out/prefix"}
@@ -12,6 +13,8 @@ prefix=${4:-"$out/prefix"}
 test ! -e "$prefix"
 test "$("$build_python" -I -B -c 'import sys; print(sys.version.split()[0])')" = 3.14.11
 test -s "$out/dependencies.txt"
+grep -Fx "fd-contract $(sha256sum "$runtime/ps4-kit/fd.h" | cut -d' ' -f1)" "$out/dependencies.txt"
+grep -Fx "cpython-fd-patch $(sha256sum "$toolchain/cpython-3.14.11-fd-check.patch" | cut -d' ' -f1)" "$out/dependencies.txt"
 cd "$build"
 grep -Fx 'MODULE__CTYPES_STATE=n/a' Makefile
 grep -E '^DYNLOADFILE=[[:space:]]*dynload_stub.o$' Makefile
@@ -72,6 +75,8 @@ for name, root in (("HACL", source/"Modules/_hacl"), ("mpdecimal", source/"Modul
     (dest/f"{name}-notices.txt").write_text("\n\n".join(sorted(notices)) + "\n")
 PY
 cp "$out/dependencies.txt" "$prefix/share/cpython-dependencies.txt"
+cp "$runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
+cp "$toolchain/cpython-3.14.11-fd-check.patch" "$prefix/share/"
 printf '%s\n' "$mode" > "$prefix/share/cpython-profile"
 printf '%s\n' 'static-gil-no-dynamic-extensions' > "$prefix/share/cpython-capability"
 grep -E '^MODULE_[A-Z0-9_]+_STATE=' Makefile | sort > "$prefix/share/cpython-modules.txt"
