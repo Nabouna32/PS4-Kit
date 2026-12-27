@@ -9,7 +9,7 @@ import sys
 import tarfile
 
 
-def prepare(archive, output):
+def prepare(archive, output, profile="autonomous"):
     lock = json.loads(Path(__file__).with_name("freetype.lock.json").read_text())
     root = "freetype-" + lock["version"]
     files = {}
@@ -27,12 +27,23 @@ def prepare(archive, output):
                     files[path] = source.extractfile(info).read()
     if hashlib.sha256(files[Path("docs/FTL.TXT")]).hexdigest() != lock["ftl_sha256"]:
         raise ValueError("Licence FreeType incorrecte")
+    if profile == "rich-bootstrap":
+        option_path = Path("include/freetype/config/ftoption.h")
+        text = files[option_path].decode("utf-8")
+        for option in ("SYSTEM_ZLIB", "USE_BZIP2", "USE_PNG", "USE_BROTLI"):
+            needle = f"/* #define FT_CONFIG_OPTION_{option} */"
+            if text.count(needle) != 1:
+                raise ValueError(f"Option FreeType amont inattendue : {option}")
+            text = text.replace(needle, f"#define FT_CONFIG_OPTION_{option}", 1)
+        files[option_path] = text.encode("utf-8")
+    elif profile != "autonomous":
+        raise ValueError("Profil FreeType inconnu")
     install = runpy.run_path(str(Path(__file__).with_name("install-port.py")))["install"]
     install(files, output.absolute())
 
 
 if __name__ == "__main__":
     try:
-        prepare(Path(sys.argv[1]), Path(sys.argv[2]))
+        prepare(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3] if len(sys.argv) > 3 else "autonomous")
     except (OSError, ValueError, tarfile.TarError, KeyError) as error:
         sys.exit(str(error))
