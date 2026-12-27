@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.36 | Dernière mise à jour : 2026-12-27 22:35 (Europe/Paris)
+> Version : 1.37 | Dernière mise à jour : 2026-12-27 23:00 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -271,7 +271,7 @@ add_executable(app main.c)
 target_link_libraries(app PRIVATE PS4Kit::FreeType)
 ```
 
-La recette utilise les modules portables de FreeType et le zlib embarqué.
+Le profil par défaut autonome utilise les modules portables de FreeType et le zlib embarqué.
 Elle ne cherche aucune bibliothèque système externe. HarfBuzz, Brotli,
 bzip2 et libpng externes sont absents. SDL2_ttf 2.24.0 demande SDL 2.0.10
 au minimum, alors que le SDK conserve SDL 2.0.9.
@@ -298,6 +298,20 @@ target_link_libraries(application PRIVATE Freetype::Freetype)
 ```
 
 Consommation hôte C/C++/CMake 3/3 : bibliothèque 2.15.0 effective, famille DejaVu Sans, PostScript DejaVuSans, glyphes « A » et « é », bitmap rendu via sonde canonique. Police système libre autorisée DejaVu Sans (SHA-256 b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c, notice distribution vérifiée, aucun fichier de police commité). D/R compilés, six OELF puis six depuis préfixes relocalisés 117 fichiers chacun ; PC/CMake et manifeste contrôlés. Aucun test PS4 réel, préfixes optionnels distincts du SDK actif.
+
+### 🔁 Profil riche intermédiaire : bootstrap sans HarfBuzz
+
+#418 réutilise la même liste de sources et le même verrou FreeType. `prepare-freetype.py` produit le header ftoption.h du profil explicite `rich-bootstrap` : macros SYSTEM_ZLIB, USE_BZIP2, USE_PNG, USE_BROTLI activées, HarfBuzz toujours désactivé. Zlib 1.4 unique du SDK (hôte source 1.4), BZip2/PNG/Brotli statiques exacts, aucune zlib embarquée concurrente. Le profil autonome par défaut reste inchangé. Le bootstrap casse le cycle de compilation HarfBuzz/FreeType ; il ne constitue pas un runtime applicatif final. CMake refuse son import sans choix explicite `FREETYPE_FEATURE_PROFILE=rich-bootstrap`. Ne pas substituer au fournisseur final.
+
+```bash
+./toolchain/build-freetype-package.sh "$MODE" "$SDK" "$FREETYPE_ARCHIVE" "$OUTPUT" rich-bootstrap \
+  "$ZLIB_PREFIX" "$BZIP2_PREFIX" "$PNG_PREFIX" "$BROTLI_PREFIX"
+# Hôte : ajouter les trois polices de test libres explicitement sélectionnées.
+./toolchain/test-freetype-rich.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$ZLIB_PREFIX" "$BZIP2_PREFIX" \
+  "$PNG_PREFIX" "$BROTLI_PREFIX" "$CREATE_FSELF" rich-bootstrap "${FONT_ARGS[@]}"
+```
+
+Hôte C/C++/CMake 3/3 : DejaVu Sans TTF, gzip et bzip2 via API flux explicites, WOFF2 produit avec woff2 officiel Ubuntu 1.0.2-3, glyphes « é » identiques (CRC 09ad9e9b). TTF SHA b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c, WOFF2 fd9c68bfc8c99fe7b99dc462f3c304a694afc90aa25dadb6ba78b2aa5f705c74. Noto Color Emoji 2.051 (Ubuntu, SIL OFL 1.1), TTF SHA 9fd0a3d0ce84d77e3185dfbae77bd1abf3926aa49a032e354d076c4f17151f10 : glyphe U+1F600 CBDT/PNG BGRA 136×128, couleur/alpha présents CRC dffe3d3e. Notices de polices conservées localement, aucun fichier de police commité. D/R six OELF puis six depuis préfixes bootstrap relocalisés, six archives exactes et options publiques cohérentes. 120 fichiers par profil ; manifestes H 0c911245d723fe6b911e551ee364c082430b7781ac5a48b937d5224e27b68d8a, D 9791f3069f1c8af1e76b3075b7ca2422f75ac4a24bb30e3580b424bdfe6b7a2f, R bc2c1c8816948d44a7ff4aafc3dd9398bf900ea0d8df7459a0351b7a40da37d4. Aucun test PS4 réel, étape HarfBuzz/final à suivre.
 
 ### 🧪 Qualification
 

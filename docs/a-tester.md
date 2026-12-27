@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.50 | Dernière mise à jour : 2026-12-27 22:51 (Europe/Paris)
+> Version : 1.51 | Dernière mise à jour : 2026-12-27 23:00 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -22,6 +22,7 @@ Avant de changer de candidat, conserver les résultats dans l’historique Git e
 Préparer un exécutable de contrôle du SDK courant avant la session. Consigner les compteurs et erreurs sans données privées. Les liens renvoient aux protocoles détaillés ou aux issues responsables.
 
 - [ ] ⚪ **Fontconfig** — Préparer le [témoin Fontconfig](sdk-llvm22.md#-fontconfig-statique-2182) C/C++ D/R avec deux fontes DejaVu autorisées copiées sous le dossier applicatif et cache writable dédié. Attendre code 0 : config absente refusée, fichier et mémoire, deux fontes et sélection U+00E9, cache relu. Adapter les chemins et vérifier le comportement lstat/readlink/mmap sur Orbis sans toucher aux données utilisateur.
+- [ ] ⚪ **FreeType riche (final à qualifier)** — Après qualification du couple final HarfBuzz/FreeType, reprendre le [témoin riche](sdk-llvm22.md#-freetype-2150-facultatif) D/R : glyphes TTF/gzip/bzip2/WOFF2 identiques et Noto Color Emoji CBDT/PNG BGRA 136×128 (couleur/alpha présents). Noter version, CRC, temps et erreurs ; ne pas promouvoir le bootstrap #418 ni exécuter sur PS4 avant autorisation.
 - [ ] ⚪ **FreeType précompilé** — Préparer le [témoin paquet](sdk-llvm22.md#-freetype-2150-facultatif) en D/R et transmettre la police DejaVu Sans autorisée par son chemin explicite. Attendre version 2.15.0, famille/PostScript, glyphes A/é et bitmap non vide, code 0. Ne pas mélanger SceFreeType ni headers historiques. Aucun rendu ou débit réel acquis.
 - [ ] ⚪ **FreeType** — Inclure une police autorisée contenant « é » sous `/app0/test.ttf`. Lancer les [sondes C et C++](../samples/freetype/) en Debug et Release. Attendre 0 pour les quatre essais. Dans un paquet distinct sans police, attendre 2. Voir les [codes de retour](sdk-llvm22.md).
 - [ ] ⚪ **WebP** — Avec `WEBP_ARCHIVE`, lancer les [sondes image](../samples/image/) C et C++ en Debug et Release. Attendre 0 pour les quatre essais. Le témoin sans perte doit restituer un pixel rouge et un vert opaques. Voir les [codes de retour](sdk-llvm22.md).
