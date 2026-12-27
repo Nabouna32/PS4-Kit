@@ -103,7 +103,7 @@ static int run(const char *zip, int argc, char **argv)
         "        server.join(8)\n"
         "        assert not server.is_alive() and received == [b'ping']\n"
         "        assert len(failures) == 1 and isinstance(failures[0], ssl.SSLError)\n"
-        "    print('CPython TLS loopback : chaîne/nom valide, mauvais nom refusé')\n"
+        "    print('CPython TLS loopback : chaine/nom valide, mauvais nom refusé')\n"
         "assert ET.fromstring('<root><name>Orbis</name></root>').findtext('name') == 'Orbis'\n"
         "try: ET.fromstring('<root>')\n"
         "except ET.ParseError: pass\n"
