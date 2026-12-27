@@ -111,11 +111,11 @@ static int serve(int listener,int tls,const char *cert,const char *key)
     if(p.ssl) {
         int closed=SSL_shutdown(p.ssl);
         if(closed==0)closed=SSL_shutdown(p.ssl);
-        if(closed!=1)goto end;
+        if(closed!=1){fprintf(stderr,"TLS close_notify non confirmé (%d)\n",closed);goto end;}
     }
-    if(shutdown(p.fd,SHUT_WR)!=0) goto end;
+    if(shutdown(p.fd,SHUT_WR)!=0){perror("fixture FIN");goto end;}
     unsigned char tail;
-    if(recv(p.fd,&tail,1,0)!=0)goto end;
+    if(recv(p.fd,&tail,1,0)!=0){perror("fixture drainage");goto end;}
     fprintf(stderr,"fixture %s : handshake, connect AMF, metadata, fermeture OK\n",tls?"RTMPS":"RTMP");
     rc=0;
 end:

@@ -629,24 +629,38 @@
 +      }
 @@ -4313 +4193,0 @@
 -#endif
-@@ -4323 +4202,0 @@
+@@ -4323,10 +4203,20 @@
 -#if defined(CRYPTO) && !defined(NO_SSL)
-@@ -4326,2 +4205,3 @@
+-  if (sb->sb_ssl)
+-    {
 -      TLS_shutdown(sb->sb_ssl);
 -      TLS_close(sb->sb_ssl);
-+      if (SSL_shutdown(sb->sb_ssl) < 0)
-+        RTMP_Log(RTMP_LOGERROR, "Fermeture TLS non confirmée");
-+      SSL_free(sb->sb_ssl);
-@@ -4330,3 +4210,5 @@
+-      sb->sb_ssl = NULL;
+-    }
 -#endif
 -  if (sb->sb_socket != -1)
 -      return closesocket(sb->sb_socket);
-+  if (sb->sb_socket != -1) {
-+      int fd = sb->sb_socket;
-+      sb->sb_socket = -1;
-+      return closesocket(fd);
++  int error = 0;
++  if (sb->sb_ssl) {
++    int rc = SSL_shutdown(sb->sb_ssl);
++    if (rc == 0) rc = SSL_shutdown(sb->sb_ssl);
++    if (rc != 1) {
++      error = errno ? errno : EIO;
++      RTMP_Log(RTMP_LOGERROR, "Fermeture TLS non confirmée");
++    }
++    SSL_free(sb->sb_ssl);
++    sb->sb_ssl = NULL;
 +  }
-@@ -4336,71 +4217,0 @@
++  if (sb->sb_socket != -1) {
++    int fd = sb->sb_socket;
++    sb->sb_socket = -1;
++    if (closesocket(fd) != 0 && !error) error = errno ? errno : EIO;
++  }
++  if (error) {
++    errno = error;
++    return -1;
++  }
+@@ -4336,71 +4225,0 @@
 -#define HEX2BIN(a)	(((a)&0x40)?((a)&0xf)+9:((a)&0xf))
 -
 -static void
