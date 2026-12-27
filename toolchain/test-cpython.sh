@@ -6,6 +6,11 @@ mode=$1 sdk=$2 prefix=$(realpath -e "$3") fself=$4 openssl=$5 expat=$6 sqlite=$7
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/cpython-profile"
 grep -Fx static-gil-no-dynamic-extensions "$prefix/share/cpython-capability"
+runtime=$(cd "$toolchain/../runtime" && pwd)
+cmp "$runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
+cmp "$toolchain/cpython-3.14.11-fd-check.patch" "$prefix/share/cpython-3.14.11-fd-check.patch"
+grep -Fx "fd-contract $(sha256sum "$runtime/ps4-kit/fd.h" | cut -d' ' -f1)" "$prefix/share/cpython-dependencies.txt"
+grep -Fx "cpython-fd-patch $(sha256sum "$toolchain/cpython-3.14.11-fd-check.patch" | cut -d' ' -f1)" "$prefix/share/cpython-dependencies.txt"
 (
     cd "$prefix"
     test -z "$(find . -type l -print -quit)"
