@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.16 | Dernière mise à jour : 2026-12-27 12:27 (Europe/Paris)
+> Version : 1.17 | Dernière mise à jour : 2026-12-27 12:34 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -238,3 +238,59 @@ la signature seule. Le JPEG de 1 × 1 pixel doit restituer le triplet RVB (32, 1
 | 14 | Écart de couleur JPEG excessif ou alpha incorrect |
 
 Reporter les résultats dans la [grille PS4](a-tester.md). Le chargement depuis un fichier reste un essai distinct.
+
+## 🔤 FreeType 2.15.0 facultatif
+
+La cible statique `PS4Kit::FreeType` charge les polices et produit des glyphes
+en mémoire. Elle conserve les en-têtes et archives dans le dossier du build.
+Choisir cette cible ou la voie historique SceFreeType pour un même exécutable.
+Ne pas mélanger les deux jeux d’en-têtes.
+
+Télécharger [l’archive officielle](https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.xz)
+indiquée dans le [verrou](../toolchain/freetype.lock.json). Passer
+`-DFREETYPE_ARCHIVE=/chemin/freetype-2.15.0.tar.xz` à CMake avec la toolchain
+du Kit. La préparation vérifie les empreintes et refuse un cache modifié.
+
+```cmake
+include("/chemin/vers/ps4-kit/toolchain/PS4KitFreeType.cmake")
+add_executable(app main.c)
+target_link_libraries(app PRIVATE PS4Kit::FreeType)
+```
+
+La recette utilise les modules portables de FreeType et le zlib embarqué.
+Elle ne cherche aucune bibliothèque système externe. HarfBuzz, Brotli,
+bzip2 et libpng externes sont absents. SDL2_ttf 2.24.0 demande SDL 2.0.10
+au minimum, alors que le SDK conserve SDL 2.0.9.
+
+### 🧪 Qualification
+
+Prévoir une police locale autorisée contenant le caractère « é », par
+exemple DejaVu Sans. Aucune police n’est fournie dans le dépôt.
+
+```bash
+PATH="/chemin/vers/host-tools/bin:$PATH" \
+  bash toolchain/test-freetype.sh "$SDK" "$FREETYPE_ARCHIVE" "$FONT"
+```
+
+Le contrôle exécute les deux sondes sur l’hôte et vérifie le refus d’une
+police invalide. Il compile et convertit les deux consommateurs pour Orbis
+en Debug et Release. Suivre la [grille PS4](a-tester.md) pour l’exécution
+sur console. Le test vérifie la production d’un bitmap, sans affichage.
+
+| Code | Signification |
+|---|---|
+| 0 | Glyphe « é » rendu à 32 pixels |
+| 1 | Initialisation impossible |
+| 2 | Police absente ou invalide |
+| 3 | Taille indisponible ou caractère manquant |
+| 4 | Chargement ou rendu en échec |
+| 5 | Bitmap vide |
+
+### 📜 Notices
+
+Les notices sont copiées sous `licenses/freetype`. Consulter `LICENSE.TXT`,
+les conditions de la licence choisie et les droits de la police avant
+redistribution. Pour la voie FTL, conserver la mention du projet.
+
+Portions of this software are copyright © 2026 The FreeType Project
+(https://freetype.org). All rights reserved.
