@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 3 ] || { echo "Usage : $0 MODE CONFIGURED_OUTPUT BUILD_PYTHON" >&2; exit 2; }
+[ "$#" = 3 ] || [ "$#" = 4 ] || { echo "Usage : $0 MODE CONFIGURED_OUTPUT BUILD_PYTHON [PREFIX]" >&2; exit 2; }
 mode=$1 out=$(realpath -e "$2") build_python=$(realpath -e "$3")
 case "$mode" in host) unset PS4_KIT_MODE;; debug|release) export PS4_KIT_MODE="$mode";; *) exit 2;; esac
 toolchain=$(cd "$(dirname "$0")" && pwd)
 source="$out/Python-3.14.11"
 build="$out/build"
-prefix="$out/prefix"
+prefix=${4:-"$out/prefix"}
+[[ "$prefix" =~ ^/[a-zA-Z0-9._/-]+$ ]] || { echo "Chemin absolu sans espace requis" >&2; exit 2; }
 test ! -e "$prefix"
 test "$("$build_python" -I -B -c 'import sys; print(sys.version.split()[0])')" = 3.14.11
 test -s "$out/dependencies.txt"
@@ -33,6 +34,10 @@ mkdir -p "$prefix/lib/pkgconfig" "$prefix/lib/cmake/PS4KitPython" "$prefix/share
     echo SAVE
     echo END
 } | llvm-ar-22 -M
+# Le profil Release conserve tous les symboles de liaison mais pas DWARF.
+if [ "$mode" = release ]; then
+    llvm-strip-22 --strip-debug "$prefix/lib/libpython3.14.a"
+fi
 llvm-ranlib-22 "$prefix/lib/libpython3.14.a"
 llvm-nm-22 --defined-only --extern-only "$prefix/lib/libpython3.14.a" > "$out/python-symbols.txt"
 for symbol in Py_InitializeFromConfig Py_FinalizeEx PyInit__sqlite3 PyInit__ssl PyInit__hashlib PyInit_pyexpat PyInit__elementtree PyInit__bz2 PyInit__lzma PyInit__zstd PyInit_zlib; do
