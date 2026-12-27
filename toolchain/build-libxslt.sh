@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 5 ] || { echo "Usage : $0 MODE SDK ARCHIVE LIBXML2 OUTPUT" >&2; exit 2; }
+{ [ "$#" = 5 ] || [ "$#" = 6 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE LIBXML2 OUTPUT [HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 xml=$4 out=$5
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
-for path in "$sdk" "$archive" "$xml" "$out"; do
+if [ "$mode" = host ]; then
+    [ "$#" = 6 ] || exit 2
+    zlib=$(realpath -e "$6")
+else
+    [ "$#" = 5 ] || exit 2
+    zlib=$(realpath -e "$sdk")
+fi
+for path in "$zlib" "$sdk" "$archive" "$xml" "$out"; do
     [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || { echo "Chemin absolu sans espace requis" >&2; exit 2; }
 done
 test ! -e "$out"
@@ -17,13 +24,12 @@ test -s "$xml/share/libxml2-2.15.4-explicit-catalog.patch"
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
     args=(-DCMAKE_C_COMPILER=clang-22 -DCMAKE_BUILD_TYPE=Release)
-    zliblib=/usr/lib/x86_64-linux-gnu/libz.a; zlibinc=/usr/include; zlibpc=/usr/lib/x86_64-linux-gnu/pkgconfig
 else
     export PS4_KIT_MODE="$mode"
     args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
-    zliblib="$sdk/lib/libz.a"; zlibinc="$sdk/include"; zlibpc="$sdk/lib/pkgconfig"
 fi
-sha256sum "$zliblib" "$zlibinc/zlib.h" | sed -E 's|  .*/|  |' | cmp - "$xml/share/libxml2-zlib.sha256"
+zliblib="$zlib/lib/libz.a"; zlibinc="$zlib/include"; zlibpc="$zlib/lib/pkgconfig"
+bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib" | cmp - "$xml/share/libxml2-zlib.identity"
 export PKG_CONFIG_LIBDIR="$xml/lib/pkgconfig:$zlibpc"
 pkg-config --exact-version=2.15.4 libxml-2.0
 test "$(realpath "$(pkg-config --path libxml-2.0)")" = "$(realpath "$xml/lib/pkgconfig/libxml-2.0.pc")"
