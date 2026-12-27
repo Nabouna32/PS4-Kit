@@ -75,7 +75,7 @@ int main(int argc, char **argv)
     REQUIRE(archive_error_string(unavailable)!=NULL &&
             strstr(archive_error_string(unavailable),"external filters disabled")!=NULL);
     REQUIRE(archive_read_free(unavailable)==ARCHIVE_OK);
-    REQUIRE(argc==2);
+    REQUIRE(argc==3);
     /* Un fichier de test original, explicitement fourni par l'appelant, lecture seule. */
     struct archive *reader=archive_read_new();
     REQUIRE(reader!=NULL);
@@ -85,5 +85,13 @@ int main(int argc, char **argv)
     REQUIRE(archive_filter_code(reader,0)==ARCHIVE_FILTER_GZIP);
     REQUIRE(verify(reader)==0);
     puts("PASS archive tar.gz indépendante, fichier explicite, lecture seule");
+    /* XAR synthétique : TOC XML compressée, SHA256 et données ordinaires. */
+    reader=archive_read_new();
+    REQUIRE(reader!=NULL);
+    REQUIRE(archive_read_support_format_xar(reader)==ARCHIVE_OK);
+    REQUIRE(archive_read_support_filter_none(reader)==ARCHIVE_OK);
+    REQUIRE(archive_read_open_filename(reader,argv[2],10240)==ARCHIVE_OK);
+    REQUIRE(verify(reader)==0);
+    puts("PASS XAR indépendante, TOC XML et SHA256, fichier explicite");
     return 0;
 }

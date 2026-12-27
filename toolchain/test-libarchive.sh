@@ -22,14 +22,27 @@ trap 'rm -rf -- "$tmp"' EXIT
 case "$mode" in
  host)
   unset PS4_KIT_MODE; cc=clang-22; cxx=clang++-22; args=(-DCMAKE_C_COMPILER=clang-22)
-  python3 -B - "$tmp/sample.tar.gz" <<'PY'
-import io, tarfile, sys
+  python3 -B - "$tmp/sample.tar.gz" "$tmp/sample.xar" <<'PY'
+import io, tarfile, sys, struct, hashlib, zlib
 payload = "Archive synthétique originale : texte Unicode café.\n".encode()
 entry = tarfile.TarInfo("sample.txt")
 entry.size=len(payload)
 entry.mtime=0
 with tarfile.open(sys.argv[1],"w:gz") as archive:
     archive.addfile(entry,io.BytesIO(payload))
+digest = hashlib.sha256(payload).hexdigest()
+xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<xar><toc><checksum style="sha256"><offset>0</offset><size>32</size></checksum>
+<file id="1"><name>sample.txt</name><type>file</type><mode>0644</mode>
+<data><offset>32</offset><length>{len(payload)}</length><size>{len(payload)}</size>
+<encoding style="application/octet-stream"/><archived-checksum style="sha256">{digest}</archived-checksum>
+<extracted-checksum style="sha256">{digest}</extracted-checksum></data></file></toc></xar>""".encode()
+compressed = zlib.compress(xml)
+with open(sys.argv[2],"wb") as stream:
+    stream.write(struct.pack(">IHHQQI",0x78617221,28,1,len(compressed),len(xml),3))
+    stream.write(compressed)
+    stream.write(hashlib.sha256(compressed).digest())
+    stream.write(payload)
 PY
   ;;
  debug|release) export PS4_KIT_MODE="$mode"; cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}");;
@@ -41,7 +54,7 @@ check() {
         selected=$(grep -m1 -E "/${a##*/}(\\(|$)" "$trace" | sed 's/(.*$//')
         test "$(realpath "$selected")" = "$(realpath "$a")"
     done
-    if [ "$mode" = host ]; then timeout 15 "$binary" "$tmp/sample.tar.gz"
+    if [ "$mode" = host ]; then timeout 15 "$binary" "$tmp/sample.tar.gz" "$tmp/sample.xar"
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
