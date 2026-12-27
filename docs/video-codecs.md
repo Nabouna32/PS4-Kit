@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.6 | Dernière mise à jour : 2026-12-27 21:26 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2026-12-27 21:37 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -202,6 +202,14 @@ target_link_libraries(application PRIVATE dvdnav::dvdnav)
 ### 🧪 Qualification
 
 [Témoin C API](../toolchain/test-libdvdnav.c), [générateur commun](../toolchain/make-test-dvd-fixture.sh) avec libdvdread : DVD PAL synthétique 1 s, aucun contenu tiers. Sur WSL SDK b72030c / LLVM 22.1.2, builds hôte/D/R RC0. C/C++/CMake × dossier/ISO/callback mémoire, neuf exécutions réussies ; 1 titre/1 chapitre, événements VTS et cellule, 411 blocs de données + 2 paquets NAV dans l'ordre exact des 413 blocs VOB, STOP, reset et rejeu identiques, callback 844 lectures/13 seeks. Vérification métadonnées volume exactes sur image/flux, absence explicite sur dossier. Hashes ISO, IFO et VOB inchangés ; témoins DVDread repassés après mutualisation du générateur. Le reset amont effaçait des callbacks encore référencés : correction qualifiée sur cette navigation ordinaire. Six OELF D/R puis six depuis préfixes relocalisés (18 fichiers chacun) avec fermeture DVDread exacte. Pas de menu interactif ni navigation complexe testés, aucun décodage vidéo/audio mesuré, aucun test PS4 réel, #357 reste pour fichiers et réseau réels. Aucun remplacement consommateur sans validation d'intégration.
+
+### 🔌 Filesystem DVD-Video explicite
+
+Le [complément générique](../toolchain/libdvdnav-7.0.0-filesystem.patch) ajoute `dvdnav_open_files(&nav, priv, logcb, path, fs)` avec `dvd_reader_filesystem_h` de DVDRead 7.1.1. Les callbacks stat/dir/file/read/seek/close sont tous requis ; fournir la racine virtuelle choisie par l'appelant, aucun chemin natif par repli ni recherche de lecteur physique. Le profil DVD-Video non protégé reste identique ; pas de déchiffrement.
+
+DVDRead transfère la propriété du filesystem dès l'ouverture de son lecteur, mais l'initialisation VM/IFO/cache DVDNav peut encore échouer. Un proxy retarde la fermeture du filesystem original jusqu'au succès complet de l'ouverture DVDNav. Un échec laisse la propriété à l'appelant ; un succès implique une fermeture unique par dvdnav_close. Les callbacks et leur contexte restent valides jusqu'à fermeture. Les duplications empruntent le lecteur/VMGI du propriétaire : utiliser `dvdnav_free_dup` avant `dvdnav_close` du propriétaire, sans opérations concurrentes sur le lecteur partagé. Les erreurs de copie ne doivent pas fermer le lecteur emprunté. Un reset sans nouvelle source conserve l'entrée existante.
+
+Témoin C/C++/CMake du paquet renouvelé : 12 exécutions réussies (dossier, ISO, stream mémoire et nouvelle racine FS virtuelle), aucune régression des entrées historiques. Les cinq fichiers VMG/VTS du DVD original sont préchargés en mémoire et tous les callbacks ne servent que ces données. Source virtuelle indisponible refusée avec statut d'erreur, zéro fermeture FS ; ouverture réussie, duplication, recherche secteur 0 avec premier NAV exact, reset, navigation complète dupliquée puis propriétaire et rejeu : 411 blocs + 2 NAV par parcours, un titre/chapitre. Stat 12, 28/28 ouvertures/fermetures dirs, 10/10 fichiers, 1313 lectures/53 seeks, fermeture FS unique après fermeture propriétaire. Hashes fixture inchangés. Six OELF D/R puis six depuis préfixes relocalisés ; même version amont 7.0.0 mais manifeste distinct de l'ancien paquet, lequel reste intact. Aucun test PS4 réel, les adaptateurs VFS applicatifs restent hors Kit.
 
 ## 🎬 libbluray statique 1.5.0
 

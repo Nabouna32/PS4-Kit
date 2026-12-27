@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.38 | Dernière mise à jour : 2026-12-27 21:32 (Europe/Paris)
+> Version : 1.39 | Dernière mise à jour : 2026-12-27 21:37 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -78,6 +78,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **libdvdread DVD-Video** — Générer le DVD synthétique PAL du [témoin](video-codecs.md#-libdvdread-statique-711), préparer application D/R et chemins autorisés dossier, ISO et VOB ; exécuter les modes directory/image/stream, attendre code 0, même DiscID, signatures IFO et blocs exacts, refus types DVD-Audio/VR. Vérifier hash inchangé et relever erreurs/ressources. Aucune lecture physique ni média protégé, aucun scénario de déchiffrement.
 
 - [ ] ⚪ **libbluray** — Préparer le [témoin Blu-ray](video-codecs.md#-libbluray-statique-150) C/C++ D/R sur mire BDMV originale dossier/UDF/callback. Attendre playlist 0, durée 93750 ticks, flux brut et rejeu exacts, XML « PS4 Kit synthetic disc », diagnostic cache désactivé si racine absente. Aucun lecteur physique ni média protégé, BD-J indisponible. Relever les erreurs horodatage/seek, sans confondre lecture et décodage ou navigation menu.
+- [ ] ⚪ **DVDNav filesystem virtuel** — Préparer le [témoin FS mémoire](video-codecs.md#-filesystem-dvd-video-explicite) C/C++ D/R sur DVD original synthétique. Attendre source virtuelle absente refusée sans fermeture, ouverture/duplication/recherche secteur 0 et NAV exact, 411+2 blocs, reset/rejeu, libération duplicate puis propriétaire et une seule fermeture FS. Aucun lecteur physique ni chemin hôte par repli.
 - [ ] ⚪ **libdvdnav** — Préparer le [témoin navigation](video-codecs.md#-libdvdnav-statique-700) et la même mire DVD-Video originale en D/R, modes dossier/ISO/stream. Attendre 1 titre/chapitre, 411 données+2 NAV dans l’ordre exact, STOP, reset/rejeu identique et intégrité des fichiers ; relever événements, durée, ressources. Tester séparément menus interactifs, changements de chapitre et vidéo/audio réelle selon les capacités mesurées. Aucun lecteur physique ni média protégé.
 
 ## 🔬 Études préalables, hors fonctions livrées
