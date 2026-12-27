@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.12 | Dernière mise à jour : 2026-12-22 17:16 (Europe/Paris)
+> Version : 1.13 | Dernière mise à jour : 2026-12-27 11:30 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -156,6 +156,8 @@ Les archives crypt, resolv, rt, util et xnet sont vides en amont. Elles permette
 ### 🔍 Inventaire de la distribution
 
 Le [tableau des 2 595 fichiers](evidence/openorbis-0.5.4.tsv) distingue les fichiers identiques, les chemins dont le contenu diffère et les composants hors export. Le tableau couvre le sens OpenOrbis vers PS4 Kit. Une différence de contenu ne prouve ni équivalence ni perte de fonction. Le Kit adapte notamment les interfaces réseau, vidéo et graphiques. Les 53 anciens fichiers C++, six objets de démarrage et libc++experimental restent exclus. Les 379 annexes stb comprennent les tests, données et documents amont.
+
+Les exclusions sont qualifiées par famille : samples/ contient les exemples, src/ les sources et modèles amont, bin/ les outils hôtes, extra/ les installateurs et modèles de projets, docs/ la documentation amont, scripts/ les outils de construction, tests/ les tests et build/ les recettes de distribution. Ils ne sont pas des interfaces de liaison à copier dans le SDK. Les fichiers racine de documentation et de distribution restent dans l’archive. Les annexes stb et les anciens éléments du runtime C++ sont classés séparément. Une nouvelle famille absente du manifeste et non qualifiée provoque une erreur, notamment une bibliothèque manquante sous lib/ ; elle doit être examinée avant modification de l’inventaire.
 
 Chaque export compare les chemins et les états à ce tableau avant de produire le manifeste. Une suppression, un ajout amont ou un changement de catégorie interrompt la production. Une évolution volontaire exige une revue du tableau dans la même PR. Le contrôle ne mesure pas les fonctions disponibles sur console et ne détecte pas à lui seul un changement entre deux adaptations déjà classées différentes.
 
