@@ -31,7 +31,7 @@ esac
 mkdir "$out/build"
 (
  cd "$out/build"
- "$src/configure" --build="$(gcc -dumpmachine)" "${args[@]}" --prefix="$out/prefix" --libdir="$out/prefix/lib" \
+ "../libass-$version/configure" --build="$(gcc -dumpmachine)" "${args[@]}" --prefix="$out/prefix" --libdir="$out/prefix/lib" \
     --disable-shared --enable-static --enable-asm --enable-fontconfig --enable-libunibreak --disable-coretext --disable-directwrite \
     --disable-test --disable-compare --disable-profile --disable-fuzz
  for feature in ICONV FONTCONFIG ASM UNIBREAK; do grep -Fx "#define CONFIG_$feature 1" config.h; done
