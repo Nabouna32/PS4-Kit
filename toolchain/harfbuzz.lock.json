@@ -1,0 +1,8 @@
+{
+  "version": "15.2.0",
+  "archive": "harfbuzz-15.2.0.tar.xz",
+  "url": "https://github.com/harfbuzz/harfbuzz/releases/download/15.2.0/harfbuzz-15.2.0.tar.xz",
+  "sha256": "e2ec49090744383cdbe7df808c1cedaafba06a97be8dc4211fe546ba585f12cb",
+  "license_sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64",
+  "meson": "1.12.1"
+}
