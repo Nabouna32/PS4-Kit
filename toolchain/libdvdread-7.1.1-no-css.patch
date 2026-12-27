@@ -1,0 +1,35 @@
+--- a/meson.build
++++ b/meson.build
+@@ -94 +94,3 @@
+-if libdvdcss_dependency.found()
++if get_option('libdvdcss').disabled()
++    cdata.set('DVDREAD_NO_CSS', 1)
++elif libdvdcss_dependency.found()
+--- a/src/dvd_input.c
++++ b/src/dvd_input.c
+@@ -59,0 +60 @@
++#ifndef DVDREAD_NO_CSS
+@@ -101,0 +103 @@
++#endif /* DVDREAD_NO_CSS */
+@@ -106,0 +109 @@
++#ifndef DVDREAD_NO_CSS
+@@ -108,0 +112 @@
++#endif
+@@ -138,0 +143 @@
++#ifndef DVDREAD_NO_CSS
+@@ -139,0 +145 @@
++#endif
+@@ -149,0 +156 @@
++#ifndef DVDREAD_NO_CSS
+@@ -244,0 +252 @@
++#endif /* DVDREAD_NO_CSS */
+@@ -427,0 +436,7 @@
++#ifdef DVDREAD_NO_CSS
++  (void)dvda_flag;
++  DVDReadLog(priv, logcb, DVD_LOGGER_LEVEL_WARN,
++             "Encrypted DVD support explicitly disabled.");
++  dvdinput_setup_builtin(priv, logcb);
++  return 0;
++#else
+@@ -565,0 +581 @@
++#endif /* DVDREAD_NO_CSS */
