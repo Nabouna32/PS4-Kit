@@ -33,7 +33,7 @@ grep -E '^Requires: fontconfig, freetype2, libudfread >= +1.2.0, libxml-2.0 >= +
 sed -i 's/^Requires:.*/Requires: fontconfig = 2.18.2, freetype2 = 26.7.20, libudfread = 1.2.0, libxml-2.0 = 2.15.4/' "$pc"
 mkdir -p "$prefix/share/licenses" "$prefix/lib/cmake/libbluray"
 cp "$source/COPYING" "$prefix/share/licenses/libbluray-COPYING"
-cp "$toolchain/libbluray-1.5.0-static-input.patch" "$prefix/share/"
+cp "$toolchain/libbluray-1.5.0-static-input.patch" "$toolchain/libbluray-1.5.0-private-gc.patch" "$prefix/share/"
 cp "$toolchain/libblurayConfig.cmake" "$toolchain/libblurayConfigVersion.cmake" "$prefix/lib/cmake/libbluray/"
 printf '%s\n' "$mode" > "$prefix/share/libbluray-profile"
 printf '%s\n' "$fc_feature" > "$prefix/share/libbluray-feature-profile"

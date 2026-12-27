@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.9 | Dernière mise à jour : 2026-12-27 23:40 (Europe/Paris)
+> Version : 1.10 | Dernière mise à jour : 2026-12-28 00:08 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -217,7 +217,18 @@ Témoin C/C++/CMake du paquet renouvelé : 12 exécutions réussies (dossier, IS
 
 Profil statique sans doublons : Meson 1.12.1, libudfread 1.2.0 externe, FreeType 2.15.0 (PC 26.7.20), Fontconfig 2.18.2, Expat 2.11.0, libxml2 2.15.4 avec catalogue explicite corrigé #390, zlib verrouillé transitivement. Depuis #410, libxml2 #406 et son identité zlib 1.4 exacte sont contrôlés au build, packaging et test ; autres fournisseurs identiques, anciens paquets restent qualifiés pour leurs manifestes propres. Fontes et métadonnées XML activées (XML_PARSE_NO_XXE et NONET, pas de nettoyage global libxml2). Les chemins config/polices/cache Fontconfig restent explicites par application. Le profil de FreeType autonome ne prétend pas disposer du profil typographique complet HarfBuzz/PNG/Brotli/bzip2. Aucun accès à un lecteur physique ni détection de montage ; fournir dossier absolu, fichier image régulier ou callbacks. Un échec du fournisseur I/O personnalisé ne retombe pas silencieusement sur le fichier natif. AACS/BD+ détectés sans chargement dynamique, refus observable avant lecture ; aucune clé ni composant de déprotection. BD-J absent, champ bdj_supported=0, aucun chargeur JVM implicite ni JAR, support légitime à qualifier distinctement. Aucun outil, exemples ou composant tiers implicite.
 
-**Profil typographique riche #432.** Même recette, paire finale FreeType/HarfBuzz et Fontconfig rich-final exacts (#425/#427), zlib1.4 unique, BZip2/PNG/Brotli, Expat/libxml2/UDFread identiques. Pour ce profil, ajouter `"$HB_PREFIX" "$BZIP2_PREFIX" "$PNG_PREFIX" "$BROTLI_PREFIX"` aux trois commandes ci-dessous après les arguments existants. CMake : fixer également `FREETYPE_FEATURE_PROFILE=rich-final`, FREETYPE_HARFBUZZ_ROOT et les quatre racines FT de dépendances exactes ; PC : liste fermée de tous préfixes, liaison groupée de la paire FT/HB et zlib absolue. Aucune duplication de FreeType ni du zlib, aucun mélange de profils. Aucun symbole global fort de libbluray en collision avec sa fermeture riche H/D/R (gc_destroy absent de l'amont 1.5.0, les cinq autres gc_* internes ne collisionnent pas avec cette fermeture). Ne pas généraliser à toutes les applications.
+**Correction namespace #439 (deux profils).** L'ancien libbluray définit gc_free, et Mesa libgallium-26.0.8.a définit aussi ce symbole global. Les cinq fonctions internes du contrôleur graphique, toutes HIDDEN, sont nommées bd_gc_add_font/bd_gc_decode_ts/bd_gc_free/bd_gc_init/bd_gc_run ; aucune ancienne référence, en-têtes publics inchangés, seuls les cinq noms privés diffèrent. Aucune collision forte avec l'inventaire des archives SDK 5b55519. Liaison relocatable D/R des unités entières libbluray et extraction normale du vrai membre Mesa ralloc.c.o : gc_free et bd_gc_free coexistent. Ne pas utiliser whole-archive Mesa, qui attire des variantes Vulkan internes dupliquées et ne représente pas un consommateur.
+
+```bash
+./toolchain/test-libbluray-namespace.sh "$MODE" "$SDK" "$OLD_LIBBLURAY_PREFIX" "$NEW_LIBBLURAY_PREFIX"
+```
+
+Hôte 9/9 puis 9 relocalisés et D/R six OELF puis six relocalisés **par profil**. 20 fichiers/profil. Paire riche H 06b2a2208454d76c2e105700507510d9dafd9cd938bc722b84991c12603247ac, D 2774c7856693337b9a0cf5bc755340486ed99bd677db9b7e78e9927827062ae2, R fddf76f4f71d1a6479fea4dc3a4808ea6756ef2e15c1be13c4062f5d3b61ff39. Autonome H 4fba94cb42929644a7f93bbf5387c82eae8878b091b68bd8896e7edae15e78c1, D e48615747c692f22d1d9ab8500a8f75f3aa2423ed5afb857bb0d3071d518bb8a, R 683ced62315642c9174714f68603c33816a542eed4efb4ae9c6d8862f1972aea.
+
+> [!WARNING]
+> Les manifestes antérieurs #410/#432 restent immuables pour traçabilité, mais ne sont pas un fournisseur à retenir dans une application liant Mesa. Préférer les nouveaux profils #439 exacts et requalifier le consommateur. Aucun test PS4 réel.
+
+**Profil typographique riche #432.** Même recette, paire finale FreeType/HarfBuzz et Fontconfig rich-final exacts (#425/#427), zlib1.4 unique, BZip2/PNG/Brotli, Expat/libxml2/UDFread identiques. Pour ce profil, ajouter `"$HB_PREFIX" "$BZIP2_PREFIX" "$PNG_PREFIX" "$BROTLI_PREFIX"` aux trois commandes ci-dessous après les arguments existants. CMake : fixer également `FREETYPE_FEATURE_PROFILE=rich-final`, FREETYPE_HARFBUZZ_ROOT et les quatre racines FT de dépendances exactes ; PC : liste fermée de tous préfixes, liaison groupée de la paire FT/HB et zlib absolue. Aucune duplication de FreeType ni du zlib, aucun mélange de profils. Aucun symbole global fort de libbluray en collision avec sa fermeture riche H/D/R. Cette preuve historique ne couvrait pas Mesa ; utiliser la correction namespace #439 ci-dessus.
 
 Hôte C/C++/CMake 9/9 puis 9 relocalisés : mire BDMV locale originale dossier/UDF/callback, playlist0 93750 ticks, premier bloc/seek/rejeu, XML et 56 callbacks, empreintes intactes et cache désactivé explicite. D/R six OELF puis six depuis préfixes relocalisés, douze archives sélectionnées exactes. 19 fichiers/profil H 22c8b7203574d0e8a223a460a2ab348caf5d6d342385a2360051bda1c339eeef, D 01173eff6f22d87f42399a664f6f92b9275fda9fe5b56cdb37a87d08109ecbf4, R c963557c0f4a5e58624d45de8b8a6336d20ae413721fd4ce09beb1b66c55e4ad. Ancien profil autonome repassé H9/9 et D/R6 OELF sans modification. BD-J/lecteur physique/protections restent hors profil, aucun test PS4 réel ni promotion automatique.
 

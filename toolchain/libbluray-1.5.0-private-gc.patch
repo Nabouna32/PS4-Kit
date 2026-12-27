@@ -1,0 +1,264 @@
+--- a/src/libbluray/decoders/graphics_controller.h
++++ b/src/libbluray/decoders/graphics_controller.h
+@@ -97,10 +97,10 @@
+  * init / free
+  */
+ 
+-BD_PRIVATE GRAPHICS_CONTROLLER *gc_init(struct bd_registers_s *regs,
++BD_PRIVATE GRAPHICS_CONTROLLER *bd_gc_init(struct bd_registers_s *regs,
+                                         void *handle, gc_overlay_proc_f func);
+ 
+-BD_PRIVATE void                 gc_free(GRAPHICS_CONTROLLER **p);
++BD_PRIVATE void                 bd_gc_free(GRAPHICS_CONTROLLER **p);
+ 
+ /**
+  *
+@@ -113,7 +113,7 @@
+  * @param stc  current playback time
+  * @return <0 on error, 0 when not complete, >0 when complete
+  */
+-BD_PRIVATE int                  gc_decode_ts(GRAPHICS_CONTROLLER *p,
++BD_PRIVATE int                  bd_gc_decode_ts(GRAPHICS_CONTROLLER *p,
+                                              uint16_t pid,
+                                              uint8_t *block, unsigned num_blocks,
+                                              int64_t stc);
+@@ -122,7 +122,7 @@
+  * run graphics controller
+  */
+ 
+-BD_PRIVATE int                  gc_run(GRAPHICS_CONTROLLER *p,
++BD_PRIVATE int                  bd_gc_run(GRAPHICS_CONTROLLER *p,
+                                        /* in */  gc_ctrl_e msg, uint32_t param,
+                                        /* out */ GC_NAV_CMDS *cmds);
+ 
+@@ -131,7 +131,7 @@
+  * Add TextST font
+  */
+ 
+-BD_PRIVATE int                  gc_add_font(GRAPHICS_CONTROLLER *p,
++BD_PRIVATE int                  bd_gc_add_font(GRAPHICS_CONTROLLER *p,
+                                             void *data, size_t size);
+ 
+ #endif // _GRAPHICS_CONTROLLER_H_
+--- a/src/libbluray/decoders/graphics_controller.c
++++ b/src/libbluray/decoders/graphics_controller.c
+@@ -798,11 +798,11 @@
+  * init / free
+  */
+ 
+-GRAPHICS_CONTROLLER *gc_init(BD_REGISTERS *regs, void *handle, gc_overlay_proc_f func)
++GRAPHICS_CONTROLLER *bd_gc_init(BD_REGISTERS *regs, void *handle, gc_overlay_proc_f func)
+ {
+     GRAPHICS_CONTROLLER *p = calloc(1, sizeof(*p));
+     if (!p) {
+-        GC_ERROR("gc_init(): out of memory\n");
++        GC_ERROR("bd_gc_init(): out of memory\n");
+         return NULL;
+     }
+ 
+@@ -820,7 +820,7 @@
+     return p;
+ }
+ 
+-void gc_free(GRAPHICS_CONTROLLER **p)
++void bd_gc_free(GRAPHICS_CONTROLLER **p)
+ {
+     if (p && *p) {
+ 
+@@ -846,10 +846,10 @@
+  * graphics stream input
+  */
+ 
+-int gc_decode_ts(GRAPHICS_CONTROLLER *gc, uint16_t pid, uint8_t *block, unsigned num_blocks, int64_t stc)
++int bd_gc_decode_ts(GRAPHICS_CONTROLLER *gc, uint16_t pid, uint8_t *block, unsigned num_blocks, int64_t stc)
+ {
+     if (!gc) {
+-        GC_TRACE("gc_decode_ts(): no graphics controller\n");
++        GC_TRACE("bd_gc_decode_ts(): no graphics controller\n");
+         return -1;
+     }
+ 
+@@ -881,13 +881,13 @@
+         /* TODO: */
+         if (gc->igs->ics) {
+             if (gc->igs->ics->interactive_composition.composition_timeout_pts > 0) {
+-                GC_TRACE("gc_decode_ts(): IG composition_timeout_pts not implemented\n");
++                GC_TRACE("bd_gc_decode_ts(): IG composition_timeout_pts not implemented\n");
+             }
+             if (gc->igs->ics->interactive_composition.selection_timeout_pts) {
+-                GC_TRACE("gc_decode_ts(): IG selection_timeout_pts not implemented\n");
++                GC_TRACE("bd_gc_decode_ts(): IG selection_timeout_pts not implemented\n");
+             }
+             if (gc->igs->ics->interactive_composition.user_timeout_duration) {
+-                GC_TRACE("gc_decode_ts(): IG user_timeout_duration %d\n",
++                GC_TRACE("bd_gc_decode_ts(): IG user_timeout_duration %d\n",
+                          gc->igs->ics->interactive_composition.user_timeout_duration);
+             }
+         }
+@@ -950,7 +950,7 @@
+     return -1;
+ }
+ 
+-int gc_add_font(GRAPHICS_CONTROLLER *p, void *data, size_t size)
++int bd_gc_add_font(GRAPHICS_CONTROLLER *p, void *data, size_t size)
+ {
+     if (!p) {
+         return -1;
+@@ -1939,7 +1939,7 @@
+     return result;
+ }
+ 
+-int gc_run(GRAPHICS_CONTROLLER *gc, gc_ctrl_e ctrl, uint32_t param, GC_NAV_CMDS *cmds)
++int bd_gc_run(GRAPHICS_CONTROLLER *gc, gc_ctrl_e ctrl, uint32_t param, GC_NAV_CMDS *cmds)
+ {
+     int result = -1;
+ 
+@@ -1952,7 +1952,7 @@
+     }
+ 
+     if (!gc) {
+-        GC_TRACE("gc_run(): no graphics controller\n");
++        GC_TRACE("bd_gc_run(): no graphics controller\n");
+         return result;
+     }
+ 
+@@ -1999,7 +1999,7 @@
+ 
+     /* other operations require complete display set */
+     if (!gc->igs || !gc->igs->ics || !gc->igs->complete) {
+-        GC_TRACE("gc_run(): no interactive composition\n");
++        GC_TRACE("bd_gc_run(): no interactive composition\n");
+         bd_mutex_unlock(&gc->mutex);
+         return result;
+     }
+--- a/src/libbluray/bluray.c
++++ b/src/libbluray/bluray.c
+@@ -513,7 +513,7 @@
+     }
+ 
+     /* reset PG decoder and controller */
+-    gc_run(bd->graphics_controller, GC_CTRL_PG_RESET, 0, NULL);
++    bd_gc_run(bd->graphics_controller, GC_CTRL_PG_RESET, 0, NULL);
+ 
+     if (!bd->decode_pg || !bd->title) {
+         return 0;
+@@ -536,7 +536,7 @@
+         if (bd->st0.clip_block_pos >= bd->gc_wakeup_pos) {
+             GC_NAV_CMDS cmds = {-1, NULL, -1, 0, 0, EMPTY_UO_MASK};
+ 
+-            gc_run(bd->graphics_controller, GC_CTRL_PG_UPDATE, bd->gc_wakeup_time, &cmds);
++            bd_gc_run(bd->graphics_controller, GC_CTRL_PG_UPDATE, bd->gc_wakeup_time, &cmds);
+ 
+             bd->gc_wakeup_time = cmds.wakeup_time;
+             bd->gc_wakeup_pos = (uint64_t)(int64_t)-1; /* no wakeup */
+@@ -946,7 +946,7 @@
+     if (bd->graphics_controller && bd->hdmv_vm) {
+         GC_NAV_CMDS cmds = {-1, NULL, -1, 0, 0, EMPTY_UO_MASK};
+ 
+-        result = gc_run(bd->graphics_controller, msg, param, &cmds);
++        result = bd_gc_run(bd->graphics_controller, msg, param, &cmds);
+ 
+         if (cmds.num_nav_cmds > 0) {
+             hdmv_vm_set_object(bd->hdmv_vm, cmds.num_nav_cmds, cmds.nav_cmds);
+@@ -1603,7 +1603,7 @@
+ 
+     hdmv_vm_free(&bd->hdmv_vm);
+ 
+-    gc_free(&bd->graphics_controller);
++    bd_gc_free(&bd->graphics_controller);
+     meta_free(&bd->meta);
+     sound_free(&bd->sound_effects);
+     bd_registers_free(bd->regs);
+@@ -1699,7 +1699,7 @@
+ 
+         /* reset PG decoder and controller */
+         if (bd->graphics_controller) {
+-            gc_run(bd->graphics_controller, GC_CTRL_PG_RESET, 0, NULL);
++            bd_gc_run(bd->graphics_controller, GC_CTRL_PG_RESET, 0, NULL);
+ 
+             _init_textst_timer(bd);
+         }
+@@ -2094,15 +2094,15 @@
+                 if (r > 0) {
+ 
+                     if (st->ig_pid > 0) {
+-                        if (gc_decode_ts(bd->graphics_controller, st->ig_pid, bd->int_buf, 1, -1) > 0) {
++                        if (bd_gc_decode_ts(bd->graphics_controller, st->ig_pid, bd->int_buf, 1, -1) > 0) {
+                             /* initialize menus */
+                             _run_gc(bd, GC_CTRL_INIT_MENU, 0);
+                         }
+                     }
+                     if (st->pg_pid > 0) {
+-                        if (gc_decode_ts(bd->graphics_controller, st->pg_pid, bd->int_buf, 1, -1) > 0) {
++                        if (bd_gc_decode_ts(bd->graphics_controller, st->pg_pid, bd->int_buf, 1, -1) > 0) {
+                             /* render subtitles */
+-                            gc_run(bd->graphics_controller, GC_CTRL_PG_UPDATE, 0, NULL);
++                            bd_gc_run(bd->graphics_controller, GC_CTRL_PG_UPDATE, 0, NULL);
+                         }
+                     }
+                     if (bd->st_textst.clip) {
+@@ -2263,7 +2263,7 @@
+         return 1;
+     }
+ 
+-    gc_run(bd->graphics_controller, GC_CTRL_PG_RESET, 0, NULL);
++    bd_gc_run(bd->graphics_controller, GC_CTRL_PG_RESET, 0, NULL);
+ 
+     bd->st_textst.clip = &bd->title->sub_path[textst_subpath].clip_list.clip[textst_subclip];
+     if (!bd->st_textst.clip->cl) {
+@@ -2277,20 +2277,20 @@
+         return 0;
+     }
+ 
+-    gc_decode_ts(bd->graphics_controller, textst_pid, bd->st_textst.buf, SPN(bd->st_textst.clip_size) / 32, -1);
++    bd_gc_decode_ts(bd->graphics_controller, textst_pid, bd->st_textst.buf, SPN(bd->st_textst.clip_size) / 32, -1);
+ 
+     /* set fonts and encoding from clip info */
+-    gc_add_font(bd->graphics_controller, NULL, -1); /* reset fonts */
++    bd_gc_add_font(bd->graphics_controller, NULL, -1); /* reset fonts */
+     for (ii = 0; NULL != (font_file = nav_clip_textst_font(bd->st_textst.clip, ii)); ii++) {
+         uint8_t *data = NULL;
+         size_t size = disc_read_file(bd->disc, "BDMV" DIR_SEP "AUXDATA", font_file, &data);
+-        if (data && size > 0 && gc_add_font(bd->graphics_controller, data, size) < 0) {
++        if (data && size > 0 && bd_gc_add_font(bd->graphics_controller, data, size) < 0) {
+             X_FREE(data);
+         }
+         X_FREE(font_file);
+     }
+ 
+-    gc_run(bd->graphics_controller, GC_CTRL_PG_CHARCODE, char_code, NULL);
++    bd_gc_run(bd->graphics_controller, GC_CTRL_PG_CHARCODE, char_code, NULL);
+ 
+     /* start presentation timer */
+     _init_textst_timer(bd);
+@@ -2392,7 +2392,7 @@
+ 
+     /* decode already preloaded IG sub-path */
+     if (bd->st_ig.clip) {
+-        gc_decode_ts(bd->graphics_controller, ig_pid, bd->st_ig.buf, SPN(bd->st_ig.clip_size) / 32, -1);
++        bd_gc_decode_ts(bd->graphics_controller, ig_pid, bd->st_ig.buf, SPN(bd->st_ig.clip_size) / 32, -1);
+         return 1;
+     }
+ 
+@@ -2412,7 +2412,7 @@
+ static void _close_playlist(BLURAY *bd)
+ {
+     if (bd->graphics_controller) {
+-        gc_run(bd->graphics_controller, GC_CTRL_RESET, 0, NULL);
++        bd_gc_run(bd->graphics_controller, GC_CTRL_RESET, 0, NULL);
+     }
+ 
+     /* stopping playback in middle of playlist ? */
+@@ -4125,10 +4125,10 @@
+ 
+     bd_mutex_lock(&bd->mutex);
+ 
+-    gc_free(&bd->graphics_controller);
++    bd_gc_free(&bd->graphics_controller);
+ 
+     if (func) {
+-        bd->graphics_controller = gc_init(bd->regs, handle, func);
++        bd->graphics_controller = bd_gc_init(bd->regs, handle, func);
+     }
+ 
+     bd_mutex_unlock(&bd->mutex);

@@ -51,6 +51,7 @@ source="$out/libbluray-1.5.0"
 prefix="$out/prefix"
 printf '%s  %s\n' b3aa400aca6d2ba1f0bd03bd98d03d1fe7489a3bbb26969d72016360af8a5c9d "$source/COPYING" | sha256sum -c -
 patch --fuzz=0 -p1 -d "$source" < "$toolchain/libbluray-1.5.0-static-input.patch"
+patch --fuzz=0 -p1 -d "$source" < "$toolchain/libbluray-1.5.0-private-gc.patch"
 if [ "$mode" != host ]; then
     pc_list=$(python3 -B -c 'import sys; print(repr(sys.argv[1:]))' "${bluray_pkg_dirs[@]}")
     cat > "$out/cross.ini" <<CROSS
