@@ -54,21 +54,23 @@ fi
 export AR=llvm-ar-22 RANLIB=llvm-ranlib-22 NM=llvm-nm-22
 (
     cd "$out/build"
-    perl "$source/Configure" "$target" "$flags" --prefix="$prefix" --openssldir="$runtime" --libdir=lib \
+    perl "$source/Configure" "$target" "$flags" --prefix="$runtime" --openssldir="$runtime" --libdir=lib \
         no-shared no-module no-dso no-async no-devcryptoeng no-tests no-apps zlib \
         "--with-zlib-include=$zlib/include" "--with-zlib-lib=$zlib/lib"
     for feature in OPENSSL_NO_DSO OPENSSL_NO_ASYNC; do
         grep -E "define $feature([[:space:]]|$)" include/openssl/configuration.h
     done
     make -j"${JOBS:-3}" build_libs
-    make install_dev
+    make DESTDIR="$out/stage" install_dev
 )
+test -d "$out/stage$runtime"
+mv "$out/stage$runtime" "$prefix"
 test -s "$prefix/lib/libcrypto.a"
 test -s "$prefix/lib/libssl.a"
 test -s "$prefix/include/openssl/ssl.h"
 for name in openssl libssl libcrypto; do
     pc="$prefix/lib/pkgconfig/$name.pc"
-    grep -Fx "prefix=$prefix" "$pc"
+    grep -Fx "prefix=$runtime" "$pc"
     sed -i 's|^prefix=.*$|prefix=${pcfiledir}/../..|' "$pc"
 done
 # Les métadonnées déclarent le fournisseur zlib exact, pas le chemin de build.
@@ -77,6 +79,13 @@ if [ "$mode" != host ]; then
 fi
 python3 -B "$toolchain/relocate-openssl-zlib.py" "$prefix" "$zlib" "$mode" "$out/zlib-identity"
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
+llvm-strings-22 "$prefix/lib/libcrypto.a" > "$out/crypto-strings"
+for name in engines-3 ossl-modules; do
+    grep -Fx "$runtime/lib/$name" "$out/crypto-strings"
+    if grep -F "$out/" "$out/crypto-strings" | grep -E "/$name$"; then
+        echo "Chemin runtime lié au build : $name" >&2; exit 1
+    fi
+done
 mkdir -p "$prefix/share/licenses"
 printf '%s  %s\n' 7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a "$source/LICENSE.txt" | sha256sum -c -
 cp "$source/LICENSE.txt" "$prefix/share/licenses/OpenSSL-LICENSE.txt"
