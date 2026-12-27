@@ -46,7 +46,11 @@ static int options(void)
 
 static int transaction_test(sqlite3 *a, sqlite3 *b)
 {
-    if (!scalar(a, "PRAGMA journal_mode=WAL", "wal") ||
+    if (!scalar(a, "PRAGMA mmap_size", "268435456") ||
+        exec_sql(a, "CREATE TEMP TABLE temp_probe(v); INSERT INTO temp_probe VALUES(7)") != SQLITE_OK ||
+        !scalar(a, "SELECT v FROM temp_probe", "7") ||
+        !scalar(a, "SELECT file FROM pragma_database_list WHERE name='temp'", "") ||
+        !scalar(a, "PRAGMA journal_mode=WAL", "wal") ||
         exec_sql(a, "PRAGMA synchronous=FULL; CREATE TABLE items(id INTEGER PRIMARY KEY, title TEXT NOT NULL)") != SQLITE_OK ||
         sqlite3_busy_timeout(b, 25) != SQLITE_OK ||
         exec_sql(a, "BEGIN IMMEDIATE; INSERT INTO items VALUES(1,'rollback')") != SQLITE_OK ||

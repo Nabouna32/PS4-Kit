@@ -93,14 +93,66 @@ static int locked_elsewhere(const char *path)
 
 #define CHECK(expr) do { if (!(expr)) { fprintf(stderr, "VFS test failed at %d: %s\n", __LINE__, #expr); return 1; } } while (0)
 
+static int crash_recovery(const char *path)
+{
+    sqlite3 *db = NULL;
+    int flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE;
+    CHECK(sqlite3_open_v2(path, &db, flags, "unix") == SQLITE_OK);
+    CHECK(sql(db, "PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL; "
+                  "CREATE TABLE data(v, payload); INSERT INTO data VALUES(1,zeroblob(262144))") == SQLITE_OK);
+    CHECK(sqlite3_close(db) == SQLITE_OK);
+    CHECK(sqlite3_shutdown() == SQLITE_OK);
+    int ready[2], finish[2];
+    CHECK(pipe(ready) == 0 && pipe(finish) == 0);
+    pid_t pid = fork();
+    CHECK(pid >= 0);
+    if (pid == 0) {
+        close(ready[0]); close(finish[1]);
+        sqlite3 *writer = NULL;
+        int ok = sqlite3_open_v2(path, &writer, flags, "unix") == SQLITE_OK &&
+            sql(writer, "PRAGMA cache_size=3; PRAGMA synchronous=FULL; BEGIN IMMEDIATE; "
+                        "UPDATE data SET v=2,payload=randomblob(262144)") == SQLITE_OK;
+        char status = ok ? 'R' : 'E';
+        if (write(ready[1], &status, 1) != 1) _exit(3);
+        if (!ok) _exit(4);
+        char command;
+        if (read(finish[0], &command, 1) != 1 || command != 'X') _exit(5);
+        /* Simulate process loss without any SQLite close/rollback. */
+        _exit(0);
+    }
+    close(ready[1]); close(finish[0]);
+    char status = 0;
+    CHECK(read(ready[0], &status, 1) == 1 && status == 'R');
+    close(ready[0]);
+    CHECK(locked_elsewhere(path));
+    char journal[4096];
+    CHECK(snprintf(journal, sizeof(journal), "%s-journal", path) < (int)sizeof(journal));
+    struct stat info;
+    CHECK(stat(journal, &info) == 0 && info.st_size > 512);
+    CHECK(write(finish[1], "X", 1) == 1);
+    close(finish[1]);
+    int child_status;
+    CHECK(waitpid(pid, &child_status, 0) == pid && WIFEXITED(child_status) && WEXITSTATUS(child_status) == 0);
+    CHECK(sqlite3_open_v2(path, &db, flags, "unix") == SQLITE_OK);
+    sqlite3_stmt *stmt = NULL;
+    CHECK(sqlite3_prepare_v2(db, "SELECT v=1 AND length(payload)=262144 AND hex(substr(payload,1,1))='00' FROM data", -1, &stmt, NULL) == SQLITE_OK);
+    CHECK(sqlite3_step(stmt) == SQLITE_ROW && sqlite3_column_int(stmt, 0) == 1);
+    CHECK(sqlite3_step(stmt) == SQLITE_DONE && sqlite3_finalize(stmt) == SQLITE_OK);
+    CHECK(sql(db, "BEGIN IMMEDIATE; UPDATE data SET v=3; COMMIT") == SQLITE_OK);
+    CHECK(sqlite3_close(db) == SQLITE_OK);
+    puts("SQLite VFS : verrou interprocessus et récupération du journal après perte du processus.");
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2 || argv[1][0] != '/') return 2;
-    char a[4096], b[4096], old[4096], link[4096];
+    char a[4096], b[4096], old[4096], link[4096], crash[4096];
     CHECK(snprintf(a, sizeof(a), "%s/a.db", argv[1]) < (int)sizeof(a));
     CHECK(snprintf(b, sizeof(b), "%s/b.db", argv[1]) < (int)sizeof(b));
     CHECK(snprintf(old, sizeof(old), "%s/old.db", argv[1]) < (int)sizeof(old));
     CHECK(snprintf(link, sizeof(link), "%s/link.db", argv[1]) < (int)sizeof(link));
+    CHECK(snprintf(crash, sizeof(crash), "%s/crash.db", argv[1]) < (int)sizeof(crash));
     sqlite3_vfs *vfs = sqlite3_vfs_find("unix");
     CHECK(vfs && vfs->iVersion >= 3);
     real_stat = (int (*)(const char *, struct stat *))vfs->xGetSystemCall(vfs, "stat");
@@ -188,5 +240,5 @@ int main(int argc, char **argv)
     CHECK(vfs->xSetSystemCall(vfs, NULL, NULL) == SQLITE_OK);
     CHECK(sqlite3_shutdown() == SQLITE_OK);
     puts("SQLite VFS : identité réelle, ENOSYS et ambiguïtés refusées, verrous deux inodes conservés.");
-    return 0;
+    return crash_recovery(crash);
 }
