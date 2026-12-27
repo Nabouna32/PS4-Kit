@@ -1,5 +1,8 @@
 --- a/libxslt/documents.c
 +++ b/libxslt/documents.c
+@@ -84 +84 @@
+-    xmlCtxtUseOptions(pctxt, options);
++    xmlCtxtUseOptions(pctxt, options | XML_PARSE_NO_XXE | XML_PARSE_NONET);
 @@ -299 +299 @@
 -    if (ctxt->sec != NULL) {
 +    {
@@ -55,15 +58,18 @@
 @@ -301 +321 @@
 -	if (ret == 0) {
 +	if (ret <= 0) {
-@@ -312 +332 @@
--	if (ret == 0) {
-+	if (ret <= 0) {
 @@ -316 +336 @@
 -	    check = xsltGetSecurityPrefs(sec,
 +	    check = xsltGetExplicitSecurityPrefs(sec,
 @@ -320 +340 @@
 -		if (ret == 0) {
 +		if (ret <= 0) {
+@@ -330 +350 @@
+-		ret = mkdir(directory, 0755);
++		ret = mkdir(directory, 0755) == 0 ? 1 : -1;
+@@ -333 +353 @@
+-	if (ret < 0)
++	if (ret <= 0)
 @@ -392 +412 @@
 -	check = xsltGetSecurityPrefs(sec, XSLT_SECPREF_WRITE_NETWORK);
 +	check = xsltGetExplicitSecurityPrefs(sec, XSLT_SECPREF_WRITE_NETWORK);
