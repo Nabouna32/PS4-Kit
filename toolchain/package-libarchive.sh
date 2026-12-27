@@ -21,7 +21,7 @@ for name in ("archive_read_support_filter_compress.c", "archive_write_add_filter
         raise SystemExit("Notice manquante: " + name)
     (dest / (name + ".notice")).write_text(match.group(0) + "\n")
 PYNOTICE
-cp "$toolchain/libarchive.lock.json" "$toolchain/libarchive-3.8.12-no-external-filter.patch" "$toolchain/libarchive-3.8.12-orbis-static.patch" "$prefix/share/"
+cp "$toolchain/libarchive.lock.json" "$toolchain/libarchive-3.8.12-no-external-filter.patch" "$toolchain/libarchive-3.8.12-orbis-static.patch" "$toolchain/libarchive-3.8.12-declared-flags.patch" "$prefix/share/"
 cp "$toolchain/LibArchiveConfig.cmake" "$toolchain/LibArchiveConfigVersion.cmake" "$prefix/lib/cmake/LibArchive/"
 cp "$out/build/config.h" "$prefix/share/libarchive-config.h"
 printf '%s\n' "$mode" > "$prefix/share/libarchive-profile"
