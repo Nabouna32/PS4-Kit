@@ -102,15 +102,16 @@ static int inspect_color(FT_Library library, const char *path)
 {
     FT_Face face = NULL;
     int rc = 1;
+    FT_Bitmap *bm = NULL;
+    uLong crc = 0;
+    unsigned opaque = 0, colored = 0;
     if (FT_New_Face(library, path, 0, &face)) goto done;
     if (face->num_fixed_sizes < 1 || FT_Select_Size(face, 0) ||
         !FT_Get_Char_Index(face, 0x1f600) ||
         FT_Load_Char(face, 0x1f600, FT_LOAD_COLOR | FT_LOAD_RENDER)) goto done;
-    FT_Bitmap *bm = &face->glyph->bitmap;
+    bm = &face->glyph->bitmap;
     if (bm->pixel_mode != FT_PIXEL_MODE_BGRA || !bm->buffer ||
         !bm->width || !bm->rows || bm->pitch < (int)(bm->width*4)) goto done;
-    uLong crc = 0;
-    unsigned opaque = 0, colored = 0;
     for (unsigned y=0; y<bm->rows; ++y) {
         const unsigned char *p = bm->buffer + y*(size_t)bm->pitch;
         crc = crc32(crc, p, bm->width*4);
