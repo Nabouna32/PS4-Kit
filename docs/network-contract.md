@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-27 13:36 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-27 13:56 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -44,3 +44,15 @@ Le test hôte appelle une fonction mixte entier 64 bits, flottant et entier 32 b
 
 > [!WARNING]
 > Le backend de closures FreeBSD/Orbis requiert des mappings de mémoire exécutable qui ne sont pas qualifiés. Le témoin cible exclut le code de callback et n’autorise pas son exécution. La réussite sur le PC, dont le backend diffère, ne prouve ni permission W^X ni exécution console. Ne pas activer les closures dans p11-kit Orbis sur cette base ; la qualification TLS réelle demeure distincte. Voir [#330](https://github.com/Nabouna32/PS4-Kit/issues/330).
+
+
+## 🔒 GnuTLS statique et consommation applicative (#332)
+
+La [recette isolée](../toolchain/build-gnutls-static.sh) compose GnuTLS **3.8.14** (branche stable 3.8.x, [publication et avis de sécurité amont](https://www2.gnutls.org/news.html), 18 novembre 2026) et p11-kit **0.26.6** avec les archives statiques GMP 6.3.0, Nettle/Hogweed 3.10.2, libtasn1 4.21.0, libunistring 1.5 et libidn2 2.3.8. C'est le couple qualifié ici, pas une affirmation de compatibilité Nettle 4.0. Les deux archives principales sont contrôlées par SHA-256 ; la signature GnuTLS a été vérifiée avec le trousseau officiel (empreinte primaire E987AB7F7E89667776D05B3BB0E9DD20B29F1432). Préparer les autres sources et leurs licences séparément, dans les préfixes explicites ; aucun téléchargement ni modification du SDK n'est effectué. GnuTLS bibliothèque sous LGPL 2.1 ou ultérieure, outils GPL non compilés en produit ; respecter les obligations de redistribution et reliaison de chaque licence.
+
+- Préparer les préfixes statiques du profil voulu et placer le générateur **hôte** asn1Parser (libtasn1) dans PATH. Requiert Bash, Meson, Ninja, LLVM 22, Python, GNU make, pkg-config et outils de compilation hôte.
+- Exécuter `toolchain/build-gnutls-static.sh MODE SDK GNUTLS_TAR P11_TAR OUTPUT RUNTIME_PREFIX CRYPTO_PREFIX ASN1_PREFIX UNISTRING_PREFIX IDN2_PREFIX` avec des chemins absolus, OUTPUT neuf. MODE = host, debug ou release ; pour host, RUNTIME_PREFIX = OUTPUT/prefix. Pour Orbis, RUNTIME_PREFIX désigne un chemin de données appartenant à l'application, par exemple /app0/ps4kit-tls-proof. Installer à ce chemin uniquement les fichiers de configuration sous etc/pkcs11 et share/p11-kit/modules et une ancre autorisée share/anchors/root.pem ; aucune racine n'est incluse.
+- Le consommateur inscrit OUTPUT/prefix/lib/pkgconfig et les lib/pkgconfig des quatre préfixes explicites dans PKG_CONFIG_LIBDIR, vide PKG_CONFIG_PATH et utilise `pkg-config --static --cflags gnutls` et `pkg-config --static --libs gnutls` ; conserver les options whole-archive et entourer le lien statique par start-group/end-group. Ce paquet demande la bibliothèque trust et préserve son constructeur ; il est non relocalisable par défaut et ne remplace pas l'export SDK.
+- Le [test de consommation](../toolchain/test-gnutls-static.sh) prend MODE SDK PREFIX CRYPTO_PREFIX ASN1_PREFIX UNISTRING_PREFIX IDN2_PREFIX CREATE_FSELF ; utilise uniquement un paquet de qualification vide pour host. Les certificats synthétiques temporaires vérifient un vrai échange local chiffré, le mauvais nom, une racine étrangère et une politique de confiance désactivée. Cible : C et C++ en Debug/Release, contrôle de l'ELF et du constructeur trust, pas d'exécution.
+
+Le préprocesseur Orbis injecte des déclarations avant le test de drapeaux de gnulib ; le [patch de configure](../toolchain/gnutls-3.8.14-warning-flags.patch) ne conserve que des options -W valides, sans désactiver le diagnostic SDK. Le [namespaceur](../toolchain/namespace-p11kit-static.py) préserve la carte publique amont et renomme les symboles externes privés, évitant les collisions réelles hex_encode, hex_decode et pkix_asn1_tab entre archives. Il vérifie la correspondance des définitions et refuse les collisions fortes. PKCS#11 local et IDNA2008 restent activés ; pas de serveur p11-kit, closures exécutables, DANE, TPM, ni compression optionnelle dans cette composition. La validation TLS et du nom n'est jamais désactivée. Aucun test PS4 réel : TCP, RNG, horloge, magasins de certificats et comportement TLS sur Orbis restent à qualifier.
