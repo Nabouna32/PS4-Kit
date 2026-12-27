@@ -1,0 +1,120 @@
+--- a/meson_options.txt
++++ b/meson_options.txt
+@@ -97,3 +97,6 @@
+ option('rpc_max', type : 'integer',
+        min : 0, max : 2, value : 2,
+        description : 'Maximum RPC protocol version we support')
++
++option('ps4kit_static_trust', type: 'boolean', value: false,
++       description: 'Build experimental PS4 Kit static trust composition targets')
+--- a/p11-kit/meson.build
++++ b/p11-kit/meson.build
+@@ -534,3 +534,11 @@
+                                      configuration: pkcs11_conf_example_conf)
+ install_data(pkcs11_conf_example,
+              install_dir: prefix / p11_system_config)
++
++if get_option('ps4kit_static_trust')
++  static_library('ps4kit-p11', libp11_kit_sources,
++                 dependencies: libffi_deps + dlopen_deps,
++                 include_directories: [configinc, commoninc],
++                 implicit_include_directories: false,
++                 c_args: libp11_kit_internal_c_args + ['-DPS4KIT_STATIC_TRUST'])
++endif
+--- a/p11-kit/modules.c
++++ b/p11-kit/modules.c
+@@ -375,6 +375,36 @@
+ 	return CKR_OK;
+ }
+ 
++#ifdef PS4KIT_STATIC_TRUST
++/* The static provider has its own entry point, but shares the library lifecycle. */
++extern CK_RV ps4kit_trust_get_function_list (CK_FUNCTION_LIST_PTR_PTR list);
++
++static CK_RV
++get_static_trust_function_list (Module *mod, p11_dict *config, CK_FUNCTION_LIST **funcs)
++{
++	CK_RV rv;
++
++	if (config && p11_dict_get (config, "server-address")) {
++		p11_message (_("a static trust module has no server address"));
++		return CKR_ARGUMENTS_BAD;
++	}
++
++	*funcs = NULL;
++	rv = ps4kit_trust_get_function_list (funcs);
++	if (rv != CKR_OK) {
++		p11_message (_("static trust function list failed: %s"), p11_kit_strerror (rv));
++		return rv;
++	}
++	if (!*funcs || p11_proxy_module_check (*funcs)) {
++		p11_message (_("invalid static trust module function list"));
++		return CKR_FUNCTION_FAILED;
++	}
++
++	p11_virtual_init (&mod->virt, &p11_virtual_base, *funcs, NULL);
++	return CKR_OK;
++}
++#endif
++
+ static CK_RV
+ dlopen_and_get_function_list (Module *mod,
+                               const char *path,
+@@ -485,6 +515,15 @@
+ 	mod = alloc_module_unlocked ();
+ 	return_val_if_fail (mod != NULL, CKR_HOST_MEMORY);
+ 
++#ifdef PS4KIT_STATIC_TRUST
++	if (strncmp (path, "ps4kit:", sizeof ("ps4kit:") - 1) == 0) {
++		if (strcmp (path, "ps4kit:trust") != 0) {
++			p11_message (_("unknown static module: %s"), path);
++			free_module_unlocked (mod);
++			return CKR_ARGUMENTS_BAD;
++		}
++	} else
++#endif
+ 	if (!p11_path_absolute (path)) {
+ 		p11_debug ("module path is relative, loading from: %s", p11_module_path);
+ 		path = expand = p11_path_build (p11_module_path, path, NULL);
+@@ -495,8 +534,12 @@
+ 	           name ? name : "", name ? " " : "", path);
+ 
+ 	mod->filename = strdup (path);
+-
+-	rv = dlopen_and_get_function_list (mod, path, config, &funcs);
++#ifdef PS4KIT_STATIC_TRUST
++	if (strcmp (path, "ps4kit:trust") == 0)
++		rv = get_static_trust_function_list (mod, config, &funcs);
++	else
++#endif
++		rv = dlopen_and_get_function_list (mod, path, config, &funcs);
+ 	free (expand);
+ 
+ 	if (rv != CKR_OK) {
+--- a/trust/meson.build
++++ b/trust/meson.build
+@@ -187,3 +187,10 @@
+     )
+   endif
+ endif
++
++if get_option('ps4kit_static_trust')
++  # Exclude module-init.c: the proxy constructor owns shared library state.
++  static_library('ps4kit-trust', libtrust_sources,
++                 c_args: p11_kit_trust_c_args + ['-DPS4KIT_STATIC_TRUST'],
++                 dependencies: [libp11_library_dep] + libp11_asn1_deps + dlopen_deps)
++endif
+--- a/trust/module.c
++++ b/trust/module.c
+@@ -1839,7 +1839,11 @@
+ #endif
+ 
+ CK_RV
++#ifdef PS4KIT_STATIC_TRUST
++ps4kit_trust_get_function_list (CK_FUNCTION_LIST_PTR_PTR list)
++#else
+ C_GetFunctionList (CK_FUNCTION_LIST_PTR_PTR list)
++#endif
+ {
+ 	p11_library_init_once ();
+ 	return sys_C_GetFunctionList (list);
