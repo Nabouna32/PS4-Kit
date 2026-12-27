@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.54 | Dernière mise à jour : 2026-12-27 23:25 (Europe/Paris)
+> Version : 1.55 | Dernière mise à jour : 2026-12-27 23:29 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -34,6 +34,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **zlib 1.4** — Construire le [témoin](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk) C/C++ Debug/Release, passer un chemin de fichier temporaire autorisé et attendre code 0 : version 1.4, roundtrip classique et API _z, CRC f4c00210, gzip seek (16 octets) et relecture identique. Noter profil, durée, taille et erreur ; aucun fichier utilisateur ni test de console déjà effectué.
 - [ ] ⚪ **bzip2** — Préparer les [sondes C et C++](sdk-llvm22.md), lancer en Debug/Release. Attendre 0 pour compression/décompression buffer, streaming concaténé, refus CRC/troncature/capacité/allocation et stdio sur fichier synthétique temporaire autorisé. Relever erreurs, durée et ressources.
 - [ ] ⚪ **libxslt / EXSLT** — Préparer le [témoin XSLT](sdk-llvm22.md#-libxslt-statique-1145--exslt-0825) C/C++ D/R avec style synthétique local et le fournisseur XML/zlib 1.4 exact pour le profil #408. Attendre code 0 : deux transformations Unicode/tri/math:max identiques, droit de lecture absent explicitement refusé puis fichier style autorisé. Aucun réseau ni écriture de fichier de sortie ; consigner les erreurs.
+- [ ] ⚪ **pugixml** — Préparer le [témoin XML](sdk-llvm22.md#-pugixml-statique-116) C++ D/R, fournir un chemin fichier temporaire applicatif dédié (jamais une donnée utilisateur existante). Attendre DOM/XPath, UTF-8/UTF-16 268 octets, sauvegarde/relecture, document vide refusé et code 0. Noter version, temps et résultat.
 - [ ] ⚪ **libxml2** — Préparer le [témoin XML](sdk-llvm22.md#-libxml2-statique-2154) C/C++ D/R avec XML gzip et catalogue synthétiques locaux, attendre code 0 (catalogue absent puis choisi par API/env explicites) pour Unicode, XPath, XSD, C14N/writer, zlib 1.4 exacte (profil #406) et refus URI par chargeur explicite (EACCES 1501) ; relever erreurs et entropie système sans exposer de sel. Aucun réseau externe, panne réelle ou données utilisateur.
 - [ ] ⚪ **Expat** — Préparer les [sondes XML](sdk-llvm22.md), lancer en Debug/Release. Attendre 0 pour parsing incrémental UTF-8/namespace, suspension/reprise, DTD interne, refus XML/entités externes/amplification et entropie explicite. Relever erreurs et ressources sans journaliser le sel, aucun fichier/service externe. Ne simuler aucun succès d’entropie et ne provoquer aucune panne réelle du système.
 - [ ] ⚪ **FD POSIX** — Construire les [témoins FD](sdk-llvm22.md) C/C++ D/R, fournir un fichier synthétique autorisé contenant probe, initialiser le réseau selon l'application et vérifier uniquement sur loopback autorisée. Lire/seek, vérifier F_GETFD/F_SETFD et F_GETFL/F_SETFL réellement relus, refus d'un fd fermé, erreur EINVAL et éventuelle erreur de fermeture, bascule TCP non bloquant (EAGAIN sans donnée) puis échange réel. Consigner séparément les codes bruts POSIX et sceKernelFcntl ; ne jamais déduire une identité sceNet ou ignorer un échec.

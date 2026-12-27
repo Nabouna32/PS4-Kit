@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.40 | Dernière mise à jour : 2026-12-27 23:25 (Europe/Paris)
+> Version : 1.41 | Dernière mise à jour : 2026-12-27 23:29 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -686,6 +686,18 @@ Le préfixe fournit libbrotlicommon.a/libbrotlidec.a/libbrotlienc.a, en-têtes, 
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026, hôte/Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte C/C++/CMake du [témoin](../toolchain/test-brotli.c) vérifient les versions exactes, compression/décompression d'octets synthétiques 8 Kio, flux vide et streaming en blocs de tailles différentes, identités des contenus. Six OELF C/C++/CMake Debug/Release, puis six depuis préfixes relocalisés, conformes ; trace exacte des trois archives. Pas de test PS4 réel, pas de test de flux malformé dans cette qualification. Voir [grille permanente](a-tester.md). Intégration libcurl à qualifier dans #361.
+
+## 📄 pugixml statique 1.16
+
+Fournisseur XML DOM/XPath C++ générique, release officielle v1.16, commit c8033ce9d039e7f9d134877c363397b3cfe20816 (non signé), SHA256 publié 4cee1ca4aad395170f4c7a07824f3bdd41f28316c6e1e1090a1425b278ec0b4b et notice MIT vérifiée. ABI narrow standard, C++17 statique/PIC, XPath/STL/exceptions actifs, options compact/wchar/charconv désactivées pour conserver le profil standard. Aucune dépendance externe ni téléchargement implicite.
+
+```bash
+./toolchain/build-pugixml.sh "$MODE" "$SDK" "$PUGIXML_ARCHIVE" "$OUTPUT"
+./toolchain/package-pugixml.sh "$MODE" "$OUTPUT"
+./toolchain/test-pugixml.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+```
+
+Importer `find_package(pugixml 1.16 EXACT CONFIG REQUIRED PATHS "\${PUGIXML_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` et la cible `pugixml::pugixml` (statique), ou PC fermé `pkg-config --static --libs --cflags pugixml`. Profil host/debug/release vérifié par CMake. Hôte C++17/C++20/CMake 3/3 deux fois : DOM, XPath avec variable, UTF-8/UTF-16 268 octets, modification et sauvegarde fichier synthétique, document vide refusé. D/R six OELF puis six depuis préfixes relocalisés. 13 fichiers/profil H 5b9952ad2c576b2c05d5bf763bc9c4877d27c39178d419526e6fcf6317cbd153 D 167a353b926adec99713e448114a6503d77c35ae492e0a51ce0ae00f86aa376d R a0bd12cdd56d5b16b7a743eedb9304c680451fb4d97207416dfc11d8886aaeb6. Aucun test PS4 réel ni promotion automatique.
 
 ## 📄 libxml2 statique 2.15.4
 
