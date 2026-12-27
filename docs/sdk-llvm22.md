@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.48 | Dernière mise à jour : 2026-12-28 00:29 (Europe/Paris)
+> Version : 1.49 | Dernière mise à jour : 2026-12-28 00:38 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -738,6 +738,20 @@ Hôte C++17/C++20/C API et CMake C/C++ 5/5 deux fois, écriture/lecture Unicode 
 
 > [!WARNING]
 > Sur les cinq témoins principaux OELF Debug (avant et après relocation), llvm-readelf avertit SHT_DYNAMIC/PT_DYNAMIC ; le témoin ID3 séparé et Release ne présentent pas cet avertissement. Il apparaît après conversion create-fself, alors que l'ELF d'entrée ne comporte pas cet avertissement et le vérificateur de segments RW renvoie 0. Anomalie outillage #437 corrigée dans un candidat séparé, D/R revalidés sans avertissement. La qualification porte sur les archives et liaisons, pas l'exécution console.
+
+## 📝 libass statique 0.17.5 / rendu ASS riche
+
+Fournisseur générique ASS/SSA, fermeture explicite FreeType2.15.0/HarfBuzz15.2.0/Fontconfig2.18.2 riches, Expat2.11.0, zlib1.4, bzip2, PNG, Brotli, FriBidi1.0.18 (Unicode18) et libunibreak8.0.1 (Unicode17). ASM x86-64 NASM, iconv, Fontconfig et Unibreak doivent tous être activés ; sélection CPU amont par CPUID, aucune ISA AVX2 imposée à Jaguar. Le chemin de configuration Fontconfig est choisi par l'application ; si sa lecture échoue, le fournisseur échoue visiblement sans reprendre la configuration globale. Aucun chemin absolu de source dans les assertions Release après invocation relative, sans désactiver les assertions.
+
+```bash
+./toolchain/build-libass.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT" "$FT" "$EXPAT" "$HB" "$ZLIB" "$BZIP2" "$PNG" "$BROTLI" "$FONTCONFIG" "$FRIBIDI" "$UNIBREAK"
+./toolchain/package-libass.sh "$MODE" "$OUTPUT"
+./toolchain/test-libass.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF" "$FT" "$EXPAT" "$HB" "$ZLIB" "$BZIP2" "$PNG" "$BROTLI" "$FONTCONFIG" "$FRIBIDI" "$UNIBREAK"
+```
+
+Sélection PC explicite ; lier la fermeture statique en groupe et zlib exact (cycle FT/HB). En CMake, définir `LIBASS_FREETYPE_ROOT`, `LIBASS_EXPAT_ROOT`, `LIBASS_HARFBUZZ_ROOT`, `LIBASS_FONTCONFIG_ROOT`, `LIBASS_FRIBIDI_ROOT`, `LIBASS_LIBUNIBREAK_ROOT` et les racines riches `FREETYPE_*` déjà décrites ; `find_package(libass 0.17.5 EXACT CONFIG REQUIRED PATHS "${LIBASS_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` puis `libass::ass`. Les polices, le cache et le fichier de configuration restent applicatifs.
+
+H/D/R RC0, C/C++/CMake 3/3 deux fois hôte, sous-titre synthétique Latin/Arabe/Hébreu : quatre images, 8300 pixels, somme1484386, aucun rendu avant/après événement. Avec/ sans wrap Unicode, géométrie distincte sur mots à traits d'union. D/R six OELF puis six après relocation, liaison des douze archives exactes et table dynamique validée #442, sans exécution PS4. 19 fichiers attestés par profil, SDK 5b55519, recette a0af84d. Aucun résultat matériel ni mesure performance console revendiqués.
 
 ## 🔤 libunibreak statique 8.0.1 / Unicode 17.0.0
 
