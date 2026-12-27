@@ -1,0 +1,261 @@
+--- a/meson.build
++++ b/meson.build
+@@ -162,5 +162,2 @@
+-    if cc.has_function('dlopen', prefix: '#include <dlfcn.h>', args: test_args)
+-        libdl_dependency = []
+-    else
+-        libdl_dependency = cc.find_library('dl')
+-    endif
++    # Profil statique : aucun chargeur dynamique.
++    libdl_dependency = []
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -89,5 +89 @@
+-    if cdata.has('HAVE_GETFSSTAT') or cdata.has('HAVE_GETVFSSTAT')
+-        libbluray_src += files('file/mount_getfsstat.c')
+-    else
+-        libbluray_src += files('file/mount.c')
+-    endif
++
+--- a/src/file/dl_posix.c
++++ b/src/file/dl_posix.c
+@@ -21,8 +20,0 @@
+-#if HAVE_CONFIG_H
+-#include "config.h"
+-#endif
+-
+-#ifdef HAVE_DLADDR
+-#  define _GNU_SOURCE  /* dladdr */
+-#endif
+-
+@@ -30 +21,0 @@
+-#include "util/macro.h"
+@@ -32,29 +23 @@
+-#include "util/strutl.h"
+-
+-#ifdef __APPLE__
+-// Required to make dladdr available
+-#    define _DARWIN_C_SOURCE
+-#endif
+-
+-#if defined(HAVE_DLFCN_H)
+-#   include <dlfcn.h>
+-#elif defined(HAVE_SYS_DL_H)
+-#   include <sys/dl.h>
+-#endif
+-
+-#include <string.h>
+-
+-static void *_dl_dlopen(const char *path)
+-{
+-    void *result;
+-
+-    result = dlopen(path, RTLD_LAZY);
+-
+-    if (!result) {
+-        BD_DEBUG(DBG_FILE, "can't open library '%s': %s\n", path, dlerror());
+-    } else {
+-        BD_DEBUG(DBG_FILE, "opened library '%s'\n", path);
+-    }
+-
+-    return result;
+-}
++#include <stddef.h>
+@@ -64,46 +27,2 @@
+-    char *name;
+-    void *dll;
+-    int i;
+-
+-#if defined(__APPLE__)
+-    static const char ext[] = ".dylib";
+-    /*
+-      Search for the library in several locations:
+-       ""               - default search path (including DYLD_LIBRARY_PATH)
+-       @loader_path     - location of current library/binary (ex. libbluray.dylib)
+-       @executable_path - location of running binary (ex. /Applications/Some.app/Contents/MacOS)
+-       @rpath           - search rpaths of running binary (man install_name_path)
+-       /usr/local/lib/  - explicitly added path, as runtime hardened programs ignore DYLD_FALLBACK_PATH now
+-    */
+-    static const char *search_paths[] = {"", "@loader_path/lib/", "@loader_path/", "@executable_path/",
+-                                         "@executable_path/lib/", "@executable_path/../lib/",
+-                                         "@executable_path/../Resources/", "@rpath/", "/usr/local/lib/", NULL};
+-    version = NULL;
+-#else
+-    static const char ext[] = ".so";
+-    static const char *search_paths[] = {"", NULL};
+-#endif
+-
+-    for (i = 0 ; search_paths[i] ; ++i) {
+-#ifdef __OpenBSD__
+-        name = str_printf("%s%s%s", search_paths[i], path, ext);
+-#else
+-        if (version) {
+-            name = str_printf("%s%s%s.%s", search_paths[i], path, ext, version);
+-        } else {
+-            name = str_printf("%s%s%s", search_paths[i], path, ext);
+-        }
+-#endif
+-
+-        if (!name) {
+-            BD_DEBUG(DBG_FILE | DBG_CRIT, "out of memory\n");
+-            continue;
+-        }
+-
+-        dll = _dl_dlopen (name);
+-        X_FREE(name);
+-        if (dll) {
+-            return dll;
+-        }
+-    }
+-
++    (void)version;
++    BD_DEBUG(DBG_FILE | DBG_CRIT, "Static profile: dynamic library unavailable (%s)\n", path);
+@@ -112 +30,0 @@
+-
+@@ -115,7 +33,3 @@
+-    void *result = dlsym(handle, symbol);
+-
+-    if (!result) {
+-        BD_DEBUG(DBG_FILE, "dlsym(%p, '%s') failed: %s\n", handle, symbol, dlerror());
+-    }
+-
+-    return result;
++    (void)handle;
++    (void)symbol;
++    return NULL;
+@@ -123 +36,0 @@
+-
+@@ -126 +39,2 @@
+-    return dlclose(handle);
++    (void)handle;
++    return -1;
+@@ -128,2 +41,0 @@
+-
+-#define PATH_SEPARATOR '/'
+@@ -132,27 +44 @@
+-    static char *lib_path    = NULL;
+-    static int   initialized = 0;
+-
+-    if (!initialized) {
+-        initialized = 1;
+-
+-#if defined(__APPLE__) || defined(HAVE_DLADDR)
+-        Dl_info dl_info;
+-        int ret = dladdr((void *)(uintptr_t)dl_get_path, &dl_info);
+-        if (ret != 0) {
+-            lib_path = strdup(dl_info.dli_fname);
+-
+-            /* cut library name from path */
+-            char *p = strrchr(lib_path, PATH_SEPARATOR);
+-            if (p) {
+-                *(p+1) = 0;
+-            }
+-            BD_DEBUG(DBG_FILE, "library file is %s\n", lib_path);
+-        } else {
+-            BD_DEBUG(DBG_FILE, "Can't determine libbluray.so install path\n");
+-        }
+-#else
+-        BD_DEBUG(DBG_FILE, "Can't determine libbluray.so install path\n");
+-#endif
+-    }
+-
+-    return lib_path;
++    return NULL;
+--- a/src/libbluray/disc/disc.c
++++ b/src/libbluray/disc/disc.c
+@@ -35 +35 @@
+-#include "file/mount.h"
++#include <sys/stat.h>
+@@ -296 +296 @@
+-        char *disc_root = mount_get_mountpoint(device_path);
++        char *disc_root = strdup(device_path);
+@@ -326,8 +326,17 @@
+-    _set_paths(p, device_path);
+-
+-    /* check if disc root directory can be opened. If not, treat it as device/image file. */
+-    BD_DIR_H *dp_img = device_path ? dir_open(device_path) : NULL;
+-    if (!dp_img) {
+-        void *udf = bdpriv_udf_image_open(device_path, p_fs ? p_fs->fs_handle : NULL, p_fs ? p_fs->read_blocks : NULL);
+-        if (!udf) {
+-            BD_DEBUG(DBG_FILE | DBG_CRIT, "failed opening UDF image %s\n", device_path);
++    if (p_fs && p_fs->open_dir && p_fs->open_file) {
++        /* Les callbacks de fichiers sont une entrée à part entière. */
++    } else {
++        struct stat st;
++        const int stream = p_fs && p_fs->read_blocks;
++        if (!stream && (!device_path || device_path[0] != '/' || stat(device_path, &st) < 0 ||
++                        (!S_ISDIR(st.st_mode) && !S_ISREG(st.st_mode)))) {
++            BD_DEBUG(DBG_FILE | DBG_CRIT, "Explicit directory or regular image required\n");
++            disc_close(&p);
++            return NULL;
++        }
++        if (!stream && S_ISDIR(st.st_mode)) {
++            _set_paths(p, device_path);
++            if (!p->disc_root) {
++                disc_close(&p);
++                return NULL;
++            }
+@@ -335,2 +344,9 @@
+-            p->fs_handle          = udf;
+-            p->pf_fs_close        = bdpriv_udf_image_close;
++            void *udf = bdpriv_udf_image_open(device_path, p_fs ? p_fs->fs_handle : NULL,
++                                              p_fs ? p_fs->read_blocks : NULL);
++            if (!udf) {
++                BD_DEBUG(DBG_FILE | DBG_CRIT, "Explicit UDF input could not be opened\n");
++                disc_close(&p);
++                return NULL;
++            }
++            p->fs_handle = udf;
++            p->pf_fs_close = bdpriv_udf_image_close;
+@@ -338,2 +354 @@
+-            p->pf_dir_open_bdrom  = bdpriv_udf_dir_open;
+-
++            p->pf_dir_open_bdrom = bdpriv_udf_dir_open;
+@@ -341,7 +356 @@
+-
+-            /* root not accessible with stdio */
+-            X_FREE(p->disc_root);
+-        }
+-    } else {
+-        dir_close(dp_img);
+-        BD_DEBUG(DBG_FILE, "%s does not seem to be image file or device node\n", device_path);
++        }
+@@ -351,0 +361,5 @@
++    if (enc_info->aacs_detected || enc_info->bdplus_detected) {
++        BD_DEBUG(DBG_FILE | DBG_CRIT, "Protected media not supported by this static profile\n");
++        disc_close(&p);
++        return NULL;
++    }
+--- a/src/libbluray/bluray.c
++++ b/src/libbluray/bluray.c
+@@ -993,15 +993,2 @@
+-    if (!bd->disc_info.bdj_handled) {
+-        if (!bd->disc || bd->disc_info.bdj_detected) {
+-
+-            /* Check if jvm + jar can be loaded ? */
+-            switch (bdj_jvm_available(&bd->bdj_config)) {
+-                case BDJ_CHECK_OK:
+-                    bd->disc_info.bdj_handled = 1;
+-                    /* fall thru */
+-                case BDJ_CHECK_NO_JAR:
+-                    bd->disc_info.libjvm_detected = 1;
+-                    /* fall thru */
+-                default:;
+-            }
+-        }
+-    }
++    bd->disc_info.bdj_handled = 0;
++    bd->disc_info.libjvm_detected = 0;
+@@ -1037 +1024 @@
+-    bd->disc_info.bdj_supported   = 1;
++    bd->disc_info.bdj_supported   = 0;
+--- a/src/libbluray/disc/udf_fs.c
++++ b/src/libbluray/disc/udf_fs.c
+@@ -272 +272 @@
+-        if (result < 0 && file_open != file_open_default()) {
++        if (file_open != file_open_default()) {
+@@ -280,3 +280 @@
+-        }
+-
+-        if (result < 0) {
++        } else {
