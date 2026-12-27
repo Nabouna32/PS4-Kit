@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 9 ] || { echo "Usage : $0 MODE SDK ARCHIVE OPENSSL ZSTD BROTLI NGHTTP2 IDNA OUTPUT" >&2; exit 2; }
+{ [ "$#" = 9 ] || [ "$#" = 10 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE OPENSSL ZSTD BROTLI NGHTTP2 IDNA OUTPUT [HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 openssl=$4 zstd=$5 brotli=$6 nghttp2=$7 idna=$8 out=$9
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
-for path in "$sdk" "$archive" "$openssl" "$zstd" "$brotli" "$nghttp2" "$idna" "$out"; do
+if [ "$mode" = host ]; then
+    [ "$#" = 10 ] || exit 2
+    zlib=$(realpath -e "${10}")
+else
+    [ "$#" = 9 ] || exit 2
+    zlib=$(realpath -e "$sdk")
+fi
+for path in "$zlib" "$sdk" "$archive" "$openssl" "$zstd" "$brotli" "$nghttp2" "$idna" "$out"; do
     [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || { echo "Chemin absolu sans espace requis" >&2; exit 2; }
 done
 test ! -e "$out"
@@ -19,6 +26,10 @@ for pair in "openssl:$openssl" "zstd:$zstd" "brotli:$brotli" "nghttp2:$nghttp2" 
     (cd "$root"; sha256sum --quiet -c "share/$name-artifacts.sha256")
 done
 mkdir -p "$out"
+bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib" > "$out/zlib-identity"
+cmp "$out/zlib-identity" "$openssl/share/openssl-zlib.identity"
+zlibpc="$zlib/lib/pkgconfig"; zliblib="$zlib/lib/libz.a"; zlibinc="$zlib/include"
+zlibversion=$(sed -n 's/^version //p' "$out/zlib-identity")
 tar -xf "$archive" -C "$out"
 source="$out/curl-8.24.0"
 prefix="$out/prefix"
@@ -29,18 +40,11 @@ if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
     export CC=clang-22 CXX=clang++-22
     build_type=Release
-    zlibpc=/usr/lib/x86_64-linux-gnu/pkgconfig
-    zliblib=/usr/lib/x86_64-linux-gnu/libz.a
-    zlibinc=/usr/include
-    zlibversion=1.3.1
+    args+=("-DZLIB_ROOT=$zlib")
 else
     export PS4_KIT_MODE="$mode"
     args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" -DHAVE_ACCEPT4=OFF -DHAVE_PIPE2=OFF -DHAVE_STROPTS_H=OFF -DCMAKE_DEBUG_POSTFIX=)
     build_type="${mode^}"
-    zlibpc="$sdk/lib/pkgconfig"
-    zliblib="$sdk/lib/libz.a"
-    zlibinc="$sdk/include"
-    zlibversion=1.3
 fi
 test -s "$zliblib"
 export PKG_CONFIG_LIBDIR="$openssl/lib/pkgconfig:$zstd/lib/pkgconfig:$brotli/lib/pkgconfig:$nghttp2/lib/pkgconfig:$idna/lib/pkgconfig:$zlibpc"
@@ -58,7 +62,7 @@ cmake -S "$source" -B "$out/build" -G Ninja "${args[@]}" \
     -DBUILD_LIBCURL_DOCS=OFF -DBUILD_MISC_DOCS=OFF -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF \
     -DCURL_USE_PKGCONFIG=OFF -DCURL_USE_CMAKECONFIG=ON \
     -DCURL_USE_OPENSSL=ON -DOPENSSL_USE_STATIC_LIBS=ON "-DOpenSSL_DIR=$openssl/lib/cmake/OpenSSL" \
-    -DCURL_ZLIB=ON "-DZLIB_LIBRARY=$zliblib" "-DZLIB_INCLUDE_DIR=$zlibinc" \
+    -DCURL_ZLIB=ON "-DZLIB_LIBRARY=$zliblib" "-DZLIB_LIBRARY_RELEASE=$zliblib" "-DZLIB_LIBRARY_DEBUG=$zliblib" "-DZLIB_INCLUDE_DIR=$zlibinc" \
     -DCURL_BROTLI=ON -DBROTLI_USE_STATIC_LIBS=ON \
     "-DBROTLI_INCLUDE_DIR=$brotli/include" "-DBROTLICOMMON_LIBRARY=$brotli/lib/libbrotlicommon.a" \
     "-DBROTLIDEC_LIBRARY=$brotli/lib/libbrotlidec.a" -DCURL_ZSTD=ON -DZSTD_USE_STATIC_LIBS=ON \
@@ -89,7 +93,7 @@ for pair in "openssl:$openssl" "zstd:$zstd" "brotli:$brotli" "nghttp2:$nghttp2" 
     name=${pair%%:*}; root=${pair#*:}
     printf '%s  %s\n' "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)" "$name-artifacts.sha256"
 done > "$prefix/share/curl-dependencies.sha256"
-sha256sum "$zliblib" "$zlibinc/zlib.h" | sed -E 's|  .*/|  |' > "$prefix/share/curl-zlib.sha256"
+cp "$out/zlib-identity" "$prefix/share/curl-zlib.identity"
 cat > "$prefix/share/curl-source.sha256" <<'EOF'
 # https://curl.se/download/curl-8.24.0.tar.gz
 # Signature détachée : 27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2

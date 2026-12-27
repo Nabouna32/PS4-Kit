@@ -27,8 +27,12 @@ static_flags() {
   done
   zlib=$(realpath "$(pkg-config --variable=libdir zlib)/libz.a") || return 1
   zheader=$(realpath "$(pkg-config --variable=includedir zlib)/zlib.h") || return 1
-  grep -Fx "$(sha256sum "$zlib" | cut -d' ' -f1)  libz.a" "$prefix/share/curl-zlib.sha256" >/dev/null || return 1
-  grep -Fx "$(sha256sum "$zheader" | cut -d' ' -f1)  zlib.h" "$prefix/share/curl-zlib.sha256" >/dev/null || return 1
+  zconfig=$(realpath "$(pkg-config --variable=includedir zlib)/zconf.h") || return 1
+  zversion=$(pkg-config --modversion zlib) || return 1
+  identity=$(printf 'version %s\\n' "$zversion"; printf '%s  lib/libz.a\\n' "$(sha256sum "$zlib" | cut -d' ' -f1)"; printf '%s  include/zlib.h\\n' "$(sha256sum "$zheader" | cut -d' ' -f1)"; printf '%s  include/zconf.h\\n' "$(sha256sum "$zconfig" | cut -d' ' -f1)") || return 1
+  printf '%s\\n' "$identity" | cmp - "$prefix/share/curl-zlib.identity" || return 1
+  sslroot=$(CDPATH= cd -- "$(dirname -- "$(pkg-config --path openssl)")/../.." && pwd) || return 1
+  cmp "$prefix/share/curl-zlib.identity" "$sslroot/share/openssl-zlib.identity" || return 1
   flags=$(pkg-config --static --libs libcurl) || return 1
   for flag in $flags; do
     case "$flag" in

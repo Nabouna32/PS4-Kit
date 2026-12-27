@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 9 ] || { echo "Usage : $0 MODE SDK PREFIX OPENSSL ZSTD BROTLI NGHTTP2 IDNA CREATE_FSELF" >&2; exit 2; }
+{ [ "$#" = 9 ] || [ "$#" = 10 ]; } || { echo "Usage : $0 MODE SDK PREFIX OPENSSL ZSTD BROTLI NGHTTP2 IDNA CREATE_FSELF [HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$3 openssl=$4 zstd=$5 brotli=$6 nghttp2=$7 idna=$8 fself=$9
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/curl-profile"
@@ -14,6 +14,16 @@ for pair in "openssl:$openssl" "zstd:$zstd" "brotli:$brotli" "nghttp2:$nghttp2" 
     (cd "$root"; sha256sum --quiet -c "share/$name-artifacts.sha256")
     grep -Fx "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)  $name-artifacts.sha256" "$prefix/share/curl-dependencies.sha256"
 done
+if [ "$mode" = host ]; then
+    [ "$#" = 10 ] || exit 2
+    zlib=$(realpath -e "${10}")
+else
+    [ "$#" = 9 ] || exit 2
+    zlib=$(realpath -e "$sdk")
+fi
+zlibpc="$zlib/lib/pkgconfig"; zliblib="$zlib/lib/libz.a"; zlibinc="$zlib/include"
+bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib" | cmp - "$prefix/share/curl-zlib.identity"
+cmp "$prefix/share/curl-zlib.identity" "$openssl/share/openssl-zlib.identity"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"
@@ -22,18 +32,10 @@ if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
     cc=clang-22; cxx=clang++-22
     args=(-DCMAKE_C_COMPILER=clang-22)
-    zlibpc=/usr/lib/x86_64-linux-gnu/pkgconfig
-    zliblib=/usr/lib/x86_64-linux-gnu/libz.a
-    zlibinc=/usr/include
 else
     case "$mode" in debug|release) ;; *) exit 2;; esac
     export PS4_KIT_MODE="$mode"
-    zlibpc="$sdk/lib/pkgconfig"
-    zliblib="$sdk/lib/libz.a"
-    zlibinc="$sdk/include"
 fi
-grep -Fx "$(sha256sum "$zliblib" | cut -d' ' -f1)  libz.a" "$prefix/share/curl-zlib.sha256"
-grep -Fx "$(sha256sum "$zlibinc/zlib.h" | cut -d' ' -f1)  zlib.h" "$prefix/share/curl-zlib.sha256"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$openssl/lib/pkgconfig:$zstd/lib/pkgconfig:$brotli/lib/pkgconfig:$nghttp2/lib/pkgconfig:$idna/lib/pkgconfig:$zlibpc"
 pkg-config --exact-version=8.24.0 libcurl
