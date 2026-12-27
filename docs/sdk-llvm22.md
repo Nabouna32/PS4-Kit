@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.35 | Dernière mise à jour : 2026-12-27 22:33 (Europe/Paris)
+> Version : 1.36 | Dernière mise à jour : 2026-12-27 22:35 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -718,14 +718,18 @@ Qualification hôte C/C++/CMake 3/3 : deux polices libres DejaVu Sans/Serif (paq
 
 ## 📄 libxslt statique 1.1.45 / EXSLT 0.8.25
 
-Fournisseur XSLT générique facultatif sur libxml2 2.15.4 corrigé (catalogue explicite #390), zlib transitif exact. Source [GNOME officielle](https://download.gnome.org/sources/libxslt/1.1/libxslt-1.1.45.tar.xz), SHA-256 officiel verrouillé, signature non vérifiée. Licence MIT (Copyright copié), aucune redistribution binaire. XSLT et EXSLT statiques, threads/profiler activés ; programmes, Python, plugins dynamiques et crypto EXSLT/Gcrypt non qualifiés désactivés (le reste d'EXSLT est compilé). Ne pas confondre version de l'archive 1.1.45 et EXSLT/PC 0.8.25.
+Fournisseur XSLT générique facultatif sur libxml2 2.15.4 corrigé (catalogue explicite #390), zlib transitif exact. Depuis #408, le nouveau paquet exige l'identité version/archive/deux en-têtes zlib du libxml2 #406 à chaque build, packaging et test, puis lie son manifeste exact ; les anciens paquets restent attachés au libxml2 précédent. Source [GNOME officielle](https://download.gnome.org/sources/libxslt/1.1/libxslt-1.1.45.tar.xz), SHA-256 officiel verrouillé, signature non vérifiée. Licence MIT (Copyright copié), aucune redistribution binaire. XSLT et EXSLT statiques, threads/profiler activés ; programmes, Python, plugins dynamiques et crypto EXSLT/Gcrypt non qualifiés désactivés (le reste d'EXSLT est compilé). Ne pas confondre version de l'archive 1.1.45 et EXSLT/PC 0.8.25.
 
 La politique embarquée exige une décision explicite de l'application pour toute I/O XSLT : lecture de styles chargés par chemin, document(), import/include et sorties secondaires ; droits absents/refus/erreurs de callback ne permettent pas l'I/O. Conserve les fonctions publiques de sécurité et leur contrat ; le chargeur XML standard applique NO_XXE et NONET aux documents qu'il parse, aucun repli catalogue implicite. Les transformations locales sur arbres mémoire restent utilisables sans politique de fichiers. Pour un style local explicitement autorisé, l'application choisit un callback précis avec `xsltSetSecurityPrefs` et le contexte approprié (politique globale uniquement pour lecture initiale du style, restaurer ensuite ; éviter les mutations concurrentes). Les sorties mémoire sont privilégiées ; la sérialisation directe par l'application et un chargeur personnalisé restent sous sa propre responsabilité, pas une sandbox système. Pas de test réseau, entrée adversariale ou écriture de fichier par l'API effectué.
 
 ```bash
-./toolchain/build-libxslt.sh "$MODE" "$SDK" "$ARCHIVE" "$LIBXML2_PREFIX" "$OUTPUT"
-./toolchain/package-libxslt.sh "$MODE" "$SDK" "$LIBXML2_PREFIX" "$OUTPUT"
-./toolchain/test-libxslt.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$LIBXML2_PREFIX" "$CREATE_FSELF"
+# Cible : ZLIB_PREFIX=$SDK, MODE=debug/release.
+# Hôte : MODE=host, ZLIB_PREFIX=préfixe hôte source exact.
+zlib_args=()
+if [ "$MODE" = host ]; then zlib_args+=("$ZLIB_PREFIX"); fi
+./toolchain/build-libxslt.sh "$MODE" "$SDK" "$ARCHIVE" "$LIBXML2_PREFIX" "$OUTPUT" "${zlib_args[@]}"
+./toolchain/package-libxslt.sh "$MODE" "$SDK" "$LIBXML2_PREFIX" "$OUTPUT" "$ZLIB_PREFIX"
+./toolchain/test-libxslt.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$LIBXML2_PREFIX" "$CREATE_FSELF" "${zlib_args[@]}"
 export LIBXSLT_LIBXML2_ROOT="$LIBXML2_PREFIX"
 export PKG_CONFIG_PATH=
 export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$LIBXML2_PREFIX/lib/pkgconfig:$ZLIB_PC_DIR"
@@ -745,4 +749,4 @@ target_link_libraries(application PRIVATE LibXslt::LibExslt)
 # LibXslt::LibXslt disponible séparément.
 ```
 
-Hôte C/C++/CMake 3/3 : deux transformations mémoire originales identiques, Unicode/tri/math:max, droit local absent refusé visiblement puis lecture style synthétique choisie via callback. H/D/R RC0 ; six OELF puis six après relocalisation complète, PC/CMake/outils vérifiés. Aucun chemin de préfixe temporaire dans les chaînes de libxslt runtime ni métadonnées PC/CMake/outils. Aucun test PS4 réel, préfixes versionnés distincts du SDK actif.
+Hôte C/C++/CMake 3/3 : deux transformations mémoire originales identiques, Unicode/tri/math:max, droit local absent refusé visiblement puis lecture style synthétique choisie via callback. H/D/R RC0 ; six OELF puis six après relocalisation complète, PC/CMake/outils vérifiés. Aucun chemin de préfixe temporaire dans les chaînes de libxslt runtime ni métadonnées PC/CMake/outils. Aucun test PS4 réel, préfixes versionnés distincts du SDK actif. Requalification #408 sur SDK 5b55519/zlib 1.4 et libxml2 #406 : H/D/R RC0, trois exécutions hôte identiques, six OELF D/R puis six depuis préfixes relocalisés. 104 fichiers par profil ; manifestes D c01e9e4dcdc6ce71b823fe9ac6342c0fe81f9d22e233deebc6c0ebfe23c53ebc et R 035bb1acf87b0c6d4712fac696ff26b349dc190015c9596281e256db704d7cb4. Pas de modification I/O ni de promotion automatique.

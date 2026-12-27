@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 4 ] || { echo "Usage : $0 MODE SDK LIBXML2 OUTPUT" >&2; exit 2; }
+[ "$#" = 5 ] || { echo "Usage : $0 MODE SDK LIBXML2 OUTPUT ZLIB_PREFIX" >&2; exit 2; }
 mode=$1 sdk=$2 xml=$3 out=$4 prefix=$4/prefix source=$4/libxslt-1.1.45
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$xml/share/libxml2-profile"
 (cd "$xml"; sha256sum --quiet -c share/libxml2-artifacts.sha256)
 test -s "$xml/share/libxml2-2.15.4-explicit-catalog.patch"
+bash "$toolchain/check-zlib-provider.sh" "$mode" "$5" | cmp - "$xml/share/libxml2-zlib.identity"
 for archive in xslt exslt; do test -s "$prefix/lib/lib$archive.a"; done
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
 mkdir -p "$prefix/share/licenses"
