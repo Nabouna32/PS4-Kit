@@ -1,0 +1,38 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -930,0 +931 @@
++    LIST(APPEND OPENSSL_LIBRARIES ${ARCHIVE_OPENSSL_STATIC_LIBS})
+@@ -936 +937 @@
+-    SET(CMAKE_REQUIRED_LIBRARIES ${OPENSSL_CRYPTO_LIBRARY})
++    SET(CMAKE_REQUIRED_LIBRARIES ${OPENSSL_CRYPTO_LIBRARY} ${ARCHIVE_OPENSSL_STATIC_LIBS})
+--- a/libarchive/archive_read_open_filename.c
++++ b/libarchive/archive_read_open_filename.c
+@@ -55 +55 @@
+-#if defined(__FreeBSD__) || defined(__FreeBSD_kernel__)
++#if (defined(__FreeBSD__) || defined(__FreeBSD_kernel__)) && !defined(__ORBIS__)
+@@ -269 +269 @@
+-#if defined(__FreeBSD__) || defined(__FreeBSD_kernel__)
++#if (defined(__FreeBSD__) || defined(__FreeBSD_kernel__)) && !defined(__ORBIS__)
+@@ -360 +360 @@
+-#if defined(__FreeBSD__) || defined(__FreeBSD_kernel__)
++#if (defined(__FreeBSD__) || defined(__FreeBSD_kernel__)) && !defined(__ORBIS__)
+--- a/libarchive/archive_read_support_filter_lz4.c
++++ b/libarchive/archive_read_support_filter_lz4.c
+@@ -127 +127 @@
+-	    "Using external lz4 program");
++	    "Native lz4 unavailable; external filters disabled");
+--- a/libarchive/archive_read_support_filter_lzop.c
++++ b/libarchive/archive_read_support_filter_lzop.c
+@@ -121 +121 @@
+-	    "Using external lzop program for lzop decompression");
++	    "Native lzop unavailable; external filters disabled");
+--- a/libarchive/archive_read_support_filter_lrzip.c
++++ b/libarchive/archive_read_support_filter_lrzip.c
+@@ -70 +70 @@
+-	    "Using external lrzip program for lrzip decompression");
++	    "Native lrzip unavailable; external filters disabled");
+--- a/libarchive/archive_read_support_filter_grzip.c
++++ b/libarchive/archive_read_support_filter_grzip.c
+@@ -71 +71 @@
+-	    "Using external grzip program for grzip decompression");
++	    "Native grzip unavailable; external filters disabled");

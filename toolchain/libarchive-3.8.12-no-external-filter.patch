@@ -1,9 +1,7 @@
 --- a/libarchive/archive_read_support_filter_program.c
 +++ b/libarchive/archive_read_support_filter_program.c
-@@ -521,4 +521,5 @@
- {
+@@ -522 +521,0 @@
 -	(void)f; /* UNUSED */
- 	(void)cmd; /* UNUSED */
+@@ -523,0 +523,2 @@
 +	archive_set_error(&f->archive->archive, ENOSYS,
 +	    "External archive filters are disabled");
- 	return (ARCHIVE_FATAL);

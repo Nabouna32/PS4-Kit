@@ -15,14 +15,15 @@ tar -xJf "$archive" -C "$out" --no-same-owner --no-same-permissions
 src="$out/libarchive-$version"
 printf '%s  %s\n' "$notice" "$src/COPYING" | sha256sum -c -
 patch --fuzz=0 -p1 -d "$src" < "$toolchain/libarchive-3.8.12-no-external-filter.patch"
+patch --fuzz=0 -p1 -d "$src" < "$toolchain/libarchive-3.8.12-orbis-static.patch"
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 export PKG_CONFIG_LIBDIR="$archive_pc_path"
 args=()
-crypto_tail="$zlib/lib/libz.a -pthread"
+crypto_tail="$zlib/lib/libz.a;-pthread"
 case "$mode" in
  host) unset PS4_KIT_MODE; type=Release; args+=(-DCMAKE_C_COMPILER=clang-22 -DCMAKE_CXX_COMPILER=clang++-22 -DICONV_INCLUDE_DIR=/usr/include);;
- debug|release) export PS4_KIT_MODE="$mode"; type=${mode^}; args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DICONV_INCLUDE_DIR=$sdk/include"); crypto_tail+=" -lSceNet";;
+ debug|release) export PS4_KIT_MODE="$mode"; type=${mode^}; args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DICONV_INCLUDE_DIR=$sdk/include"); crypto_tail+=";-lSceNet";;
  *) exit 2;;
 esac
 cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" -DCMAKE_BUILD_TYPE="$type" \
@@ -40,11 +41,11 @@ cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" -DCMAKE_BUILD_TYPE="$type"
     -DENABLE_EXPAT=ON "-DEXPAT_LIBRARY=$expat/lib/libexpat.a" "-DEXPAT_INCLUDE_DIR=$expat/include" \
     -DENABLE_OPENSSL=ON -DOPENSSL_USE_STATIC_LIBS=TRUE "-DOPENSSL_INCLUDE_DIR=$ssl/include" \
     "-DOPENSSL_CRYPTO_LIBRARY=$ssl/lib/libcrypto.a" "-DOPENSSL_SSL_LIBRARY=$ssl/lib/libssl.a" \
-    "-DCMAKE_C_STANDARD_LIBRARIES=$crypto_tail" -DCMAKE_REQUIRE_FIND_PACKAGE_ZLIB=ON \
+    "-DARCHIVE_OPENSSL_STATIC_LIBS=$crypto_tail" -DCMAKE_REQUIRE_FIND_PACKAGE_ZLIB=ON \
     -DCMAKE_REQUIRE_FIND_PACKAGE_BZip2=ON -DCMAKE_REQUIRE_FIND_PACKAGE_LibLZMA=ON \
     -DCMAKE_REQUIRE_FIND_PACKAGE_EXPAT=ON -DCMAKE_REQUIRE_FIND_PACKAGE_OpenSSL=ON
 config="$out/build/config.h"
-for feature in HAVE_LIBZ HAVE_LIBBZ2 HAVE_LIBLZMA HAVE_LIBZSTD HAVE_LIBEXPAT HAVE_LIBCRYPTO HAVE_ICONV; do
+for feature in HAVE_LIBZ HAVE_LIBBZ2 HAVE_LIBLZMA HAVE_LIBZSTD HAVE_LIBEXPAT HAVE_LIBCRYPTO HAVE_ICONV HAVE_PKCS5_PBKDF2_HMAC_SHA1 ARCHIVE_CRYPTO_MD5_OPENSSL ARCHIVE_CRYPTO_SHA1_OPENSSL ARCHIVE_CRYPTO_SHA256_OPENSSL ARCHIVE_CRYPTO_SHA384_OPENSSL ARCHIVE_CRYPTO_SHA512_OPENSSL ARCHIVE_CRYPTO_RMD160_OPENSSL; do
     grep -Fx "#define $feature 1" "$config"
 done
 if grep -E '^#define (HAVE_WAITPID|HAVE_FORK|HAVE_VFORK|HAVE_POSIX_SPAWNP|HAVE_LIBLZ4|HAVE_LIBLZO2) ' "$config"; then exit 1; fi
