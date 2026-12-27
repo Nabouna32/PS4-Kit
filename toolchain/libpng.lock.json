@@ -1,0 +1,11 @@
+{
+  "version": "1.6.59",
+  "archive": "libpng-1.6.59.tar.xz",
+  "url": "https://github.com/pnggroup/libpng/releases/download/v1.6.59/libpng-1.6.59.tar.xz",
+  "sha256": "d80dd2a38a37f803cb9b6ac7b14bd6e74ddc3b654780a8380bdf93523fdb4389",
+  "license_sha256": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526",
+  "notice_sha256": {
+    "LICENSES/MIT-0.txt": "8876cdca96eb380d16d5ea32bf4529d85e87dedc7765ae2861a9bec7f34acbed",
+    "LICENSES/MIT.txt": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+  }
+}

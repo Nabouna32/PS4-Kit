@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.50 | Dernière mise à jour : 2026-12-27 22:45 (Europe/Paris)
+> Version : 1.51 | Dernière mise à jour : 2026-12-27 22:51 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [libpng 1.6.59 statique](docs/images.md#-libpng-1659-statique) : fournisseur générique avec zlib 1.4 exacte, SSE x86 compilée, témoin RGBA hôte et D/R relocalisés.
 - [librtmp 2.6 requalifié](docs/network-contract.md#-librtmp-26--api-0x020300-client-statique) : OpenSSL/zlib 1.4 exacts, témoins RTMP/RTMPS client et OELF relocalisés, confiance inchangée.
 - [libcurl 8.24.0 requalifié](docs/network-contract.md) : OpenSSL/zlib 1.4 exacts, HTTP1/H2 loopback et D/R relocalisés, PC/CMake/curl-config ; aucun remplacement historique SMB/NTLM.
 - [libbluray 1.5.0 requalifié](docs/video-codecs.md#-libbluray-statique-150) : fermeture libxml2/zlib 1.4 exacte, neuf témoins BDMV synthétiques et OELF D/R relocalisés, aucun lecteur physique ni protection.
