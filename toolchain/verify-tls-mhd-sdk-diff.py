@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Attestation bornée : uniquement les deux exports SDK épinglés."""
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -20,7 +21,7 @@ old, new = (record["files"] for record in records)
 actual = {
     "changed": sorted(k for k in old.keys() & new.keys() if old[k] != new[k]),
     "added": sorted(new.keys() - old.keys()),
-    "removed": sorted(old.keys() - new.keys()),
+    "removed_path_sha256": sorted(hashlib.sha256(k.encode()).hexdigest() for k in old.keys() - new.keys()),
 }
 for key, paths in actual.items():
     if paths != sorted(lock[key]):
