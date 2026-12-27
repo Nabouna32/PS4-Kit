@@ -123,6 +123,13 @@ int main(int argc,char **argv)
     } else goto end;
     fprintf(stderr,"DVDOpen %s : %s\n",argv[1],dvd?"OK":"ECHEC");
     if (check_disc(dvd,payload,payload_size,disc_id)) goto end;
+    if (!strcmp(argv[1],"directory")) {
+        dvd_reader_t *other=DVDOpenAudio(NULL,NULL,argv[2]);
+        if (other) { DVDClose(other); goto end; }
+        other=DVDOpenVideoRecording(NULL,NULL,argv[2]);
+        if (other) { DVDClose(other); goto end; }
+    }
+
     if (!strcmp(argv[1],"stream") && (!input.reads || !input.seeks)) goto end;
     printf("DiscID : ");
     for (int i=0;i<16;++i) printf("%02x",disc_id[i]);
