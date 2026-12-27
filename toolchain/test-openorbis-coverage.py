@@ -20,6 +20,9 @@ class Coverage(unittest.TestCase):
         with api["REFERENCE"].open(encoding="utf-8", newline="") as stream:
             rows = [tuple(row) for row in csv.reader(stream, delimiter="\t")][1:]
         check(rows)
+        for state, path, _ in rows:
+            if state in ("hors export", "hors runtime LLVM 22", "annexe stb"):
+                self.assertEqual(api["excluded_state"](path), state, path)
         stubs = [row for row in rows if row[1].startswith("lib/") and row[1].endswith(".so")]
         self.assertEqual(len(stubs), 422)
         self.assertTrue(all(state == "identique" and path == target for state, path, target in stubs))
