@@ -58,11 +58,12 @@ if [ "$mode" != host ]; then
     sed -i 's|^Libs.private:.*|Libs.private: -lSceNet|' "$pc"
 fi
 mkdir -p "$prefix/share/licenses"
+cp "$toolchain/libnfs-config.cmake" "$prefix/lib/cmake/libnfs/"
 cp "$source/COPYING" "$source/LICENCE-BSD.txt" "$source/LICENCE-LGPL-2.1.txt" "$prefix/share/licenses/"
 cp "$toolchain/libnfs-8.0.1-fd.patch" "$prefix/share/"
 cp "$runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
 printf '%s\n' "$mode" > "$prefix/share/libnfs-profile"
-printf '%s\n' 'NFSv3 NFSv4.0 NFSv4.2 (API, exécution cible non validée)' 'TLS=OFF' 'MULTITHREADING=OFF' > "$prefix/share/libnfs-capabilities"
+printf '%s\n' 'Release amont : 8.0.1 ; version CMake/pkg-config : 18.1.0 ; ABI SONAME 18' 'NFSv3 NFSv4.0 NFSv4.2 (API, exécution cible non validée)' 'TLS=OFF' 'MULTITHREADING=OFF' > "$prefix/share/libnfs-capabilities"
 cat > "$prefix/share/libnfs-source.sha256" <<'EOF'
 # https://github.com/sahlberg/libnfs/releases/tag/libnfs-8.0.1
 # tag annoté 4fadd0b27bfc1133e81684bd107c44f87c805056 (non signé)
@@ -82,6 +83,6 @@ EOF
     find . -type f ! -path './share/libnfs-artifacts.sha256' -print0 | sort -z | xargs -0 sha256sum > share/libnfs-artifacts.sha256
 )
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
-pkg-config --exact-version=8.0.1 libnfs
+pkg-config --exact-version=18.1.0 libnfs
 pkg-config --static --cflags --libs libnfs
 printf 'Préfixe autonome libnfs : %s\n' "$prefix"

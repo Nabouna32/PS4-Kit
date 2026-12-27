@@ -154,3 +154,42 @@
  			freeaddrinfo(ai);
  			return -1;
  		}
+--- a/lib/libnfs.c
++++ b/lib/libnfs.c
+@@ -372,18 +372,25 @@
+ 		} else {
+ 			nfs_set_readdir_max_buffer_size(nfs, atoi(val), atoi(val));
+ 		}
++        } else if (nfs->rpc && !strcmp(arg, "xprtsec")) {
+ #ifdef HAVE_TLS
+-	} else if (nfs->rpc && !strcmp(arg, "xprtsec")) {
+-		if (!strcmp(val, "none")) {
+-			nfs_set_xprtsecurity(nfs, RPC_XPRTSEC_NONE);
+-		} else if (!strcmp(val, "tls")) {
+-			nfs_set_xprtsecurity(nfs, RPC_XPRTSEC_TLS);
+-		} else  if (!strcmp(val, "mtls")) {
+-			nfs_set_xprtsecurity(nfs, RPC_XPRTSEC_MTLS);
+-		} else {
+-			nfs_set_error(nfs, "Unknown/unsupported xprtsec type : %s", val);
+-			return -1;
+-		}
++                if (!strcmp(val, "none")) {
++                        nfs_set_xprtsecurity(nfs, RPC_XPRTSEC_NONE);
++                } else if (!strcmp(val, "tls")) {
++                        nfs_set_xprtsecurity(nfs, RPC_XPRTSEC_TLS);
++                } else if (!strcmp(val, "mtls")) {
++                        nfs_set_xprtsecurity(nfs, RPC_XPRTSEC_MTLS);
++                } else {
++                        nfs_set_error(nfs, "Unknown/unsupported xprtsec type : %s", val);
++                        return -1;
++                }
++#else
++                /* An explicit plaintext request is supported. Never convert
++                 * a requested secure transport into a plaintext connection. */
++                if (strcmp(val, "none")) {
++                        nfs_set_error(nfs, "RPC-with-TLS unavailable; xprtsec=%s refused", val);
++                        return -1;
++                }
+ #endif /* HAVE_TLS */
+ #ifdef HAVE_LIBKRB5
+ 	} else if (nfs->rpc && !strcmp(arg, "sec")) {
