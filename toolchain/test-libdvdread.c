@@ -78,11 +78,14 @@ static int check_disc(dvd_reader_t *dvd, const unsigned char *payload, size_t le
     ssize_t blocks=(ssize_t)(len/DVD_VIDEO_LB_LEN);
     if (!dvd || len%DVD_VIDEO_LB_LEN || blocks<3 || DVDDiscID(dvd,disc_id) != 0)
         goto end;
+    fprintf(stderr,"DVDDiscID : OK\n");
     vmg=ifoOpen(dvd,0); vts=ifoOpen(dvd,1);
     if (!vmg || !vmg->tt_srpt || vmg->tt_srpt->nr_of_srpts!=1 ||
         !vts || !vts->vtsi_mat || !vts->vts_pgcit || vts->vts_pgcit->nr_of_pgci_srp<1)
         goto end;
+    fprintf(stderr,"IFO structurés : OK\n");
     if (info(dvd,0,"DVDVIDEO-VMG",3) || info(dvd,1,"DVDVIDEO-VTS",6)) goto end;
+    fprintf(stderr,"IFO signatures : OK\n");
     vob=DVDOpenFile(dvd,1,DVD_READ_TITLE_VOBS);
     if (!vob || DVDFileSize(vob)!=blocks ||
         DVDReadBlocks(vob,0,3,readback)!=3 || memcmp(readback,payload,sizeof(readback)) ||
@@ -98,31 +101,38 @@ end:
 
 int main(int argc,char **argv)
 {
-    if (argc!=4 || DVDREAD_VERSION!=70101) return 1;
+    if (argc!=5 || DVDREAD_VERSION!=70101) return 1;
     size_t payload_size=0,image_size=0;
-    unsigned char *payload=read_file(argv[3],&payload_size);
-    unsigned char *image=read_file(argv[2],&image_size);
-    unsigned char dir_id[16],image_id[16],stream_id[16];
+    unsigned char *payload=read_file(argv[4],&payload_size);
+    unsigned char *image=NULL;
+    unsigned char disc_id[16];
     dvd_reader_t *dvd=NULL;
     int status=1;
-    MemoryInput input={image,image_size,0,0,0};
+    MemoryInput input={NULL,0,0,0,0};
     dvd_reader_stream_cb callbacks={mem_seek,mem_read,NULL};
-    if (!payload || !image) goto end;
-    dvd=DVDOpen(argv[1]);
-    if (check_disc(dvd,payload,payload_size,dir_id)) goto end;
-    DVDClose(dvd); dvd=NULL;
-    dvd=DVDOpen(argv[2]);
-    if (check_disc(dvd,payload,payload_size,image_id) || memcmp(dir_id,image_id,16)) goto end;
-    DVDClose(dvd); dvd=NULL;
-    dvd=DVDOpenStream(&input,&callbacks);
-    if (check_disc(dvd,payload,payload_size,stream_id) || memcmp(dir_id,stream_id,16)
-        || !input.reads || !input.seeks) goto end;
+    if (!payload) goto end;
+    if (!strcmp(argv[1],"directory")) {
+        dvd=DVDOpen(argv[2]);
+    } else if (!strcmp(argv[1],"image")) {
+        dvd=DVDOpen(argv[3]);
+    } else if (!strcmp(argv[1],"stream")) {
+        image=read_file(argv[3],&image_size);
+        if (!image) goto end;
+        input.data=image; input.size=image_size;
+        dvd=DVDOpenStream(&input,&callbacks);
+    } else goto end;
+    fprintf(stderr,"DVDOpen %s : %s\n",argv[1],dvd?"OK":"ECHEC");
+    if (check_disc(dvd,payload,payload_size,disc_id)) goto end;
+    if (!strcmp(argv[1],"stream") && (!input.reads || !input.seeks)) goto end;
+    printf("DiscID : ");
+    for (int i=0;i<16;++i) printf("%02x",disc_id[i]);
+    puts("");
     status=0;
 end:
     if (dvd) DVDClose(dvd);
     free(payload); free(image);
-    printf("DVDread %s : dossier/image/flux, blocs VOB=%zu, callbacks %u/%u (%s)\n",
-           DVDREAD_VERSION_STRING,payload_size/DVD_VIDEO_LB_LEN,input.reads,input.seeks,
+    printf("DVDread %s : %s, blocs VOB=%zu, callbacks %u/%u (%s)\n",
+           DVDREAD_VERSION_STRING,argv[1],payload_size/DVD_VIDEO_LB_LEN,input.reads,input.seeks,
            status?"ECHEC":"OK");
     return status;
 }

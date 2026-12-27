@@ -55,16 +55,58 @@
 +#else
 @@ -376,0 +387 @@
 +#endif /* DVDREAD_NO_CSS */
-@@ -437,0 +449 @@
+@@ -389,0 +401 @@
 +#ifndef DVDREAD_NO_CSS
-@@ -438,0 +451 @@
+@@ -428,0 +441,18 @@
++#else
++/* This profile deliberately supports DVD-Video only. An explicit path or
++ * stream is not a valid DVD until the ordinary VMG IFO is verified. */
++static dvd_reader_t *DVDReadVideoOnly(dvd_reader_t *ctx, int caller_fs)
++{
++  ifo_handle_t *ifo = ifoOpen(ctx, 0);
++  int valid = ifo && ifo->vmgi_mat && ifo->tt_srpt && ifo->tt_srpt->nr_of_srpts > 0;
++  if (ifo) ifoClose(ifo);
++  if (!valid) {
++    Log0(ctx, "A valid DVD-Video VMG/title table is required in this profile.");
++    if (caller_fs) ctx->fs = NULL; /* caller keeps its filesystem on failure */
++    DVDClose(ctx);
++    return NULL;
++  }
++  return ctx;
++}
++#endif /* DVDREAD_NO_CSS */
++
+@@ -437,0 +468 @@
++#ifndef DVDREAD_NO_CSS
+@@ -438,0 +470 @@
 +#endif
-@@ -519 +532 @@
+@@ -447,0 +480,8 @@
++
++#ifdef DVDREAD_NO_CSS
++  if (type != DVD_V) {
++    Log0(ctx, "DVD-Audio and DVD-VR are not enabled in this profile.");
++    free(ctx);
++    return NULL;
++  }
++#endif
+@@ -466,0 +507,3 @@
++#ifdef DVDREAD_NO_CSS
++    return DVDReadVideoOnly(ctx, 1);
++#else
+@@ -473,0 +517 @@
++#endif
+@@ -490,0 +535,3 @@
++#ifdef DVDREAD_NO_CSS
++    return DVDReadVideoOnly(ctx, 0);
++#else
+@@ -492,0 +540 @@
++#endif
+@@ -519 +567 @@
 -
 +#ifndef DVDREAD_NO_CSS
-@@ -529,0 +543 @@
+@@ -529,0 +578 @@
 +#endif /* DVDREAD_NO_CSS */
-@@ -535,0 +550,16 @@
+@@ -535,0 +585,16 @@
 +#ifdef DVDREAD_NO_CSS
 +  /* The unencrypted profile accepts explicit regular images and directories
 +   * only. Never inspect mount tables or substitute a physical device. */
@@ -79,11 +121,11 @@
 +  free(path);
 +  if (!ctx->rd)
 +    return DVDFreeContext(ctx);
-+  return ctx;
++  return DVDReadVideoOnly(ctx, 0);
 +#else
-@@ -737,0 +768 @@
+@@ -737,0 +803 @@
 +#endif /* DVDREAD_NO_CSS */
-@@ -754,0 +786,7 @@
+@@ -754,0 +821,7 @@
 +#ifdef DVDREAD_NO_CSS
 +  /* No implicit opening before DVDOpenCommon validates an explicit input. */
 +  (void)ppath;
@@ -91,9 +133,17 @@
 +  (void)stream_cb;
 +  return DVD_V;
 +#else
-@@ -799,0 +838 @@
+@@ -799,0 +873 @@
 +#endif /* DVDREAD_NO_CSS */
-@@ -1049,0 +1089 @@
+@@ -1049,0 +1124 @@
 +#ifndef DVDREAD_NO_CSS
-@@ -1106,0 +1147 @@
+@@ -1106,0 +1182 @@
 +#endif /* DVDREAD_NO_CSS */
+--- a/src/dvdread/dvd_reader.h
++++ b/src/dvdread/dvd_reader.h
+@@ -123,0 +124,5 @@
++ * In the build profile with libdvdcss explicitly disabled, this API accepts
++ * only DVD-Video with a valid VMG IFO through an explicit regular image,
++ * directory or caller-owned stream. Physical devices, implicit discovery,
++ * DVD-Audio, DVD-VR and decryption are not enabled.<br>
++ *
