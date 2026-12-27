@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.8 | Dernière mise à jour : 2026-12-27 19:06 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-27 19:22 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -179,3 +179,38 @@ Le préfixe fournit libsmb2.a, en-têtes (dont libsmb2-share-enum.h), notices, p
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026 : constructions host/Debug/Release avec SDK b72030c (LLVM 22.1.2) et OpenSSL 3.5.10 exact ; exécutions C/C++/CMake du témoin hors connexion (version, URL, refus niveau srvsvc invalide et hors connexion). [Injection](../toolchain/test-libsmb2-security.c) de défaillance RAND_bytes : trois étapes d'initialisation, tampon effacé, nonce libéré et challenge non publié ; échec de signature provoque callback SHUTDOWN sans mise en file. [Fixture réseau](../toolchain/test-libsmb2-loopback.c) sur 127.0.0.1/port éphémère, restrictions bind/connect au lien, vérification getsockname, processus enfant arrêté et réattendu. SMB 3.1.1 réel, identifiants synthétiques : echo signé, echo signé et chiffré/déchiffré, mauvais mot de passe refusé (STATUS_LOGON_FAILURE), IPC$ DCE/RPC srvsvc niveaux 0/1/2 (noms et champs vérifiés), fichier synthétique lu, seek, EOF et position négative refusée. Le serveur ne lit aucun système de fichiers utilisateur. Six OELF C/C++/CMake Debug/Release conformes puis six depuis préfixes relocalisés : traces exactes des archives libsmb2/libcrypto. Aucune connexion externe, aucun test PS4 réel, pas de preuve d'interopérabilité Samba/Windows. Voir [grille permanente](a-tester.md).
+
+
+## 🌐 libnfs statique : candidat 8.0.1 (#301)
+
+La [recette libnfs](../toolchain/build-libnfs.sh) verrouille la release amont [8.0.1](https://github.com/sahlberg/libnfs/releases/tag/libnfs-8.0.1) (17 novembre 2026), tag annoté 4fadd0b27bfc1133e81684bd107c44f87c805056, commit 504caa8c1c249da799b4a3bf88419f10b650e75b (non signés, aucune signature publiée). Archive codeload par commit et licences vérifiées SHA-256. Les métadonnées réelles de configure.ac/CMake/pkg-config sont **18.1.0**, bibliothèque libnfs.so.18.0.1 et ABI SONAME 18 amont ; ce n'est pas le numéro du tag. Ne jamais substituer la version d'un consommateur ancien API 5.x. LIBNFS_API_V2 et signatures read/pread v2, NFSv3, NFSv4.0 et NFSv4.2 sont compilés ; nfs_get_version indique le dialecte sélectionné (3/4/42), pas la version de la bibliothèque.
+
+### 🔒 Transport et limites
+
+Profil commun host/Orbis : pas de RPC-with-TLS, car l'amont exige GnuTLS et Linux kTLS (linux/tls.h, TCP_ULP/SOL_TLS/TLS_TX), non qualifié sur Orbis. xprtsec=none explicite accepté ; tls/mtls et autre valeur refusées avant reconnexion, aucun repli non chiffré. Le setter programmatique TLS n'est pas fourni par l'amont sans TLS (refus au lien). Kerberos/GSSAPI absents : demande URL refusée, et nfs_set_security protégé par le [patch](../toolchain/libnfs-8.0.1-fd.patch) qui mémorise l'exigence (API void conservée), refuse connexion/montage/mise en file et termine le transport plaintext s'il existe. Ne jamais interpréter l'absence de retour du setter comme acceptation de la sécurité. La branche de service multithread amont (sémaphores POSIX) n'est pas qualifiée Orbis et reste explicitement désactivée ; interfaces sync et async sans thread interne. Un consommateur qui veut NFS non chiffré doit l'avoir choisi, aucun repli implicite d'une exigence de protection.
+
+Le patch applique aussi le [contrat FD opt-in](sdk-llvm22.md) aux sockets POSIX : FD_CLOEXEC et O_NONBLOCK réellement observés sur TCP, non-héritage sur UDP, contrôle répété après dup2. Refus explicite avant connect, fermeture bornée. Aucun numéro sceNet inventé. Le client amont tente les ports source réservés : les sondes hôtes refusent ces binds, sans élévation de privilège, et ne vérifient que le chemin valide avec port source non privilégié. Un serveur exigeant des ports réservés relève d'une qualification séparée.
+
+### 📦 Préparer le candidat
+
+```bash
+./toolchain/build-libnfs.sh "$MODE" "$SDK" "$NFS_ARCHIVE" "$OUTPUT"
+./toolchain/test-libnfs.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags --libs libnfs
+```
+
+```cmake
+find_package(libnfs 18.1.0 EXACT CONFIG REQUIRED
+             PATHS "${NFS_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE libnfs::nfs)
+```
+
+Le préfixe fournit libnfs.a, en-têtes API v2, manifestes source/profil/capacités, patch et notice FD, métadonnées relatives, SceNet explicitement dans la fermeture statique Orbis. Le fournisseur CMake refuse les profils incompatibles. Bibliothèque LGPL-2.1-or-later et fichiers protocoles générés BSD simplifiée ; préserver sources correspondantes, modifications, notices et possibilité de relier le consommateur avec bibliothèque modifiée avant toute distribution statique. Utilitaires/exemples GPL non construits ni distribués. Ne pas promouvoir ce candidat dans l'option combinée PS4_KIT_NETFS avant sa qualification.
+
+### 🧪 État de qualification du candidat
+
+Sur WSL le 27 décembre 2026, hôte/Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Le [témoin initial](../toolchain/test-libnfs.c) a contrôlé version de dialecte 3/4/42, URL et refus TLS/mTLS, erreur GSSAPI et montage/connexion/mise en file refusés sans socket. [Fixture RPC de qualification](../toolchain/test-libnfs-loopback.c) déjà exécutée sur 127.0.0.1 et port éphémère, bind/connect restreints ; données synthétiques sans fichier utilisateur. Injection F_GETFL refusée avant connect, FD fermé, non-héritage/non-blocage relus sur connexion positive. NFSv3 lecture zero-copy à différents offsets (8 puis 4 octets, canaris intacts, EOF), NFS3ERR_ACCES ; NFSv4.0 COMPOUND PUTROOTFH/GETFH et NFSv4.2 minorversion encodée avec refus OP_NOT_IN_SESSION (fixture sans gestion de session, pas de montage 4.2 prouvé).
+
+[Témoin de consommation ordinaire](../toolchain/test-libnfs-consumer.c) C/C++/CMake hôte sans socket, six OELF D/R puis six depuis préfixes relocalisés : conformes. Le contrôle complémentaire de limites de réponse READ et le contrôle complet final ne sont pas exécutés ; statut du lot en brouillon, aucun résultat anticipé. Qualification de montage NFSv3/v4/4.2 complet, transport réel Orbis/FD (#357), option NETFS combinée et intégration des applications restent ouverts. Aucun test PS4 réel, aucun accès à un partage utilisateur.
