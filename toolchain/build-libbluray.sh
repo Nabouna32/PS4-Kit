@@ -12,7 +12,7 @@ toolchain=$(cd "$(dirname "$0")" && pwd)
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
 test "$(python3 "$meson" --version)" = 1.12.1
-for pair in "udfread:$udf" "freetype:$ft" "fontconfig:$fc" "expat:$expat" "libxml2:$xml"; do
+for pair in "libudfread:$udf" "freetype:$ft" "fontconfig:$fc" "expat:$expat" "libxml2:$xml"; do
     name=${pair%%:*}; root=${pair#*:}
     grep -Fx "$mode" "$root/share/$name-profile"
     (cd "$root"; sha256sum --quiet -c "share/$name-artifacts.sha256")
