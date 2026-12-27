@@ -61,3 +61,30 @@ for lang in c cpp; do
         sha256sum "$name.oelf"
     fi
 done
+# Qualifier aussi la configuration CMake importée et relocalisable.
+mkdir "$out/consumer"
+cp "$toolchain/test-openssl.c" "$out/consumer/probe.c"
+cat > "$out/consumer/CMakeLists.txt" <<'EOF'
+cmake_minimum_required(VERSION 3.20)
+project(openssl_consumer LANGUAGES C)
+set(OPENSSL_USE_STATIC_LIBS TRUE)
+find_package(OpenSSL 3.5.10 EXACT CONFIG REQUIRED PATHS "${OPENSSL_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+add_executable(probe probe.c)
+target_compile_features(probe PRIVATE c_std_11)
+target_link_libraries(probe PRIVATE OpenSSL::SSL)
+EOF
+args=()
+if [ "$mode" != host ]; then
+    args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
+else
+    args+=("-DCMAKE_C_COMPILER=clang-22")
+fi
+cmake -S "$out/consumer" -B "$out/build" -G Ninja "${args[@]}" "-DOPENSSL_PREFIX=$prefix"
+cmake --build "$out/build"
+if [ "$mode" = host ]; then
+    timeout 30 "$out/build/probe" "$out/server.pem" "$out/server.key" "$out/trusted.pem" "$out/foreign.pem" "$out/bad.pem"
+else
+    OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$out/build/probe" -out="$out/probe-cmake.oelf" --eboot "$out/probe-cmake.eboot" --paid 0x3800000000000055 >/dev/null
+    cmake -DOELF="$out/probe-cmake.oelf" -P "$sdk/cmake/check-oelf.cmake"
+    sha256sum "$out/probe-cmake.oelf"
+fi

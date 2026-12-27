@@ -60,6 +60,16 @@ for name in openssl libssl libcrypto; do
     grep -Fx "prefix=$prefix" "$pc"
     sed -i 's|^prefix=.*$|prefix=${pcfiledir}/../..|' "$pc"
 done
+# libcrypto BIO utilise getaddrinfo : la libc Orbis appelle sceNetGetDnsInfo.
+if [ "$mode" != host ]; then
+    llvm-readelf-22 --dyn-syms "$sdk/lib/libSceNet.so" | grep -E '[[:space:]]sceNetGetDnsInfo$'
+    pc="$prefix/lib/pkgconfig/libcrypto.pc"
+    grep -Fx 'Libs.private: -lz -pthread' "$pc"
+    sed -i 's/^Libs.private: -lz -pthread$/Libs.private: -lz -pthread -lSceNet/' "$pc"
+    config="$prefix/lib/cmake/OpenSSL/OpenSSLConfig.cmake"
+    grep -Fx '  set(OPENSSL_LIBCRYPTO_DEPENDENCIES -lz -pthread)' "$config"
+    sed -i 's/^  set(OPENSSL_LIBCRYPTO_DEPENDENCIES -lz -pthread)$/  set(OPENSSL_LIBCRYPTO_DEPENDENCIES -lz -pthread -lSceNet)/' "$config"
+fi
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
 mkdir -p "$prefix/share/licenses"
 printf '%s  %s\n' 7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a "$source/LICENSE.txt" | sha256sum -c -
