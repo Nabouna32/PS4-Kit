@@ -45,7 +45,7 @@ export AR=llvm-ar-22 RANLIB=llvm-ranlib-22 NM=llvm-nm-22
 (
     cd "$out/build"
     perl "$source/Configure" "$target" "$flags" --prefix="$prefix" --openssldir="$runtime" --libdir=lib \
-        no-shared no-module no-dso no-async no-tests no-apps zlib
+        no-shared no-module no-dso no-async no-devcryptoeng no-tests no-apps zlib
     for feature in OPENSSL_NO_DSO OPENSSL_NO_ASYNC; do
         grep -E "define $feature([[:space:]]|$)" include/openssl/configuration.h
     done
