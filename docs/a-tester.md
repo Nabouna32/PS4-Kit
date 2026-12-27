@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.18 | Dernière mise à jour : 2026-12-27 17:45 (Europe/Paris)
+> Version : 1.19 | Dernière mise à jour : 2026-12-27 17:51 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -25,6 +25,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **WebP** — Avec `WEBP_ARCHIVE`, lancer les [sondes image](../samples/image/) C et C++ en Debug et Release. Attendre 0 pour les quatre essais. Le témoin sans perte doit restituer un pixel rouge et un vert opaques. Voir les [codes de retour](sdk-llvm22.md).
 - [ ] ⚪ **SDL2_image** — Lancer les [sondes C et C++](../samples/image/) en Debug et Release. Attendre 0 pour les quatre essais. Les sondes vérifient la version, l’initialisation PNG et JPEG, deux pixels PNG, un pixel JPEG avec tolérance et le refus d’un PNG tronqué. Voir les [codes de retour](sdk-llvm22.md).
 - [ ] ⚪ **Décodage SDL2_image** — Dans une application de contrôle, charger un PNG transparent et un JPEG avec IMG_Load. Vérifier dimensions, couleurs et transparence du PNG. Libérer les surfaces puis vérifier le refus d’un fichier vide.
+- [ ] ⚪ **bzip2** — Préparer les [sondes C et C++](sdk-llvm22.md), lancer en Debug/Release. Attendre 0 pour compression/décompression buffer, streaming concaténé, refus CRC/troncature/capacité/allocation et stdio sur fichier synthétique temporaire autorisé. Relever erreurs, durée et ressources.
 - [ ] ⚪ **Expat** — Préparer les [sondes XML](sdk-llvm22.md), lancer en Debug/Release. Attendre 0 pour parsing incrémental UTF-8/namespace, suspension/reprise, DTD interne, refus XML/entités externes/amplification et entropie explicite. Relever erreurs et ressources sans journaliser le sel, aucun fichier/service externe. Ne simuler aucun succès d’entropie et ne provoquer aucune panne réelle du système.
 - [ ] ⚪ **SQLite** — Préparer une application issue du [témoin SQL](sdk-llvm22.md) sur une base synthétique dans un répertoire autorisé neuf. Exécuter Debug/Release : WAL, lecture et second écrivain BUSY, rollback/commit, refus SQL/chemin/contrainte, FTS/JSON/RTree/math/Session, intégrité, réouverture et lecture d’une base synthétique créée avec une version antérieure. Exiger code 0, relever fsync/verrous/erreurs ; ne jamais utiliser une base utilisateur.
 - [ ] ⚪ **Zstandard** — Préparer les [sondes C et C++](sdk-llvm22.md), lancer en Debug/Release. Attendre 0 pour compression/décompression, streaming deux workers, erreur de capacité, troncature/checksum et dictionnaire (refus sans celui-ci). Relever erreurs, durée et ressources, sans assimiler liaison à vraie exécution.
