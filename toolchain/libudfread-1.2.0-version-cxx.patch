@@ -1,0 +1,15 @@
+--- a/src/udfread-version.h.in
++++ b/src/udfread-version.h.in
+@@ -46,6 +46,12 @@
+  *  Get library version
+  *
+  */
++#ifdef __cplusplus
++extern "C" {
++#endif
+ UDF_PUBLIC void udfread_get_version(int *major, int *minor, int *micro);
++#ifdef __cplusplus
++}
++#endif
+ 
+ #endif /* UDFREAD_VERSION_H_ */
