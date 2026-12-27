@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.37 | Dernière mise à jour : 2026-12-27 23:00 (Europe/Paris)
+> Version : 1.38 | Dernière mise à jour : 2026-12-27 23:13 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -298,6 +298,22 @@ target_link_libraries(application PRIVATE Freetype::Freetype)
 ```
 
 Consommation hôte C/C++/CMake 3/3 : bibliothèque 2.15.0 effective, famille DejaVu Sans, PostScript DejaVuSans, glyphes « A » et « é », bitmap rendu via sonde canonique. Police système libre autorisée DejaVu Sans (SHA-256 b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c, notice distribution vérifiée, aucun fichier de police commité). D/R compilés, six OELF puis six depuis préfixes relocalisés 117 fichiers chacun ; PC/CMake et manifeste contrôlés. Aucun test PS4 réel, préfixes optionnels distincts du SDK actif.
+
+### 🔤 HarfBuzz 15.2.0 : étape intermédiaire du profil typographique riche
+
+Sources officielles 15.2.0 et Meson 1.12.1 verrouillées ; quatre archives statiques (core, vector, raster CPU, subset) avec FreeType backend, PNG et zlib actifs. GPU, ICU, Graphite, Fontations/Rust, Cairo, GLib, outils et autres modules non qualifiés désactivés explicitement. Les fichiers PC amont sont normalisés : versions exactes, chemins relatifs et disposition lib/pkgconfig identique H/D/R. CMake n'expose que les quatre archives installées (pas de cible ICU inexistante).
+
+```bash
+./toolchain/build-harfbuzz.sh "$MODE" "$SDK" "$HARFBUZZ_ARCHIVE" "$MESON_SCRIPT" "$FT_BOOTSTRAP" "$ZLIB_PREFIX" "$BZIP2_PREFIX" "$PNG_PREFIX" "$BROTLI_PREFIX" "$OUTPUT"
+./toolchain/package-harfbuzz.sh "$MODE" "$OUTPUT" "$FT_BOOTSTRAP" "$ZLIB_PREFIX" "$BZIP2_PREFIX" "$PNG_PREFIX" "$BROTLI_PREFIX"
+./toolchain/test-harfbuzz.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$FT_BOOTSTRAP" "$ZLIB_PREFIX" "$BZIP2_PREFIX" "$PNG_PREFIX" "$BROTLI_PREFIX" "$CREATE_FSELF"
+# Ajouter une police DejaVu Sans autorisée en dernier argument pour MODE=host.
+```
+
+Hôte C/C++/CMake 3/3 deux fois (préfixe initial et relocalisé) : texte latin office 4 glyphes, arabe 3 glyphes et clusters directionnels, SVG 310 octets, PDF 608 octets, raster A8 22×24 et 232 pixels non nuls, peinture BGRA32 et aller-retour PNG 458 octets pixel exact, sous-ensemble 2 glyphes avec exclusions vérifiées. Police DejaVu Sans SHA b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c, notice locale, aucune police committée. D/R six OELF puis six depuis préfixes relocalisés, dix archives de provenance exacte. 59 fichiers par profil ; manifestes H 64121122999b9a0977d26a1a7c5dfef5c1836915d518b0ee0f0df36310784991, D f41c20a8622afe973a393e63505550605ff8de1c1373bb66c168c311b8d5c5e5, R 36ddbdf9c55a7616e7998c5cbb7ef19cbb64f31b67c13b456ef0d22af62084ec. Notices Old MIT et ms-use conservées.
+
+> [!WARNING]
+> Intermédiaire de compilation uniquement : `HARFBUZZ_ALLOW_BOOTSTRAP=TRUE` et `FREETYPE_FEATURE_PROFILE=rich-bootstrap` requis pour import CMake. Identité SHA du manifeste Bootstrap et empreinte normalisée de tous les headers FreeType (seule macro USE_HARFBUZZ normalisée) attestées. Le futur couple final devra lier FreeType avec HarfBuzz activé, sans conserver l'archive bootstrap, et vérifier la fermeture statique cyclique H/D/R. Aucune exécution PS4 réelle ni promotion applicative.
 
 ### 🔁 Profil riche intermédiaire : bootstrap sans HarfBuzz
 
