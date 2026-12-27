@@ -27,6 +27,7 @@ check() {
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
+        python3 -B "$toolchain/check-oelf-dynamic.py" "$binary.oelf"
     fi
 }
 for std in c++17 c++20; do
