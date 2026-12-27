@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.25 | Dernière mise à jour : 2026-12-27 19:06 (Europe/Paris)
+> Version : 1.26 | Dernière mise à jour : 2026-12-27 19:28 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -31,6 +31,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **CPython** — Préparer le [témoin d'intégration](sdk-llvm22.md) avec le ZIP standard du profil et son chemin autorisé explicite. Exécuter deux cycles en Debug/Release ; attendre code 0, imports, compression et refus de flux invalides, XML, SQLite, SSLContext/hash, threading, ressources ZIP/sysconfig, refus _ctypes/extension dynamique. Relever mémoire, durée, erreurs et journaux. Vérifier séparément les fichiers/chemins, sockets/TLS vers un serveur local autorisé, délais et fermeture, droits et ressources standard ; aucune extension native non qualifiée. Prérequis migration : [#357](https://github.com/Nabouna32/PS4-Kit/issues/357), aucune exemption globale des descripteurs.
 - [ ] ⚪ **SQLite** — Préparer une application issue du [témoin SQL](sdk-llvm22.md) sur une base synthétique dans un répertoire autorisé neuf. Exécuter Debug/Release : WAL, lecture et second écrivain BUSY, rollback/commit, refus SQL/chemin/contrainte, FTS/JSON/RTree/Geopoly/math/Session, temporaire mémoire, mmap_size, intégrité, réouverture et lecture d’une base synthétique créée avec une version antérieure. Exiger code 0, relever fsync/verrous/erreurs ; ne jamais utiliser une base utilisateur.
 - [ ] ⚪ **SQLite VFS** — Dans un répertoire physique autorisé avec deux bases synthétiques, vérifier le résultat de HAS_MOVED avant/après déplacement contrôlé et restauration, le refus d'une identité inconnue, deux écrivains et récupération du journal après arrêt contrôlé de l'application de test. Vérifier l'intégrité, le contenu avant/après et relever stat/fstat (device/inode), erreurs, mémoire et délais. N'utiliser aucun fichier utilisateur ni provoquer d'arrêt système ; ne cocher que les cas réellement observés.
+- [ ] ⚪ **Brotli** — Construire le [témoin](sdk-llvm22.md) en Debug/Release ; attendre code 0 pour versions, compression/décompression identiques, flux vide et streaming. Relever durée, ressources et erreurs. Aucun réseau ni fichier utilisateur.
 - [ ] ⚪ **Zstandard** — Préparer les [sondes C et C++](sdk-llvm22.md), lancer en Debug/Release. Attendre 0 pour compression/décompression, streaming deux workers, erreur de capacité, troncature/checksum et dictionnaire (refus sans celui-ci). Relever erreurs, durée et ressources, sans assimiler liaison à vraie exécution.
 - [ ] ⚪ **liblzma** — Préparer les [sondes C et C++](sdk-llvm22.md) et lancer en Debug/Release. Attendre 0 pour compression/décompression, refus des entrées invalides et limitations mémoire, réinitialisations multithread. Relever les erreurs et la durée ; distinguer lien et vraie exécution.
 - [ ] ⚪ **Pixels** — Exécuter [les 16 conversions](../toolchain/test-pixels.c) en debug et release. Attendre un retour nul, des marges intactes et le refus des chevauchements ([#249](https://github.com/Nabouna32/PS4-Kit/issues/249)).

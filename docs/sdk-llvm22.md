@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.27 | Dernière mise à jour : 2026-12-27 18:45 (Europe/Paris)
+> Version : 1.28 | Dernière mise à jour : 2026-12-27 19:28 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -572,3 +572,32 @@ Sur WSL le 27 décembre 2026, hôte exact 3.14.11 et versions Kit précitées (z
 
 > [!WARNING]
 > Le build configure les modules statiques compatibles à la liaison ; ce n'est pas une validation des comportements matériels. _ctypes, _multiprocessing, _posixshmem/_posixsubprocess, curses, dbm/gdbm, readline et Tk sont désactivés (closures, services, dépendances ou UI non qualifiés) ; _uuid reste absent sur Orbis, éventuel supplément hôte sans preuve cible. Test modules et chargement d'extensions dynamiques omis. Les capacités des modules socket, FD, chemins, mmap, processus/permissions et les ressources standard (certificats/TZ externes) restent à vérifier selon le système réel ; ne jamais masquer un échec système ni supposer qu'un add-on binaire fonctionne. **La promotion vers un consommateur dont le port requiert des sémantiques Orbis particulières est bloquée par [#357](https://github.com/Nabouna32/PS4-Kit/issues/357)**. Les primitives socket (non-blocage, flags de création) et descripteurs/FileIO (héritage, EINVAL, lecture ZIP) exigent un contrat générique justifié et une requalification. Ne pas adopter de constante de socket non qualifiée, ignorer globalement _Py_set_inheritable ni exempter des fichiers sans contrôle ; une politique applicative explicite conserve les erreurs et droits. Chaque consommateur valide ensuite ses extensions et son cycle de vie avant migration. Les essais matériels restent tous ⚪ dans la [grille permanente](a-tester.md).
+
+
+## 🗜️ Brotli statique 1.2.1 (#362)
+
+Le [fournisseur Brotli](../toolchain/build-brotli.sh) fournit l'encodeur, le décodeur et le dictionnaire commun pour les protocoles et fichiers compressés, sans CLI. [Version officielle 1.2.1](https://github.com/google/brotli/releases/tag/v1.2.1) (21 octobre 2026), commit db24a98aed38a16de78cc05ca15cdd8dc2a0d92d et archive codeload verrouillés par SHA-256, commit non signé (aucun asset source signé). Licence MIT vérifiée et conservée. Ne pas dupliquer ces trois archives dans chaque recette consommatrice.
+
+### 📦 Préfixe et consommation
+
+Préparer Bash, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Construire chaque profil dans un répertoire neuf hors export SDK actif, contrôles et métadonnées relocalisables.
+
+```bash
+./toolchain/build-brotli.sh "$MODE" "$SDK" "$BROTLI_ARCHIVE" "$OUTPUT"
+./toolchain/test-brotli.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags --libs libbrotlienc libbrotlidec
+```
+
+```cmake
+find_package(brotli 1.2.1 EXACT CONFIG REQUIRED
+             PATHS "${BROTLI_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE brotli::brotlienc brotli::brotlidec)
+```
+
+Le préfixe fournit libbrotlicommon.a/libbrotlidec.a/libbrotlienc.a, en-têtes, notices, fichiers pkg-config relatifs et configuration CMake profilée. Un consommateur qui décompresse seulement peut lier brotli::brotlidec et sa dépendance commune, sans imposer l'encodeur. La fermeture statique inclut math. Le paquet refuse les profils CMake incompatibles, les sondes contrôlent les archives effectivement liées et l'inventaire SHA-256. Respecter les notices MIT avant redistribution.
+
+### 🧪 Qualification
+
+Sur WSL le 27 décembre 2026, hôte/Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte C/C++/CMake du [témoin](../toolchain/test-brotli.c) vérifient les versions exactes, compression/décompression d'octets synthétiques 8 Kio, flux vide et streaming en blocs de tailles différentes, identités des contenus. Six OELF C/C++/CMake Debug/Release, puis six depuis préfixes relocalisés, conformes ; trace exacte des trois archives. Pas de test PS4 réel, pas de test de flux malformé dans cette qualification. Voir [grille permanente](a-tester.md). Intégration libcurl à qualifier dans #361.
