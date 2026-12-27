@@ -105,6 +105,7 @@ int main(int argc,char **argv)
     unsigned char *payload=read_file(argv[4],&payload_size);
     unsigned char *image=NULL;
     dvdnav_t *nav=NULL;
+    const char *name=NULL,*serial=NULL;
     MemoryInput input={NULL,0,0,0,0};
     dvdnav_stream_cb callbacks={mem_seek,mem_read,NULL};
     Evidence first={0,0,0,0,0,0}, second={0,0,0,0,0,0};
@@ -120,6 +121,14 @@ int main(int argc,char **argv)
         input.data=image; input.size=image_size;
         if(dvdnav_open_stream(&nav,&input,&callbacks)!=DVDNAV_STATUS_OK) goto end;
     } else goto end;
+    if(dvdnav_get_title_string(nav,&name)!=DVDNAV_STATUS_OK || !name
+        || dvdnav_get_serial_string(nav,&serial)!=DVDNAV_STATUS_OK || !serial) goto end;
+    if(!strcmp(argv[1],"directory")) {
+        if(name[0] || serial[0]) goto end;
+    } else {
+        if(strcmp(name,"PS4KIT_DVD_TEST") || !serial[0]) goto end;
+    }
+    fprintf(stderr,"Métadonnées volume : %s\n",name[0]?name:"indisponibles (dossier)");
     if(play(nav,payload,payload_size,&first)) goto end;
     if(dvdnav_reset(nav)!=DVDNAV_STATUS_OK || play(nav,payload,payload_size,&second)
         || first.blocks!=second.blocks || first.nav!=second.nav || first.stop!=second.stop)
