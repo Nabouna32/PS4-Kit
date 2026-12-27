@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.41 | Dernière mise à jour : 2026-12-27 21:55 (Europe/Paris)
+> Version : 1.42 | Dernière mise à jour : 2026-12-27 22:15 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -27,6 +27,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **WebP** — Avec `WEBP_ARCHIVE`, lancer les [sondes image](../samples/image/) C et C++ en Debug et Release. Attendre 0 pour les quatre essais. Le témoin sans perte doit restituer un pixel rouge et un vert opaques. Voir les [codes de retour](sdk-llvm22.md).
 - [ ] ⚪ **SDL2_image** — Lancer les [sondes C et C++](../samples/image/) en Debug et Release. Attendre 0 pour les quatre essais. Les sondes vérifient la version, l’initialisation PNG et JPEG, deux pixels PNG, un pixel JPEG avec tolérance et le refus d’un PNG tronqué. Voir les [codes de retour](sdk-llvm22.md).
 - [ ] ⚪ **Décodage SDL2_image** — Dans une application de contrôle, charger un PNG transparent et un JPEG avec IMG_Load. Vérifier dimensions, couleurs et transparence du PNG. Libérer les surfaces puis vérifier le refus d’un fichier vide.
+- [ ] ⚪ **zlib 1.4** — Construire le [témoin](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk) C/C++ Debug/Release, passer un chemin de fichier temporaire autorisé et attendre code 0 : version 1.4, roundtrip classique et API _z, CRC f4c00210, gzip seek (16 octets) et relecture identique. Noter profil, durée, taille et erreur ; aucun fichier utilisateur ni test de console déjà effectué.
 - [ ] ⚪ **bzip2** — Préparer les [sondes C et C++](sdk-llvm22.md), lancer en Debug/Release. Attendre 0 pour compression/décompression buffer, streaming concaténé, refus CRC/troncature/capacité/allocation et stdio sur fichier synthétique temporaire autorisé. Relever erreurs, durée et ressources.
 - [ ] ⚪ **libxslt / EXSLT** — Préparer le [témoin XSLT](sdk-llvm22.md#-libxslt-statique-1145--exslt-0825) C/C++ D/R avec style synthétique local. Attendre code 0 : deux transformations Unicode/tri/math:max identiques, droit de lecture absent explicitement refusé puis fichier style autorisé. Aucun réseau ni écriture de fichier de sortie ; consigner les erreurs.
 - [ ] ⚪ **libxml2** — Préparer le [témoin XML](sdk-llvm22.md#-libxml2-statique-2154) C/C++ D/R avec XML gzip et catalogue synthétiques locaux, attendre code 0 (catalogue absent puis choisi par API/env explicites) pour Unicode, XPath, XSD, C14N/writer, zlib et refus URI par chargeur explicite (EACCES 1501) ; relever erreurs et entropie système sans exposer de sel. Aucun réseau externe, panne réelle ou données utilisateur.

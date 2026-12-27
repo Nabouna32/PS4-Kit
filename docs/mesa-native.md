@@ -1,6 +1,6 @@
 # Mesa EGL natif
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-21 03:01 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-27 22:15 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -51,7 +51,7 @@ Réutiliser le cache et séparer les sorties du profil hors écran.
 exerce la propriété des images, les erreurs GPU, les délais de confirmation
 et la fermeture. Ces tests hôte ne font pas tourner la pile graphique complète.
 
-Voir [les preuves](evidence/orbis-mesa-native.json) pour les SHA exacts,
+Voir [la preuve actuelle du SDK](evidence/orbis-mesa-abi.json) (la [preuve historique](evidence/orbis-mesa-native.json) reste archivée) pour les SHA exacts,
 empreintes, imports et résultats. Le témoin
 `native-graphics.elf` crée une fenêtre EGL, demande un contexte GLES3
 et alterne neuf clear rouge/vert/bleu avec contrôle de retour de
@@ -75,4 +75,4 @@ et alterne neuf clear rouge/vert/bleu avec contrôle de retour de
 
 ## 🔍 Cohérence des preuves
 
-La CI vérifie la preuve Mesa du SDK et les verrous actuels. Après modification des entrées, régénérer uniquement cette preuve. La preuve historique reste figée à son empreinte d’origine. Vérifier séparément la liaison et l’exécution sur console.
+La CI vérifie la preuve Mesa du SDK et les verrous actuels. Le passage zlib 1.4 reconstruit Mesa dans un espace neuf avec un identifiant RADV distinct, dérivé de l'ancien identifiant et de l'archive zlib verrouillée, pour ne pas partager le cache pilote. Après modification des entrées, régénérer uniquement cette preuve. La preuve historique reste figée à son empreinte d’origine. Vérifier séparément la liaison et l’exécution sur console.
