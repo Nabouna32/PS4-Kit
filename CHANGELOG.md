@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.39 | Dernière mise à jour : 2026-12-27 21:37 (Europe/Paris)
+> Version : 1.40 | Dernière mise à jour : 2026-12-27 21:45 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [libcurl 8.24.0](docs/network-contract.md) : fournisseur statique moderne sur OpenSSL/zlib/Brotli/Zstd/nghttp2/IDNA exacts, HTTP1 et H2 h2c/TLS1.3 locaux, fermeture et certificat vérifiés, PC/CMake/curl-config relocalisés ; SMB/NTLM retirés amont, aucun remplacement automatique.
 - [DVDNav filesystem explicite](docs/video-codecs.md#-filesystem-dvd-video-explicite) : entrée générique DVDRead callbacks, transfert ownership après succès complet, duplication/recherche/reset/rejeu sur FS mémoire synthétique, D/R relocalisés sans exécution cible.
 - [libxslt 1.1.45 / EXSLT 0.8.25](docs/sdk-llvm22.md) : fournisseur statique sur libxml2 corrigé, ressources explicites, transformations hôtes et liaisons Orbis D/R sans exécution cible.
 - [libbluray 1.5.0](docs/video-codecs.md) : fournisseur statique sur cinq paquets Kit exacts, profil légal sans lecteur physique ni BD-J, playlist et métadonnées BDMV synthétiques sur hôte, liaisons Orbis D/R sans exécution cible.
