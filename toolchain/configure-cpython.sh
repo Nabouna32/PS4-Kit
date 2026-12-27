@@ -8,7 +8,7 @@ if [ "$#" != 12 ]; then
 fi
 mode=$1 sdk=$2 archive=$3 build_python=$4 out=$5
 openssl=$6 expat=$7 sqlite=$8 bzip2=$9 lzma=${10} zstd=${11} ffi=${12}
-case "$mode" in debug|release) ;; *) exit 2;; esac
+case "$mode" in host|debug|release) ;; *) exit 2;; esac
 for path in "$sdk" "$archive" "$build_python" "$out" "$openssl" "$expat" "$sqlite" "$bzip2" "$lzma" "$zstd" "$ffi"; do
     [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || { echo "Chemin absolu sans espace requis: $path" >&2; exit 2; }
 done
@@ -20,8 +20,12 @@ unset PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
 unset PYTHONHOME PYTHONPATH PYTHON_FOR_BUILD
 test "$("$build_python" -I -B -c 'import sys; print(sys.version.split()[0])')" = 3.14.11
 printf '%s  %s\n' f5ef0f2eee3292c1f4bc08318f5325fa1fbb050d1f1182ec44f261492281a1c4 "$archive" | sha256sum -c -
-export PS4_KIT_MODE="$mode"
-"$sdk/bin/ps4-kit-cc" --verify-sdk
+if [ "$mode" = host ]; then
+    unset PS4_KIT_MODE
+else
+    export PS4_KIT_MODE="$mode"
+    "$sdk/bin/ps4-kit-cc" --verify-sdk
+fi
 mkdir -p "$out/build"
 verify_dep() {
     local dep=$1 root=$2 version=$3 pc=$4
@@ -43,7 +47,11 @@ verify_dep xz "$lzma" 5.8.5 liblzma
 verify_dep zstd "$zstd" 1.6.0 libzstd
 verify_dep libffi "$ffi" 3.8.3 libffi
 grep -Fx orbis-vfs-identity-v1 "$sqlite/share/sqlite-vfs-contract"
-grep -Fx call-only "$ffi/share/libffi-capability"
+if [ "$mode" = host ]; then
+    grep -Fx callbacks-host "$ffi/share/libffi-capability"
+else
+    grep -Fx call-only "$ffi/share/libffi-capability"
+fi
 # libffi appel-only ne peut pas satisfaire les closures exigées par _ctypes.
 export py_cv_module__ctypes=n/a
 # Pas de création de processus, d'interface de terminal ou GUI sans contrat cible.
@@ -52,17 +60,28 @@ export py_cv_module__curses=n/a py_cv_module__curses_panel=n/a py_cv_module__dbm
 export py_cv_module_readline=n/a py_cv_module__tkinter=n/a
 # Aucun module natif dynamique : l'ABI de chargement Orbis n'est pas qualifiée.
 export ac_cv_func_dlopen=no ac_cv_lib_dl_dlopen=no DYNLOADFILE=dynload_stub.o
-export ac_cv_file__dev_ptmx=no ac_cv_file__dev_ptc=no
-export ac_cv_wchar_t_signed=no
-export CC="$sdk/bin/ps4-kit-cc" CXX="$sdk/bin/ps4-kit-c++" AR=llvm-ar-22 RANLIB=llvm-ranlib-22
-export CFLAGS="-O0 -g"
-[ "$mode" != release ] || export CFLAGS="-O2 -DNDEBUG"
-# Le SDK possède une ABI wchar_t 16 bits non signé ; les sémaphores POSIX
-# ne sont pas qualifiés pour CPython. Utiliser l'implémentation pthread.
-export CPPFLAGS="-DHAVE_BROKEN_POSIX_SEMAPHORES=1"
-export LIBS="-lSceNet"
+if [ "$mode" = host ]; then
+    export CC=clang-22 CXX=clang++-22 AR=llvm-ar-22 RANLIB=llvm-ranlib-22
+    export CFLAGS="-O2 -g"
+    # La zlib du SDK est une archive Orbis, non exécutable sur l'hôte.
+    host_zlib=$(pkg-config --path zlib)
+    test -f "$host_zlib"
+    mkdir "$out/host-zlib-pc"
+    cp "$host_zlib" "$out/host-zlib-pc/zlib.pc"
+    zlibpc="$out/host-zlib-pc"
+else
+    export ac_cv_file__dev_ptmx=no ac_cv_file__dev_ptc=no
+    export ac_cv_wchar_t_signed=no
+    export CC="$sdk/bin/ps4-kit-cc" CXX="$sdk/bin/ps4-kit-c++" AR=llvm-ar-22 RANLIB=llvm-ranlib-22
+    export CFLAGS="-O0 -g"
+    [ "$mode" != release ] || export CFLAGS="-O2 -DNDEBUG"
+    # ABI wchar_t 16 bits non signé et implémentation pthread des verrous.
+    export CPPFLAGS="-DHAVE_BROKEN_POSIX_SEMAPHORES=1"
+    export LIBS="-lSceNet"
+    zlibpc="$sdk/lib/pkgconfig"
+fi
 # Les métadonnées des seuls paquets vérifiés sont disponibles, jamais celles de l'hôte.
-export PKG_CONFIG_LIBDIR="$openssl/lib/pkgconfig:$expat/lib/pkgconfig:$sqlite/lib/pkgconfig:$bzip2/lib/pkgconfig:$lzma/lib/pkgconfig:$zstd/lib/pkgconfig:$sdk/lib/pkgconfig"
+export PKG_CONFIG_LIBDIR="$openssl/lib/pkgconfig:$expat/lib/pkgconfig:$sqlite/lib/pkgconfig:$bzip2/lib/pkgconfig:$lzma/lib/pkgconfig:$zstd/lib/pkgconfig:$zlibpc"
 cat > "$out/pkg-config" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -70,11 +89,17 @@ exec pkg-config --static "$@"
 EOF
 chmod +x "$out/pkg-config"
 export PKG_CONFIG="$out/pkg-config"
-test "$("$PKG_CONFIG" --modversion zlib)" = 1.3
-test "$(realpath "$("$PKG_CONFIG" --path zlib)")" = "$sdk/lib/pkgconfig/zlib.pc"
-test -s "$sdk/lib/libz.a"
-printf 'zlib 1.3 %s\n' "$(sha256sum "$sdk/lib/libz.a" | cut -d' ' -f1)" >> "$out/dependencies.txt"
-printf 'sdk %s\n' "$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)" >> "$out/dependencies.txt"
+test "$(realpath "$("$PKG_CONFIG" --path zlib)")" = "$zlibpc/zlib.pc"
+if [ "$mode" = host ]; then
+    host_zlib_a="$("$PKG_CONFIG" --variable=libdir zlib)/libz.a"
+    test -s "$host_zlib_a"
+    printf 'zlib-host %s %s\n' "$("$PKG_CONFIG" --modversion zlib)" "$(sha256sum "$host_zlib_a" | cut -d' ' -f1)" >> "$out/dependencies.txt"
+else
+    test "$("$PKG_CONFIG" --modversion zlib)" = 1.3
+    test -s "$sdk/lib/libz.a"
+    printf 'zlib 1.3 %s\n' "$(sha256sum "$sdk/lib/libz.a" | cut -d' ' -f1)" >> "$out/dependencies.txt"
+    printf 'sdk %s\n' "$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)" >> "$out/dependencies.txt"
+fi
 for spec in "openssl:$openssl" "expat:$expat" "sqlite3:$sqlite" "bzip2:$bzip2" "liblzma:$lzma" "libzstd:$zstd"; do
     pc=${spec%%:*}; provider=${spec#*:}
     test "$(realpath "$("$PKG_CONFIG" --path "$pc")")" = "$provider/lib/pkgconfig/$pc.pc"
@@ -89,22 +114,28 @@ probe() {
         export "$key=no"
     fi
 }
-printf '#include <wchar.h>\n_Static_assert(sizeof(wchar_t)==2 && (wchar_t)-1>0, "ABI Orbis");\n' |
-    "$CC" -x c -fsyntax-only -
-probe ac_cv_func_pthread_getname_np '#include <pthread.h>\nvoid f(void){ (void)&pthread_getname_np; }'
-probe ac_cv_func_mremap '#include <sys/mman.h>\nvoid f(void){ (void)&mremap; }'
-probe ac_cv_have_chflags '#include <sys/stat.h>\n#include <unistd.h>\nvoid f(void){ (void)&chflags; }'
-probe ac_cv_header_stropts_h '#include <sys/ioctl.h>\n#include <stropts.h>'
-probe ac_cv_func_kqueue '#include <sys/types.h>\n#include <sys/event.h>\nint flags = NOTE_PCTRLMASK | NOTE_PDATAMASK | NOTE_TRACK | NOTE_CHILD | NOTE_TRACKERR;'
-probe ac_cv_func_uname '#include <sys/utsname.h>\nvoid f(void){ (void)&uname; }'
+if [ "$mode" != host ]; then
+    printf '#include <wchar.h>\n_Static_assert(sizeof(wchar_t)==2 && (wchar_t)-1>0, "ABI Orbis");\n' |
+        "$CC" -x c -fsyntax-only -
+    probe ac_cv_func_pthread_getname_np '#include <pthread.h>\nvoid f(void){ (void)&pthread_getname_np; }'
+    probe ac_cv_func_mremap '#include <sys/mman.h>\nvoid f(void){ (void)&mremap; }'
+    probe ac_cv_have_chflags '#include <sys/stat.h>\n#include <unistd.h>\nvoid f(void){ (void)&chflags; }'
+    probe ac_cv_header_stropts_h '#include <sys/ioctl.h>\n#include <stropts.h>'
+    probe ac_cv_func_kqueue '#include <sys/types.h>\n#include <sys/event.h>\nint flags = NOTE_PCTRLMASK | NOTE_PDATAMASK | NOTE_TRACK | NOTE_CHILD | NOTE_TRACKERR;'
+    probe ac_cv_func_uname '#include <sys/utsname.h>\nvoid f(void){ (void)&uname; }'
+fi
 tar -xf "$archive" -C "$out"
 source="$out/Python-3.14.11"
 printf '%s  %s\n' b0e25a78cffb43f4d92de8b61ccfa1f1f98ecbc22330b54b5251e7b6ba010231 "$source/LICENSE" | sha256sum -c -
-patch --fuzz=0 -p1 -d "$source" < "$toolchain/cpython-3.14.11-orbis.patch"
+args=()
+if [ "$mode" != host ]; then
+    patch --fuzz=0 -p1 -d "$source" < "$toolchain/cpython-3.14.11-orbis.patch"
+    args=(--build="$("$source/config.guess")" --host=x86_64-pc-orbis --with-build-python="$build_python")
+fi
 cd "$out/build"
 export MODULE_BUILDTYPE=static
-"$source/configure" --build="$("$source/config.guess")" --host=x86_64-pc-orbis --prefix=/ \
-    --with-build-python="$build_python" --with-system-expat=yes --without-mimalloc \
+"$source/configure" "${args[@]}" --prefix=/ \
+    --with-system-expat=yes --without-mimalloc \
     --disable-shared --without-ensurepip --disable-test-modules --without-readline \
     --with-openssl-rpath=no --enable-ipv6 --with-pkg-config=yes
 for module in _SQLITE3 _SSL _HASHLIB PYEXPAT _ELEMENTTREE _BZ2 _LZMA _ZSTD ZLIB; do
