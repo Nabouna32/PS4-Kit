@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.45 | Dernière mise à jour : 2026-12-28 00:13 (Europe/Paris)
+> Version : 1.46 | Dernière mise à jour : 2026-12-28 00:20 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -738,6 +738,20 @@ Hôte C++17/C++20/C API et CMake C/C++ 5/5 deux fois, écriture/lecture Unicode 
 
 > [!WARNING]
 > Sur les cinq témoins principaux OELF Debug (avant et après relocation), llvm-readelf avertit SHT_DYNAMIC/PT_DYNAMIC ; le témoin ID3 séparé et Release ne présentent pas cet avertissement. Il apparaît après conversion create-fself, alors que l'ELF d'entrée ne comporte pas cet avertissement et le vérificateur de segments RW renvoie 0. Anomalie outillage #437 corrigée dans un candidat séparé, D/R revalidés sans avertissement. La qualification porte sur les archives et liaisons, pas l'exécution console.
+
+## 🔤 FriBidi statique 1.0.18 / Unicode 18.0.0
+
+Fournisseur générique bidirectionnel C sans dépendance, release officielle v1.0.18 SHA publié 1de5e8073d035388b71d0b2d452b1da1f8caeea8a7702997b401fe1b6250727f, tag annoté signé vérifié par API officielle. LGPL-2.1-or-later et notices Unicode conservées ; respecter les obligations relatives aux sources et à la reliaison en redistribution statique. Aucun binaire publié.
+
+Correction de la distribution amont : archive 1.0.18 contient six tables générées et un en-tête Unicode14.0.0 périmés dans lib/, que les inclusions entre guillemets choisissaient avant les sorties Meson Unicode18.0.0. Isoler ces **seuls** sept fichiers dans la sortie de travail (conserver arabic-misc non régénéré) et construire les générateurs natifs avec les vrais contrôles compilateur hôte. Trace Ninja deps vérifie l'inclusion réelle des sept sorties gen.tab, version archive/hôte 18.0.0, pas 14.0.0. Inventaire des sept tables SHA 24f94c9d896892024a1c29aeafa2908bbcea1b4c3f73c91b0fdbc9d88ad41d0a identique H/D/R, sources/corpus Unicode18 SHA cad57f9e7171dde02f41f46408e06383ccbbd9291b4a8de5067537bac953681e.
+
+```bash
+./toolchain/build-fribidi.sh "$MODE" "$SDK" "$FRIBIDI_ARCHIVE" "$MESON_SCRIPT" "$OUTPUT"
+./toolchain/package-fribidi.sh "$MODE" "$OUTPUT"
+./toolchain/test-fribidi.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+```
+
+CMake `find_package(fribidi 1.0.18 EXACT CONFIG REQUIRED)` depuis le préfixe exact, cible fribidi::fribidi ; PC --static dans liste fermée. Hôte 10/10 tests amont ordinaires, dont BidiTest et BidiCharacterTest Unicode18.0.0 correspondants, aucun fuzzing/stress de profondeur. C/C++/CMake 3/3 deux fois : latin/hébreu/chiffres exacts, arabe RTL, maps inverses et parenthèses. D/R six OELF puis six depuis préfixes relocalisés et SHT_DYNAMIC/PT_DYNAMIC cohérents via candidat #442. 33 fichiers/profil H 66d252306a0eba54961b8dde205695adcab60388dc8f4446e3cb8d612555f1ca, D fc932ff408877d02c4ed79be2e1242e72d0c8b194b27162ddbd16b3cc9dd143a, R 9b25b0e0485b881a19cf5d4e7dd2d6e8283bf48805bb8615e7c0217c557d7749. Aucun test PS4 réel, libass à qualifier séparément.
 
 ## 🔤 UtfCpp 4.2.1 header-only
 
