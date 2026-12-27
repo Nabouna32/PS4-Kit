@@ -25,11 +25,15 @@ for module in harfbuzz harfbuzz-vector harfbuzz-raster harfbuzz-subset; do
     if [ -f "$prefix/libdata/pkgconfig/$module.pc" ]; then
         mv "$prefix/libdata/pkgconfig/$module.pc" "$prefix/lib/pkgconfig/$module.pc"
     fi
+    cp "$out/build/meson-private/$module.pc" "$prefix/lib/pkgconfig/$module.pc"
     sed -i 's|^prefix=.*$|prefix=${pcfiledir}/../..|;s/freetype2 >=  *20.0.14/freetype2 = 26.7.20/;s/\bzlib\b/zlib = 1.4/;s/\blibpng\b/libpng = 1.6.59/' "$prefix/lib/pkgconfig/$module.pc"
 done
 if [ -d "$prefix/libdata/pkgconfig" ]; then rmdir "$prefix/libdata/pkgconfig" "$prefix/libdata"; fi
 cp "$toolchain/harfbuzz-config.cmake" "$toolchain/harfbuzz-config-version.cmake" "$prefix/lib/cmake/harfbuzz/"
 cp "$toolchain/harfbuzz.lock.json" "$out/harfbuzz-15.2.0/COPYING" "$prefix/share/"
+mkdir -p "$prefix/share/licenses/harfbuzz/ms-use"
+cp "$out/harfbuzz-15.2.0/src/ms-use/COPYING" "$prefix/share/licenses/harfbuzz/ms-use/"
+test -z "$(grep -rlF "$out" "$prefix/lib/pkgconfig" "$prefix/lib/cmake" || true)"
 printf '%s\n' "$mode" > "$prefix/share/harfbuzz-profile"
 printf '%s\n' ft-bootstrap-build > "$prefix/share/harfbuzz-feature-profile"
 sha256sum "$ft/share/freetype-artifacts.sha256" | cut -d' ' -f1 > "$prefix/share/harfbuzz-ft-bootstrap.sha256"
