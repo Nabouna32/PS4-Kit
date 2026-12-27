@@ -163,13 +163,15 @@
 +    return NULL;
 --- a/src/libbluray/disc/disc.c
 +++ b/src/libbluray/disc/disc.c
-@@ -35 +35 @@
+@@ -27,0 +28 @@
++#include "enc_info.h"
+@@ -35 +36 @@
 -#include "file/mount.h"
 +#include <sys/stat.h>
-@@ -296 +296 @@
+@@ -296 +297 @@
 -        char *disc_root = mount_get_mountpoint(device_path);
 +        char *disc_root = strdup(device_path);
-@@ -326,8 +326,17 @@
+@@ -326,8 +327,17 @@
 -    _set_paths(p, device_path);
 -
 -    /* check if disc root directory can be opened. If not, treat it as device/image file. */
@@ -195,7 +197,7 @@
 +                disc_close(&p);
 +                return NULL;
 +            }
-@@ -335,2 +344,9 @@
+@@ -335,2 +345,9 @@
 -            p->fs_handle          = udf;
 -            p->pf_fs_close        = bdpriv_udf_image_close;
 +            void *udf = bdpriv_udf_image_open(device_path, p_fs ? p_fs->fs_handle : NULL,
@@ -207,11 +209,11 @@
 +            }
 +            p->fs_handle = udf;
 +            p->pf_fs_close = bdpriv_udf_image_close;
-@@ -338,2 +354 @@
+@@ -338,2 +355 @@
 -            p->pf_dir_open_bdrom  = bdpriv_udf_dir_open;
 -
 +            p->pf_dir_open_bdrom = bdpriv_udf_dir_open;
-@@ -341,7 +356 @@
+@@ -341,7 +357 @@
 -
 -            /* root not accessible with stdio */
 -            X_FREE(p->disc_root);
@@ -220,7 +222,7 @@
 -        dir_close(dp_img);
 -        BD_DEBUG(DBG_FILE, "%s does not seem to be image file or device node\n", device_path);
 +        }
-@@ -351,0 +361,5 @@
+@@ -351,0 +362,5 @@
 +    if (enc_info->aacs_detected || enc_info->bdplus_detected) {
 +        BD_DEBUG(DBG_FILE | DBG_CRIT, "Protected media not supported by this static profile\n");
 +        disc_close(&p);
