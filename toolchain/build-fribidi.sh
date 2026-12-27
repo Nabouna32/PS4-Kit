@@ -14,6 +14,15 @@ tar -xJf "$archive" -C "$out" --no-same-owner --no-same-permissions
 src="$out/fribidi-$version"
 printf '%s  %s\n' "$notice" "$src/COPYING" | sha256sum -c -
 patch --fuzz=0 -p1 -d "$src" < "$toolchain/fribidi-1.0.18-cross.patch"
+# L'archive dist 1.0.18 contient encore les sorties Autotools Unicode14.
+# Les includes entre guillemets prennent ces fichiers avant les vrais outputs Meson.
+# Isoler uniquement les sept fichiers régénérés par gen.tab/meson.build.
+mkdir "$out/stale-dist-tables"
+for generated in fribidi-unicode-version.h bidi-type.tab.i joining-type.tab.i arabic-shaping.tab.i mirroring.tab.i brackets.tab.i brackets-type.tab.i; do
+    test -f "$src/lib/$generated"
+    mv "$src/lib/$generated" "$out/stale-dist-tables/"
+done
+test -f "$src/lib/arabic-misc.tab.i"
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
 args=()
