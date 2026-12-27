@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+get_filename_component(_dav_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+file(STRINGS "${_dav_prefix}/share/dav1d-profile" _dav_mode)
+if(_dav_mode STREQUAL "host")
+  if(CMAKE_CROSSCOMPILING)
+    message(FATAL_ERROR "dav1d hôte choisi sur cible")
+  endif()
+elseif(_dav_mode MATCHES "^(debug|release)$")
+  string(TOLOWER "${CMAKE_BUILD_TYPE}" _build_mode)
+  if(NOT CMAKE_CROSSCOMPILING OR NOT _build_mode STREQUAL _dav_mode)
+    message(FATAL_ERROR "Profil dav1d différent")
+  endif()
+else()
+  message(FATAL_ERROR "Profil dav1d inconnu")
+endif()
+find_package(Threads REQUIRED)
+if(TARGET dav1d::dav1d)
+  get_target_property(_previous dav1d::dav1d IMPORTED_LOCATION)
+  if(NOT _previous STREQUAL "${_dav_prefix}/lib/libdav1d.a")
+    message(FATAL_ERROR "Fournisseur dav1d concurrent")
+  endif()
+else()
+  add_library(dav1d::dav1d STATIC IMPORTED)
+  set_target_properties(dav1d::dav1d PROPERTIES
+    IMPORTED_LOCATION "${_dav_prefix}/lib/libdav1d.a"
+    INTERFACE_INCLUDE_DIRECTORIES "${_dav_prefix}/include"
+    INTERFACE_LINK_LIBRARIES "Threads::Threads;m")
+endif()
