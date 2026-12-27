@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.16 | Dernière mise à jour : 2026-12-27 17:19 (Europe/Paris)
+> Version : 1.17 | Dernière mise à jour : 2026-12-27 17:25 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [Zstandard 1.6.0](docs/sdk-llvm22.md) : fournisseur statique compression, streaming multithread et dictionnaires, préfixes relocalisables et qualification hôte/liaisons Orbis.
 - [OpenSSL 3.5.10 LTS](docs/network-contract.md) : fournisseur statique général distinct de GnuTLS, crypto/TLS/zlib qualifiés sur hôte et liens C/C++ Orbis, sans exécution console.
 - [liblzma 5.8.5](docs/sdk-llvm22.md) : compression XZ/LZMA statique, préfixes relocalisables et CMake/pkg-config ; tests hôtes et liaisons Orbis, sans exécution console.
 - [libmicrohttpd 1.0.11](docs/network-contract.md) : recette statique HTTP/HTTPS, Basic et Digest SHA-256, préfixes par profil ; qualification hôte et liaison C/C++ Orbis, sans activation de serveur ni test console.

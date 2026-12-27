@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.19 | Dernière mise à jour : 2026-12-27 17:05 (Europe/Paris)
+> Version : 1.20 | Dernière mise à jour : 2026-12-27 17:25 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -359,3 +359,34 @@ Ne pas mélanger de profils, remplacer ou dupliquer la recette par application. 
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026, trois builds (hôte, Orbis Debug et Release) ont réussi avec le SDK Kit b72030c (LLVM 22.1.2). Trois exécutions hôte (C, C++ et CMake) ont vérifié versions, compression/décompression CRC64, égalité d'octets, refus d'un flux tronqué ou corrompu, limite mémoire, allocation refusée et deux réinitialisations successives de l'encodeur et du décodeur multithread. En Orbis, le témoin est lié en C/C++ et par cible CMake, six OELF conformes ; mêmes contrôles après copie du préfixe permanent. Cette preuve ne qualifie pas encore l'exécution des threads, les performances ou la compatibilité console. Voir la [grille permanente](a-tester.md).
+
+## 🗜️ Zstandard statique 1.6.0
+
+La [recette Zstandard](../toolchain/build-zstd.sh) fournit une bibliothèque de compression générale, avec compression, décompression, dictionnaires et threads POSIX. L'[archive officielle](https://github.com/meta/zstd/releases/tag/v1.6.0) (23 novembre 2026) et la notice BSD-3-Clause sont épinglées par SHA-256. Signature détachée vérifiée avec la clé de publication 4EF4AC63455FC9F4545D9B7DEF8FE99528B52FFD (confiance locale non certifiée ; empreinte contrôlée par une référence historique indépendante). Seule la bibliothèque et ses en-têtes sont installés, sans CLI/contrib ni tests amont ; choix BSD selon la double licence BSD/GPLv2. Formats expérimentaux anciens (legacy) non activés.
+
+Le contrat ELF amont prévoit quatre symboles de traces faibles optionnels `ZSTD_trace_*`. Le premier consommateur Orbis lié en ELF était refusé par create-fself, qui exige un fournisseur pour ces imports. La recette fixe explicitement `ZSTD_TRACE=0` sur Orbis, sans introduire de stub ni modifier l'API de compression, et vérifie que l'archive ne réfère plus à ces symboles. Aucun point de trace fictif ni repli silencieux.
+
+### 📦 Préfixe et consommation
+
+Préparer Bash, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Construire un préfixe par profil host/debug/release, dans une sortie neuve.
+
+```bash
+./toolchain/build-zstd.sh "$MODE" "$SDK" "$ZSTD_ARCHIVE" "$OUTPUT"
+./toolchain/test-zstd.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags libzstd
+pkg-config --static --libs libzstd
+```
+
+Le préfixe contient `lib/libzstd.a`, ses en-têtes, notice BSD, source, profil, inventaire SHA-256, configuration pkg-config relative et cibles CMake importées avec dépendance Threads. Il est relocalisable après qualification ; ne pas mêler profils, SDK actif ou bibliothèque hôte.
+
+```cmake
+find_package(zstd 1.6.0 EXACT CONFIG REQUIRED
+             PATHS "${ZSTD_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE zstd::libzstd_static)
+```
+
+### 🧪 Qualification
+
+Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte (C/C++/CMake) vérifient le numéro de version, égalité d'octets compressés/décompressés, défaut de capacité, entrée tronquée, streaming avec deux workers, checksum corrompu et dictionnaire entraîné (identité et refus sans dictionnaire). Six OELF C/C++/CMake des profils cibles sont conformes après correction des traces, puis six depuis préfixes relocalisés. Trace -Wl,-t et `pkg-config --path` vérifient le fournisseur réel. L'exécution sur PS4 et l'intégration CPython restent à réaliser ; voir la [grille permanente](a-tester.md).
