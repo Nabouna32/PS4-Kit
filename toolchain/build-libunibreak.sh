@@ -17,7 +17,7 @@ unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LI
 args=()
 case "$mode" in
  host) unset PS4_KIT_MODE; export CC=clang-22 CFLAGS='-O2';;
- debug|release) export PS4_KIT_MODE="$mode" CC="$sdk/bin/ps4-kit-cc"; args+=(--host=x86_64-pc-freebsd12);;
+ debug|release) export PS4_KIT_MODE="$mode" CC="$sdk/bin/ps4-kit-cc" CFLAGS=""; args+=(--host=x86_64-pc-freebsd12);;
  *) exit 2;;
 esac
 mkdir "$out/build"
