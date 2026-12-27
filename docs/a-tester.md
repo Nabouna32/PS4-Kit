@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.10 | Dernière mise à jour : 2026-12-27 13:36 (Europe/Paris)
+> Version : 1.11 | Dernière mise à jour : 2026-12-27 13:56 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -45,6 +45,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **Multicast** — A09 a constaté le refus de 5353 et 55353. Ne pas relancer A06. Si le port 5353 devient disponible, sélectionner l’interface, vérifier deux sockets, adhésion à 224.0.0.251 et échanges avec PC distincts du retour local, TTL 255. Fermer puis rouvrir le premier pendant que le second reste lié, réappliquer les options et répéter avant retrait. Consigner chaque refus.
 - [ ] ⚪ **libffi (appel ABI uniquement)** — Préparer les [sondes C/C++20](network-contract.md) du candidat. Attendre 0 pour les quatre essais d'appel mixte et retour de structure. Aucune allocation ou exécution de closure sur console ; elle nécessite d'abord une qualification séparée des droits W^X.
 - [ ] ⚪ **PKCS#11 statique (témoin expérimental)** — Préparer un paquet de contrôle dédié avec les fichiers synthétiques du [protocole de qualification](network-contract.md), le module de configuration critique et la seule ancre sous `/app0/ps4kit-proof`. Lancer la sonde ; attendre 0 et les deux cycles réussis, avec certificat étranger absent. Ne pas importer de certificat système ni tester TLS ou serveur à partir de cette seule preuve.
+- [ ] ⚪ **GnuTLS statique** — Préparer un paquet de contrôle dédié selon le [contrat réseau](network-contract.md), avec la seule racine de test et la configuration critique ; lancer la sonde, attendre 0. Ensuite, avec un client de test dédié, établir TLS vers un serveur local autorisé, vérifier l’échange chiffré, puis refus du mauvais nom et d’une racine étrangère ; conserver les codes de vérification anonymisés. Aucun TLS Orbis exécuté à ce jour.
 - [ ] ⚪ **Réseau réel** — Vérifier DNS, IPv6, perte et changement d’interface, reconnexion et refus TLS sur service autorisé ([#220](https://github.com/Nabouna32/PS4-Kit/issues/220)). La simulation locale ne couvre pas ces conditions.
 - [ ] ⚪ **Périphériques** — Relever modèle, disposition et connexion USB ou Bluetooth puis vérifier branchement, événements et retrait du clavier ([#213](https://github.com/Nabouna32/PS4-Kit/issues/213)). Contrôler les capacités de manette disponibles ([#217](https://github.com/Nabouna32/PS4-Kit/issues/217)).
 - [ ] ⚪ **[Détection par chemin](volumes.md)** — Comparer les emplacements avant et après branchement. Vérifier que le refus de capacité ne masque pas un dossier accessible et qu’une erreur ne supprime pas les résultats voisins. Relever état et erreur sans conclure à une éjection.

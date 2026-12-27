@@ -1,0 +1,11 @@
+--- a/configure
++++ b/configure
+@@ -39866,7 +39866,7 @@
+   ac_status=$?
+   printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
+   test $ac_status = 0; }; then
+-      gl_options=`grep -v '#' conftest.out`
++      gl_options=`grep -E '^[[:space:]]*-W[a-zA-Z0-9=-]+[[:space:]]*$' conftest.out`
+       for word in $gl_options; do
+         GL_CFLAG_GNULIB_WARNINGS="$GL_CFLAG_GNULIB_WARNINGS $word"
+       done
