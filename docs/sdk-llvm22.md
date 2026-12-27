@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.44 | Dernière mise à jour : 2026-12-28 00:02 (Europe/Paris)
+> Version : 1.45 | Dernière mise à jour : 2026-12-28 00:13 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -687,6 +687,23 @@ Le préfixe fournit libbrotlicommon.a/libbrotlidec.a/libbrotlienc.a, en-têtes, 
 
 Sur WSL le 27 décembre 2026, hôte/Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte C/C++/CMake du [témoin](../toolchain/test-brotli.c) vérifient les versions exactes, compression/décompression d'octets synthétiques 8 Kio, flux vide et streaming en blocs de tailles différentes, identités des contenus. Six OELF C/C++/CMake Debug/Release, puis six depuis préfixes relocalisés, conformes ; trace exacte des trois archives. Pas de test PS4 réel, pas de test de flux malformé dans cette qualification. Voir [grille permanente](a-tester.md). Intégration libcurl à qualifier dans #361.
 
+## 🛠️ create-fself 1.3 : candidat correction table de sections ELF (#437)
+
+Source officielle OpenOrbis create-fself f2da6229684ce320f673c06fceac9c218f621788 (v1.3, source codeload SHA calculé ccd3f136d20464a164767d6d87c83264443aa7836378800e5a0003517341218b, GPLv3, notice et patch conservés ; fournir source correspondante si redistribution, aucun binaire publié). Go1.26.8 linux/amd64, binaire compilateur SHA 6deac894e8940b8bb30a66082af46dca562fcfcdb68bf7ca3b9f768c312e9ece, modules locaux seulement (GOPROXY=off), cache isolé.
+
+Défaut amont : l'offset de section est calculé par multiplication uint16 avant conversion uint64, déborde dès index 1024 avec sections ELF64 de 64 octets. SHT_DYNAMIC non réécrite tandis que PT_DYNAMIC est correct ; l'erreur était également ignorée par l'appelant. Patch étroit : élargissement avant multiplication, erreur section absente propagée. Aucune modification du contenu dynamique, des segments ni des aspects de signature/protection.
+
+```bash
+./toolchain/build-create-fself-candidate.sh "$GO" "$CREATE_FSELF_SOURCE_ARCHIVE" "$OUTPUT"
+./toolchain/test-create-fself-candidate.sh "$SDK" "$ELF_SYNTHESE_DEBUG_LARGE" "$OLD_CREATE_FSELF" "$OUTPUT/prefix"
+python3 -B toolchain/check-oelf-dynamic.py "$OELF"
+```
+
+Tests unitaires sur ELF64 synthétique : l'amont échoue index1024 et accepte section absente ; candidat passe indices10,1023,1024,1434,1524 et refus section absente, octets hors section et entrée intacts. Comparaison réelle sur ELF synthétique TagLib Debug (SHA entrée 5956fa32f514c7fb05b9c04c0f8d2ec88cc87b9667b26c673564b82627425a28) : ancien index1524/1570 averti, candidat SHT_DYNAMIC=PT_DYNAMIC offset 0x1750f20 taille0x260, readelf sans avertissement. 24 449 408 octets OELF identiques hors trois champs Addr/Off/Size de SHT_DYNAMIC (24 octets). Ancien OELF SHA 6e68cf4ffa25e248436b036a6616751a1c4243560839978fdee2ef017f1471, nouveau 4bd8f9d8853abedd42e8c601fe6286595752ec2c5bc62500f17789d5311a037c. TagLib D/R5+5 et Exiv2 D/R3+3 OELF avec candidat RC0, zéro avertissement SHT_DYNAMIC. Deux builds indépendants bit-identiques, binaire candidat SHA 8af470e3934d2457ebafc290775c4d5638c248ace639aa5e893c4ba9057f2744, manifeste 77b8076d8ffb59827fd1399fddfd5224be5eb177f3db61521c9401aa5508af57.
+
+> [!NOTE]
+> Outil candidat indépendant, aucun remplacement de l'outil hôte actif ou SDK consommé. Qualifier les consommateurs sur ce binaire avant une promotion de leur verrou. Aucun lancement PS4 ni modification des protections ; seul le contrat métadonnées/liaison est attesté.
+
 ## 📷 Exiv2 statique 0.28.9
 
 Fournisseur générique métadonnées images C++17 mémoire, source codeload commit officiel b0859fc61fea5dedfc898aece6b15893ddf4314e, tag annoté vérifié par API GitHub, archive SHA calculé 4f6842609d10f9f9de8b6e6b34198df09116ee77ef0614ac1d7f4f946a2eee51. Notices COPYING et LICENSE conservées (GPL-2.0-or-later ; obligations de redistribution statique à respecter, aucun binaire publié). Profil initial PNG/BMFF/Brotli, données objectifs et iconv libc activés, XMP/video/web/filesystem/NLS/inih/outils désactivés explicitement. Profil XMP/video à qualifier séparément #440. Aucun système FreeBSD procstat ni lecture /proc sur Orbis, diagnostic visible « unavailable on Orbis » ; conversion iconv libc vérifiée par liaison réelle, pas de stub.
@@ -701,7 +718,7 @@ Fournisseur générique métadonnées images C++17 mémoire, source codeload com
 
 CMake : fixer EXIV2_ZLIB_ROOT et EXIV2_BROTLI_ROOT exacts, importer exiv2 0.28.9 EXACT CONFIG et cible Exiv2::exiv2lib. CMake prouve iconv libc par compilation ET liaison, refuse fournisseur externe ; PC `--static` libbrotlidec/common 1.2.1 et zlib1.4 exacte, aucun lien système implicite. Hôte C++17/C++20/CMake 3/3 deux fois : TIFF, PNG zTXt/eXIf et vrai JXL brob Exif 2×2 orientation 1, conversion Latin1→UTF8. Mires originales reproduites bit à bit : TIFF b8958627fa830985ea6ff6e68d6d7ef06e06ea37340c50764df6449658068d5f, PNG b5d1a82782b2bb5cf58b7c5266ec375e20740fbdfbcdd64013d53a71003ce5d4, JXL b4e541c3b41e3d0b9f581be6f04506d54dda0c78762d61afd61dd412a6ceb6ac ; cjxl/djxl 0.11.1 (Ubuntu libjxl-tools 0.11.1-6ubuntu4.4, paquet SHA officiel 2fabfdddd305902bd830898e53291e62a382e137f21ef5a25043a18a9778dc3f extrait hors système) et FFmpeg existant, pixels 2×2 décodés exacts SHA 81f9456ee0bb909b7fb7c887c21c21f9fc45430e881dd5d92450609410fc3936. Aucun média utilisateur ni image protégée.
 
-D/R six OELF puis six depuis préfixes relocalisés, quatre archives exactes dans traces sans procstat ni iconv externe. 59 fichiers/profil H 162160896d3e18991330682d446481e36d3aa7f05e85208e8d5fc45b57b6d295, D 51558dc1967a84b6437de7420d3d34d04db5c7fc1748acfb54e23168f283f93f, R d9d3ae228b00abf6d2309718ea52a70182b858b595551b2a6af0fc2c8cbf3a2f. Avertissement outil SHT_DYNAMIC/PT_DYNAMIC en Debug #437, vérificateur de segments RC0, absent en Release ; aucune exécution cible ni promotion automatique.
+D/R six OELF puis six depuis préfixes relocalisés, quatre archives exactes dans traces sans procstat ni iconv externe. 59 fichiers/profil H 162160896d3e18991330682d446481e36d3aa7f05e85208e8d5fc45b57b6d295, D 51558dc1967a84b6437de7420d3d34d04db5c7fc1748acfb54e23168f283f93f, R d9d3ae228b00abf6d2309718ea52a70182b858b595551b2a6af0fc2c8cbf3a2f. Avertissement outil historique SHT_DYNAMIC/PT_DYNAMIC en Debug #437, vérificateur de segments RC0 ; candidat corrigé revalidé D/R sans avertissement (voir ci-dessus), aucune exécution cible ni promotion automatique.
 
 ## 🎧 TagLib statique 2.3.2
 
@@ -720,7 +737,7 @@ CMake : fixer TAGLIB_ZLIB_ROOT et TAGLIB_UTFCPP_ROOT, puis importer TagLib 2.3.2
 Hôte C++17/C++20/C API et CMake C/C++ 5/5 deux fois, écriture/lecture Unicode et piste WAV/FLAC/MP3 silencieux (durées 200/200/240ms, mono 48000Hz, PCM décodé préservé SHA 17744bb6a4ed1d9d51d85d7eb645cde30352530d494233c434027f9e3193bae4). Témoins silencieux produits par FFmpeg depuis anullsrc, aucun contenu protégé ni média utilisateur. Témoin séparé ID3v2.4 valide TIT2 zlib compressé 42 octets et texte exact ; D/R deux OELF supplémentaires. D/R dix OELF puis dix depuis préfixes relocalisés, traces exactes de tag/tag_c/zlib. 149 fichiers/profil H 7bd8abf2d1c2ef1fd56be8466d10022b186aa36efecc8148bcf60d6dad026901 D db90752ac7c9a8a754c09f99c1fd2bb60516021797ba2743cbf17107d2eb2b20 R 0e42d88cdbf19b2e333726584ecbd454ee37b3459ac50fbcf7fe08125647ca96.
 
 > [!WARNING]
-> Sur les cinq témoins principaux OELF Debug (avant et après relocation), llvm-readelf avertit SHT_DYNAMIC/PT_DYNAMIC ; le témoin ID3 séparé et Release ne présentent pas cet avertissement. Il apparaît après conversion create-fself, alors que l'ELF d'entrée ne comporte pas cet avertissement et le vérificateur de segments RW renvoie 0. Anomalie outillage tracée #437, cause/impact de lancement encore inconnus. La qualification porte sur les archives et liaisons, pas l'exécution console. Ne pas masquer l'avertissement.
+> Sur les cinq témoins principaux OELF Debug (avant et après relocation), llvm-readelf avertit SHT_DYNAMIC/PT_DYNAMIC ; le témoin ID3 séparé et Release ne présentent pas cet avertissement. Il apparaît après conversion create-fself, alors que l'ELF d'entrée ne comporte pas cet avertissement et le vérificateur de segments RW renvoie 0. Anomalie outillage #437 corrigée dans un candidat séparé, D/R revalidés sans avertissement. La qualification porte sur les archives et liaisons, pas l'exécution console.
 
 ## 🔤 UtfCpp 4.2.1 header-only
 

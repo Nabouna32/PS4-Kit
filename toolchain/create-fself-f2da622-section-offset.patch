@@ -1,0 +1,49 @@
+--- a/pkg/oelf/OELFRewriteData.go
++++ b/pkg/oelf/OELFRewriteData.go
+@@ -4,6 +4,7 @@
+ 	"bytes"
+ 	"debug/elf"
+ 	"encoding/binary"
++	"errors"
+ 	"io"
+ 	"os"
+ )
+@@ -137,6 +138,7 @@
+ 	if inputFile, err = os.Open(orbisElf.ElfToConvertName); err != nil {
+ 		return err
+ 	}
++	defer inputFile.Close()
+ 
+ 	if _, err = inputFile.Seek(0, io.SeekStart); err != nil {
+ 		return err
+@@ -151,7 +153,7 @@
+ 	// Find the dynamic header
+ 	for i := uint16(0); i < inputHdr.Shnum; i++ {
+ 		sectionHdr := new(elf.Section64)
+-		sectionHeaderOffset := int64(sectionHeadersOffset + uint64(i*inputHdr.Shentsize))
++		sectionHeaderOffset := int64(sectionHeadersOffset + uint64(i)*uint64(inputHdr.Shentsize))
+ 
+ 		if _, err = inputFile.Seek(sectionHeaderOffset, io.SeekStart); err != nil {
+ 			return err
+@@ -178,9 +180,9 @@
+ 				return err
+ 			}
+ 
+-			break
++			return nil
+ 		}
+ 	}
+ 
+-	return nil
++	return errors.New("SHT_DYNAMIC section not found")
+ }
+--- a/cmd/create-fself/main.go
++++ b/cmd/create-fself/main.go
+@@ -107,6 +107,7 @@
+ 
+ 	// Overwrite .dynamic section header to point to the new dynamic table
+ 	err = orbisElf.RewriteDynamicSectionHeader()
++	check(err)
+ 
+ 	// Commit
+ 	err = orbisElf.FinalFile.Close()
