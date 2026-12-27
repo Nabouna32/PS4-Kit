@@ -18,9 +18,9 @@ for sha in hashes.values():
     if not re.fullmatch(r"[0-9a-f]{64}", sha):
         raise ValueError("Empreinte zlib invalide")
 
-expected = ["-lz", "-pthread"]
+expected = ["-lz", "-ldl", "-pthread"] if mode == "host" else ["-lz", "-pthread"]
 allowed = (expected, ["-L" + zlib + "/lib", *expected])
-private = ["-pthread"] + (["-lSceNet"] if mode != "host" else [])
+private = ["-ldl", "-pthread"] if mode == "host" else ["-pthread", "-lSceNet"]
 pc = prefix / "lib/pkgconfig/libcrypto.pc"
 content = pc.read_text()
 match = re.search(r"^Libs\.private: (.*)$", content, re.M)
