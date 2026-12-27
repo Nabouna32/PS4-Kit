@@ -1,0 +1,93 @@
+/* SPDX-License-Identifier: MIT */
+/* Témoin d'intégration CPython. Ne pas exécuter un OELF sur l'hôte. */
+#include <Python.h>
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+static int fail_status(PyConfig *config, PyStatus status)
+{
+    fprintf(stderr, "Initialisation CPython: %s\n", status.err_msg ? status.err_msg : "statut exceptionnel");
+    PyConfig_Clear(config);
+    return 1;
+}
+
+static int run(const char *zip)
+{
+    PyConfig config;
+    PyConfig_InitIsolatedConfig(&config);
+    config.site_import = 0;
+    config.write_bytecode = 0;
+    config.install_signal_handlers = 0;
+    config.module_search_paths_set = 1;
+    PyStatus status = PyConfig_SetBytesString(&config, &config.program_name, "ps4kit-python-probe");
+    if (PyStatus_Exception(status)) return fail_status(&config, status);
+    wchar_t *path = Py_DecodeLocale(zip, NULL);
+    if (!path) {
+        PyConfig_Clear(&config);
+        return 2;
+    }
+    status = PyWideStringList_Append(&config.module_search_paths, path);
+    PyMem_RawFree(path);
+    if (PyStatus_Exception(status)) return fail_status(&config, status);
+    status = Py_InitializeFromConfig(&config);
+    if (PyStatus_Exception(status)) return fail_status(&config, status);
+    PyConfig_Clear(&config);
+
+    const char *code =
+        "import sys, sysconfig, importlib, importlib.resources, importlib.machinery\n"
+        "import bz2, zlib, lzma, sqlite3, ssl, hashlib, pyexpat, decimal, threading\n"
+        "from compression import zstd\n"
+        "import xml.etree.ElementTree as ET\n"
+        "assert sys.version_info[:3] == (3, 14, 11)\n"
+        "assert ssl.OPENSSL_VERSION.startswith('OpenSSL 3.5.10 ')\n"
+        "assert sqlite3.sqlite_version == '3.55.0'\n"
+        "assert pyexpat.EXPAT_VERSION == 'expat_2.11.0'\n"
+        "assert zstd.zstd_version_info == (1, 6, 0)\n"
+        "assert sysconfig.get_config_var('SOABI') is not None\n"
+        "assert not importlib.machinery.EXTENSION_SUFFIXES\n"
+        "assert importlib.resources.files('encodings').joinpath('aliases.py').read_bytes()\n"
+        "payload = bytes(range(256)) * 29\n"
+        "for mod in (bz2, zlib, lzma, zstd):\n"
+        "    encoded = mod.compress(payload)\n"
+        "    assert mod.decompress(encoded) == payload\n"
+        "    try: mod.decompress(b'not compressed')\n"
+        "    except Exception: pass\n"
+        "    else: raise AssertionError('corrupt stream accepted: ' + mod.__name__)\n"
+        "assert hashlib.sha256(b'abc').hexdigest() == 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'\n"
+        "assert ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).verify_mode == ssl.CERT_REQUIRED\n"
+        "assert ET.fromstring('<root><name>Orbis</name></root>').findtext('name') == 'Orbis'\n"
+        "try: ET.fromstring('<root>')\n"
+        "except ET.ParseError: pass\n"
+        "else: raise AssertionError('invalid XML accepted')\n"
+        "db = sqlite3.connect(':memory:')\n"
+        "db.execute('CREATE TABLE t(v)')\n"
+        "db.execute('INSERT INTO t VALUES (7)')\n"
+        "assert db.execute('SELECT v FROM t').fetchone() == (7,)\n"
+        "db.close()\n"
+        "assert decimal.Decimal('0.1') + decimal.Decimal('0.2') == decimal.Decimal('0.3')\n"
+        "try: importlib.import_module('_ctypes')\n"
+        "except ImportError: pass\n"
+        "else: raise AssertionError('unqualified _ctypes exposed')\n"
+        "answer = []\n"
+        "worker = threading.Thread(target=lambda: answer.append(42))\n"
+        "worker.start(); worker.join(5)\n"
+        "assert not worker.is_alive() and answer == [42]\n"
+        "print('CPython 3.14.11: modules, ZIP, ABI et erreurs OK')\n";
+    int rc = PyRun_SimpleString(code);
+    int final = Py_FinalizeEx();
+    if (rc != 0 || final != 0 || Py_IsInitialized()) return 3;
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    if (argc != 2 || !argv[1][0]) return 2;
+#ifdef __ORBIS__
+    static_assert(sizeof(wchar_t) == 2, "ABI Orbis wchar_t");
+    static_assert(sizeof(void *) == 8, "ABI Orbis pointeur");
+#endif
+    if (strncmp(Py_GetVersion(), "3.14.11", 7) != 0) return 4;
+    int rc = run(argv[1]);
+    return rc ? rc : run(argv[1]);
+}
