@@ -6,6 +6,11 @@ mode=$1 sdk=$2 prefix=$(realpath -e "$3") fself=$4 openssl=$5 expat=$6 sqlite=$7
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/cpython-profile"
 grep -Fx static-gil-no-dynamic-extensions "$prefix/share/cpython-capability"
+runtime=$(cd "$toolchain/../runtime" && pwd)
+cmp "$runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
+cmp "$toolchain/cpython-3.14.11-fd-check.patch" "$prefix/share/cpython-3.14.11-fd-check.patch"
+grep -Fx "fd-contract $(sha256sum "$runtime/ps4-kit/fd.h" | cut -d' ' -f1)" "$prefix/share/cpython-dependencies.txt"
+grep -Fx "cpython-fd-patch $(sha256sum "$toolchain/cpython-3.14.11-fd-check.patch" | cut -d' ' -f1)" "$prefix/share/cpython-dependencies.txt"
 (
     cd "$prefix"
     test -z "$(find . -type l -print -quit)"
@@ -28,6 +33,8 @@ if [ "$mode" = host ]; then
     pcroot="$tmp/zlib"
     grep -E "^zlib-host [^ ]+ $(sha256sum "$zlib" | cut -d' ' -f1)$" "$prefix/share/cpython-dependencies.txt"
     args=(-DCMAKE_C_COMPILER=clang-22 "-DPS4KitPython_HOST_ZLIB=$zlib")
+    openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+        -addext subjectAltName=DNS:localhost -keyout "$tmp/tls.key" -out "$tmp/tls.crt" > "$tmp/tls-generate.log" 2>&1
 else
     case "$mode" in debug|release) ;; *) exit 2;; esac
     export PS4_KIT_MODE="$mode"
@@ -65,7 +72,7 @@ trace_check() {
 check_binary() {
     local binary=$1
     if [ "$mode" = host ]; then
-        timeout 40 "$binary" "$prefix/lib/python314.zip"
+        timeout 40 "$binary" "$prefix/lib/python314.zip" "$tmp/tls.crt" "$tmp/tls.key"
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"

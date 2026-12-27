@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.26 | Dernière mise à jour : 2026-12-27 18:32 (Europe/Paris)
+> Version : 1.27 | Dernière mise à jour : 2026-12-27 18:45 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -509,11 +509,38 @@ Conserver un paquet par profil, sans duplication de recette par consommateur ni 
 Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte C/C++/CMake valident version, compression/décompression et égalité octets, streaming, deux flux concaténés, erreurs CRC/troncature/capacité/allocation et stdio sur fichier temporaire synthétique. Six OELF C/C++/CMake D/R puis six depuis préfixes relocalisés conformes ; trace du lien et pkg-config attestent le fournisseur réel. Exécution Orbis et comportement VFS/tempfile restent à qualifier sur console, voir la [grille permanente](a-tester.md).
 
 
+## 🔒 Contrat descripteurs POSIX opt-in (#357)
+
+Un descripteur valide ne prouve ni son état d'héritage ni son mode bloquant. Dans la libc OpenOrbis 0.5.4 de l'export b72030c, l'audit des objets libc.a montre que open.lo peut ignorer le retour F_SETFD après O_CLOEXEC, et socket.lo peut réessayer la création sans flags et ignorer F_SETFD/F_SETFL. fcntl.lo lit toujours le troisième argument avant l'appel _fcntl ; le transmettre explicitement pour GETFD/GETFL. Les en-têtes effectifs n'exposent pas SOCK_CLOEXEC, contrairement au header de base ; ne pas reproduire de bits Linux/musl. Les identifiants sceNet et les descripteurs POSIX ne sont pas assimilés. La déclaration/liaison de sceKernelFcntl ou sceNetGetsockopt/setsockopt ne garantit pas la sémantique matérielle.
+
+Le [header générique](../runtime/ps4-kit/fd.h) est exporté dans include/ps4-kit/fd.h lors du prochain export SDK ; aucune modification des wrappers libc existants et aucune mutation du SDK actif. L'application opt-in possède le descripteur et garantit l'absence de mutation concurrente. Retour POSIX 0/-1 avec errno :
+
+```c
+#include <ps4-kit/fd.h>
+/* Vérifier un état demandé sur un fd POSIX effectivement possédé. */
+if (ps4_kit_fd_set_inheritable(fd, 0) < 0) { /* traiter errno */ }
+if (ps4_kit_fd_set_nonblocking(fd, 1) < 0) { /* traiter errno */ }
+/* À la création : le helper ferme le fd neuf exactement une fois si échec. */
+int close_error = 0;
+int fd_checked = ps4_kit_fd_prepare_new(fd_neuf, -1, &close_error);
+```
+
+Le contrôle lit réellement l'état (GETFD/GETFL), préserve les autres bits, modifie uniquement le bit concerné, puis relit l'état après le setter. Un succès sans état appliqué échoue EIO ; EINVAL/EACCES/EBADF et erreurs d'I/O restent visibles. Pour un fd neuf, -1 en paramètre nonblocking signifie mode non demandé ; 0/1 demandent explicitement bloquant/non bloquant. L'échec ferme exactement une fois, préserve errno principal et expose close_error (pas de retry risquant de fermer un autre fd). Ne pas appliquer au descripteur d'un tiers, ni à un identifiant sceNet.
+
+Le [témoin](../toolchain/test-fd-contract.c) et [script](../toolchain/test-fd-contract.sh) sont intégrés au check natif. Hôte C/C++ avec sanitizers : échecs injectés, setter ignoré, conservation de l'erreur principale et erreur de fermeture séparée, lecture/seek d'un fichier synthétique, TCP loopback et bascule bloquant/non bloquant observée. Quatre OELF C/C++ D/R conformes sur b72030c. Le témoin cible rapporte séparément fcntl POSIX et sceKernelFcntl sur le fd de fichier, sans traiter l'un comme substitut de l'autre. Pour préparer les artefacts de test sans exécution cible :
+
+```bash
+./toolchain/test-fd-contract.sh "$SDK" "$CREATE_FSELF" "$OUTPUT"
+```
+
+> [!WARNING]
+> Ces tests ne garantissent pas la sémantique matérielle Orbis. Un retour EINVAL demeure un échec, aucune conversion d'erreur, traduction socket brute ou présomption de non-héritage. Le port CPython utilise ce contrôle en opt-in ; la migration d'une application ayant besoin d'une sémantique Orbis spécifique reste bloquée par [#357](https://github.com/Nabouna32/PS4-Kit/issues/357) jusqu'à qualification effective. Voir [grille permanente](a-tester.md).
+
 ## 🐍 CPython statique 3.14.11 (#338)
 
 Le Kit fournit le runtime générique [CPython 3.14.11](https://www.python.org/downloads/release/python-31411/) (maintenance du 8 décembre 2026). Archive officielle SHA-256 et identité Sigstore vérifiées ; notice CPython, documentation des logiciels incorporés, notices HACL* et mpdecimal conservées. Pas de sources tierces ni binaire commis dans Git. La branche 3.14 est conservée pour la compatibilité des applications existantes ; une migration 3.15 demande une qualification ABI séparée.
 
-Le [configure](../toolchain/configure-cpython.sh) vérifie le SDK LLVM 22, les manifestes, profils et métadonnées des fournisseurs exacts : SQLite 3.55.0 VFS Orbis, OpenSSL 3.5.10, Expat 2.11.0, bzip2 1.0.8, XZ/liblzma 5.8.5, Zstandard 1.6.0, zlib 1.3 du SDK. Libffi 3.8.3 appel-only est vérifiée mais non liée : _ctypes requiert des callbacks exécutables indisponibles. Le [patch Orbis](../toolchain/cpython-3.14.11-orbis.patch) identifie le triplet et adapte deux inclusions, conserve le GIL standard et l'ABI wchar_t 16 bits ; implémentation pthread des verrous sans présumer les sémaphores POSIX. Aucun contournement de validation des fd, aucun chemin propre à une application.
+Le [configure](../toolchain/configure-cpython.sh) vérifie le SDK LLVM 22, les manifestes, profils et métadonnées des fournisseurs exacts : SQLite 3.55.0 VFS Orbis, OpenSSL 3.5.10, Expat 2.11.0, bzip2 1.0.8, XZ/liblzma 5.8.5, Zstandard 1.6.0, zlib 1.3 du SDK. Libffi 3.8.3 appel-only est vérifiée mais non liée : _ctypes requiert des callbacks exécutables indisponibles. Le [patch Orbis](../toolchain/cpython-3.14.11-orbis.patch) identifie le triplet et adapte deux inclusions, conserve le GIL standard et l'ABI wchar_t 16 bits ; implémentation pthread des verrous sans présumer les sémaphores POSIX. Le [patch FD](../toolchain/cpython-3.14.11-fd-check.patch) active le contrôle POSIX opt-in précédent en hôte et cible : pas de cache de succès atomique entre descripteurs, relecture effective et propagation des erreurs de _Py_set_inheritable. Le header canonique Kit est consommé depuis la source versionnée lors du build, copié avec son empreinte et patch dans le manifeste ; le SDK exporté actif ne change pas. Aucun contournement de validation des fd, aucun chemin propre à une application.
 
 ### 📦 Préfixe et consommation
 
@@ -541,7 +568,7 @@ L'application définit elle-même le chemin de python314.zip avec PyConfig.modul
 
 ### 🧪 Qualification et capacités
 
-Sur WSL le 27 décembre 2026, hôte exact 3.14.11 et versions Kit précitées (zlib hôte 1.3.1), six cycles d'initialisation/finalisation C/C++/CMake avec ZIP : imports, compression/décompression et refus de flux invalides zlib/bzip2/XZ/Zstd, OpenSSL SSLContext et SHA, XML/refus invalide, SQLite en mémoire, Decimal, threading, ressources ZIP et sysconfig. Refus de _ctypes et extensions natives dynamiques. Debug/Release Orbis : six OELF C/C++/CMake puis six relocalisés depuis les préfixes versionnés ; traces de liaison des neuf archives exactes. ZIP 677 entrées, SHA-256 cf97191d457394012bec618096bf3861bba3060ae7d3b45a1331e5d89d83738e commun aux deux profils.
+Sur WSL le 27 décembre 2026, hôte exact 3.14.11 et versions Kit précitées (zlib hôte 1.3.1), six cycles d'initialisation/finalisation C/C++/CMake avec ZIP : imports, compression/décompression et refus de flux invalides zlib/bzip2/XZ/Zstd, OpenSSL SSLContext et SHA, XML/refus invalide, SQLite en mémoire, Decimal, threading, ressources ZIP et sysconfig. Refus de _ctypes et extensions natives dynamiques. Requalification FD #357 : hôte C/C++/CMake, six cycles, lecture ZIP fd non héritable, fd fermé refuse EBADF, socket non héritable et TCP/TLS loopback avec certificat synthétique (nom valide et mauvais nom refusé), aucune requête réseau externe. Debug/Release Orbis : six OELF C/C++/CMake puis six relocalisés depuis les préfixes versionnés ; traces de liaison des neuf archives exactes. ZIP 677 entrées, SHA-256 cf97191d457394012bec618096bf3861bba3060ae7d3b45a1331e5d89d83738e commun aux deux profils.
 
 > [!WARNING]
 > Le build configure les modules statiques compatibles à la liaison ; ce n'est pas une validation des comportements matériels. _ctypes, _multiprocessing, _posixshmem/_posixsubprocess, curses, dbm/gdbm, readline et Tk sont désactivés (closures, services, dépendances ou UI non qualifiés) ; _uuid reste absent sur Orbis, éventuel supplément hôte sans preuve cible. Test modules et chargement d'extensions dynamiques omis. Les capacités des modules socket, FD, chemins, mmap, processus/permissions et les ressources standard (certificats/TZ externes) restent à vérifier selon le système réel ; ne jamais masquer un échec système ni supposer qu'un add-on binaire fonctionne. **La promotion vers un consommateur dont le port requiert des sémantiques Orbis particulières est bloquée par [#357](https://github.com/Nabouna32/PS4-Kit/issues/357)**. Les primitives socket (non-blocage, flags de création) et descripteurs/FileIO (héritage, EINVAL, lecture ZIP) exigent un contrat générique justifié et une requalification. Ne pas adopter de constante de socket non qualifiée, ignorer globalement _Py_set_inheritable ni exempter des fichiers sans contrôle ; une politique applicative explicite conserve les erreurs et droits. Chaque consommateur valide ensuite ses extensions et son cycle de vie avant migration. Les essais matériels restent tous ⚪ dans la [grille permanente](a-tester.md).

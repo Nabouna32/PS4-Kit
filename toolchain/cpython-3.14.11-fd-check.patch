@@ -1,0 +1,24 @@
+--- a/Python/fileutils.c
++++ b/Python/fileutils.c
+@@ -1,0 +2,3 @@
++#ifdef PS4KIT_CPYTHON_FD_CHECK
++#  include <ps4-kit/fd.h>
++#endif
+@@ -1475,0 +1479,12 @@
++#ifdef PS4KIT_CPYTHON_FD_CHECK
++    /* The Orbis libc open/socket wrappers may return a descriptor even
++       when the requested CLOEXEC operation failed. Never cache presumed
++       atomic success across descriptors. Check each state and propagate
++       every failure, including when async-signal-safe (raise == 0). */
++    assert(!(atomic_flag_works != NULL && inheritable));
++    int rc = ps4_kit_fd_set_inheritable(fd, inheritable);
++    if (rc < 0 && raise) {
++        PyErr_SetFromErrno(PyExc_OSError);
++    }
++    return rc;
++#else
+@@ -1600,0 +1616 @@
++#endif /* PS4KIT_CPYTHON_FD_CHECK */
+@@ -3120 +3136 @@
+-    return fcntl(fd, F_GETFD) >= 0;
++    return fcntl(fd, F_GETFD, 0) >= 0;

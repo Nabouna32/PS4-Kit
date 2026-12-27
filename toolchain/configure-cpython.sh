@@ -14,6 +14,7 @@ for path in "$sdk" "$archive" "$build_python" "$out" "$openssl" "$expat" "$sqlit
 done
 [ ! -e "$out" ] || { echo "La sortie existe déjà" >&2; exit 2; }
 toolchain=$(cd "$(dirname "$0")" && pwd)
+runtime=$(cd "$toolchain/../runtime" && pwd)
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS CONFIG_SITE CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
 unset PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
@@ -27,6 +28,8 @@ else
     "$sdk/bin/ps4-kit-cc" --verify-sdk
 fi
 mkdir -p "$out/build"
+printf 'fd-contract %s\n' "$(sha256sum "$runtime/ps4-kit/fd.h" | cut -d' ' -f1)" >> "$out/dependencies.txt"
+printf 'cpython-fd-patch %s\n' "$(sha256sum "$toolchain/cpython-3.14.11-fd-check.patch" | cut -d' ' -f1)" >> "$out/dependencies.txt"
 verify_dep() {
     local dep=$1 root=$2 version=$3 pc=$4
     local profile="$root/share/$dep-profile" manifest="$root/share/$dep-artifacts.sha256"
@@ -63,6 +66,7 @@ export ac_cv_func_dlopen=no ac_cv_lib_dl_dlopen=no DYNLOADFILE=dynload_stub.o
 if [ "$mode" = host ]; then
     export CC=clang-22 CXX=clang++-22 AR=llvm-ar-22 RANLIB=llvm-ranlib-22
     export CFLAGS="-O2 -g"
+    export CPPFLAGS="-DPS4KIT_CPYTHON_FD_CHECK -I$runtime"
     # La zlib du SDK est une archive Orbis, non exécutable sur l'hôte.
     host_zlib=$(pkg-config --path zlib)
     test -f "$host_zlib"
@@ -76,7 +80,7 @@ else
     export CFLAGS="-O0 -g"
     [ "$mode" != release ] || export CFLAGS="-O2 -DNDEBUG"
     # ABI wchar_t 16 bits non signé et implémentation pthread des verrous.
-    export CPPFLAGS="-DHAVE_BROKEN_POSIX_SEMAPHORES=1"
+    export CPPFLAGS="-DHAVE_BROKEN_POSIX_SEMAPHORES=1 -DPS4KIT_CPYTHON_FD_CHECK -I$runtime"
     export LIBS="-lSceNet"
     zlibpc="$sdk/lib/pkgconfig"
 fi
@@ -127,6 +131,7 @@ fi
 tar -xf "$archive" -C "$out"
 source="$out/Python-3.14.11"
 printf '%s  %s\n' b0e25a78cffb43f4d92de8b61ccfa1f1f98ecbc22330b54b5251e7b6ba010231 "$source/LICENSE" | sha256sum -c -
+patch --fuzz=0 -p1 -d "$source" < "$toolchain/cpython-3.14.11-fd-check.patch"
 args=()
 if [ "$mode" != host ]; then
     patch --fuzz=0 -p1 -d "$source" < "$toolchain/cpython-3.14.11-orbis.patch"
