@@ -19,6 +19,7 @@ tar -xf "$archive" -C "$out"
 source="$out/libudfread-1.2.0"
 prefix="$out/prefix"
 printf '%s  %s\n' dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551 "$source/COPYING" | sha256sum -c -
+patch --fuzz=0 -p1 -d "$source" < "$toolchain/libudfread-1.2.0-version-cxx.patch"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
@@ -48,30 +49,4 @@ meson setup "$out/build" "$source" --prefix "$prefix" --libdir lib --includedir 
     -Ddefault_library=static -Db_lto=false -Denable_examples=false -Dembed_udfread=false
 meson compile -C "$out/build" -j "${JOBS:-2}"
 meson install -C "$out/build" --no-rebuild
-test -s "$prefix/lib/libudfread.a"
-for h in udfread.h blockinput.h udfread-version.h; do test -s "$prefix/include/udfread/$h"; done
-grep -Fx '#define HAVE_PTHREAD_H 1' "$out/build/config.h"
-test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
-llvm-nm-22 --defined-only "$prefix/lib/libudfread.a" > "$out/defined.txt"
-for symbol in udfread_init udfread_open udfread_open_input udfread_close udfread_file_read udfread_file_seek udfread_read_blocks; do
-    grep -E " T $symbol$" "$out/defined.txt"
-done
-pc="$prefix/lib/pkgconfig/libudfread.pc"
-if [ -f "$prefix/libdata/pkgconfig/libudfread.pc" ]; then
-    test ! -e "$pc"
-    mkdir -p "$prefix/lib/pkgconfig"
-    mv "$prefix/libdata/pkgconfig/libudfread.pc" "$pc"
-    rmdir "$prefix/libdata/pkgconfig" "$prefix/libdata"
-fi
-sed -i -e 's|^prefix=.*$|prefix=${pcfiledir}/../..|' -e 's|^exec_prefix=.*$|exec_prefix=${prefix}|' \
-    -e 's|^libdir=.*$|libdir=${prefix}/lib|' -e 's|^includedir=.*$|includedir=${prefix}/include|' "$pc"
-# Métadonnées CMake et qualification à compléter sur les archives réelles.
-mkdir -p "$prefix/share/licenses"
-cp "$source/COPYING" "$prefix/share/licenses/libudfread-COPYING"
-printf '%s\n' "$mode" > "$prefix/share/libudfread-profile"
-cat > "$prefix/share/libudfread-source.sha256" <<'EOF'
-# https://download.videolan.org/pub/videolan/libudfread/1.2.0/libudfread-1.2.0.tar.xz
-# SHA-512 publiée vérifiée, aucune signature publiée constatée.
-bb477cbd4cfbfc7787d9d05b71ee5e70430f5cfebf1297497f7e83547958050f  libudfread-1.2.0.tar.xz
-EOF
-printf 'Préfixe de travail libudfread : %s\n' "$prefix"
+"$toolchain/package-libudfread.sh" "$mode" "$out"
