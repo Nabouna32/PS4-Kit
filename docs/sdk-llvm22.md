@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.28 | Dernière mise à jour : 2026-12-27 19:28 (Europe/Paris)
+> Version : 1.29 | Dernière mise à jour : 2026-12-27 20:56 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -601,3 +601,39 @@ Le préfixe fournit libbrotlicommon.a/libbrotlidec.a/libbrotlienc.a, en-têtes, 
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026, hôte/Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte C/C++/CMake du [témoin](../toolchain/test-brotli.c) vérifient les versions exactes, compression/décompression d'octets synthétiques 8 Kio, flux vide et streaming en blocs de tailles différentes, identités des contenus. Six OELF C/C++/CMake Debug/Release, puis six depuis préfixes relocalisés, conformes ; trace exacte des trois archives. Pas de test PS4 réel, pas de test de flux malformé dans cette qualification. Voir [grille permanente](a-tester.md). Intégration libcurl à qualifier dans #361.
+
+## 📄 libxml2 statique 2.15.4
+
+[Fournisseur XML](../toolchain/build-libxml2.sh) générique ([archive GNOME 2.15.4](https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.4.tar.xz)), distinct d'Expat. SHA-256 officielle vérifiée 98087fd181d9070724f3fbc65c7377db03038eb92bd882374daff44940138821, signature non vérifiée ; notice MIT et crédits spécifiques conservés. Bibliothèque statique facultative hors SDK actif, LLVM 22/CMake/Ninja.
+
+### 🔒 Contrat entropy et ressources
+
+Le [patch](../toolchain/libxml2-2.15.4-entropy.patch) exige getentropy réel : détection CMake dans unistd.h + sys/random.h (le SDK déclare getentropy en unistd.h), pas de repli temps/adresses en absence de primitive ou ENOSYS. EINTR reste relancé ; autre erreur déclenche l'abandon explicite déjà prévu par amont (fonction globale void xmlInitRandom, aucun faux succès). Ne jamais journaliser le sel. La liaison getentropy Orbis ne prouve pas sa disponibilité réelle ; aucun test de panne système.
+
+CMake FindIconv sous CMAKE_SYSTEM_NAME Generic ne sonde pas libc. La recette vérifie avant configuration le lien C des trois fonctions iconv_open/iconv/iconv_close avec le pilote Orbis et libc.a exacte, puis renseigne le résultat constaté au module CMake. Pas de stub ni bibliothèque hôte cible. Le profil garde XPath, XPointer, XInclude, XML Schema/Relax-NG/Schematron, C14N, HTML, catalogues, SAX1/push/reader/writer, iconv, threads et zlib exact ; ICU et bindings Python non inclus, modules dynamiques désactivés, ancien HTTP amont retiré, TLS comme mécanisme interne de stockage thread-local désactivé (pthreads). Aucun accès réseau automatique revendiqué.
+
+L'application choisit explicitement XML_PARSE_NONET et XML_PARSE_NO_XXE et, si elle autorise un catalogue/XInclude/DTD, fournit une politique de chargeur de ressources locale, bornée et vérifiée. Le chargeur d'application conserve la responsabilité de refuser les ressources non autorisées ; la disponibilité d'un parser n'établit pas l'autorisation de lire un fichier ou une URI.
+
+### 📦 Préfixe et consommation
+
+```bash
+./toolchain/build-libxml2.sh "$MODE" "$SDK" "$LIBXML2_ARCHIVE" "$OUTPUT"
+./toolchain/test-libxml2.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$SDK/lib/pkgconfig"
+pkg-config --static --cflags --libs libxml-2.0
+```
+
+```cmake
+set(LIBXML2_ZLIB_LIBRARY "${SDK}/lib/libz.a")
+set(LIBXML2_ZLIB_HEADER_DIR "${SDK}/include")
+find_package(LibXml2 2.15.4 EXACT CONFIG REQUIRED PATHS "${LIBXML2_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE LibXml2::LibXml2)
+```
+
+Le paquet fournit libxml2.a, headers sous include/libxml2, pkg-config et xml2-config relocalisés, CMake vérifiant le profil et l'archive/en-tête zlib exacts (SDK 1.3, hôte 1.3.1), manifeste, patch et notice. Le script xml2-config renseigne les flags ; choisir l'archive zlib du profil explicitement, plutôt que résoudre un .so hôte. Aucun xmllint, bindings Python ou module dynamique distribué.
+
+### 🧪 Qualification
+
+Sur WSL SDK b72030c / LLVM 22.1.2 : hôte/Debug/Release construits, getentropy référencé dans archive et sonde réelle iconv libc Orbis liée. [Témoin C API](../toolchain/test-libxml2.c) C/C++/CMake 3/3 : XML Unicode synthétique, XPath, validation XSD, sérialisation canonique C14N, writer, XML gzip local. Politique explicite : NO_XXE empêche le chargement du DTD, puis ressource URN synthétique demandée avec chargeur local qui refuse (une demande, une erreur visible XML_IO_EACCES code 1501), aucune I/O externe ni connexion. Les schémas, HTML, XInclude, Schematron et Relax-NG déclarés compilés ne signifient pas une qualification exhaustive ; XSD testé uniquement sur témoin ordinaire. Six OELF D/R puis six depuis préfixes relocalisés (56 fichiers chacun), liens fournisseurs exacts et xml2-config revalidé. Aucun test PS4 réel, pas de test de panne système ou entrée adversariale.
