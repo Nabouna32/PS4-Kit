@@ -25,6 +25,8 @@ if [ "$mode" = host ]; then
     export CC=clang-22 CXX=clang++-22
     build_type=release
 else
+    # Le triplet FreeBSD ne change pas le typedef cpu_set_t de la libc Kit.
+    patch --fuzz=0 -p1 -d "$source" < "$toolchain/dav1d-1.5.5-orbis-affinity.patch"
     export PS4_KIT_MODE="$mode"
     build_type="$mode"
     cat > "$out/cross.ini" <<EOF
@@ -62,6 +64,7 @@ sed -i -e 's|^prefix=.*$|prefix=${pcfiledir}/../..|' -e 's|^exec_prefix=.*$|exec
     -e 's|^libdir=.*$|libdir=${prefix}/lib|' -e 's|^includedir=.*$|includedir=${prefix}/include|' "$pc"
 mkdir -p "$prefix/share/licenses" "$prefix/lib/cmake/dav1d"
 cp "$source/COPYING" "$prefix/share/licenses/dav1d-COPYING"
+if [ "$mode" != host ]; then cp "$toolchain/dav1d-1.5.5-orbis-affinity.patch" "$prefix/share/"; fi
 cp "$toolchain/dav1dConfig.cmake" "$toolchain/dav1dConfigVersion.cmake" "$prefix/lib/cmake/dav1d/"
 printf '%s\n' "$mode" > "$prefix/share/dav1d-profile"
 printf '%s\n' 'Meson 1.10.1' 'NASM 3.01' '8/16 bitdepth, ASM runtime dispatch, trim_dsp=false' > "$prefix/share/dav1d-build-contract"
