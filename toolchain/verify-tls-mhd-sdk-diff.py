@@ -4,10 +4,12 @@
 import json
 from pathlib import Path
 import sys
-from importlib.machinery import SourceFileLoader
+from importlib.util import module_from_spec, spec_from_file_location
 
 toolchain = Path(__file__).resolve().parent
-verifier = SourceFileLoader("verify_orbis_sdk", str(toolchain / "verify-orbis-sdk.py")).load_module()
+spec = spec_from_file_location("verify_orbis_sdk", toolchain / "verify-orbis-sdk.py")
+verifier = module_from_spec(spec)
+spec.loader.exec_module(verifier)
 lock = json.loads((toolchain / "tls-mhd-sdk-compatibility.json").read_text())
 records = []
 for path, name in zip(sys.argv[1:], ("previous_sdk", "qualified_sdk"), strict=True):
