@@ -102,8 +102,29 @@ function(ps4kit_add_freetype)
         message(FATAL_ERROR "En-têtes FreeType incompatibles avec HarfBuzz")
       endif()
       target_include_directories(ps4kit_freetype PRIVATE "${FREETYPE_HARFBUZZ_ROOT}/include/harfbuzz")
-      # Le paquet final importe le cycle de deux cibles statiques exactes.
-      target_link_libraries(ps4kit_freetype PUBLIC "${FREETYPE_HARFBUZZ_ROOT}/lib/libharfbuzz.a")
+      # Même cycle statique pour l'intégration depuis les sources.
+      if(TARGET ps4kit_freetype_harfbuzz)
+        message(FATAL_ERROR "Fournisseur HarfBuzz source concurrent")
+      endif()
+      file(STRINGS "${FREETYPE_HARFBUZZ_ROOT}/share/harfbuzz-profile" _hb_mode)
+      if(CMAKE_CROSSCOMPILING)
+        string(TOLOWER "${CMAKE_BUILD_TYPE}" _expected_mode)
+      else()
+        set(_expected_mode host)
+      endif()
+      if(NOT _hb_mode STREQUAL _expected_mode)
+        message(FATAL_ERROR "Profil HarfBuzz incompatible")
+      endif()
+      add_library(ps4kit_freetype_harfbuzz STATIC IMPORTED)
+      set(_hb_deps "ps4kit_freetype;m")
+      if(NOT CMAKE_CROSSCOMPILING)
+        list(APPEND _hb_deps pthread)
+      endif()
+      set_target_properties(ps4kit_freetype_harfbuzz PROPERTIES
+        IMPORTED_LOCATION "${FREETYPE_HARFBUZZ_ROOT}/lib/libharfbuzz.a"
+        INTERFACE_INCLUDE_DIRECTORIES "${FREETYPE_HARFBUZZ_ROOT}/include/harfbuzz"
+        INTERFACE_LINK_LIBRARIES "${_hb_deps}")
+      target_link_libraries(ps4kit_freetype PUBLIC ps4kit_freetype_harfbuzz)
     endif()
   endif()
   foreach(notice LICENSE.TXT docs/FTL.TXT docs/GPLv2.TXT src/bdf/README src/pcf/README
