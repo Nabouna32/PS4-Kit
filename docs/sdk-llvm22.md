@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.31 | Dernière mise à jour : 2026-12-27 21:14 (Europe/Paris)
+> Version : 1.32 | Dernière mise à jour : 2026-12-27 21:23 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -658,6 +658,8 @@ target_link_libraries(application PRIVATE LibXml2::LibXml2)
 Le paquet fournit libxml2.a, headers sous include/libxml2, pkg-config et xml2-config relocalisés, CMake vérifiant le profil et l'archive/en-tête zlib exacts (SDK 1.3, hôte 1.3.1), manifeste, patch et notice. Le script xml2-config renseigne les flags ; choisir l'archive zlib du profil explicitement, plutôt que résoudre un .so hôte. Aucun xmllint, bindings Python ou module dynamique distribué.
 
 ### 🧪 Qualification
+
+Le catalogue XML global ne charge plus aucun fichier implicite (ancien chemin de préfixe de build non relocalisable supprimé). Fonction catalogue préservée via API locale explicite ou `XML_CATALOG_FILES` choisi par l'application ; aucun repli sur /etc, HOME ou dossier du build. Les chemins de débogage ne sont pas un catalogue runtime. Le témoin hôte vérifie résolution d'une URN synthétique par API locale et environnement, aucune résolution implicite ni consultation de catalogue système. Le paquet corrigé est distinct du paquet initial et doit être préféré à celui-ci, puis les consommateurs sont reconstruits avec son manifeste.
 
 Sur WSL SDK b72030c / LLVM 22.1.2 : hôte/Debug/Release construits, getentropy référencé dans archive et sonde réelle iconv libc Orbis liée. [Témoin C API](../toolchain/test-libxml2.c) C/C++/CMake 3/3 : XML Unicode synthétique, XPath, validation XSD, sérialisation canonique C14N, writer, XML gzip local. Politique explicite : NO_XXE empêche le chargement du DTD, puis ressource URN synthétique demandée avec chargeur local qui refuse (une demande, une erreur visible XML_IO_EACCES code 1501), aucune I/O externe ni connexion. Les schémas, HTML, XInclude, Schematron et Relax-NG déclarés compilés ne signifient pas une qualification exhaustive ; XSD testé uniquement sur témoin ordinaire. Six OELF D/R puis six depuis préfixes relocalisés (56 fichiers chacun), liens fournisseurs exacts et xml2-config revalidé. Aucun test PS4 réel, pas de test de panne système ou entrée adversariale.
 
