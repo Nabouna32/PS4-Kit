@@ -1,0 +1,29 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+set -eu
+prefix=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+if [ "$#" = 0 ]; then
+    echo "Usage : xslt-config --prefix|--version|--cflags|--libs" >&2
+    exit 2
+fi
+flags=
+for arg in "$@"; do
+    case "$arg" in
+        --prefix) printf '%s\n' "$prefix";;
+        --version) printf '%s\n' 1.1.45;;
+        --cflags|--libs) flags="$flags $arg";;
+        *) echo "Option non disponible pour le profil statique: $arg" >&2; exit 2;;
+    esac
+done
+if [ -n "$flags" ]; then
+    : "${LIBXSLT_LIBXML2_ROOT:?Préfixe libxml2 explicite requis}"
+    : "${PKG_CONFIG_LIBDIR:?Fournisseurs pkg-config explicites requis}"
+    unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
+    export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$PKG_CONFIG_LIBDIR"
+    hash=$(sha256sum "$LIBXSLT_LIBXML2_ROOT/share/libxml2-artifacts.sha256" | cut -d' ' -f1)
+    grep -Fx "$hash  libxml2-artifacts.sha256" "$prefix/share/libxslt-libxml2.sha256" >/dev/null
+    pkg-config --exact-version=2.15.4 libxml-2.0
+    test "$(realpath "$(pkg-config --path libxml-2.0)")" = "$(realpath "$LIBXSLT_LIBXML2_ROOT/lib/pkgconfig/libxml-2.0.pc")"
+    # flags est uniquement composé des deux options littérales autorisées.
+    pkg-config --static $flags libxslt
+fi
