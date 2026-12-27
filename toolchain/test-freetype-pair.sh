@@ -74,37 +74,43 @@ check_binary() {
         cmake -DOELF="$1.oelf" -P "$sdk/cmake/check-oelf.cmake"
     fi
 }
-for probe in ft hb; do
+for probe in ft hb autohint; do
     src="$toolchain/test-freetype-rich.c"
     if [ "$probe" = hb ]; then src="$toolchain/test-harfbuzz.c"; fi
+    wrap=()
+    if [ "$probe" = autohint ]; then src="$toolchain/test-freetype-harfbuzz-autohint.c"; wrap=(-Wl,--wrap=hb_shape); fi
     for lang in c cpp; do
         driver=$cc; std=c17; xlang=c
         if [ "$lang" = cpp ]; then driver=$cxx; std=c++17; xlang=c++; fi
         name="$tmp/$probe-$lang"
         "$driver" -std="$std" -Wall -Wextra -Werror -x "$xlang" "${cflags[@]}" -c "$src" -o "$name.o"
-        "$driver" "$name.o" -Wl,-t -Wl,--start-group "${libs[@]}" -Wl,--end-group -o "$name" > "$name.trace" 2>&1 || { cat "$name.trace"; exit 1; }
+        "$driver" "$name.o" -Wl,-t "${wrap[@]}" -Wl,--start-group "${libs[@]}" -Wl,--end-group -o "$name" > "$name.trace" 2>&1 || { cat "$name.trace"; exit 1; }
         check_trace "$name.trace"; check_binary "$name" "$probe"
     done
 done
 mkdir "$tmp/consumer"
 cp "$toolchain/test-freetype-rich.c" "$tmp/consumer/ft.c"
 cp "$toolchain/test-harfbuzz.c" "$tmp/consumer/hb.c"
+cp "$toolchain/test-freetype-harfbuzz-autohint.c" "$tmp/consumer/autohint.c"
 cat > "$tmp/consumer/CMakeLists.txt" <<'CMAKE'
 cmake_minimum_required(VERSION 3.20)
 project(freetype_pair C)
 find_package(Freetype 2.15.0 EXACT CONFIG REQUIRED PATHS "${FREETYPE_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
 find_package(harfbuzz 15.2.0 EXACT CONFIG REQUIRED COMPONENTS vector raster subset PATHS "${FREETYPE_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
-foreach(probe ft hb)
+foreach(probe ft hb autohint)
   add_executable(${probe} "${probe}.c")
   target_include_directories(${probe} PRIVATE "${FREETYPE_ZLIB_ROOT}/include")
   target_link_libraries(${probe} PRIVATE Freetype::Freetype harfbuzz::vector harfbuzz::raster harfbuzz::subset)
   target_link_options(${probe} PRIVATE -Wl,-t)
+  if(probe STREQUAL "autohint")
+    target_link_options(${probe} PRIVATE -Wl,--wrap=hb_shape)
+  endif()
 endforeach()
 CMAKE
 cmake -G Ninja -S "$tmp/consumer" -B "$tmp/build" "${args[@]}" \
     "-DFREETYPE_PREFIX=$ft" "-DFREETYPE_FEATURE_PROFILE=rich-final" "-DFREETYPE_HARFBUZZ_ROOT=$hb" "-DFREETYPE_ZLIB_ROOT=$zlib" \
     "-DFREETYPE_BZIP2_ROOT=$bzip2" "-DFREETYPE_PNG_ROOT=$png" "-DFREETYPE_BROTLI_ROOT=$brotli"
-for probe in ft hb; do
+for probe in ft hb autohint; do
     cmake --build "$tmp/build" --target "$probe" > "$tmp/$probe-cmake.trace" 2>&1 || { cat "$tmp/$probe-cmake.trace"; exit 1; }
     check_trace "$tmp/$probe-cmake.trace"; check_binary "$tmp/build/$probe" "$probe"
 done
