@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.41 | Dernière mise à jour : 2026-12-27 23:29 (Europe/Paris)
+> Version : 1.42 | Dernière mise à jour : 2026-12-27 23:44 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -686,6 +686,17 @@ Le préfixe fournit libbrotlicommon.a/libbrotlidec.a/libbrotlienc.a, en-têtes, 
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026, hôte/Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte C/C++/CMake du [témoin](../toolchain/test-brotli.c) vérifient les versions exactes, compression/décompression d'octets synthétiques 8 Kio, flux vide et streaming en blocs de tailles différentes, identités des contenus. Six OELF C/C++/CMake Debug/Release, puis six depuis préfixes relocalisés, conformes ; trace exacte des trois archives. Pas de test PS4 réel, pas de test de flux malformé dans cette qualification. Voir [grille permanente](a-tester.md). Intégration libcurl à qualifier dans #361.
+
+## 🔤 UtfCpp 4.2.1 header-only
+
+Fournisseur générique conversions Unicode C++, commit officiel 3d1ff6dbf54e471c846dff55dda6c8ee10c0ee5c vérifié par GitHub API, archive codeload SHA calculé b118efb8f08732906e0063c2f95610ad9c1179bb8819e5aa5d46efa56368bfc3, BSL1.0 notice c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566. Un seul paquet indépendant d'architecture, aucun binaire artificiel ni submodule du consommateur.
+
+```bash
+./toolchain/build-utfcpp.sh "$UTFCPP_ARCHIVE" "$OUTPUT"
+./toolchain/test-utfcpp.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+```
+
+CMake : `find_package(utf8cpp 4.2.1 EXACT CONFIG REQUIRED)` avec `utf8cpp_DIR` fixé au préfixe exact `share/utf8cpp/cmake`, cible `utf8cpp::utf8cpp` ; PC `pkg-config --cflags utf8cpp` depuis chemin fermé, aucun Libs. Hôte C++17/C++20/CMake 3/3 deux fois, UTF-8/16/32 six points de code avec caractère non-BMP, conversions/itérateurs exacts. D/R six OELF puis six depuis relocalisation du même paquet, chemins réels des headers tracés ; 14 fichiers, manifeste 35ba8b06db99de675916d916b5b638493aa7a267f66f78659d0bf54f84926ca2. Aucun test PS4 réel, TagLib à qualifier séparément.
 
 ## 📄 pugixml statique 1.16
 
