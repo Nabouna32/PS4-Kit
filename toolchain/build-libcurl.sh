@@ -35,7 +35,7 @@ if [ "$mode" = host ]; then
     zlibversion=1.3.1
 else
     export PS4_KIT_MODE="$mode"
-    args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" -DHAVE_ACCEPT4=OFF -DHAVE_PIPE2=OFF)
+    args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" -DHAVE_ACCEPT4=OFF -DHAVE_PIPE2=OFF -DHAVE_STROPTS_H=OFF)
     build_type="${mode^}"
     zlibpc="$sdk/lib/pkgconfig"
     zliblib="$sdk/lib/libz.a"
