@@ -13,7 +13,12 @@ cmp "$prefix/share/tls-sources.sha256" "$toolchain/tls-sources.sha256"
 for adaptation in p11-kit-0.26.6-static.patch gnutls-3.8.14-warning-flags.patch libunistring-1.5-orbis-locale.patch filter-gnulib-warning-flags.py; do
     cmp "$prefix/share/$adaptation" "$toolchain/$adaptation"
 done
-(cd "$prefix" && sha256sum --quiet -c share/tls-artifacts.sha256)
+(
+    cd "$prefix"
+    test -z "$(find . -type l -print -quit)"
+    test "$(find . -type f ! -path './share/tls-artifacts.sha256' -printf '.' | wc -c)" = "$(wc -l < share/tls-artifacts.sha256)"
+    sha256sum --quiet -c share/tls-artifacts.sha256
+)
 for lib in gmp nettle hogweed tasn1 unistring idn2 p11-kit gnutls; do
     test -s "$prefix/lib/lib$lib.a"
 done
@@ -23,7 +28,7 @@ done
 test -s "$prefix/share/licenses/p11-kit-COPYING"
 test -s "$prefix/share/licenses/gnutls-COPYING.LESSERv2"
 test ! -e "$prefix/share/anchors/root.pem"
-if find "$prefix" -type f \( -name '*.la' -o -name '*.so' -o -name '*.so.*' \) | grep -q .; then
+if [ -n "$(find "$prefix" -type f \( -name '*.la' -o -name '*.so' -o -name '*.so.*' \) -print -quit)" ]; then
     echo "La distribution doit rester statique" >&2
     exit 1
 fi
