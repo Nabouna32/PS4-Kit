@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.20 | Dernière mise à jour : 2026-12-27 17:25 (Europe/Paris)
+> Version : 1.21 | Dernière mise à jour : 2026-12-27 17:32 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -390,3 +390,36 @@ target_link_libraries(application PRIVATE zstd::libzstd_static)
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte (C/C++/CMake) vérifient le numéro de version, égalité d'octets compressés/décompressés, défaut de capacité, entrée tronquée, streaming avec deux workers, checksum corrompu et dictionnaire entraîné (identité et refus sans dictionnaire). Six OELF C/C++/CMake des profils cibles sont conformes après correction des traces, puis six depuis préfixes relocalisés. Trace -Wl,-t et `pkg-config --path` vérifient le fournisseur réel. L'exécution sur PS4 et l'intégration CPython restent à réaliser ; voir la [grille permanente](a-tester.md).
+
+## 🗄️ SQLite statique 3.55.0
+
+La [recette SQLite](../toolchain/build-sqlite.sh) fournit l'amalgamation **3.55.0** du 7 décembre 2026, [archive officielle](https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip) verrouillée par SHA3-256 publié et SHA-256 calculé. Le code distribué par le projet est [dédié au domaine public](https://sqlite.org/copyright.html) ; le paquet conserve la notice des sources. Le Shell SQLite n'est pas compilé.
+
+Le [projet CMake générique](../toolchain/sqlite/CMakeLists.txt) impose VFS Unix et threads POSIX sérialisés (SQLITE_THREADSAFE=1), garde JSON natif et WAL ainsi que FTS3/4/5, RTree, métadonnées des colonnes, fonctions mathématiques, DBSTAT, Session/préupdate, notification et STMTVTAB. Le chargement dynamique non qualifié est explicitement omis (SQLITE_OMIT_LOAD_EXTENSION, absence des symboles load_extension vérifiée). Les applications peuvent enregistrer des extensions intégrées autorisées explicitement ; aucun chargement arbitraire de code.
+
+### 📦 Préfixe et consommation
+
+Préparer Bash, unzip, OpenSSL pour l'empreinte SHA3, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Construire un paquet par profil host/debug/release, dans une sortie neuve.
+
+```bash
+./toolchain/build-sqlite.sh "$MODE" "$SDK" "$SQLITE_ARCHIVE" "$OUTPUT"
+./toolchain/test-sqlite.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags sqlite3
+pkg-config --static --libs sqlite3
+```
+
+Le préfixe fournit libsqlite3.a, sqlite3.h/sqlite3ext.h, notice, profil, source, inventaire SHA-256 et métadonnées relocalisables. La fermeture statique exige Threads et math, les définitions de Session/préupdate et omission du chargement dynamique sont propagées au consommateur. Utiliser une racine exacte et éviter SQLite hôte ou les recettes dupliquées :
+
+```cmake
+find_package(SQLite3 3.55.0 EXACT CONFIG REQUIRED
+             PATHS "${SQLITE_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE SQLite::SQLite3)
+```
+
+Ne pas mélanger profils ni modifier un SDK actif. Toute migration d'une application avec bases existantes doit vérifier les schémas/SQL et la compatibilité sur copies synthétiques ou sauvegardées, conserver un retour arrière et respecter les données utilisateur.
+
+### 🧪 Qualification
+
+Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte (C/C++/CMake) sur bases synthétiques temporaires vérifient WAL, verrou second écrivain (SQLITE_BUSY), lecture concurrente, rollback/commit, refus contrainte/SQL/chemin invalide, FTS3/4/5, JSON, RTree, math, DBSTAT, changeset Session, intégrité et réouverture. Six OELF C/C++/CMake D/R conformes puis six depuis préfixes relocalisés ; trace du lien et pkg-config vérifient le fournisseur réel. Le comportement VFS, WAL, fsync, verrous et fichiers sur Orbis reste non exécuté sur matériel, voir [grille permanente](a-tester.md).
