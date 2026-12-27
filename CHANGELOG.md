@@ -1,6 +1,6 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-21 11:27 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-27 12:00 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
@@ -11,7 +11,7 @@ Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désorma
 |---|---|
 | [Prise en main](README.md) | Aide et erreurs plus précises pour `./ps4-kit check`. |
 | [Export LLVM 22](docs/sdk-llvm22.md) | Pilotes Autoconf, comparaison d’exports et vérification des empreintes attendues. Alignement TLS sur 32 octets et contrat de fichiers indépendant de Mesa. |
-| Stockage | `statvfs` n’attend plus un écrivain sur un tube nommé. |
+| [Stockage](docs/volumes.md) | Détection par chemin sans mesure de capacité obligatoire. `statvfs` n’attend plus un écrivain sur un tube nommé. |
 | [VideoOut](docs/videoout.md) | Relecture en cache privilégiée, copie compacte, retrait du dernier tampon et mesure facultative des confirmations. |
 | [Images](docs/nv12.md) | Vue CPU sans copie pour NV12 linéaire et outils de mesure et de copie P010LE. |
 | Direct3D 9 expérimental | Bandes de triangles, découpage, mélange alpha et textures X8 opaques. |
