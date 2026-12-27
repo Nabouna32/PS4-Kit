@@ -2,6 +2,7 @@
 /* Test d'intégration hôte : données synthétiques, boucle locale seulement. */
 #include <arpa/inet.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -18,6 +19,7 @@
 #include "smb2-signing.h"
 #include "smb3-seal.h"
 
+static uint16_t fixture_port;
 int __real_bind(int, const struct sockaddr *, socklen_t);
 int __real_connect(int, const struct sockaddr *, socklen_t);
 int __wrap_bind(int fd, const struct sockaddr *addr, socklen_t len)
@@ -27,8 +29,8 @@ int __wrap_bind(int fd, const struct sockaddr *addr, socklen_t len)
     }
     struct sockaddr_in local;
     memcpy(&local, addr, sizeof(local));
-    if (local.sin_addr.s_addr != htonl(INADDR_ANY) &&
-        local.sin_addr.s_addr != htonl(INADDR_LOOPBACK)) {
+    if (local.sin_port || (local.sin_addr.s_addr != htonl(INADDR_ANY) &&
+        local.sin_addr.s_addr != htonl(INADDR_LOOPBACK))) {
         errno = EACCES; return -1;
     }
     local.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
@@ -37,7 +39,8 @@ int __wrap_bind(int fd, const struct sockaddr *addr, socklen_t len)
 int __wrap_connect(int fd, const struct sockaddr *addr, socklen_t len)
 {
     if (len != sizeof(struct sockaddr_in) || addr->sa_family != AF_INET ||
-        ((const struct sockaddr_in *)addr)->sin_addr.s_addr != htonl(INADDR_LOOPBACK)) {
+        ((const struct sockaddr_in *)addr)->sin_addr.s_addr != htonl(INADDR_LOOPBACK) ||
+        !fixture_port || ((const struct sockaddr_in *)addr)->sin_port != fixture_port) {
         errno = EACCES; return -1;
     }
     return __real_connect(fd, addr, len);
@@ -75,11 +78,21 @@ static int authorize(struct smb2_server *server, struct smb2_context *ctx,
     smb2_set_password(ctx, "synthetic-only");
     return 0;
 }
+static int suffix(const uint16_t *path, size_t count, const char *name)
+{
+    size_t n = strlen(name);
+    if (!path || count <= n || path[count - n - 1] != 0x5c) return 0;
+    for (size_t i=0; i<n; ++i) if (path[count-n+i] != (uint8_t)name[i]) return 0;
+    return 1;
+}
 static int tree(struct smb2_server *s, struct smb2_context *ctx,
                 struct smb2_tree_connect_request *req, struct smb2_tree_connect_reply *rep)
 {
-    (void)s; (void)ctx; (void)req;
-    rep->share_type = SMB2_SHARE_TYPE_PIPE;
+    (void)s; (void)ctx;
+    size_t n = req->path_length / 2;
+    if (suffix(req->path,n,"IPC$")) rep->share_type = SMB2_SHARE_TYPE_PIPE;
+    else if (suffix(req->path,n,"fixture")) rep->share_type = SMB2_SHARE_TYPE_DISK;
+    else return -1;
     return 0;
 }
 static int okay(struct smb2_server *s, struct smb2_context *ctx)
@@ -95,16 +108,52 @@ static int create_pipe(struct smb2_server *s, struct smb2_context *ctx,
                        struct smb2_create_request *req, struct smb2_create_reply *rep)
 {
     (void)s; (void)ctx;
-    if (!req->name || strcmp(req->name, "srvsvc")) return -1;
-    rep->file_id[0] = 7;
+    if (!req->name) return -1;
+    if (!strcmp(req->name,"srvsvc")) rep->file_id[0] = 7;
+    else if (!strcmp(req->name,"media.bin")) {
+        rep->file_id[0]=8; rep->end_of_file=16; rep->allocation_size=16;
+        rep->file_attributes=SMB2_FILE_ATTRIBUTE_NORMAL;
+    } else return -1;
     return 0;
 }
 static int close_pipe(struct smb2_server *s, struct smb2_context *ctx,
                       struct smb2_close_request *req, struct smb2_close_reply *rep)
 {
     (void)s; (void)ctx; (void)rep;
-    return req->file_id[0] == 7 ? 0 : -1;
+    return req->file_id[0] == 7 || req->file_id[0] == 8 ? 0 : -1;
 }
+static const uint8_t media[]="0123456789abcdef";
+static int read_media(struct smb2_server *s, struct smb2_context *ctx,
+                      struct smb2_read_request *req, struct smb2_read_reply *rep)
+{
+    (void)s; (void)ctx;
+    if (req->file_id[0]!=8) return -1;
+    if (req->offset>=sizeof(media)-1) return 0;
+    size_t n=sizeof(media)-1-(size_t)req->offset;
+    if (n>req->length) n=req->length;
+    if (!n) return 0;
+    rep->data=malloc(n);
+    if (!rep->data) return -1;
+    memcpy(rep->data,media+req->offset,n);
+    rep->data_length=(uint32_t)n;
+    return 0;
+}
+static int read_seek(struct smb2_context *ctx)
+{
+    struct smb2fh *fh=smb2_open(ctx,"media.bin",O_RDONLY);
+    if (!fh) return -1;
+    uint8_t buf[8];
+    uint64_t off=0;
+    int valid=smb2_read(ctx,fh,buf,4)==4 && !memcmp(buf,"0123",4) &&
+        smb2_lseek(ctx,fh,12,SEEK_SET,&off)==12 && off==12 &&
+        smb2_read(ctx,fh,buf,8)==4 && !memcmp(buf,"cdef",4) &&
+        smb2_read(ctx,fh,buf,8)==0 && smb2_lseek(ctx,fh,-1,SEEK_SET,&off)==-EINVAL;
+    int closed=smb2_close(ctx,fh);
+    if (!valid || closed) return -1;
+    puts("Lecture/seek/EOF et refus de position négative : données synthétiques conformes");
+    return 0;
+}
+
 static uint32_t get32(const uint8_t *p)
 {
     return (uint32_t)p[0] | (uint32_t)p[1]<<8 |
@@ -225,7 +274,7 @@ static void new_client(struct smb2_context *ctx, void *unused)
     smb2_set_authentication(ctx, SMB2_SEC_NTLMSSP);
     smb2_set_timeout(ctx, 3);
 }
-static int client(const char *server, int seal, int good)
+static int client(const char *server, int seal, int good, int disk)
 {
     int rc = -1;
     struct smb2_context *ctx = smb2_init_context();
@@ -239,7 +288,7 @@ static int client(const char *server, int seal, int good)
     smb2_set_sign(ctx, 1);
     smb2_set_seal(ctx, seal);
     smb2_set_security_mode(ctx, SMB2_NEGOTIATE_SIGNING_ENABLED | SMB2_NEGOTIATE_SIGNING_REQUIRED);
-    int status = smb2_connect_share(ctx, server, "IPC$", "fixture");
+    int status = smb2_connect_share(ctx, server, disk ? "fixture" : "IPC$", "fixture");
     if (!good) {
         if (status == -ECONNREFUSED && (uint32_t)smb2_get_nterror(ctx) == SMB2_STATUS_LOGON_FAILURE) rc = 0;
     } else if (!status && smb2_get_dialect(ctx) == SMB2_VERSION_0311) {
@@ -251,7 +300,7 @@ static int client(const char *server, int seal, int good)
         fprintf(stderr, "echo mode=%d status=%d sign=%d encrypt=%d decrypt=%d\n",
                 seal, status, signatures, ciphertext, plaintext);
     }
-    if (!rc && good && seal) rc=enumerate(ctx);
+    if (!rc && good && seal) rc=disk ? read_seek(ctx) : enumerate(ctx);
     if (rc) fprintf(stderr, "client mode=%d expected_auth=%d status=%d : %s\n",
                     seal, good, status, smb2_get_error(ctx));
     smb2_destroy_context(ctx);
@@ -270,7 +319,7 @@ int main(void)
             .authorize_user = authorize, .session_established = okay,
             .tree_connect_cmd = tree, .tree_disconnect_cmd = disconnect_tree,
             .logoff_cmd = okay, .echo_cmd = okay,
-            .create_cmd=create_pipe, .close_cmd=close_pipe, .ioctl_cmd=rpc
+            .create_cmd=create_pipe, .close_cmd=close_pipe, .ioctl_cmd=rpc, .read_cmd=read_media
         };
         struct smb2_server server = {.handlers = &handlers, .signing_enabled = 1,
                                      .allow_anonymous = 0, .extra_fdset = ready};
@@ -283,13 +332,15 @@ int main(void)
     int rc = 1;
     if (read(pipefd[0], &port, sizeof(port)) == sizeof(port) && port) {
         char addr[32];
+        fixture_port=port;
         snprintf(addr, sizeof(addr), "127.0.0.1:%u", ntohs(port));
-        if (!client(addr, 0, 1) && !client(addr, 1, 1) && !client(addr, 1, 0)) rc = 0;
+        if (!client(addr, 0, 1, 0) && !client(addr, 1, 1, 0) && !client(addr, 1, 1, 1) && !client(addr, 1, 0, 0)) rc = 0;
     }
     close(pipefd[0]);
-    kill(child, SIGTERM);
+    int stopped=kill(child, SIGTERM);
     int status;
-    if (waitpid(child, &status, 0) != child) return 1;
+    if (waitpid(child, &status, 0) != child || stopped ||
+        !WIFSIGNALED(status) || WTERMSIG(status)!=SIGTERM) return 1;
     if (!rc) puts("SMB 3.1.1 : NTLMSSP synthétique, signature, seal, mauvais mot de passe refusé");
     return rc;
 }
