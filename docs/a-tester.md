@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.53 | Dernière mise à jour : 2026-12-27 23:20 (Europe/Paris)
+> Version : 1.54 | Dernière mise à jour : 2026-12-27 23:25 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -21,6 +21,7 @@ Avant de changer de candidat, conserver les résultats dans l’historique Git e
 
 Préparer un exécutable de contrôle du SDK courant avant la session. Consigner les compteurs et erreurs sans données privées. Les liens renvoient aux protocoles détaillés ou aux issues responsables.
 
+- [ ] ⚪ **Fontconfig riche final** — Reprendre le [témoin Fontconfig](sdk-llvm22.md) avec paire finale FreeType/HarfBuzz, deux polices DejaVu autorisées, fichier config et cache explicitement dédiés. Attendre deux fontes, sélection U+00E9, cache, fichiers inchangés et refus sans config explicite. Noter version, temps et résultat en D/R, aucune utilisation de bootstrap.
 - [ ] ⚪ **Fontconfig** — Préparer le [témoin Fontconfig](sdk-llvm22.md#-fontconfig-statique-2182) C/C++ D/R avec deux fontes DejaVu autorisées copiées sous le dossier applicatif et cache writable dédié. Attendre code 0 : config absente refusée, fichier et mémoire, deux fontes et sélection U+00E9, cache relu. Adapter les chemins et vérifier le comportement lstat/readlink/mmap sur Orbis sans toucher aux données utilisateur.
 - [ ] ⚪ **HarfBuzz riche final** — Reprendre le [témoin de paire finale](sdk-llvm22.md#-paire-finale-riche-freetype-2150--harfbuzz-1520) D/R avec la police DejaVu Sans autorisée : 4 glyphes latin, 3 arabe RTL, SVG/PDF présents, raster 22×24/232 pixels non nuls, PNG round-trip, subset 2 glyphes et auto-hint FT 55 appels hb_shape. Noter version, erreurs, temps et résultat ; ne pas utiliser l'intermédiaire seul sur console.
 - [ ] ⚪ **FreeType riche final** — Reprendre le [témoin de paire finale](sdk-llvm22.md#-paire-finale-riche-freetype-2150--harfbuzz-1520) D/R : glyphes TTF/gzip/bzip2/WOFF2 identiques et Noto Color Emoji CBDT/PNG BGRA 136×128 (couleur/alpha présents). Noter version, CRC, temps et erreurs ; ne pas promouvoir le bootstrap #418 ni exécuter sur PS4 avant autorisation.

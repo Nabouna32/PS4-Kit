@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.26 | Dernière mise à jour : 2026-12-27 22:15 (Europe/Paris)
+> Version : 1.27 | Dernière mise à jour : 2026-12-27 23:25 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
@@ -14,7 +14,7 @@ Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique
 |---|---|---|
 | Socle et outils | Runtime C/C++, fils d'exécution, fichiers, compilateurs, CMake, Mesa/EGL/VideoOut | [Export et intégration](sdk-llvm22.md), [capacités natives](capacites-orbis.md) ; l'exécution matérielle reste distincte. |
 | Vidéo et audio | FFmpeg (profils LGPL/GPL), dav1d AV1 logiciel, primitives audio et surfaces vidéo | [Codecs et limites](video-codecs.md), [audio](audio.md) ; pas de décodage matériel généralisé déclaré. |
-| Images et textes | SDL2_image, PNG/JPEG/WebP, FreeType et Fontconfig statiques | [Images](images.md), [fournisseurs](sdk-llvm22.md) ; profil typographique riche à compléter. |
+| Images et textes | SDL2_image, PNG/JPEG/WebP, FreeType et Fontconfig statiques | [Images](images.md), [fournisseurs](sdk-llvm22.md) ; profil riche final FreeType/HarfBuzz/Fontconfig qualifié hôte et liaison D/R, console ⚪. |
 | Disques et médias | UDF, DVDRead/DVDNav, callbacks filesystem virtuel, libbluray sur fournisseurs Kit | [Lecteurs et preuves](video-codecs.md) ; lecture DVD-Video/BDMV synthétique hors console, ni lecteur physique ni menus BD-J qualifiés. |
 | Réseau | TLS OpenSSL/GnuTLS, libmicrohttpd HTTPS, HTTP/2, SMB2/3, curl moderne, RTMP/RTMPS | [Contrats réseau](network-contract.md) ; modes et protocoles testés précisés, pas de service actif par défaut. NFS générique reste à qualifier. |
 | Données et compression | SQLite, Expat, libxml2, libxslt, XZ, BZip2, Brotli, Zstd | [Fournisseurs](sdk-llvm22.md) ; zlib 1.4 du nouveau SDK qualifiée en construction/liaison, aucun export actif remplacé. |
