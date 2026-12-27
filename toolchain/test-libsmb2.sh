@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 5 ] || { echo "Usage : $0 MODE SDK PREFIX OPENSSL_PREFIX CREATE_FSELF" >&2; exit 2; }
+[ "$#" = 5 ] || [ "$#" = 6 ] || { echo "Usage : $0 MODE SDK PREFIX OPENSSL_PREFIX CREATE_FSELF [ARCHIVE_HOST]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$3 openssl=$4 fself=$5
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/libsmb2-profile"
@@ -24,12 +24,26 @@ trap 'rm -rf -- "$tmp"' EXIT
 cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"
 args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
 if [ "$mode" = host ]; then
+    [ "$#" = 6 ] || { echo "Archive officielle requise pour la qualification hôte" >&2; exit 2; }
     unset PS4_KIT_MODE
     cc=clang-22; cxx=clang++-22
     args=(-DCMAKE_C_COMPILER=clang-22)
     "$cc" -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror "${cflags[@]}" "$toolchain/test-libsmb2-entropy.c" \
       "${libs[@]}" -Wl,--wrap=RAND_bytes -o "$tmp/entropy"
     timeout 10 "$tmp/entropy"
+    printf '%s  %s\n' b5a55dd1597f1de81f927015cf4cb865fe58ea48d80a0a6006f74c94eb915e29 "$6" | sha256sum -c -
+    tar -xf "$6" -C "$tmp"
+    source="$tmp/libsmb2-62a861a043fadb69ee375464efb17e94099f8f76"
+    private=(-I "$prefix/include/smb2" -I "$source/include" -I "$source/lib")
+    "$cc" -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror "${cflags[@]}" "${private[@]}" \
+      "$toolchain/test-libsmb2-security.c" "${libs[@]}" \
+      -Wl,--wrap=RAND_bytes,--wrap=smb2_pdu_add_signature -o "$tmp/security"
+    timeout 10 "$tmp/security"
+    "$cc" -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror "${cflags[@]}" "${private[@]}" \
+      "$toolchain/test-libsmb2-loopback.c" "${libs[@]}" \
+      -Wl,--wrap=bind,--wrap=connect,--wrap=smb2_pdu_add_signature,--wrap=smb3_encrypt_pdu,--wrap=smb3_decrypt_pdu \
+      -o "$tmp/loopback"
+    timeout 20 "$tmp/loopback"
 else
     case "$mode" in debug|release) ;; *) exit 2;; esac
     export PS4_KIT_MODE="$mode"
@@ -73,4 +87,4 @@ cmake -S "$tmp/consumer" -B "$tmp/build" -G Ninja "${args[@]}" "-DSMB2_PREFIX=$p
 cmake --build "$tmp/build" > "$tmp/cmake.trace" 2>&1 || { cat "$tmp/cmake.trace" >&2; exit 1; }
 check_trace "$tmp/cmake.trace"
 check_binary "$tmp/build/probe"
-echo "libsmb2 $mode : consommation générique hors connexion et OELF cible ; aucun test console"
+echo "libsmb2 $mode : consommation générique ; tests réseau limités à la boucle locale hôte ; aucun test console"
