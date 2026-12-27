@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.13 | Dernière mise à jour : 2026-12-27 11:30 (Europe/Paris)
+> Version : 1.14 | Dernière mise à jour : 2026-12-27 12:20 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -193,3 +193,30 @@ diff -u docs/evidence/llvm22-interface-links.tsv interfaces.tsv
 Le [relevé par bibliothèque](evidence/llvm22-interface-links.tsv) couvre l’export 9bb7939. Pour chaque bibliothèque, un symbole témoin est référencé sans appel en Debug et Release. Le contrôle vérifie la provenance dans la trace du lieur, la dépendance ELF, le symbole importé, la création de l’eboot et le nom de bibliothèque après conversion. Seul l’export fournit les bibliothèques au pilote et au convertisseur. Les outils hôtes et les ressources de création du PKG restent séparés.
 
 Ces 844 contrôles ne valident ni chaque fonction, ni les permissions ou modules disponibles au lancement sur PS4. Certaines interfaces correspondent à des métadonnées. Le test multimédia couvre séparément les archives SDL et les en-têtes stb. La sonde USB et la sonde vidéo utilisent aussi l’export pour la résolution des bibliothèques par create-fself.
+
+
+## 🖼️ SDL2_image facultatif
+
+Le Kit conserve SDL2 2.0.9 dans son export. SDL2_image 2.8.12 déclare SDL 2.0.9 comme version minimale ; cette révision peut donc être construite à côté du Kit sans remplacer son SDL ni modifier le sysroot. L’archive officielle et l’empreinte de sa licence sont verrouillées dans [`toolchain/image.lock.json`](../toolchain/image.lock.json).
+
+
+La cible statique facultative `PS4Kit::SDL2_image` est préparée à partir de l’archive vérifiée. Elle active BMP, GIF, JPEG, LBM, PCX, PNG, PNM, QOI, SVG, TGA, XCF, XPM et XV. JPEG et PNG utilisent le backend stb fourni dans la source. AVIF, JPEG XL, TIFF et WebP restent désactivés : leurs dépendances externes ne sont pas intégrées. Les unités sources de ces backends restent présentes uniquement pour fournir les fonctions de repli requises par SDL_image.
+
+Exemple CMake :
+
+```cmake
+include("/chemin/vers/ps4-kit/toolchain/PS4KitImage.cmake")
+add_executable(app main.c)
+target_link_libraries(app PRIVATE PS4Kit::SDL2_image)
+```
+
+Configurer l’application avec `SDL_IMAGE_ARCHIVE=/chemin/vers/SDL2_image-2.8.12.tar.gz` et le toolchain du Kit. La recette vérifie les empreintes, extrait uniquement les sources nécessaires dans le répertoire de build, préserve la notice et refuse une destination altérée. La bibliothèque n’est pas ajoutée à l’export SDK ni au manifeste global.
+
+Pour reproduire la qualification de liaison :
+
+```bash
+PATH="/chemin/vers/host-tools/bin:$PATH" \
+  bash toolchain/test-image.sh "$SDK" "$SDL_IMAGE_ARCHIVE"
+```
+
+Le contrôle construit et convertit des sondes C et C++ en Debug et Release, vérifie le symbole PNG, le cache Ninja, la notice, les segments OELF et le refus d’une archive dont l’empreinte diffère. Il ne lance pas l’application et ne valide pas le décodage sur PS4. La compatibilité d’exécution reste à cocher dans la campagne matérielle du consommateur.
