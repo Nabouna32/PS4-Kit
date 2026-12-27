@@ -39,7 +39,7 @@ verify_dep openssl "$openssl" 3.5.10 openssl
 verify_dep expat "$expat" 2.11.0 expat
 verify_dep sqlite "$sqlite" 3.55.0 sqlite3
 verify_dep bzip2 "$bzip2" 1.0.8 bzip2
-verify_dep liblzma "$lzma" 5.8.5 liblzma
+verify_dep xz "$lzma" 5.8.5 liblzma
 verify_dep zstd "$zstd" 1.6.0 libzstd
 verify_dep libffi "$ffi" 3.8.3 libffi
 grep -Fx orbis-vfs-identity-v1 "$sqlite/share/sqlite-vfs-contract"
