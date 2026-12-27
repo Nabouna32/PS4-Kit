@@ -36,9 +36,12 @@ if [ "$mode" != host ]; then
     comm -12 "$tmp/old-strong" "$tmp/sdk-symbols" | grep -Fx gc_free
     comm -12 "$tmp/new-strong" "$tmp/sdk-symbols" > "$tmp/new-intersection"
     test ! -s "$tmp/new-intersection"
-    # Liaison relocatable de toutes les unités réelles des deux archives, pas une exécution.
-    # Les références tierces non résolues sont permises par -r, les doubles définitions ne le sont pas.
-    ld.lld-22 -r --whole-archive "$new/lib/libbluray.a" "$sdk/lib/libgallium-26.0.8.a" --no-whole-archive -o "$tmp/combined.o"
+    # Forcer toutes les unités Blu-ray et le véritable membre Mesa définissant gc_free.
+    # L'archive Mesa est consommée normalement : whole-archive Mesa attire des
+    # variantes Vulkan internes dupliquées et ne représente pas un consommateur.
+    # Les références tierces non résolues sont permises par -r, jamais les doubles définitions.
+    ld.lld-22 -r --whole-archive "$new/lib/libbluray.a" --no-whole-archive --undefined=gc_free "$sdk/lib/libgallium-26.0.8.a" -t -o "$tmp/combined.o" > "$tmp/combined.trace" 2>&1 || { cat "$tmp/combined.trace"; exit 1; }
+    grep -F "$sdk/lib/libgallium-26.0.8.a(" "$tmp/combined.trace" | head -1
     llvm-nm-22 --defined-only --extern-only "$tmp/combined.o" > "$tmp/combined-symbols"
     grep -E ' T gc_free$' "$tmp/combined-symbols"
     grep -E ' T bd_gc_free$' "$tmp/combined-symbols"
