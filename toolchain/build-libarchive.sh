@@ -23,7 +23,7 @@ args=()
 crypto_tail="$zlib/lib/libz.a;-pthread"
 case "$mode" in
  host) unset PS4_KIT_MODE; type=Release; args+=(-DCMAKE_C_COMPILER=clang-22 -DCMAKE_CXX_COMPILER=clang++-22 -DICONV_INCLUDE_DIR=/usr/include);;
- debug|release) export PS4_KIT_MODE="$mode"; type=${mode^}; args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DICONV_INCLUDE_DIR=$sdk/include"); crypto_tail+=";-lSceNet";;
+ debug|release) export PS4_KIT_MODE="$mode"; type=${mode^}; args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DICONV_INCLUDE_DIR=$sdk/include"); crypto_tail="$zlib/lib/libz.a;-lSceNet";;
  *) exit 2;;
 esac
 cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" -DCMAKE_BUILD_TYPE="$type" \
