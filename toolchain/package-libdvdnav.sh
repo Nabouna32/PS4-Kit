@@ -9,7 +9,7 @@ for h in dvdnav.h dvdnav_events.h version.h; do test -s "$prefix/include/dvdnav/
 grep -Fx "$mode" "$dvdread/share/dvdread-profile"
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
 llvm-nm-22 --defined-only "$prefix/lib/libdvdnav.a" > "$out/defined.txt"
-for symbol in dvdnav_open dvdnav_open_stream dvdnav_close dvdnav_reset dvdnav_get_next_block dvdnav_title_play dvdnav_version; do
+for symbol in dvdnav_open_files dvdnav_open dvdnav_open_stream dvdnav_close dvdnav_reset dvdnav_get_next_block dvdnav_title_play dvdnav_version; do
     grep -E " T $symbol$" "$out/defined.txt"
 done
 pc="$prefix/lib/pkgconfig/dvdnav.pc"
@@ -25,7 +25,7 @@ grep -Fx 'Requires: dvdread >= 6.0.0' "$pc"
 sed -i 's/^Requires: dvdread >= 6.0.0$/Requires: dvdread = 7.1.1/' "$pc"
 mkdir -p "$prefix/share/licenses" "$prefix/lib/cmake/dvdnav"
 cp "$source/COPYING" "$prefix/share/licenses/dvdnav-COPYING"
-cp "$toolchain/libdvdnav-7.0.0-stream-input.patch" "$prefix/share/"
+cp "$toolchain/libdvdnav-7.0.0-stream-input.patch" "$toolchain/libdvdnav-7.0.0-filesystem.patch" "$prefix/share/"
 cp "$toolchain/dvdnavConfig.cmake" "$toolchain/dvdnavConfigVersion.cmake" "$prefix/lib/cmake/dvdnav/"
 printf '%s\n' "$mode" > "$prefix/share/dvdnav-profile"
 printf '%s  dvdread-artifacts.sha256\n' "$(sha256sum "$dvdread/share/dvdread-artifacts.sha256" | cut -d' ' -f1)" > "$prefix/share/dvdnav-dvdread.sha256"

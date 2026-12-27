@@ -1,0 +1,129 @@
+--- a/src/dvdnav/dvdnav.h
++++ b/src/dvdnav/dvdnav.h
+@@ -122,0 +123,11 @@
++/*
++ * Opens DVD-Video files through a caller-supplied filesystem. No native
++ * path discovery or fallback is used. On success ownership of fs transfers
++ * to the reader; on any failure the caller retains fs. Duplicates borrow
++ * the original reader: free them with dvdnav_free_dup before dvdnav_close
++ * on the original. The callbacks and their context must remain valid.
++ */
++DVDNAV_API dvdnav_status_t dvdnav_open_files(dvdnav_t **dest, void *priv,
++                                    const dvdnav_logger_cb *logcb,
++                                    const char *path, dvd_reader_filesystem_h *fs);
++
+--- a/src/vm/vm.h
++++ b/src/vm/vm.h
+@@ -122,0 +123,2 @@
++int vm_reset_files(vm_t *vm, const char *dvdroot, void *priv,
++                   dvdnav_stream_cb *stream_cb, dvd_reader_filesystem_h *fs);
+--- a/src/vm/vm.c
++++ b/src/vm/vm.c
+@@ -336,0 +337,6 @@
++  return vm_reset_files(vm, dvdroot, priv, stream_cb, NULL);
++}
++
++int vm_reset_files(vm_t *vm, const char *dvdroot,
++                   void *priv, dvdnav_stream_cb *stream_cb,
++                   dvd_reader_filesystem_h *fs) {
+@@ -395 +401,3 @@
+-    if(dvdroot)
++    if(fs)
++        vm->dvd = DVDOpenFiles(vm, p_dvdread_logcb, dvdroot, fs);
++    else if(dvdroot)
+@@ -493 +501 @@
+-    vm_free_vm(target);
++    vm_free_copy(target); /* borrowed DVD reader and VMGI are source-owned */
+--- a/src/dvdnav.c
++++ b/src/dvdnav.c
+@@ -95,3 +95,5 @@
+-  this->path = strdup(src->path);
+-  if (!this->path)
+-    goto fail;
++  if (src->path) {
++    this->path = strdup(src->path);
++    if (!this->path)
++      goto fail;
++  }
+@@ -110 +112,2 @@
+-    vm_free_vm(this->vm);
++    if (this->vm)
++      vm_free_copy(this->vm); /* duplicate borrows the source reader */
+@@ -154 +157,2 @@
+-                                          dvdnav_stream_cb *stream_cb) {
++                                          dvdnav_stream_cb *stream_cb,
++                                          dvd_reader_filesystem_h *fs) {
+@@ -177 +181 @@
+-  if(!vm_reset(this->vm, path, priv, stream_cb)) {
++  if(!vm_reset_files(this->vm, path, priv, stream_cb, fs)) {
+@@ -216 +220 @@
+-  return dvdnav_open_common(dest, NULL, NULL, path, NULL);
++  return dvdnav_open_common(dest, NULL, NULL, path, NULL, NULL);
+@@ -222 +226 @@
+-  return dvdnav_open_common(dest, priv, logcb, path, NULL);
++  return dvdnav_open_common(dest, priv, logcb, path, NULL, NULL);
+@@ -227 +231 @@
+-  return dvdnav_open_common(dest, priv, NULL, NULL, stream_cb);
++  return dvdnav_open_common(dest, priv, NULL, NULL, stream_cb, NULL);
+@@ -233 +237,60 @@
+-  return dvdnav_open_common(dest, priv, logcb, NULL, stream_cb);
++  return dvdnav_open_common(dest, priv, logcb, NULL, stream_cb, NULL);
++}
++
++/* DVDRead takes ownership as soon as its reader is opened. VM/IFO/cache
++ * setup can still fail afterward, so delay transfer of the original fs
++ * until the navigation handle is fully initialized. */
++typedef struct {
++  dvd_reader_filesystem_h handle;
++  dvd_reader_filesystem_h *original;
++  int committed;
++} dvdnav_fs_proxy;
++
++static void proxy_close(dvd_reader_filesystem_h *fs) {
++  dvdnav_fs_proxy *proxy = (dvdnav_fs_proxy *)fs;
++  if (proxy->committed) {
++    proxy->original->close(proxy->original);
++    free(proxy);
++  }
++  /* On open failure the calling dvdnav_open_files owns the proxy. */
++}
++static int proxy_stat(dvd_reader_filesystem_h *fs, const char *path, dvdstat_t *st) {
++  dvdnav_fs_proxy *proxy = (dvdnav_fs_proxy *)fs;
++  return proxy->original->stat(proxy->original, path, st);
++}
++static void *proxy_dir_open(dvd_reader_filesystem_h *fs, const char *path) {
++  dvdnav_fs_proxy *proxy = (dvdnav_fs_proxy *)fs;
++  return proxy->original->dir_open(proxy->original, path);
++}
++static void *proxy_file_open(dvd_reader_filesystem_h *fs, const char *path) {
++  dvdnav_fs_proxy *proxy = (dvdnav_fs_proxy *)fs;
++  return proxy->original->file_open(proxy->original, path);
++}
++
++dvdnav_status_t dvdnav_open_files(dvdnav_t **dest, void *priv,
++                                 const dvdnav_logger_cb *logcb,
++                                 const char *path, dvd_reader_filesystem_h *fs) {
++  dvdnav_fs_proxy *proxy;
++  dvdnav_status_t status;
++  if (!dest)
++    return DVDNAV_STATUS_ERR;
++  *dest = NULL;
++  if (!path || !*path || !fs || !fs->close || !fs->stat ||
++      !fs->dir_open || !fs->dir_read || !fs->dir_close ||
++      !fs->file_open || !fs->file_read || !fs->file_seek || !fs->file_close)
++    return DVDNAV_STATUS_ERR;
++  proxy = calloc(1, sizeof(*proxy));
++  if (!proxy)
++    return DVDNAV_STATUS_ERR;
++  proxy->original = fs;
++  proxy->handle = *fs;
++  proxy->handle.close = proxy_close;
++  proxy->handle.stat = proxy_stat;
++  proxy->handle.dir_open = proxy_dir_open;
++  proxy->handle.file_open = proxy_file_open;
++  status = dvdnav_open_common(dest, priv, logcb, path, NULL, &proxy->handle);
++  if (status == DVDNAV_STATUS_OK)
++    proxy->committed = 1;
++  else
++    free(proxy);
++  return status;

@@ -30,6 +30,7 @@ source="$out/libdvdnav-7.0.0"
 prefix="$out/prefix"
 printf '%s  %s\n' 32b1062f7da84967e7019d01ab805935caa7ab7321a7ced0e30ebe75e5df1670 "$source/COPYING" | sha256sum -c -
 patch --fuzz=0 -p1 -d "$source" < "$toolchain/libdvdnav-7.0.0-stream-input.patch"
+patch --fuzz=0 -p1 -d "$source" < "$toolchain/libdvdnav-7.0.0-filesystem.patch"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
