@@ -12,7 +12,7 @@ static int fail_status(PyConfig *config, PyStatus status)
     return 1;
 }
 
-static int run(const char *zip)
+static int run(const char *zip, int argc, char **argv)
 {
     PyConfig config;
     PyConfig_InitIsolatedConfig(&config);
@@ -20,6 +20,7 @@ static int run(const char *zip)
     config.write_bytecode = 0;
     config.install_signal_handlers = 0;
     config.module_search_paths_set = 1;
+    config.parse_argv = 0;
     PyStatus status = PyConfig_SetBytesString(&config, &config.program_name, "ps4kit-python-probe");
     if (PyStatus_Exception(status)) return fail_status(&config, status);
     wchar_t *path = Py_DecodeLocale(zip, NULL);
@@ -29,6 +30,8 @@ static int run(const char *zip)
     }
     status = PyWideStringList_Append(&config.module_search_paths, path);
     PyMem_RawFree(path);
+    if (PyStatus_Exception(status)) return fail_status(&config, status);
+    status = PyConfig_SetBytesArgv(&config, argc, argv);
     if (PyStatus_Exception(status)) return fail_status(&config, status);
     status = Py_InitializeFromConfig(&config);
     if (PyStatus_Exception(status)) return fail_status(&config, status);
@@ -68,6 +71,39 @@ static int run(const char *zip)
         "    else: raise AssertionError('corrupt stream accepted: ' + mod.__name__)\n"
         "assert hashlib.sha256(b'abc').hexdigest() == 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'\n"
         "assert ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).verify_mode == ssl.CERT_REQUIRED\n"
+        "if len(sys.argv) == 4:\n"
+        "    cert, key = sys.argv[2:]\n"
+        "    server_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)\n"
+        "    server_context.load_cert_chain(cert, key)\n"
+        "    client_context = ssl.create_default_context(cafile=cert)\n"
+        "    failures, received = [], []\n"
+        "    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:\n"
+        "        listener.bind(('127.0.0.1', 0)); listener.listen(2); listener.settimeout(5)\n"
+        "        address = listener.getsockname()\n"
+        "        def serve():\n"
+        "            try:\n"
+        "                for _ in range(2):\n"
+        "                    raw, _ = listener.accept()\n"
+        "                    with raw:\n"
+        "                        raw.settimeout(5)\n"
+        "                        try:\n"
+        "                            with server_context.wrap_socket(raw, server_side=True) as tls:\n"
+        "                                received.append(tls.recv(4)); tls.sendall(b'pong')\n"
+        "                        except ssl.SSLError as exc: failures.append(exc)\n"
+        "            except Exception as exc: failures.append(exc)\n"
+        "        server = threading.Thread(target=serve); server.start()\n"
+        "        with socket.create_connection(address, timeout=5) as raw:\n"
+        "            with client_context.wrap_socket(raw, server_hostname='localhost') as tls:\n"
+        "                tls.sendall(b'ping'); assert tls.recv(4) == b'pong'\n"
+        "        try:\n"
+        "            with socket.create_connection(address, timeout=5) as raw:\n"
+        "                with client_context.wrap_socket(raw, server_hostname='wrong.invalid'): pass\n"
+        "        except ssl.SSLCertVerificationError: pass\n"
+        "        else: raise AssertionError('TLS hostname mismatch accepted')\n"
+        "        server.join(8)\n"
+        "        assert not server.is_alive() and received == [b'ping']\n"
+        "        assert len(failures) == 1 and isinstance(failures[0], ssl.SSLError)\n"
+        "    print('CPython TLS loopback : chaîne/nom valide, mauvais nom refusé')\n"
         "assert ET.fromstring('<root><name>Orbis</name></root>').findtext('name') == 'Orbis'\n"
         "try: ET.fromstring('<root>')\n"
         "except ET.ParseError: pass\n"
@@ -94,12 +130,12 @@ static int run(const char *zip)
 
 int main(int argc, char **argv)
 {
-    if (argc != 2 || !argv[1][0]) return 2;
+    if ((argc != 2 && argc != 4) || !argv[1][0]) return 2;
 #ifdef __ORBIS__
     static_assert(sizeof(wchar_t) == 2, "ABI Orbis wchar_t");
     static_assert(sizeof(void *) == 8, "ABI Orbis pointeur");
 #endif
     if (strncmp(Py_GetVersion(), "3.14.11", 7) != 0) return 4;
-    int rc = run(argv[1]);
-    return rc ? rc : run(argv[1]);
+    int rc = run(argv[1], argc, argv);
+    return rc ? rc : run(argv[1], argc, argv);
 }

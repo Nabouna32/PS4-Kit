@@ -113,6 +113,9 @@ static int real_file(const char *path)
     char data[5];
     CHECK(read(fd, data, sizeof(data)) == (ssize_t)sizeof(data));
     CHECK(!memcmp(data, "probe", sizeof(data)));
+    CHECK(lseek(fd, 0, SEEK_SET) == 0);
+    CHECK(read(fd, data, sizeof(data)) == (ssize_t)sizeof(data));
+    CHECK(!memcmp(data, "probe", sizeof(data)));
     CHECK(close(fd) == 0);
     CHECK(ps4_kit_fd_set_inheritable(fd, 0) == -1 && errno == EBADF);
     return 0;
