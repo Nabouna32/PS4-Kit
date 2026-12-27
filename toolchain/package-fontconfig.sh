@@ -28,6 +28,7 @@ if [ -f "$prefix/libdata/pkgconfig/fontconfig.pc" ]; then
     mv "$prefix/libdata/pkgconfig/fontconfig.pc" "$pc"
     rmdir "$prefix/libdata/pkgconfig" "$prefix/libdata"
 fi
+cp "$out/build/meson-private/fontconfig.pc" "$pc"
 sed -i -e 's|^prefix=.*$|prefix=${pcfiledir}/../..|' -e 's|^sysconfdir=.*$|sysconfdir=${prefix}/etc|' \
     -e 's|^localstatedir=.*$|localstatedir=${prefix}/var|' -e 's|^confdir=.*$|confdir=${sysconfdir}/fonts|' \
     -e 's|^cachedir=.*$|cachedir=${localstatedir}/cache/fontconfig|' "$pc"
@@ -52,6 +53,7 @@ PROVENANCE
     test -z "$(find . -type l -print -quit)"
     find . -type f ! -path './share/fontconfig-artifacts.sha256' -print0 | sort -z | xargs -0 sha256sum > share/fontconfig-artifacts.sha256
 )
+test -z "$(grep -rlF "$out" "$prefix/lib/pkgconfig" "$prefix/lib/cmake" || true)"
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$fc_pc_path"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 pkg-config --exact-version=2.18.2 fontconfig
