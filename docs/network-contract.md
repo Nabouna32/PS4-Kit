@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-27 16:53 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-27 17:19 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -88,3 +88,37 @@ Conserver les archives de la fermeture statique (GnuTLS et ses dépendances priv
 ### 🧪 Qualification
 
 Sur WSL (27 décembre 2026), le script final du commit `206ebe397b49195e1cc159fb404c7ef705e96d88` a compilé et exécuté le témoin hôte avec préfixes MHD et GnuTLS construits localement. HTTP et HTTPS sur boucle locale : réponses 200/401/404, authentification Basic et Digest SHA-256 positive et négative, certificat serveur invalide refusé au démarrage, CA étrangère et mauvais nom refusés (curl 60), arrêt de l'écoute (curl 7) et redémarrage. Certificats et identifiants synthétiques temporaires seulement. Les quatre liens C/C++ Orbis Debug/Release passent `check-oelf` avec symboles MHD, gnutls_handshake et constructeur statique trust. L'exécution sur PS4, le packaging d'une application et l'accessibilité hors boucle locale demeurent non vérifiés ; aucun service activé par le Kit. Voir la [grille permanente](a-tester.md).
+
+## 🔐 OpenSSL statique LTS (#342)
+
+La [recette OpenSSL](../toolchain/build-openssl.sh) fournit **OpenSSL 3.5.10 LTS** (correctifs de sécurité publiés le 1er décembre 2026), libssl/libcrypto statiques avec zlib, pour les applications et runtimes qui nécessitent cette API. Le [tarball officiel signé](https://github.com/openssl/openssl/releases/tag/openssl-3.5.10) et la notice Apache-2.0 sont verrouillés par SHA-256 ; signature vérifiée (clé primaire B146647E45A7B33947AB226B2A2C87D161692D40). Le fournisseur GnuTLS précédent demeure indépendant, pas de remplacement implicite.
+
+La recette cible BSD-x86_64 et garde les optimisations assembleur amont. L'[adaptation Orbis](../toolchain/openssl-3.5.10-orbis-strerror.patch) utilise le retour POSIX int de strerror_r même avec _GNU_SOURCE ; le script exige ce contrat de type avant application. Le moteur devcrypto est exclu car crypto/cryptodev.h n'est pas exposé par le SDK. L'async par changements de contexte reste désactivé : la liaison getcontext seule est possible mais ne prouve pas l'exécution des fibres. Pas de modules dynamiques, DSO ni CLI OpenSSL intégrée. Le fournisseur default intégré est qualifié ; présence statique des initialiseurs base/legacy, sans activation automatique de legacy. Aucune certification FIPS revendiquée.
+
+### 📦 Construire et consommer
+
+Préparer Bash, Perl, make, LLVM 22, pkg-config, patch, l'archive verrouillée et le SDK (zlib déjà fourni). Le mode hôte utilise son zlib local de qualification. Le mode cible utilise uniquement le SDK pour la fermeture zlib et les imports réseau. Le préfixe de données de l'application (`RUNTIME_PREFIX`, par exemple `/app0/ps4kit-openssl`) reste distinct du préfixe de compilation.
+
+```bash
+./toolchain/build-openssl.sh "$MODE" "$SDK" "$OPENSSL_ARCHIVE" "$OUTPUT" "$RUNTIME_PREFIX"
+./toolchain/test-openssl.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags openssl
+pkg-config --static --libs openssl
+```
+
+Le paquet autonome contient les deux archives, les en-têtes, notice, métadonnées pkg-config et CMake relatives, identité du profil et préfixe de données, source, patch et inventaire SHA-256. La fermeture statique Orbis déclare explicitement `-lz -pthread -lSceNet` : getaddrinfo issu de la libc appelle sceNetGetDnsInfo, résolu par le SDK. Le fournisseur hôte ne déclare pas SceNet. Ne pas substituer de bibliothèque hôte ni ignorer les dépendances privées.
+
+```cmake
+set(OPENSSL_USE_STATIC_LIBS TRUE)
+find_package(OpenSSL 3.5.10 EXACT CONFIG REQUIRED
+             PATHS "${OPENSSL_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE OpenSSL::SSL)
+```
+
+Conserver un paquet par profil, versionné et vérifié avant et après copie ; ne pas modifier le SDK actif. Le paquet n'inclut ni ancre de confiance réelle, ni identité serveur. Une application doit configurer explicitement la confiance et vérifier nom/certificat ; jamais de repli TLS silencieux. Respecter les notices OpenSSL et zlib/SDK pour la composition effectivement redistribuée.
+
+### 🧪 Qualification
+
+Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec recette verrouillée, SDK b72030c (LLVM 22.1.2). Trois exécutions hôte (C/C++ et CMake) ont contrôlé SHA-256, AES-GCM et refus de tag invalide, zlib, démarrage avec certificat serveur valide et rejet du certificat invalide, échanges TLS 1.2+ sur loopback, mauvais CA (code X509 20), mauvais nom (62), arrêt TCP et nouveau cycle valide. Les six OELF C/C++/CMake Debug/Release sont conformes, y compris depuis les préfixes relocalisés. La trace du lieur vérifie libcrypto/libssl du paquet et libz.a du SDK, les symboles deflate/inflate et l'import libSceNet.so. Aucun test PS4 réel : RNG, connexion et threads Orbis, horloge/certificats et changement de réseau à qualifier dans la [grille permanente](a-tester.md).
