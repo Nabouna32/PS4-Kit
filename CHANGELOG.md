@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.59 | Dernière mise à jour : 2026-12-27 23:44 (Europe/Paris)
+> Version : 1.60 | Dernière mise à jour : 2026-12-27 23:53 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [TagLib 2.3.2 statique](docs/sdk-llvm22.md#-taglib-statique-232) : C++ et binding C, UtfCpp/zlib1.4 exacts, métadonnées Unicode WAV/FLAC/MP3 et PCM préservé, titre ID3 compressé, D/R relocalisés. Avertissement outil OELF Debug #437 documenté, aucune exécution cible.
 - [UtfCpp 4.2.1 header-only](docs/sdk-llvm22.md#-utfcpp-421-header-only) : en-têtes exacts, C++17/C++20/CMake, Unicode non-BMP, paquet unique relocalisable H/D/R et OELF, aucun test console.
 - [libbluray 1.5.0 riche](docs/video-codecs.md#-libbluray-statique-150) : paire typographique finale, fermeture douze archives et zlib1.4 exacts, BDMV original local hôte, D/R relocalisés, aucune collision de symboles dans la fermeture, ancien autonome revalidé.
 - [TLS/MHD : compatibilité SDK zlib1.4](docs/network-contract.md) : preuve distincte des deux exports, aucune intersection symboles modifiés, 12 OELF et closure relocalisée ; archives historiques inchangées, aucune reconstruction ni retag.
