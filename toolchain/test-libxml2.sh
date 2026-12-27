@@ -6,6 +6,10 @@ mode=$1 sdk=$2 prefix=$3 fself=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/libxml2-profile"
 (cd "$prefix"; sha256sum --quiet -c share/libxml2-artifacts.sha256)
+# Ne pas confondre chemins de débogage avec chemins runtime de catalogue.
+if llvm-strings-22 "$prefix/lib/libxml2.a" | grep -E 'file://[^ ]*/(xml|sgml)/catalog|/etc/(xml|sgml)/catalog'; then
+    echo "Catalogue implicite détecté" >&2; exit 1
+fi
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"
 args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
@@ -34,6 +38,7 @@ for i in "${!libs[@]}"; do if [ "${libs[i]}" = -lz ]; then libs[i]="$zliblib"; f
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 if [ "$mode" = host ]; then
+    printf '%s\n' '<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog"><uri name="urn:ps4kit:catalog-test" uri="urn:ps4kit:synthetic-result"/></catalog>' > "$tmp/catalog.xml"
     python3 - "$tmp/synthetic.xml.gz" <<'PY'
 import gzip, pathlib, sys
 pathlib.Path(sys.argv[1]).write_bytes(gzip.compress("<root><item id='1'>éclair</item><item id='2'>café</item></root>".encode(), mtime=0))
@@ -49,7 +54,7 @@ check_trace() {
 check_binary() {
     local binary=$1
     if [ "$mode" = host ]; then
-        timeout 10 "$binary" "$tmp/synthetic.xml.gz"
+        timeout 10 "$binary" "$tmp/synthetic.xml.gz" "$tmp/catalog.xml"
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
