@@ -83,7 +83,17 @@
 +#else
 @@ -737,0 +768 @@
 +#endif /* DVDREAD_NO_CSS */
-@@ -1049,0 +1081 @@
+@@ -754,0 +786,7 @@
++#ifdef DVDREAD_NO_CSS
++  /* No implicit opening before DVDOpenCommon validates an explicit input. */
++  (void)ppath;
++  (void)stream;
++  (void)stream_cb;
++  return DVD_V;
++#else
+@@ -799,0 +838 @@
++#endif /* DVDREAD_NO_CSS */
+@@ -1049,0 +1089 @@
 +#ifndef DVDREAD_NO_CSS
-@@ -1106,0 +1139 @@
+@@ -1106,0 +1147 @@
 +#endif /* DVDREAD_NO_CSS */
