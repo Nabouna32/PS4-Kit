@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.18 | Dernière mise à jour : 2026-12-27 12:45 (Europe/Paris)
+> Version : 1.19 | Dernière mise à jour : 2026-12-27 17:05 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -328,3 +328,34 @@ Les sondes activées contrôlent aussi les deux pixels opaques d’un WebP sans
 perte de 2 × 1. Le rendu animé et les fichiers avec perte restent à qualifier.
 Sur SDL 2.0.9, le chargeur utilise le nom historique BGR888 pour le format
 XBGR8888 équivalent. Cette adaptation est limitée au fichier IMG_webp.c.
+
+## 🗜️ liblzma statique (XZ Utils 5.8.5)
+
+La [recette liblzma](../toolchain/build-liblzma.sh) fournit une bibliothèque de compression générale XZ/LZMA statique, sans outils en ligne de commande. L'[archive officielle signée](https://github.com/tukaani-project/xz/releases/tag/v5.8.5) et la notice 0BSD de la bibliothèque sont épinglées par SHA-256 ; la signature est vérifiée avec la clé publiée par le projet (empreinte 3690C240CE51B4670D30AD1C38EE757D69184620). La version comporte notamment les corrections LZMA2, BCJ x86 et encodeur multithread amont. La recette CMake/Ninja impose les threads POSIX, sans repli silencieux, et n'installe ni outils XZ, ni scripts, ni documentation amont.
+
+### 📦 Préfixe et consommation
+
+Préparer Bash, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Construire un préfixe par profil host/debug/release, dans une sortie neuve ; aucun téléchargement ni modification du SDK n'est effectué.
+
+```bash
+./toolchain/build-liblzma.sh "$MODE" "$SDK" "$XZ_ARCHIVE" "$OUTPUT"
+./toolchain/test-liblzma.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags liblzma
+pkg-config --static --libs liblzma
+```
+
+Le préfixe contient `lib/liblzma.a`, ses en-têtes, la notice 0BSD, un manifeste SHA-256, le profil et l'identité de la source. Il fournit également la configuration CMake importée amont, avec `liblzma::liblzma` et `LibLZMA::LibLZMA` (dépendance Threads explicite). En consommateur CMake Orbis, sélectionner la racine exacte, sans rechercher une bibliothèque du système hôte :
+
+```cmake
+find_package(liblzma 5.8.5 EXACT CONFIG REQUIRED
+             PATHS "${XZ_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE liblzma::liblzma)
+```
+
+Ne pas mélanger de profils, remplacer ou dupliquer la recette par application. Copier le préfixe qualifié dans un emplacement versionné et relancer son contrôle ; le SDK exporté demeure intact. Pour toute distribution, conserver la notice et respecter les licences des composants effectivement distribués (la bibliothèque est 0BSD, l'archive source complète comporte d'autres licences).
+
+### 🧪 Qualification
+
+Sur WSL le 27 décembre 2026, trois builds (hôte, Orbis Debug et Release) ont réussi avec le SDK Kit b72030c (LLVM 22.1.2). Trois exécutions hôte (C, C++ et CMake) ont vérifié versions, compression/décompression CRC64, égalité d'octets, refus d'un flux tronqué ou corrompu, limite mémoire, allocation refusée et deux réinitialisations successives de l'encodeur et du décodeur multithread. En Orbis, le témoin est lié en C/C++ et par cible CMake, six OELF conformes ; mêmes contrôles après copie du préfixe permanent. Cette preuve ne qualifie pas encore l'exécution des threads, les performances ou la compatibilité console. Voir la [grille permanente](a-tester.md).
