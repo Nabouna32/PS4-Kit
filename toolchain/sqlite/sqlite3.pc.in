@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+prefix=${pcfiledir}/../..
+exec_prefix=${prefix}
+libdir=${prefix}/@CMAKE_INSTALL_LIBDIR@
+includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+
+Name: SQLite
+Description: SQLite statique (PS4 Kit)
+Version: @PROJECT_VERSION@
+Libs: -L${libdir} -lsqlite3
+Libs.private: -pthread -lm
+Cflags: -I${includedir} -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_ENABLE_SESSION -DSQLITE_ENABLE_PREUPDATE_HOOK
