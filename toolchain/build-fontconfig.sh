@@ -32,6 +32,7 @@ source="$out/fontconfig-a4e25ec391d417e4bca052fbfa5cd7ce5f7fd39e"
 prefix="$out/prefix"
 printf '%s  %s\n' 51a51aa9823704fd90bccc616cdd17ebabb5b2b3e9cbde886ca02c7002288067 "$source/COPYING" | sha256sum -c -
 patch --fuzz=0 -p1 -d "$source" < "$toolchain/fontconfig-2.18.2-explicit-config.patch"
+patch --fuzz=0 -p1 -d "$source" < "$toolchain/fontconfig-2.18.2-gperf-data.patch"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE

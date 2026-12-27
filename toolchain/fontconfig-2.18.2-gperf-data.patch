@@ -1,0 +1,14 @@
+--- a/src/cutout.py
++++ b/src/cutout.py
+@@ -15,0 +16 @@
++        started = False
+@@ -16,0 +18,6 @@
++            # The input is a data grammar. Target compiler wrappers can
++            # prepend C declarations, which cannot belong to gperf input.
++            if not started:
++                if l.strip() != '%{':
++                    continue
++                started = True
+@@ -27,0 +35,2 @@
++        if not started:
++            raise SystemExit("gperf prologue missing")
