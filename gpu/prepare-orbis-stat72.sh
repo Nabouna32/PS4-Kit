@@ -15,6 +15,10 @@ test ! -e "$work/zlib-$version" && test ! -e "$work/target-zlib" && test ! -e "$
 sha=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["zlib"]["sha512"])' "$lock")
 printf '%s  %s\n' "$sha" "$archive" | sha512sum -c -
 tar -xJf "$archive" -C "$work" --no-same-owner --no-same-permissions
+if [ "$version" = 1.4 ]; then
+  license=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["zlib"]["license_sha256"])' "$lock")
+  printf '%s  %s\n' "$license" "$work/zlib-$version/LICENSE" | sha256sum -c -
+fi
 args=()
 if [ "$version" = 1.4 ]; then
   args=(-DZLIB_BUILD_TESTING=OFF -DZLIB_BUILD_SHARED=OFF -DZLIB_BUILD_STATIC=ON)

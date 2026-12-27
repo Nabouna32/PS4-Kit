@@ -3,13 +3,13 @@
   "status": "ELF_LINKED_NOT_EXECUTED",
   "mesa_tree": "06a591d2fa9bed376c738d8455a70dab1b903e71",
   "patches_replayed": 48,
-  "kit_commit": "7a1b944e4415d86b17b1ef643f006ff50d79296c",
+  "kit_commit": "4684593100c1db94ca69d2cdd5fd1a1b091828c5",
   "probe_sha256": "30d4cf6062c8ed86778d420536de057d8402d380d3541949e016b4b590607c6c",
-  "lock_sha256": "6f1d5a7a84e3324ba054b813b032afec1e0f9c570209628e1b62f55dc1939248",
-  "build_id": "2d7caa1ad25cc8f0bac9808f656ed450681fdd217fb1e9d3fd81dbe1a80d1007",
+  "lock_sha256": "75f56d4a7dfa3f2e2bba6a91e25262e20a3a79c2c463197ee5138515fd2ccfca",
+  "build_id": "520f91e1c66b7e558a48d70d18a9ea7031b6ccd29c90086c60829974d62d497c",
   "archives": {
     "src/egl/libEGL.a": {
-      "sha256": "cc9342d3f3f892d4ff1bf5710b3eb7587af789b23778620985148c8b38849a96",
+      "sha256": "438a382e6dfc34c0c89b8600dccf98fe635ed54cddf332ededf9998f64375d09",
       "bytes": 5874768,
       "orbis_objects": 121,
       "thin": false
@@ -21,7 +21,7 @@
       "thin": false
     },
     "src/gallium/targets/dri/libgallium-26.0.8.a": {
-      "sha256": "b739ed94df94747b809fc673f8c9125f520ab0c1079d54cd440046f1740a3ccd",
+      "sha256": "5d6226d0a4abbad2ecf26529e7f3232cfe4b826c91dbd7bc40534a8955b53657",
       "bytes": 38738286,
       "orbis_objects": 853,
       "thin": false
@@ -31,7 +31,7 @@
       "bytes": 115428,
       "orbis_objects": 182,
       "thin": true,
-      "members_sha256": "a83f5e43d39331431670895a718d1ba46ef1d3d9eec1e2faa4b1402e1b64e3d7"
+      "members_sha256": "547e091d0e522861a414479e578897596fe2176f90191dc53ecf7453909c539c"
     },
     "src/amd/common/libamd_common.a": {
       "sha256": "be2b03ee1035ca95b439c23ce21713695f3ad8b03187c989d5649668530fec76",
@@ -94,7 +94,7 @@
       "bytes": 98252,
       "orbis_objects": 90,
       "thin": true,
-      "members_sha256": "12fa7ab201dd43071740ca58b80a111c095ed81f5884adc250eacba234e4a722"
+      "members_sha256": "76c85e617c455b335f165cd0c538281ff4237a98ae45fd6dffad988728af3f0b"
     },
     "src/util/libmesa_util_simd.a": {
       "sha256": "3bb872aafbe08e131a7fc783451b788bebb15b564033ff718ea54d72341fe600",
@@ -144,8 +144,8 @@
     "libSceVideoOut.so": "e91f61a370c784747c0a005c4d99a3db030acb72376b6987d699929fc396fe84"
   },
   "elf": {
-    "sha256": "d59d04774b2719ee18a83f6d8a3924e322084528779c8b4f5d845a37ff1f73b6",
-    "bytes": 30439408,
+    "sha256": "39b836c514df355fbdbdb8a9ca62dc3b5876682c7d8e95a10c9d8d2bda338a5f",
+    "bytes": 30439584,
     "needed": [
       "libkernel.so",
       "libSceLibcInternal.so",
@@ -153,8 +153,8 @@
       "libSceGnmDriver.so",
       "libSceVideoOut.so"
     ],
-    "dynamic_import_count": 150,
-    "strong_import_count": 150,
+    "dynamic_import_count": 151,
+    "strong_import_count": 151,
     "import_providers": {
       "__error": [
         "libkernel.so"
@@ -538,6 +538,9 @@
         "libkernel.so"
       ],
       "scePthreadGetschedparam": [
+        "libkernel.so"
+      ],
+      "scePthreadRename": [
         "libkernel.so"
       ],
       "scePthreadSelf": [
@@ -612,8 +615,8 @@
   "hardware_execution": "NOT_PERFORMED",
   "native_presentation": "IMPLEMENTED_LINKED_NOT_EXECUTED",
   "native_elf": {
-    "sha256": "0df0038044457196e51c759aabaef2d48415ab4549e3f819856bba0854ad6044",
-    "bytes": 30439440,
+    "sha256": "1fa2396ddbf9d2b90fdfb762eb39efd3c92a902713ec3526f9f232af5c3f79f5",
+    "bytes": 30439616,
     "needed": [
       "libkernel.so",
       "libSceLibcInternal.so",
@@ -621,8 +624,8 @@
       "libSceGnmDriver.so",
       "libSceVideoOut.so"
     ],
-    "dynamic_import_count": 150,
-    "strong_import_count": 150,
+    "dynamic_import_count": 151,
+    "strong_import_count": 151,
     "import_providers": {
       "__error": [
         "libkernel.so"
@@ -1008,6 +1011,9 @@
       "scePthreadGetschedparam": [
         "libkernel.so"
       ],
+      "scePthreadRename": [
+        "libkernel.so"
+      ],
       "scePthreadSelf": [
         "libkernel.so"
       ],
@@ -1077,7 +1083,7 @@
     },
     "tls_program_header": "TLS            0x1a58be8 0x0000000001a54be8 0x0000000001a54be8 0x000070 0x0011f0 R   0x10"
   },
-  "native_lock_sha256": "881ef99f8fa064490d0e921148c71d3cf630582d5762f51cf6a69952d35396e0",
+  "native_lock_sha256": "1718459c2b48e7320357368b4003c85cdc99a79301fa14f98ba5fa1890486cbf",
   "native_objects_sha256": {
     "presenter-native.o": "892e6be9616757ce5eb37bc6bda22ac89a436462ad355d370878fd490ab85cea",
     "videoout-native.o": "2af591ed3bd540a399cb69f9cfa908b290f9cbd5d2acab3f9bbccab7fa2be98c",

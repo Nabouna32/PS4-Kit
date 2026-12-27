@@ -113,6 +113,9 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
     for name, sha in proof["openorbis_inputs"].items():
         require(digest(c_inputs / name) == sha, f"C input differs: {name}")
     require(digest(archive) == LOCK["runtime"]["openorbis_sha256"], "OpenOrbis digest differs")
+    zlib = LOCK["zlib"]
+    require(digest(work / ("zlib-" + zlib["version"]) / "LICENSE") == zlib["license_sha256"],
+            "zlib license differs from lock")
     for name, sha in LOCK["zlib"]["outputs_sha256"].items():
         require(digest(work / "target-zlib" / name) == sha, f"zlib output differs: {name}")
     for name, entry in LOCK["host_packages"].items():
