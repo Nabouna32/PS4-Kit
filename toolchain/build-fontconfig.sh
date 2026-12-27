@@ -25,7 +25,7 @@ for pair in "freetype2:$freetype" "expat:$expat"; do
     name=${pair%%:*}; root=${pair#*:}
     test "$(realpath "$(pkg-config --path "$name")")" = "$(realpath "$root/lib/pkgconfig/$name.pc")"
 done
-printf '%s  %s\n' 658937378798af476cac8afe4a2e9ca86c34c5e4279d2f06187be59f67d011ba "$archive" | sha256sum -c -
+printf '%s  %s\n' 658937378798af476cac8afe4a2e9ca85c34c5e4279d2f06187be59f67d011ba "$archive" | sha256sum -c -
 mkdir -p "$out"
 tar -xf "$archive" -C "$out"
 source="$out/fontconfig-a4e25ec391d417e4bca052fbfa5cd7ce5f7fd39e"
