@@ -1,11 +1,13 @@
 # 🧰 PS4 Kit
 
-> Version : 1.15 | Dernière mise à jour : 2026-12-21 09:06 (Europe/Paris)
+> Version : 1.16 | Dernière mise à jour : 2026-12-27 11:56 (Europe/Paris)
 
 SDK communautaire pour développer des applications C et C++ sur PlayStation 4 avec [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
 
 > [!NOTE]
 > **Préversion en sources.** Retrouvez les [versions publiées](https://github.com/Nabouna32/PS4-Kit/releases) et les [changements en préparation](CHANGELOG.md). Le dépôt ne fournit pas de SDK binaire prêt à installer.
+
+[🎮 Suivre les essais PS4 et leurs résultats](docs/a-tester.md)
 
 ## 🧪 Premier contrôle sur PC
 
