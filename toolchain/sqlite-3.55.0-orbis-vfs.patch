@@ -26,11 +26,18 @@
 +    }
 +  }
 +#endif
-@@ -43465,0 +43487,3 @@
+@@ -43459,0 +43481,6 @@
++#ifdef SQLITE_PS4KIT_ORBIS_VFS
++  if( orbisUnknownFds ){
++    storeLastErrno(pFile, EIO);
++    return SQLITE_IOERR_FSTAT;
++  }
++#endif
+@@ -43465,0 +43493,3 @@
 +#ifdef SQLITE_PS4KIT_ORBIS_VFS
 +    return SQLITE_IOERR_FSTAT;
 +#else
-@@ -43467 +43491,9 @@
+@@ -43467 +43497,9 @@
 -  }
 +#endif
 +  }
@@ -41,7 +48,7 @@
 +    return SQLITE_IOERR_FSTAT;
 +  }
 +#endif
-@@ -43544,0 +43577,58 @@
+@@ -43544,0 +43583,65 @@
 +#ifdef SQLITE_PS4KIT_ORBIS_VFS
 +  int fd, same = 0;
 +  unixInodeInfo *owner;
@@ -66,13 +73,20 @@
 +    return 1;
 +  }
 +  do {
++#if defined(O_CLOEXEC)
++    fd = osOpen(pFile->zPath, O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC, 0);
++#else
 +    fd = osOpen(pFile->zPath, O_RDONLY|O_NOFOLLOW|O_NONBLOCK, 0);
++#endif
 +  } while( fd<0 && errno==EINTR );
 +  if( fd<0 ){
 +    unixLeaveMutex();
 +    sqlite3_free(pending);
 +    return 1;
 +  }
++#if defined(FD_CLOEXEC) && (!defined(O_CLOEXEC) || O_CLOEXEC==0)
++  osFcntl(fd, F_SETFD, osFcntl(fd, F_GETFD, 0) | FD_CLOEXEC);
++#endif
 +  pending->fd = fd;
 +  pending->flags = 0;
 +  if( osFstat(fd, &buf)!=0 || buf.st_ino==0 ){
@@ -100,9 +114,9 @@
 +  unixLeaveMutex();
 +  return !same;
 +#else
-@@ -43547,0 +43638 @@
+@@ -43547,0 +43651 @@
 +#endif
-@@ -48081 +48172,14 @@
+@@ -48081 +48185,14 @@
 -      robust_close(pNew, h, __LINE__);
 +#ifdef SQLITE_PS4KIT_ORBIS_VFS
 +      if( rc==SQLITE_IOERR_FSTAT && inodeList!=0 ){
@@ -118,14 +132,14 @@
 +      {
 +        robust_close(pNew, h, __LINE__);
 +      }
-@@ -48307 +48411,5 @@
+@@ -48307 +48424,5 @@
 -  if( inodeList!=0 && 0==osStat(zPath, &sStat) ){
 +  if( inodeList!=0 && 0==osStat(zPath, &sStat)
 +#ifdef SQLITE_PS4KIT_ORBIS_VFS
 +       && sStat.st_ino!=0
 +#endif
 +  ){
-@@ -48547,0 +48656,8 @@
+@@ -48547,0 +48669,8 @@
 +#ifdef SQLITE_PS4KIT_ORBIS_VFS
 +    unixEnterMutex();
 +    if( orbisUnknownFds ){
@@ -134,7 +148,7 @@
 +    }
 +    unixLeaveMutex();
 +#endif
-@@ -65150,0 +65267,8 @@
+@@ -65150,0 +65280,8 @@
 +#ifdef SQLITE_PS4KIT_ORBIS_VFS
 +    /* Without lstat/readlink, NOFOLLOW on parent components cannot be
 +    ** guaranteed. Refuse this explicit contract on the built-in unix VFS. */
