@@ -1,0 +1,138 @@
+--- a/lib/curlx/nonblock.c
++++ b/lib/curlx/nonblock.c
+@@ -38,0 +39 @@
++#include "ps4-kit/fd.h"
+@@ -48,44 +49,2 @@
+-#ifdef HAVE_FCNTL_O_NONBLOCK
+-  /* most recent Unix versions */
+-  int flags;
+-  flags = sfcntl(sockfd, F_GETFL, 0);
+-  if(flags < 0)
+-    return -1;
+-  /* Check if the current file status flags have already satisfied
+-   * the request, if so, it is no need to call fcntl() to replicate it.
+-   */
+-  if(!!(flags & O_NONBLOCK) == !!nonblock)
+-    return 0;
+-  if(nonblock)
+-    flags |= O_NONBLOCK;
+-  else
+-    flags &= ~O_NONBLOCK;
+-  return sfcntl(sockfd, F_SETFL, flags);
+-
+-#elif defined(HAVE_IOCTLSOCKET_CAMEL_FIONBIO)
+-
+-  /* Amiga */
+-  long flags = nonblock ? 1L : 0L;
+-  return IoctlSocket(sockfd, FIONBIO, (char *)&flags);
+-
+-#elif defined(HAVE_IOCTL_FIONBIO)
+-
+-  /* older Unix versions */
+-  int flags = nonblock ? 1 : 0;
+-  return ioctl(sockfd, FIONBIO, &flags);
+-
+-#elif defined(HAVE_IOCTLSOCKET_FIONBIO)
+-
+-  /* Windows */
+-  unsigned long flags = nonblock ? 1UL : 0UL;
+-  return ioctlsocket(sockfd, (long)FIONBIO, &flags);
+-
+-#elif defined(HAVE_SETSOCKOPT_SO_NONBLOCK)
+-
+-  /* Orbis OS */
+-  long b = nonblock ? 1L : 0L;
+-  return setsockopt(sockfd, SOL_SOCKET, SO_NONBLOCK, &b, sizeof(b));
+-
+-#else
+-#error "no non-blocking method was found/used/set"
+-#endif
++  /* POSIX Kit profile: read the actual flag after any setter. */
++  return ps4_kit_fd_set_nonblocking(sockfd, !!nonblock);
+--- a/lib/cf-socket.c
++++ b/lib/cf-socket.c
+@@ -83,0 +84 @@
++#include "ps4-kit/fd.h"
+@@ -493,4 +494,5 @@
+-#if defined(HAVE_FCNTL) && !defined(SOCK_CLOEXEC)
+-  if(fcntl(*sockfd, F_SETFD, FD_CLOEXEC) < 0) {
+-    failf(data, "fcntl set CLOEXEC: %s",
+-          curlx_strerror(SOCKERRNO, errbuf, sizeof(errbuf)));
++  /* The atomic socket flag can be silently ignored on some libc ports. */
++  if(ps4_kit_fd_set_inheritable(*sockfd, 0) < 0) {
++    int saved = errno;
++    failf(data, "socket CLOEXEC unavailable: %s",
++          curlx_strerror(saved, errbuf, sizeof(errbuf)));
+@@ -498,0 +501 @@
++    data->state.os_errno = saved;
+@@ -501 +503,0 @@
+-#endif
+@@ -1382,3 +1384 @@
+-#ifndef CURL_USE_SOCK_NONBLOCK
+-  /* Set socket non-blocking, must be a non-blocking socket for
+-   * a non-blocking connect. */
++  /* Verify non-blocking mode even if SOCK_NONBLOCK was requested. */
+@@ -1391,12 +1390,0 @@
+-#else
+-  if(data->set.fopensocket) {
+-    /* Set socket non-blocking, must be a non-blocking socket for
+-     * a non-blocking connect. */
+-    error = curlx_nonblock(ctx->sock, TRUE);
+-    if(error < 0) {
+-      result = CURLE_UNSUPPORTED_PROTOCOL;
+-      ctx->sockerr = SOCKERRNO;
+-      goto out;
+-    }
+-  }
+-#endif
+@@ -2374,4 +2362,3 @@
+-#ifndef HAVE_ACCEPT4
+-#ifdef HAVE_FCNTL
+-  if(fcntl(s_accepted, F_SETFD, FD_CLOEXEC) < 0) {
+-    failf(data, "fcntl set CLOEXEC: %s",
++  if(ps4_kit_fd_set_inheritable(s_accepted, 0) < 0 ||
++     curlx_nonblock(s_accepted, TRUE) < 0) {
++    failf(data, "accepted socket flags unavailable: %s",
+@@ -2382,8 +2368,0 @@
+-#endif /* HAVE_FCNTL */
+-  if(curlx_nonblock(s_accepted, TRUE) < 0) {
+-    failf(data, "set socket NONBLOCK: %s",
+-          curlx_strerror(SOCKERRNO, errbuf, sizeof(errbuf)));
+-    Curl_socket_close(data, CF_CONN(cf), s_accepted);
+-    return CURLE_FTP_ACCEPT_FAILED;
+-  }
+-#endif /* !HAVE_ACCEPT4 */
+--- a/lib/socketpair.c
++++ b/lib/socketpair.c
+@@ -29,0 +30 @@
++#include "ps4-kit/fd.h"
+@@ -58 +59,2 @@
+-  return pipe2(socks, (nonblocking ? O_NONBLOCK : 0) | O_CLOEXEC) ? -1 : 0;
++  if(pipe2(socks, (nonblocking ? O_NONBLOCK : 0) | O_CLOEXEC))
++    return -1;
+@@ -62,3 +64,6 @@
+-#ifdef HAVE_FCNTL
+-  if(fcntl(socks[0], F_SETFD, FD_CLOEXEC) ||
+-     fcntl(socks[1], F_SETFD, FD_CLOEXEC)) {
++#endif
++  if(ps4_kit_fd_set_inheritable(socks[0], 0) < 0 ||
++     ps4_kit_fd_set_inheritable(socks[1], 0) < 0 ||
++     (nonblocking && (curlx_nonblock(socks[0], TRUE) < 0 ||
++                      curlx_nonblock(socks[1], TRUE) < 0))) {
++    int saved = errno;
+@@ -68,11 +73,2 @@
+-    return -1;
+-  }
+-#endif
+-  if(nonblocking) {
+-    if(curlx_nonblock(socks[0], TRUE) < 0 ||
+-       curlx_nonblock(socks[1], TRUE) < 0) {
+-      sclose(socks[0]);
+-      sclose(socks[1]);
+-      socks[0] = socks[1] = CURL_SOCKET_BAD;
+-      return -1;
+-    }
++    errno = saved;
++    return -1;
+@@ -81 +76,0 @@
+-#endif /* HAVE_PIPE2 */
