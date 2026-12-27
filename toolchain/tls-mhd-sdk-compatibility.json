@@ -1,0 +1,9 @@
+{
+  "previous_sdk": {"commit":"b72030cf60861753a762648dbdef07afc7f4a05a","manifest_sha256":"6aa87e7a4f518169c81dd5049be4a6e81817c322369dae9d3aed0883bced535b"},
+  "qualified_sdk": {"commit":"5b555194b933eda2bcc79d58c09281c9479bf2f2","manifest_sha256":"cbeca897770b75346fd72ff6d36e5b047b2c2caeea8e0ecf76f3a33f12ff1466"},
+  "changed": ["include/zconf.h","include/zlib.h","lib/libEGL.a","lib/libgallium-26.0.8.a","lib/libmesa_util.a","lib/libvulkan_radeon.a","lib/libz.a","lib/pkgconfig/zlib.pc","licenses/zlib-LICENSE"],
+  "added": ["include/ps4-kit/fd.h"],
+  "removed": ["cmake/PS4KitLibJbc.cmake"],
+  "debug": {"tls_manifest_sha256":"fd8596715ab129efedd467b97c0cdbac726e9f9cdcd9a228e80a92ccd43b401f","mhd_manifest_sha256":"9056f99a4fb40eb025193dcfc385a2dd093f192ab79bce46c08ecc759460b3dd"},
+  "release": {"tls_manifest_sha256":"ac146eb6cfcd9de23ba9064af01d0011c1b78cf3cdf035f4958574fc73f6c807","mhd_manifest_sha256":"f0e30257054be12da7540fe8dd94aeabd426cd5c697237accc7936a8bf8089c9"}
+}
