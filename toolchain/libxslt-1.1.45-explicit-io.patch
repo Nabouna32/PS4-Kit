@@ -1,0 +1,90 @@
+--- a/libxslt/documents.c
++++ b/libxslt/documents.c
+@@ -299 +299 @@
+-    if (ctxt->sec != NULL) {
++    {
+@@ -376 +376 @@
+-    if (sec != NULL) {
++    {
+--- a/libxslt/imports.c
++++ b/libxslt/imports.c
+@@ -150 +150 @@
+-    if (sec != NULL) {
++    {
+--- a/libxslt/xslt.c
++++ b/libxslt/xslt.c
+@@ -6781 +6781 @@
+-    if (sec != NULL) {
++    {
+--- a/libxslt/transform.c
++++ b/libxslt/transform.c
+@@ -3488 +3488 @@
+-    if (ctxt->sec != NULL) {
++    {
+@@ -6187,0 +6188,4 @@
++        if (ret <= 0) {
++            xmlFreeDoc(res);
++            res = NULL;
++        }
+--- a/libxslt/security.c
++++ b/libxslt/security.c
+@@ -159,0 +160,20 @@
++static xsltSecurityCheck
++xsltGetExplicitSecurityPrefs(xsltSecurityPrefsPtr sec, xsltSecurityOption option) {
++    if (sec == NULL)
++	return(xsltSecurityForbid);
++    switch (option) {
++        case XSLT_SECPREF_READ_FILE:
++            return(sec->readFile ? sec->readFile : xsltSecurityForbid);
++        case XSLT_SECPREF_WRITE_FILE:
++            return(sec->createFile ? sec->createFile : xsltSecurityForbid);
++        case XSLT_SECPREF_CREATE_DIRECTORY:
++            return(sec->createDir ? sec->createDir : xsltSecurityForbid);
++        case XSLT_SECPREF_READ_NETWORK:
++            return(sec->readNet ? sec->readNet : xsltSecurityForbid);
++        case XSLT_SECPREF_WRITE_NETWORK:
++            return(sec->writeNet ? sec->writeNet : xsltSecurityForbid);
++    }
++    return(xsltSecurityForbid);
++}
++
++
+@@ -298 +318 @@
+-    check = xsltGetSecurityPrefs(sec, XSLT_SECPREF_WRITE_FILE);
++    check = xsltGetExplicitSecurityPrefs(sec, XSLT_SECPREF_WRITE_FILE);
+@@ -301 +321 @@
+-	if (ret == 0) {
++	if (ret <= 0) {
+@@ -312 +332 @@
+-	if (ret == 0) {
++	if (ret <= 0) {
+@@ -316 +336 @@
+-	    check = xsltGetSecurityPrefs(sec,
++	    check = xsltGetExplicitSecurityPrefs(sec,
+@@ -320 +340 @@
+-		if (ret == 0) {
++		if (ret <= 0) {
+@@ -392 +412 @@
+-	check = xsltGetSecurityPrefs(sec, XSLT_SECPREF_WRITE_NETWORK);
++	check = xsltGetExplicitSecurityPrefs(sec, XSLT_SECPREF_WRITE_NETWORK);
+@@ -395 +415 @@
+-	    if (ret == 0) {
++	    if (ret <= 0) {
+@@ -426 +446 @@
+-	check = xsltGetSecurityPrefs(sec, XSLT_SECPREF_READ_FILE);
++	check = xsltGetExplicitSecurityPrefs(sec, XSLT_SECPREF_READ_FILE);
+@@ -429 +449 @@
+-            if (ret == 0) {
++            if (ret <= 0) {
+@@ -451 +471 @@
+-	check = xsltGetSecurityPrefs(sec, XSLT_SECPREF_READ_FILE);
++	check = xsltGetExplicitSecurityPrefs(sec, XSLT_SECPREF_READ_FILE);
+@@ -454 +474 @@
+-	    if (ret == 0) {
++	    if (ret <= 0) {
+@@ -465 +485 @@
+-	check = xsltGetSecurityPrefs(sec, XSLT_SECPREF_READ_NETWORK);
++	check = xsltGetExplicitSecurityPrefs(sec, XSLT_SECPREF_READ_NETWORK);
+@@ -468 +488 @@
+-	    if (ret == 0) {
++	    if (ret <= 0) {
