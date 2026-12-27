@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.22 | Dernière mise à jour : 2026-12-21 19:21 (Europe/Paris)
+> Version : 1.23 | Dernière mise à jour : 2026-12-27 12:20 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
@@ -40,3 +40,8 @@ Les [rapports techniques](evidence/) identifient les révisions contrôlées. La
 - [Pixels, images et glyphes](images.md)
 - [Simuler la saisie Unicode et la fermeture des dialogues](dialog-contract.md)
 - [Simuler les transactions de sauvegarde par utilisateur](save-contract.md)
+
+
+## 🧩 Composants facultatifs
+
+- [SDL2_image 2.8.12](sdk-llvm22.md) : bibliothèque statique séparée du sysroot, avec les formats activés et les limites de dépendances documentés.
