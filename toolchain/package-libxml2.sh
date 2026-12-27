@@ -15,7 +15,7 @@ test -s "$prefix/lib/libxml2.a"
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
 mkdir -p "$prefix/share/licenses"
 cp "$source/Copyright" "$prefix/share/licenses/libxml2-Copyright"
-cp "$toolchain/libxml2-2.15.4-entropy.patch" "$prefix/share/"
+cp "$toolchain/libxml2-2.15.4-entropy.patch" "$toolchain/libxml2-2.15.4-explicit-catalog.patch" "$prefix/share/"
 # Configuration amont importe des fournisseurs sans vérifier les empreintes.
 # Le profil Kit impose zlib exact ; conserver les noms CMake publics.
 for file in "$prefix/lib/cmake/libxml2/libxml2-export.cmake" "$prefix/lib/cmake/libxml2"/libxml2-export-*.cmake; do

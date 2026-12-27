@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: MIT */
 /* Test XML synthétique local : aucune ressource externe ouverte. */
+#define _POSIX_C_SOURCE 200809L
 #include <libxml/parser.h>
+#include <libxml/catalog.h>
+#include <stdlib.h>
 #include <libxml/tree.h>
 #include <libxml/xpath.h>
 #include <libxml/xmlschemas.h>
@@ -46,6 +49,30 @@ static int contents(xmlDoc *doc)
     return status;
 }
 
+static int catalog(const char *path)
+{
+    const xmlChar *uri=BAD_CAST "urn:ps4kit:catalog-test";
+    const xmlChar *expected=BAD_CAST "urn:ps4kit:synthetic-result";
+    if(unsetenv("XML_CATALOG_FILES")!=0) return 1;
+    xmlChar *resolved=xmlCatalogResolveURI(uri);
+    if(resolved) { xmlFree(resolved); return 1; }
+    void *local=xmlCatalogAddLocal(NULL,BAD_CAST path);
+    if(!local) return 1;
+    resolved=xmlCatalogLocalResolveURI(local,uri);
+    const int local_ok=resolved && !xmlStrcmp(resolved,expected);
+    xmlFree(resolved); xmlCatalogFreeLocal(local);
+    if(!local_ok) return 1;
+    xmlCatalogCleanup();
+    if(setenv("XML_CATALOG_FILES",path,1)!=0) return 1;
+    resolved=xmlCatalogResolveURI(uri);
+    const int env_ok=resolved && !xmlStrcmp(resolved,expected);
+    xmlFree(resolved);
+    xmlCatalogCleanup();
+    if(unsetenv("XML_CATALOG_FILES")!=0 || !env_ok) return 1;
+    puts("Catalogue XML : aucun implicite, API et env explicites OK");
+    return 0;
+}
+
 int main(int argc,char **argv)
 {
     const char document[]="<root><item id='1'>éclair</item><item id='2'>café</item></root>";
@@ -69,7 +96,7 @@ int main(int argc,char **argv)
     xmlTextWriter *writer=NULL;
     Policy policy={0,0,0};
     const int options=XML_PARSE_NONET|XML_PARSE_NO_XXE;
-    if(argc!=2 || LIBXML_VERSION!=21504) return 1;
+    if(argc!=3 || LIBXML_VERSION!=21504 || catalog(argv[2])) return 1;
     xmlInitParser();
     if(!xmlHasFeature(XML_WITH_THREAD) || !xmlHasFeature(XML_WITH_ICONV)
         || !xmlHasFeature(XML_WITH_ZLIB) || !xmlHasFeature(XML_WITH_XPATH)

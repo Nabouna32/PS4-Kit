@@ -18,6 +18,7 @@ source="$out/libxml2-2.15.4"
 prefix="$out/prefix"
 printf '%s  %s\n' 5d4873884a890122a4b9b20ad56ac6f7da1d796a5bfcf04a427970ac96217626 "$source/Copyright" | sha256sum -c -
 patch --fuzz=0 -p1 -d "$source" < "$toolchain/libxml2-2.15.4-entropy.patch"
+patch --fuzz=0 -p1 -d "$source" < "$toolchain/libxml2-2.15.4-explicit-catalog.patch"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
