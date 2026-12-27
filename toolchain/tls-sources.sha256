@@ -1,0 +1,15 @@
+# Sources officielles (version, format et SHA-256 verrouillés).
+# https://gmplib.org/download/gmp/gmp-6.3.0.tar.xz
+a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898  gmp-6.3.0.tar.xz
+# https://ftp.gnu.org/gnu/nettle/nettle-3.10.2.tar.gz
+fe9ff51cb1f2abb5e65a6b8c10a92da0ab5ab6eaf26e7fc2b675c45f1fb519b5  nettle-3.10.2.tar.gz
+# https://ftp.gnu.org/gnu/libtasn1/libtasn1-4.21.0.tar.gz
+1d8a444a223cc5464240777346e125de51d8e6abf0b8bac742ac84609167dc87  libtasn1-4.21.0.tar.gz
+# https://ftp.gnu.org/gnu/libunistring/libunistring-1.5.tar.xz
+fe89007a8a414ae4790b816b86859e877d3ab135db3c37f06541ff7e85ac344b  libunistring-1.5.tar.xz
+# https://ftp.gnu.org/gnu/libidn/libidn2-2.3.8.tar.gz
+f557911bf6171621e1f72ff35f5b1825bb35b52ed45325dcdee931e5d3c0787a  libidn2-2.3.8.tar.gz
+# https://github.com/p11-glue/p11-kit/releases/download/0.26.6/p11-kit-0.26.6.tar.xz
+5fda95dc89964af32dbd8e01b139c166717cf96c4fee3d601bcd60bdb23d23c6  p11-kit-0.26.6.tar.xz
+# https://www.gnupg.org/ftp/gcrypt/gnutls/v3.8/gnutls-3.8.14.tar.xz
+7e2d258071f5db9620aa7ff34259331d004f7beafa3eb18560cfaf60acfbf02a  gnutls-3.8.14.tar.xz
