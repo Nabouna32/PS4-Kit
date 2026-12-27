@@ -6,10 +6,44 @@
 
 #ifdef __ORBIS__
 int (*volatile probe_volume)(const char *, Ps4KitVolume *) = ps4_kit_volume_probe;
-int main(void) { return !probe_volume; }
+int main(void)
+{
+    Ps4KitSlot slot = ps4_kit_volume_slot("/mnt", "/mnt/usb0", ps4_kit_directory_device);
+    return !probe_volume || slot.state == PS4_KIT_SLOT_UNKNOWN;
+}
 #else
 static int failure;
 static uint64_t generation = 2;
+
+static int device(const char *path, uint64_t *out)
+{
+    if (!strcmp(path, "/mnt")) *out = 1;
+    else if (!strcmp(path, "/mnt/clé")) *out = generation;
+    else return failure;
+    return 0;
+}
+
+static void test_slots(const char *dir)
+{
+    uint64_t id;
+    assert(!ps4_kit_directory_device(dir, &id));
+    assert(ps4_kit_volume_slot(dir, dir, ps4_kit_directory_device).state == PS4_KIT_SLOT_UNKNOWN);
+    failure = EACCES;
+    assert(ps4_kit_volume_slot("/refus", "/mnt/clé", device).state == PS4_KIT_SLOT_UNKNOWN);
+    assert(ps4_kit_volume_slot("/mnt", "/mnt/refus", device).error == EACCES);
+    Ps4KitSlot first = ps4_kit_volume_slot("/mnt", "/mnt/clé", device);
+    assert(first.state == PS4_KIT_SLOT_PRESENT && first.device == 2 && !first.error);
+    failure = EIO;
+    assert(ps4_kit_volume_slot("/mnt", "/mnt/refus", device).state == PS4_KIT_SLOT_UNKNOWN);
+    failure = ENOENT;
+    assert(ps4_kit_volume_slot("/absent", "/mnt/clé", device).state == PS4_KIT_SLOT_UNKNOWN);
+    assert(ps4_kit_volume_slot("/mnt", "/mnt/absent", device).state == PS4_KIT_SLOT_ABSENT);
+    generation = 9;
+    assert(ps4_kit_volume_slot("/mnt", "/mnt/clé", device).device == 9);
+    assert(first.device == 2);
+    generation = 2;
+    failure = 0;
+}
 
 static int sample(const char *path, Ps4KitVolume *out)
 {
@@ -25,6 +59,7 @@ static int sample(const char *path, Ps4KitVolume *out)
 int main(int argc, char **argv)
 {
     assert(argc == 2);
+    test_slots(argv[1]);
     Ps4KitVolume volume;
     assert(ps4_kit_volume_probe(argv[1], &volume) == 0);
     assert(volume.total_bytes && volume.total_bytes >= volume.available_bytes);

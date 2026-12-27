@@ -1,6 +1,6 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-21 11:27 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-27 12:00 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
@@ -11,7 +11,7 @@ Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désorma
 |---|---|
 | [Prise en main](README.md) | Aide et erreurs plus précises pour `./ps4-kit check`. |
 | [Export LLVM 22](docs/sdk-llvm22.md) | Pilotes Autoconf, comparaison d’exports et vérification des empreintes attendues. Alignement TLS sur 32 octets et contrat de fichiers indépendant de Mesa. |
-| Stockage | `statvfs` n’attend plus un écrivain sur un tube nommé. |
+| [Stockage](docs/volumes.md) | Détection par chemin sans mesure de capacité obligatoire. `statvfs` n’attend plus un écrivain sur un tube nommé. |
 | [VideoOut](docs/videoout.md) | Relecture en cache privilégiée, copie compacte, retrait du dernier tampon et mesure facultative des confirmations. |
 | [Images](docs/nv12.md) | Vue CPU sans copie pour NV12 linéaire et outils de mesure et de copie P010LE. |
 | Direct3D 9 expérimental | Bandes de triangles, découpage, mélange alpha et textures X8 opaques. |
@@ -67,7 +67,7 @@ La comparaison part de [9c4db0d](https://github.com/iHaiDeeZ/ps4-kit/commit/9c4d
 | Distribution du SDK | [Export déplaçable](https://github.com/Nabouna32/ps4-kit/pull/21) avec configuration CMake, métadonnées pkg-config, manifeste et vérification des empreintes. Correction du contrôle des chemins après déplacement. |
 | C++ | Correction de la liaison de [std::chrono](https://github.com/Nabouna32/ps4-kit/pull/23) sans dépendance à librt. Utilisation des [tables DWARF](https://github.com/Nabouna32/ps4-kit/pull/25) pour les exceptions avec les bibliothèques statiques. |
 | Fin de thread | Les erreurs d’enregistrement des destructeurs sont remontées. Les [destructeurs enregistrés pendant le nettoyage](https://github.com/Nabouna32/ps4-kit/pull/30) passent avant les plus anciens. |
-| Stockage | [Séparation de statvfs et fstatvfs](https://github.com/Nabouna32/ps4-kit/pull/41) des adaptations de chemins. Contrôle en C et C++ de la structure Orbis `stat` de 120 octets avec `st_size` à l’octet 72. |
+| [Stockage](docs/volumes.md) | Détection par chemin sans mesure de capacité obligatoire. [Séparation de statvfs et fstatvfs](https://github.com/Nabouna32/ps4-kit/pull/41) des adaptations de chemins. Contrôle en C et C++ de la structure Orbis `stat` de 120 octets avec `st_size` à l’octet 72. |
 | Fonctions aléatoires | [Intégration de getentropy et getrandom](https://github.com/Nabouna32/ps4-kit/pull/35) au cœur de l’export LLVM 22. Une application peut fournir sa propre fonction `getrandom`. |
 | Graphismes | [EGL et OpenGL ES hors écran via Mesa et Zink](https://github.com/Nabouna32/ps4-kit/pull/11), puis [présentation FIFO sur VideoOut](https://github.com/Nabouna32/ps4-kit/pull/19). Tests simulés des délais, des erreurs et de la fermeture. |
 | Reconstruction | Cinq objets du runtime peuvent être recompilés séparément. [Une compilation interrompue](https://github.com/Nabouna32/ps4-kit/pull/47) ne laisse plus de sortie partielle à réutiliser. |

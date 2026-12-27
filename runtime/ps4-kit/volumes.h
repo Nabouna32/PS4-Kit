@@ -84,3 +84,48 @@ static inline int ps4_kit_scan_volumes(uint64_t parent_device, const char *const
     *count = found;
     return 0;
 }
+
+// Observer un chemin à la fois, sans dépendre de fstatvfs.
+// Une identité identique à celle du parent ne prouve pas une absence.
+typedef enum {
+    PS4_KIT_SLOT_UNKNOWN, PS4_KIT_SLOT_ABSENT, PS4_KIT_SLOT_PRESENT
+} Ps4KitSlotState;
+
+typedef struct {
+    Ps4KitSlotState state;
+    int error;
+    uint64_t device;
+} Ps4KitSlot;
+
+static inline int ps4_kit_directory_device(const char *path, uint64_t *device)
+{
+    if (!path || path[0] != '/' || !device) return EINVAL;
+    int fd = open(path, O_RDONLY | O_NONBLOCK | O_DIRECTORY | O_NOFOLLOW, 0);
+    if (fd < 0) return errno ? errno : EIO;
+    struct stat identity;
+    int error = 0;
+    if (fstat(fd, &identity) != 0) error = errno ? errno : EIO;
+    else if (!S_ISDIR(identity.st_mode)) error = ENOTDIR;
+    if (close(fd) != 0 && !error) error = errno ? errno : EIO;
+    if (!error) *device = (uint64_t)identity.st_dev;
+    return error;
+}
+
+typedef int (*Ps4KitDeviceProbe)(const char *, uint64_t *);
+
+static inline Ps4KitSlot ps4_kit_volume_slot(const char *parent, const char *path,
+                                             Ps4KitDeviceProbe probe)
+{
+    Ps4KitSlot result = {PS4_KIT_SLOT_UNKNOWN, EINVAL, 0};
+    if (!parent || parent[0] != '/' || !path || path[0] != '/' || !probe) return result;
+    uint64_t base = 0, child = 0;
+    result.error = probe(parent, &base);
+    if (result.error) return result;
+    result.error = probe(path, &child);
+    if (result.error == ENOENT) result.state = PS4_KIT_SLOT_ABSENT;
+    if (!result.error) {
+        result.device = child;
+        if (child != base) result.state = PS4_KIT_SLOT_PRESENT;
+    }
+    return result;
+}
