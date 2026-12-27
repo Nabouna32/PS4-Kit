@@ -64,3 +64,4 @@ test -s "$prefix/lib/libdvdnav.a"
 llvm-nm-22 --undefined-only "$prefix/lib/libdvdnav.a" > "$out/undefined.txt"
 if grep -Ei ' U (dlopen|dlsym|dlclose|dvdcss_|dvdcpxm_)' "$out/undefined.txt"; then exit 1; fi
 printf 'Préfixe de travail libdvdnav : %s\n' "$prefix"
+"$toolchain/package-libdvdnav.sh" "$mode" "$dvdread" "$out"
