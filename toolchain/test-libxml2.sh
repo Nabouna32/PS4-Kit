@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 4 ] || { echo "Usage : $0 MODE SDK PREFIX CREATE_FSELF" >&2; exit 2; }
+{ [ "$#" = 4 ] || [ "$#" = 5 ]; } || { echo "Usage : $0 MODE SDK PREFIX CREATE_FSELF [HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$3 fself=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/libxml2-profile"
@@ -13,18 +13,23 @@ fi
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"
 args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
-zliblib="$sdk/lib/libz.a"; zlibinc="$sdk/include"; zlibpc="$sdk/lib/pkgconfig"
+if [ "$mode" = host ]; then
+    [ "$#" = 5 ] || exit 2
+    zlib=$(realpath -e "$5")
+else
+    [ "$#" = 4 ] || exit 2
+    zlib=$(realpath -e "$sdk")
+fi
+zliblib="$zlib/lib/libz.a"; zlibinc="$zlib/include"; zlibpc="$zlib/lib/pkgconfig"
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
     cc=clang-22; cxx=clang++-22
     args=(-DCMAKE_C_COMPILER=clang-22)
-    zliblib=/usr/lib/x86_64-linux-gnu/libz.a; zlibinc=/usr/include
-    zlibpc=/usr/lib/x86_64-linux-gnu/pkgconfig
 else
     case "$mode" in debug|release) ;; *) exit 2;; esac
     export PS4_KIT_MODE="$mode"
 fi
-sha256sum "$zliblib" "$zlibinc/zlib.h" | sed -E 's|  .*/|  |' | cmp - "$prefix/share/libxml2-zlib.sha256"
+bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib" | cmp - "$prefix/share/libxml2-zlib.identity"
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$zlibpc"
 pkg-config --exact-version=2.15.4 libxml-2.0
 test "$(realpath "$(pkg-config --path libxml-2.0)")" = "$(realpath "$prefix/lib/pkgconfig/libxml-2.0.pc")"
