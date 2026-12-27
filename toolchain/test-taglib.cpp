@@ -10,7 +10,7 @@
 int main(int argc,char **argv)
 {
     if(argc!=4 || std::strcmp(zlibVersion(),ZLIB_VERSION)) return 1;
-    const std::string title="M\xC3\xA9tadonn\xC3\xA9es \xF0\x9F\x98\x80";
+    const std::string title="M\xC3\xA9tadonn\xC3\xA9" "es \xF0\x9F\x98\x80";
     for(int i=1;i<argc;++i) {
         int length, rate, channels;
         {
