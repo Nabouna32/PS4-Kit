@@ -9,6 +9,18 @@ source "$toolchain/libarchive-closure.sh"
 archive_closure "$mode" "$@"
 mkdir -p "$prefix/share/licenses/libarchive" "$prefix/lib/cmake/LibArchive"
 cp "$out/libarchive-3.8.12/COPYING" "$prefix/share/licenses/libarchive/"
+# Le récapitulatif amont renvoie aux notices individuelles pour compress et BLAKE2.
+python3 -B - "$out/libarchive-3.8.12/libarchive" "$prefix/share/licenses/libarchive" <<'PYNOTICE'
+import pathlib, re, sys
+source, dest = map(pathlib.Path, sys.argv[1:])
+for name in ("archive_read_support_filter_compress.c", "archive_write_add_filter_compress.c",
+             "archive_blake2.h", "archive_blake2_impl.h", "archive_blake2s_ref.c", "archive_blake2sp_ref.c"):
+    text = (source / name).read_text()
+    match = re.match(r"(?:\s*/\*.*?\*/)+", text, re.S)
+    if not match or "Copyright" not in match.group(0):
+        raise SystemExit("Notice manquante: " + name)
+    (dest / (name + ".notice")).write_text(match.group(0) + "\n")
+PYNOTICE
 cp "$toolchain/libarchive.lock.json" "$toolchain/libarchive-3.8.12-no-external-filter.patch" "$toolchain/libarchive-3.8.12-orbis-static.patch" "$prefix/share/"
 cp "$toolchain/LibArchiveConfig.cmake" "$toolchain/LibArchiveConfigVersion.cmake" "$prefix/lib/cmake/LibArchive/"
 cp "$out/build/config.h" "$prefix/share/libarchive-config.h"
