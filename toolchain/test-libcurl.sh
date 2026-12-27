@@ -90,4 +90,24 @@ cmake -S "$tmp/consumer" -B "$tmp/build" -G Ninja "${args[@]}" "-DCURL_PREFIX=$p
 cmake --build "$tmp/build" > "$tmp/cmake.trace" 2>&1 || { cat "$tmp/cmake.trace" >&2; exit 1; }
 check_trace "$tmp/cmake.trace"
 check_binary "$tmp/build/probe"
-echo "libcurl $mode : consommation ordinaire sans connexion ; aucun test console"
+if [ "$mode" = host ]; then
+    # Certificat local éphémère, clé jamais publiée ; tests strictement
+    # confinés par wrappers bind/connect à un port boucle locale éphémère.
+    umask 077
+    openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=127.0.0.1' \
+        -addext 'subjectAltName=IP:127.0.0.1' -keyout "$tmp/key.pem" -out "$tmp/cert.pem" > "$tmp/keygen.log" 2>&1
+    read -r -a net_flags <<< "$(pkg-config --static --cflags --libs libcurl libbrotlienc)"
+    for i in "${!net_flags[@]}"; do if [ "${net_flags[i]}" = -lz ]; then net_flags[i]="$zliblib"; fi; done
+    for fixture in http h2; do
+        "$cc" -std=c11 -Wall -Wextra -Werror "$toolchain/test-libcurl-$fixture.c" \
+            -Wl,--wrap=bind,--wrap=connect,-t "${net_flags[@]}" -o "$tmp/$fixture" > "$tmp/$fixture.trace" 2>&1 \
+            || { cat "$tmp/$fixture.trace" >&2; exit 1; }
+        check_trace "$tmp/$fixture.trace"
+        selected=$(grep -m1 -E '/libbrotlienc.a(\(|$)' "$tmp/$fixture.trace" | sed 's/(.*$//')
+        test "$(realpath "$selected")" = "$(realpath "$brotli/lib/libbrotlienc.a")"
+    done
+    timeout 10 "$tmp/http"
+    timeout 10 "$tmp/h2" h2c "$tmp/cert.pem" "$tmp/key.pem"
+    timeout 10 "$tmp/h2" tls "$tmp/cert.pem" "$tmp/key.pem"
+fi
+echo "libcurl $mode : consommation ordinaire ; aucun test console"

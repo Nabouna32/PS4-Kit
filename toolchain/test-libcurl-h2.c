@@ -106,13 +106,26 @@ static int on_close(nghttp2_session *session,int32_t id,uint32_t err,void *user)
 }
 static int flush(nghttp2_session *session,struct fixture *f)
 {
+    uint8_t frames[8192];
+    size_t used=0;
+    int goaway=0;
     for (;;) {
         const uint8_t *p=NULL;
         nghttp2_ssize n=nghttp2_session_mem_send2(session,&p);
-        if(n<0) return -1;
-        if(n==0) return 0;
-        if(transport_write(f,p,(size_t)n)) return -1;
+        if(n<0 || (size_t)n>sizeof(frames)-used) return -1;
+        if(n==0) {
+            if(f->complete && !goaway) {
+                if(nghttp2_submit_goaway(session,NGHTTP2_FLAG_NONE,f->stream,NGHTTP2_NO_ERROR,NULL,0)) return -1;
+                goaway=1;
+                continue;
+            }
+            break;
+        }
+        memcpy(frames+used,p,(size_t)n);used+=(size_t)n;
     }
+    /* Les trames HEADERS/DATA/GOAWAY du dernier flux sont livrées ensemble,
+       plutôt que de laisser un GOAWAY encore en attente dans le socket. */
+    return used ? transport_write(f,frames,used) : 0;
 }
 static int alpn(SSL *ssl,const unsigned char **out,unsigned char *outlen,
                 const unsigned char *in,unsigned int inlen,void *arg)
@@ -162,14 +175,15 @@ static int serve(int listener,int tls,const char *cert,const char *key)
         }
         if(nghttp2_session_mem_recv2(session,buf,n)!=(nghttp2_ssize)n) goto out;
     }
-    if(!f.complete || f.pos!=f.length || f.requests!=1 || flush(session,&f) ||
-       nghttp2_submit_goaway(session,NGHTTP2_FLAG_NONE,f.stream,NGHTTP2_NO_ERROR,NULL,0) || flush(session,&f)) goto out;
-    /* Diagnostic neuf : TCP FIN et drainage après GOAWAY. Sur TLS,
-     * recevoir d'abord le close_notify pair avec SSL_read qui accepte
-     * les dernières trames d'application, puis répondre au close_notify. */
+    if(!f.complete || f.pos!=f.length || f.requests!=1) goto out;
+    /* Diagnostic neuf : fermeture progressive après GOAWAY. Sur TLS,
+     * transmettre close_notify puis lire les dernières trames du pair
+     * jusqu'à son close_notify ; achever ensuite la fermeture. */
     unsigned drained=0;
     if(f.ssl) {
-        for(;drained<128;drained++) {
+        int closing=SSL_shutdown(f.ssl);
+        if(closing<0) goto out;
+        for(;closing==0 && drained<128;drained++) {
             uint8_t buf[4096];size_t n=0;
             if(SSL_read_ex(f.ssl,buf,sizeof(buf),&n)) {
                 if(!n || nghttp2_session_mem_recv2(session,buf,n)!=(nghttp2_ssize)n) goto out;
@@ -178,7 +192,7 @@ static int serve(int listener,int tls,const char *cert,const char *key)
             if(SSL_get_error(f.ssl,0)!=SSL_ERROR_ZERO_RETURN) goto out;
             break;
         }
-        if(drained==128 || SSL_shutdown(f.ssl)!=1) goto out;
+        if(drained==128 || (closing==0 && SSL_shutdown(f.ssl)!=1)) goto out;
     }
     if(shutdown(f.fd,SHUT_WR)) goto out;
     for(unsigned i=0;i<128;i++) {
