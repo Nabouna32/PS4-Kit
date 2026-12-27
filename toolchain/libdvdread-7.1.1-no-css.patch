@@ -33,3 +33,57 @@
 +#else
 @@ -565,0 +581 @@
 +#endif /* DVDREAD_NO_CSS */
+--- a/src/dvd_reader.c
++++ b/src/dvd_reader.c
+@@ -32,0 +33 @@
++#ifndef DVDREAD_NO_CSS
+@@ -48,0 +50 @@
++#endif /* DVDREAD_NO_CSS */
+@@ -287 +289 @@
+-#if defined(__sun)
++#if defined(__sun) && !defined(DVDREAD_NO_CSS)
+@@ -342,0 +345 @@
++#ifndef DVDREAD_NO_CSS
+@@ -343,0 +347 @@
++#endif
+@@ -348,0 +353,6 @@
++#ifdef DVDREAD_NO_CSS
++  (void)ctx;
++  (void)type;
++  (void)have_css;
++  return 0;
++#else
+@@ -376,0 +387 @@
++#endif /* DVDREAD_NO_CSS */
+@@ -437,0 +449 @@
++#ifndef DVDREAD_NO_CSS
+@@ -438,0 +451 @@
++#endif
+@@ -519 +532 @@
+-
++#ifndef DVDREAD_NO_CSS
+@@ -529,0 +543 @@
++#endif /* DVDREAD_NO_CSS */
+@@ -535,0 +550,16 @@
++#ifdef DVDREAD_NO_CSS
++  /* The unencrypted profile accepts explicit regular images and directories
++   * only. Never inspect mount tables or substitute a physical device. */
++  if ((fileinfo.st_mode & DVD_S_IFMT) == DVD_S_IFREG)
++    ctx->rd = DVDOpenImageFile(ctx, path, NULL, 0);
++  else if ((fileinfo.st_mode & DVD_S_IFMT) == DVD_S_IFDIR)
++    ctx->rd = DVDOpenPath(path);
++  else {
++    Log0(ctx, "Device access disabled in this profile.");
++    goto DVDOpen_error;
++  }
++  free(path);
++  if (!ctx->rd)
++    return DVDFreeContext(ctx);
++  return ctx;
++#else
+@@ -737,0 +768 @@
++#endif /* DVDREAD_NO_CSS */
+@@ -1049,0 +1081 @@
++#ifndef DVDREAD_NO_CSS
+@@ -1106,0 +1139 @@
++#endif /* DVDREAD_NO_CSS */
