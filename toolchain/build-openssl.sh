@@ -17,6 +17,9 @@ fi
 for path in "$zlib" "$sdk" "$archive" "$out" "$runtime"; do
     [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || { echo "Chemin absolu sans espace requis: $path" >&2; exit 2; }
 done
+python3 -B -c 'import posixpath,sys; p=sys.argv[1]; sys.exit(0 if p.startswith("/") and not p.startswith("//") and p!="/" and posixpath.normpath(p)==p else 2)' "$runtime" || {
+    echo "Préfixe runtime absolu normalisé et distinct de la racine requis" >&2; exit 2;
+}
 [ ! -e "$out" ] || { echo "La sortie existe déjà" >&2; exit 2; }
 toolchain=$(cd "$(dirname "$0")" && pwd)
 printf '%s  %s\n' 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03 "$archive" | sha256sum -c -
