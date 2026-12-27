@@ -37,10 +37,11 @@ read -r -a libs <<< "$(pkg-config --static --libs openssl)"
 for i in "${!libs[@]}"; do
     if [ "${libs[i]}" = -lz ]; then libs[i]="$zlib/lib/libz.a"; fi
 done
+runtime=$(cat "$prefix/share/openssl-runtime-prefix")
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 if [ "$mode" = host ]; then
-    unset PS4_KIT_MODE
+    unset PS4_KIT_MODE OPENSSL_CONF OPENSSL_CONF_INCLUDE OPENSSL_MODULES OPENSSL_ENGINES SSL_CERT_FILE SSL_CERT_DIR
     # Certificats synthétiques strictement temporaires, aucune CA système.
     for name in trusted foreign; do
         openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=$name test CA" -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' -keyout "$out/$name.key" -out "$out/$name.pem" >/dev/null 2>&1
@@ -71,7 +72,7 @@ for lang in c cpp; do
     test "$(realpath "$selected")" = "$(realpath "$zlib/lib/libz.a")"
     echo "$lang : archives OpenSSL et zlib exactes vérifiées"
     if [ "$mode" = host ]; then
-        timeout 30 "$name" "$out/server.pem" "$out/server.key" "$out/trusted.pem" "$out/foreign.pem" "$out/bad.pem"
+        timeout 30 "$name" "$out/server.pem" "$out/server.key" "$out/trusted.pem" "$out/foreign.pem" "$out/bad.pem" "$runtime"
     else
         llvm-nm-22 --defined-only "$name" > "$name.symbols"
         for symbol in SSL_connect SSL_accept EVP_Q_digest COMP_zlib OPENSSL_init_ssl deflate inflate; do
@@ -108,7 +109,7 @@ for library in "$prefix/lib/libssl.a" "$prefix/lib/libcrypto.a" "$zlib/lib/libz.
     grep -Fx "$library" "$out/cmake-link.log" >/dev/null || grep -F "$library(" "$out/cmake-link.log" >/dev/null
 done
 if [ "$mode" = host ]; then
-    timeout 30 "$out/build/probe" "$out/server.pem" "$out/server.key" "$out/trusted.pem" "$out/foreign.pem" "$out/bad.pem"
+    timeout 30 "$out/build/probe" "$out/server.pem" "$out/server.key" "$out/trusted.pem" "$out/foreign.pem" "$out/bad.pem" "$runtime"
 else
     OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$out/build/probe" -out="$out/probe-cmake.oelf" --eboot "$out/probe-cmake.eboot" --paid 0x3800000000000055 >/dev/null
     cmake -DOELF="$out/probe-cmake.oelf" -P "$sdk/cmake/check-oelf.cmake"

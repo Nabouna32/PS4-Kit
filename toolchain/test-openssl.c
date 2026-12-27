@@ -4,6 +4,7 @@
 #include <openssl/provider.h>
 #include <openssl/comp.h>
 #include <openssl/err.h>
+#include <zlib.h>
 #include <arpa/inet.h>
 #include <errno.h>
 #include <netinet/in.h>
@@ -57,6 +58,7 @@ done:
 
 static int zlib_test(void)
 {
+    if (strcmp(zlibVersion(), ZLIB_VERSION) != 0) return 0;
     unsigned char input[256], encoded[512], decoded[256];
     COMP_METHOD *method = COMP_zlib();
     if (!method) return 0;
@@ -164,9 +166,32 @@ done:
     return 0;
 }
 
+static int runtime_paths(const char *root)
+{
+    char path[512];
+    const char *config = OPENSSL_info(OPENSSL_INFO_CONFIG_DIR);
+    const char *engines = OPENSSL_info(OPENSSL_INFO_ENGINES_DIR);
+    const char *modules = OPENSSL_info(OPENSSL_INFO_MODULES_DIR);
+    if (!config || !engines || !modules || strcmp(config, root)) return 0;
+    int n = snprintf(path, sizeof(path), "%s/lib/engines-3", root);
+    if (n < 0 || (size_t)n >= sizeof(path) || strcmp(path, engines)) return 0;
+    n = snprintf(path, sizeof(path), "%s/lib/ossl-modules", root);
+    if (n < 0 || (size_t)n >= sizeof(path) || strcmp(path, modules)) return 0;
+    n = snprintf(path, sizeof(path), "%s/cert.pem", root);
+    if (n < 0 || (size_t)n >= sizeof(path) || strcmp(path, X509_get_default_cert_file())) return 0;
+    n = snprintf(path, sizeof(path), "%s/certs", root);
+    if (n < 0 || (size_t)n >= sizeof(path) || strcmp(path, X509_get_default_cert_dir())) return 0;
+    SSL_CTX *ctx = SSL_CTX_new(TLS_client_method());
+    if (!ctx) return 0;
+    int empty = sk_X509_OBJECT_num(X509_STORE_get0_objects(SSL_CTX_get_cert_store(ctx))) == 0;
+    SSL_CTX_free(ctx);
+    printf("Chemins runtime OpenSSL explicites ; confiance initiale vide : %s\n", empty ? "OK" : "ECHEC");
+    return empty;
+}
+
 int main(int argc, char **argv)
 {
-    if (argc != 6) return 2;
+    if (argc != 7) return 2;
     (void)signal(SIGPIPE, SIG_IGN);
     if (!OPENSSL_init_ssl(OPENSSL_INIT_NO_LOAD_CONFIG, NULL) ||
         OpenSSL_version_num() != OPENSSL_VERSION_NUMBER ||
