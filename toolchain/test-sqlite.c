@@ -30,7 +30,8 @@ static int scalar(sqlite3 *db, const char *sql, const char *wanted)
 static int options(void)
 {
     const char *required[] = {
-        "THREADSAFE=1", "OMIT_LOAD_EXTENSION", "ENABLE_FTS3", "ENABLE_FTS5",
+        "THREADSAFE=1", "OMIT_LOAD_EXTENSION", "ENABLE_FTS3", "ENABLE_FTS4", "ENABLE_FTS5",
+        "TEMP_STORE=3", "DEFAULT_MMAP_SIZE=0x10000000", "ENABLE_GEOPOLY",
         "ENABLE_RTREE", "ENABLE_COLUMN_METADATA", "ENABLE_DBSTAT_VTAB",
         "ENABLE_MATH_FUNCTIONS", "ENABLE_SESSION", "ENABLE_PREUPDATE_HOOK"
     };
@@ -45,7 +46,11 @@ static int options(void)
 
 static int transaction_test(sqlite3 *a, sqlite3 *b)
 {
-    if (!scalar(a, "PRAGMA journal_mode=WAL", "wal") ||
+    if (!scalar(a, "PRAGMA mmap_size", "268435456") ||
+        exec_sql(a, "CREATE TEMP TABLE temp_probe(v); INSERT INTO temp_probe VALUES(7)") != SQLITE_OK ||
+        !scalar(a, "SELECT v FROM temp_probe", "7") ||
+        !scalar(a, "SELECT file FROM pragma_database_list WHERE name='temp'", "") ||
+        !scalar(a, "PRAGMA journal_mode=WAL", "wal") ||
         exec_sql(a, "PRAGMA synchronous=FULL; CREATE TABLE items(id INTEGER PRIMARY KEY, title TEXT NOT NULL)") != SQLITE_OK ||
         sqlite3_busy_timeout(b, 25) != SQLITE_OK ||
         exec_sql(a, "BEGIN IMMEDIATE; INSERT INTO items VALUES(1,'rollback')") != SQLITE_OK ||
@@ -71,6 +76,7 @@ static int features(sqlite3 *db)
         !scalar(db, "SELECT count(*) FROM olddocs WHERE olddocs MATCH 'beta'", "1") ||
         exec_sql(db, "CREATE VIRTUAL TABLE geo USING rtree(id,minx,maxx,miny,maxy); INSERT INTO geo VALUES(1,0,10,0,10)") != SQLITE_OK ||
         !scalar(db, "SELECT count(*) FROM geo WHERE minx<=5 AND maxx>=5 AND miny<=5 AND maxy>=5", "1") ||
+        !scalar(db, "SELECT geopoly_contains_point('[[0,0],[10,0],[10,10],[0,10],[0,0]]',5,5)", "2") ||
         !scalar(db, "SELECT count(*)>0 FROM dbstat WHERE name='items'", "1"))
         return 0;
     sqlite3_session *session = NULL;

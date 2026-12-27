@@ -9,6 +9,8 @@ mode=$1 sdk=$2 prefix=$3 fself=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
 test "$(cat "$prefix/share/sqlite-profile")" = "$mode"
+grep -Fx orbis-vfs-identity-v1 "$prefix/share/sqlite-vfs-contract"
+cmp "$toolchain/sqlite-3.55.0-orbis-vfs.patch" "$prefix/share/sqlite-3.55.0-orbis-vfs.patch"
 (
     cd "$prefix"
     test -z "$(find . -type l -print -quit)"
@@ -39,6 +41,9 @@ with sqlite3.connect(sys.argv[1]) as db:
 print("Base synthétique créée par SQLite", sqlite3.sqlite_version)
 PY
     sha256sum "$out/older.sqlite" > "$out/older.sha256"
+    clang-22 -std=c11 -Wall -Wextra -Werror "${cflags[@]}" "$toolchain/test-sqlite-vfs.c" "${libs[@]}" -o "$out/vfs"
+    mkdir "$out/vfs-data"
+    timeout 30 "$out/vfs" "$out/vfs-data"
 else
     export PS4_KIT_MODE="$mode"
 fi

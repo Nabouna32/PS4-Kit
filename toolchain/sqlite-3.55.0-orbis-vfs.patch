@@ -1,0 +1,159 @@
+--- a/sqlite3.c
++++ b/sqlite3.c
+@@ -176,0 +177 @@
++#ifndef SQLITE_PS4KIT_ORBIS_VFS
+@@ -178,0 +180 @@
++#endif
+@@ -42268,0 +42271,3 @@
++#if defined(SQLITE_PS4KIT_ORBIS_VFS) && (O_NOFOLLOW==0 || O_NONBLOCK==0)
++# error "Orbis VFS requires O_NOFOLLOW and O_NONBLOCK"
++#endif
+@@ -43266,0 +43272,6 @@
++#ifdef SQLITE_PS4KIT_ORBIS_VFS
++/* A failed identity lookup must not release locks on an unknown inode.
++** Keep such descriptors until every tracked inode has been released.
++** Refuse new identity probes/opens while quarantined to bound growth. */
++static UnixUnusedFd *orbisUnknownFds = 0;
++#endif
+@@ -43432,0 +43444,10 @@
++#ifdef SQLITE_PS4KIT_ORBIS_VFS
++  if( inodeList==0 ){
++    while( orbisUnknownFds ){
++      UnixUnusedFd *p = orbisUnknownFds;
++      orbisUnknownFds = p->pNext;
++      robust_close(pFile, p->fd, __LINE__);
++      sqlite3_free(p);
++    }
++  }
++#endif
+@@ -43459,0 +43481,6 @@
++#ifdef SQLITE_PS4KIT_ORBIS_VFS
++  if( orbisUnknownFds ){
++    storeLastErrno(pFile, EIO);
++    return SQLITE_IOERR_FSTAT;
++  }
++#endif
+@@ -43465,0 +43493,3 @@
++#ifdef SQLITE_PS4KIT_ORBIS_VFS
++    return SQLITE_IOERR_FSTAT;
++#else
+@@ -43467 +43497,9 @@
+-  }
++#endif
++  }
++#ifdef SQLITE_PS4KIT_ORBIS_VFS
++  /* Multiple files cannot share an invented inode zero. */
++  if( statbuf.st_ino==0 || !S_ISREG(statbuf.st_mode) ){
++    storeLastErrno(pFile, EIO);
++    return SQLITE_IOERR_FSTAT;
++  }
++#endif
+@@ -43544,0 +43583,65 @@
++#ifdef SQLITE_PS4KIT_ORBIS_VFS
++  int fd, same = 0;
++  unixInodeInfo *owner;
++  UnixUnusedFd *pending;
++  if( pFile->pInode==0 ) return 0;
++  if( osStat(pFile->zPath, &buf)!=0 || !S_ISREG(buf.st_mode) ) return 1;
++  if( buf.st_ino!=0 ){
++    return buf.st_dev!=pFile->pInode->fileId.dev
++           || (u64)buf.st_ino!=pFile->pInode->fileId.ino;
++  }
++
++  /* Path stat may hide the inode on Orbis. Require descriptor identity.
++  ** Lock order matches unixClose: global inode list, then inode mutex.
++  ** Do not close a descriptor of any locked inode (POSIX locks are
++  ** process-wide). Do not use the probe fd for a subsequent DB open. */
++  pending = sqlite3_malloc64(sizeof(*pending));
++  if( pending==0 ) return 1;
++  unixEnterMutex();
++  if( orbisUnknownFds ){
++    unixLeaveMutex();
++    sqlite3_free(pending);
++    return 1;
++  }
++  do {
++#if defined(O_CLOEXEC)
++    fd = osOpen(pFile->zPath, O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC, 0);
++#else
++    fd = osOpen(pFile->zPath, O_RDONLY|O_NOFOLLOW|O_NONBLOCK, 0);
++#endif
++  } while( fd<0 && errno==EINTR );
++  if( fd<0 ){
++    unixLeaveMutex();
++    sqlite3_free(pending);
++    return 1;
++  }
++#if defined(FD_CLOEXEC) && (!defined(O_CLOEXEC) || O_CLOEXEC==0)
++  osFcntl(fd, F_SETFD, osFcntl(fd, F_GETFD, 0) | FD_CLOEXEC);
++#endif
++  pending->fd = fd;
++  pending->flags = 0;
++  if( osFstat(fd, &buf)!=0 || buf.st_ino==0 ){
++    pending->pNext = orbisUnknownFds;
++    orbisUnknownFds = pending;
++    unixLeaveMutex();
++    sqlite3_log(SQLITE_IOERR_FSTAT, "SQLite Orbis: file identity unavailable; descriptor quarantined");
++    return 1;
++  }
++  owner = inodeList;
++  while( owner && (owner->fileId.dev!=buf.st_dev
++                   || owner->fileId.ino!=(u64)buf.st_ino) ){
++    owner = owner->pNext;
++  }
++  same = owner==pFile->pInode && S_ISREG(buf.st_mode);
++  if( owner ) sqlite3_mutex_enter(owner->pLockMutex);
++  if( owner && owner->nLock>0 ){
++    pending->pNext = owner->pUnused;
++    owner->pUnused = pending;
++  }else{
++    robust_close(pFile, fd, __LINE__);
++    sqlite3_free(pending);
++  }
++  if( owner ) sqlite3_mutex_leave(owner->pLockMutex);
++  unixLeaveMutex();
++  return !same;
++#else
+@@ -43547,0 +43651 @@
++#endif
+@@ -48081 +48185,14 @@
+-      robust_close(pNew, h, __LINE__);
++#ifdef SQLITE_PS4KIT_ORBIS_VFS
++      if( rc==SQLITE_IOERR_FSTAT && inodeList!=0 ){
++        UnixUnusedFd *pending = pNew->pPreallocatedUnused;
++        assert( pending!=0 );
++        pending->fd = h;
++        pending->flags = 0;
++        pending->pNext = orbisUnknownFds;
++        orbisUnknownFds = pending;
++        pNew->pPreallocatedUnused = 0;
++      }else
++#endif
++      {
++        robust_close(pNew, h, __LINE__);
++      }
+@@ -48307 +48424,5 @@
+-  if( inodeList!=0 && 0==osStat(zPath, &sStat) ){
++  if( inodeList!=0 && 0==osStat(zPath, &sStat)
++#ifdef SQLITE_PS4KIT_ORBIS_VFS
++       && sStat.st_ino!=0
++#endif
++  ){
+@@ -48547,0 +48669,8 @@
++#ifdef SQLITE_PS4KIT_ORBIS_VFS
++    unixEnterMutex();
++    if( orbisUnknownFds ){
++      unixLeaveMutex();
++      return SQLITE_IOERR_FSTAT;
++    }
++    unixLeaveMutex();
++#endif
+@@ -65150,0 +65280,8 @@
++#ifdef SQLITE_PS4KIT_ORBIS_VFS
++    /* Without lstat/readlink, NOFOLLOW on parent components cannot be
++    ** guaranteed. Refuse this explicit contract on the built-in unix VFS. */
++    if( (vfsFlags & SQLITE_OPEN_NOFOLLOW)
++        && pVfs->xFullPathname==unixFullPathname ){
++      return SQLITE_CANTOPEN_SYMLINK;
++    }
++#endif
