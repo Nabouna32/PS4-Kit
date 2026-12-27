@@ -54,6 +54,29 @@ int main(int argc, char **argv)
     printf("PASS rendu ASS Unicode : %u images, %llu pixels, somme %llu, wrap actif\n",
            images,(unsigned long long)pixels,(unsigned long long)sum);
     ass_free_track(track);
+
+    /* Pas d'espace ASCII : le découpage aux traits d'union dépend du moteur Unicode. */
+    char *text = strstr(script,"Essai café");
+    REQUIRE(text != NULL);
+    strcpy(text,"alpha-beta-gamma-delta-epsilon-zeta-eta-theta-kappa.\n");
+    uint64_t geometry[2] = {0,0};
+    for (int feature=0;feature<2;feature++) {
+        track=ass_read_memory(library,script,strlen(script),NULL);
+        REQUIRE(track != NULL);
+        REQUIRE(ass_track_set_feature(track,ASS_FEATURE_WRAP_UNICODE,feature)==0);
+        image=ass_render_frame(renderer,track,1000,&change);
+        REQUIRE(image != NULL);
+        for (;image;image=image->next) {
+            geometry[feature]=geometry[feature]*131u+(unsigned)image->dst_x;
+            geometry[feature]=geometry[feature]*131u+(unsigned)image->dst_y;
+            geometry[feature]=geometry[feature]*131u+(unsigned)image->w;
+            geometry[feature]=geometry[feature]*131u+(unsigned)image->h;
+        }
+        ass_free_track(track);
+    }
+    REQUIRE(geometry[0]!=geometry[1]);
+    printf("PASS wrap Unicode différentiel : %llu / %llu\n",
+           (unsigned long long)geometry[0],(unsigned long long)geometry[1]);
     ass_renderer_done(renderer);
     ass_library_done(library);
     return 0;
