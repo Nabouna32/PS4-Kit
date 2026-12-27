@@ -1,9 +1,17 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 5 ] || [ "$#" = 6 ] || { echo "Usage : $0 MODE SDK PREFIX OPENSSL_PREFIX CREATE_FSELF [ARCHIVE_HOST]" >&2; exit 2; }
+[ "$#" = 5 ] || [ "$#" = 7 ] || { echo "Usage : $0 MODE SDK PREFIX OPENSSL_PREFIX CREATE_FSELF [ARCHIVE_HOST ZLIB_HOST_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$3 openssl=$4 fself=$5
 toolchain=$(cd "$(dirname "$0")" && pwd)
+if [ "$mode" = host ]; then
+    [ "$#" = 7 ] || exit 2
+    zlib=$(realpath -e "$7")
+else
+    [ "$#" = 5 ] || exit 2
+    zlib=$(realpath -e "$sdk")
+fi
+bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib" | cmp - "$openssl/share/openssl-zlib.identity"
 grep -Fx "$mode" "$prefix/share/libsmb2-profile"
 grep -Fx "$mode" "$openssl/share/openssl-profile"
 for pair in "libsmb2:$prefix" "openssl:$openssl"; do
@@ -14,20 +22,23 @@ grep -Fx "$(sha256sum "$openssl/share/openssl-artifacts.sha256" | cut -d' ' -f1)
 cmp "$toolchain/libsmb2-7.0.0-security.patch" "$prefix/share/libsmb2-7.0.0-security.patch"
 cmp "$toolchain/../runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
 unset NTLM_USER_FILE PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
-export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$openssl/lib/pkgconfig"
+export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$openssl/lib/pkgconfig:$zlib/lib/pkgconfig"
 pkg-config --exact-version=7.0.0 libsmb2
 test "$(realpath "$(pkg-config --path libsmb2)")" = "$(realpath "$prefix/lib/pkgconfig/libsmb2.pc")"
 read -r -a cflags <<< "$(pkg-config --static --cflags libsmb2)"
 read -r -a libs <<< "$(pkg-config --static --libs libsmb2)"
+for i in "${!libs[@]}"; do
+    if [ "${libs[i]}" = -lz ]; then libs[i]="$zlib/lib/libz.a"; fi
+done
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"
 args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
 if [ "$mode" = host ]; then
-    [ "$#" = 6 ] || { echo "Archive officielle requise pour la qualification hôte" >&2; exit 2; }
+    [ "$#" = 7 ] || { echo "Archive officielle et zlib explicite requises pour la qualification hôte" >&2; exit 2; }
     unset PS4_KIT_MODE
     cc=clang-22; cxx=clang++-22
-    args=(-DCMAKE_C_COMPILER=clang-22)
+    args=(-DCMAKE_C_COMPILER=clang-22 "-DZLIB_ROOT=$zlib")
     "$cc" -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror "${cflags[@]}" "$toolchain/test-libsmb2-entropy.c" \
       "${libs[@]}" -Wl,--wrap=RAND_bytes -o "$tmp/entropy"
     timeout 10 "$tmp/entropy"
@@ -50,7 +61,7 @@ else
 fi
 check_trace() {
     local trace=$1 archive selected
-    for archive in "$prefix/lib/libsmb2.a" "$openssl/lib/libcrypto.a"; do
+    for archive in "$prefix/lib/libsmb2.a" "$openssl/lib/libcrypto.a" "$zlib/lib/libz.a"; do
         selected=$(grep -m1 -E "/${archive##*/}(\\(|$)" "$trace" | sed 's/(.*$//')
         test "$(realpath "$selected")" = "$(realpath "$archive")"
     done
