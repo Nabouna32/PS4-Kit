@@ -74,3 +74,4 @@ llvm-nm-22 --undefined-only "$prefix/lib/libxml2.a" > "$out/undefined.txt"
 grep -E ' U getentropy$' "$out/undefined.txt"
 if grep -E ' U (dlopen|dlsym|dlclose)$' "$out/undefined.txt"; then exit 1; fi
 printf 'Préfixe de travail libxml2 : %s\n' "$prefix"
+"$toolchain/package-libxml2.sh" "$mode" "$sdk" "$out"
