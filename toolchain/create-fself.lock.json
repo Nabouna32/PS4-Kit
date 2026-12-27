@@ -1,0 +1,9 @@
+{
+  "upstream_version": "1.3",
+  "commit": "f2da6229684ce320f673c06fceac9c218f621788",
+  "url": "https://codeload.github.com/OpenOrbis/create-fself/tar.gz/f2da6229684ce320f673c06fceac9c218f621788",
+  "sha256": "ccd3f136d20464a164767d6d87c83264443aa7836378800e5a0003517341218b",
+  "license_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+  "go": "go1.26.8 linux/amd64",
+  "go_sha256": "6deac894e8940b8bb30a66082af46dca562fcfcdb68bf7ca3b9f768c312e9ece"
+}
