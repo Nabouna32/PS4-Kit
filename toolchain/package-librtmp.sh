@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 4 ] || { echo "Usage : $0 MODE SDK OPENSSL OUTPUT" >&2; exit 2; }
+[ "$#" = 5 ] || { echo "Usage : $0 MODE SDK OPENSSL OUTPUT ZLIB_PREFIX" >&2; exit 2; }
 mode=$1 sdk=$2 ssl=$3 out=$4 prefix=$4/prefix
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$ssl/share/openssl-profile"
 (cd "$ssl"; sha256sum --quiet -c share/openssl-artifacts.sha256)
+zlib=$(realpath -e "$5")
+identity=$(bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib")
+printf '%s\n' "$identity" | cmp - "$ssl/share/openssl-zlib.identity"
+zlibpc="$zlib/lib/pkgconfig"
+zlibversion=$(sed -n 's/^version //p' <<< "$identity")
 if [ "$mode" = host ]; then
-    zlibpc=/usr/lib/x86_64-linux-gnu/pkgconfig; zlibversion=1.3.1
-    zliblib=/usr/lib/x86_64-linux-gnu/libz.a; zlibinc=/usr/include
     private='-pthread -lm -ldl'
 else
-    zlibpc="$sdk/lib/pkgconfig"; zlibversion=1.3
-    zliblib="$sdk/lib/libz.a"; zlibinc="$sdk/include"
     private='-pthread -lm -lSceNet'
 fi
 test -s "$prefix/lib/librtmp.a"
@@ -31,7 +32,7 @@ sed -i -e 's|^prefix=.*$|prefix=${pcfiledir}/../..|' -e 's|^exec_prefix=.*$|exec
 printf '%s\n' 'Libs: -L${libdir} -lrtmp' "Requires.private: openssl = 3.5.10, zlib = $zlibversion" "Libs.private: $private" >> "$pc"
 printf '%s\n' "$mode" > "$prefix/share/rtmp-profile"
 printf '%s  openssl-artifacts.sha256\n' "$(sha256sum "$ssl/share/openssl-artifacts.sha256" | cut -d' ' -f1)" > "$prefix/share/rtmp-openssl.sha256"
-sha256sum "$zliblib" "$zlibinc/zlib.h" | sed -E 's|  .*/|  |' > "$prefix/share/rtmp-zlib.sha256"
+printf '%s\n' "$identity" > "$prefix/share/rtmp-zlib.identity"
 cat > "$prefix/share/rtmp-source.sha256" <<'PROVENANCE'
 # https://git.ffmpeg.org/rtmpdump.git : tag annoté v2.6 ac15ca4886752fc1937c7f2b45398d573edf2af8 (signature non constatée)
 # Commit 138fdb258d9fc26f1843fd1b891180416c9dc575, git -c tar.umask=0002 archive --format=tar.

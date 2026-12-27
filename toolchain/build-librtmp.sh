@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 5 ] || { echo "Usage : $0 MODE SDK ARCHIVE OPENSSL OUTPUT" >&2; exit 2; }
+{ [ "$#" = 5 ] || [ "$#" = 6 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE OPENSSL OUTPUT [HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 ssl=$4 out=$5
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
-for path in "$sdk" "$archive" "$ssl" "$out"; do
+if [ "$mode" = host ]; then
+    [ "$#" = 6 ] || exit 2
+    zlib=$(realpath -e "$6")
+else
+    [ "$#" = 5 ] || exit 2
+    zlib=$(realpath -e "$sdk")
+fi
+for path in "$zlib" "$sdk" "$archive" "$ssl" "$out"; do
     [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || { echo "Chemin absolu sans espace requis" >&2; exit 2; }
 done
 test ! -e "$out"
@@ -13,17 +20,17 @@ export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
 grep -Fx "$mode" "$ssl/share/openssl-profile"
 (cd "$ssl"; sha256sum --quiet -c share/openssl-artifacts.sha256)
+identity=$(bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib")
+printf '%s\n' "$identity" | cmp - "$ssl/share/openssl-zlib.identity"
+zlibpc="$zlib/lib/pkgconfig"; zliblib="$zlib/lib/libz.a"; zlibinc="$zlib/include"
+zlibversion=$(sed -n 's/^version //p' <<< "$identity")
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
     cc=clang-22
-    zlibpc=/usr/lib/x86_64-linux-gnu/pkgconfig; zlibversion=1.3.1
-    zliblib=/usr/lib/x86_64-linux-gnu/libz.a; zlibinc=/usr/include
     opt=-O2
 else
     export PS4_KIT_MODE="$mode"
     cc="$sdk/bin/ps4-kit-cc"
-    zlibpc="$sdk/lib/pkgconfig"; zlibversion=1.3
-    zliblib="$sdk/lib/libz.a"; zlibinc="$sdk/include"
     if [ "$mode" = debug ]; then opt=-O0; else opt=-O2; fi
 fi
 export PKG_CONFIG_LIBDIR="$ssl/lib/pkgconfig:$zlibpc"
