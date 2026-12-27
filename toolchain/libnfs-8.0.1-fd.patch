@@ -97,7 +97,18 @@
  }
  
  static void
-@@ -1921,10 +1927,9 @@
+@@ -1888,6 +1894,10 @@
+         socklen_t socksize;
+ 
+ 	assert(rpc->magic == RPC_CONTEXT_MAGIC);
++        if (rpc->kit_gss_required) {
++                rpc_set_error(rpc, "Kerberos/GSSAPI unavailable; connection refused");
++                return -1;
++        }
+ 
+ 	/*
+ 	 * The user asked for the server name to be resolved afresh on every
+@@ -1921,10 +1931,9 @@
  	switch (s->ss_family) {
  	case AF_INET:
  		socksize = sizeof(struct sockaddr_in);
@@ -110,7 +121,7 @@
  		}
  		if (set_bind_device(rpc->fd, rpc->ifname) != 0) {
  			rpc_set_error (rpc, "Failed to bind to interface");
-@@ -1939,10 +1944,9 @@
+@@ -1939,10 +1948,9 @@
  		break;
  	case AF_INET6:
  		socksize = sizeof(struct sockaddr_in6);
@@ -123,7 +134,7 @@
  		}
  		if (set_bind_device(rpc->fd, rpc->ifname) != 0) {
  			rpc_set_error (rpc, "Failed to bind to interface");
-@@ -1977,6 +1981,9 @@
+@@ -1977,6 +1985,9 @@
  		}
  		close(rpc->fd);
  		rpc->fd = rpc->old_fd;
@@ -133,7 +144,7 @@
  #else
  		/* On Windows dup2 does not work on sockets
  		 * instead just close the old socket */
-@@ -2063,7 +2070,7 @@
+@@ -2063,7 +2074,7 @@
  		} while (rc != 0 && portOfs != startOfs);
  	}
  
@@ -142,7 +153,18 @@
  	set_nolinger(rpc->fd);
  
  #ifdef HAVE_NETINET_TCP_H
-@@ -2551,10 +2558,8 @@
+@@ -2182,6 +2193,10 @@
+                   rpc_cb cb, void *private_data)
+ {
+ 	assert(rpc->magic == RPC_CONTEXT_MAGIC);
++        if (rpc->kit_gss_required) {
++                rpc_set_error(rpc, "Kerberos/GSSAPI unavailable; connection refused");
++                return -1;
++        }
+ 
+         if (rpc->is_server_context) {
+ 		rpc_set_error(rpc, "Can not connect on a server context");
+@@ -2551,10 +2566,8 @@
  
  	switch(ai->ai_family) {
  	case AF_INET:
@@ -156,7 +178,23 @@
  		}
 --- a/lib/libnfs.c
 +++ b/lib/libnfs.c
-@@ -372,18 +372,25 @@
+@@ -187,6 +187,15 @@
+ {
+ #ifdef HAVE_LIBKRB5
+         nfs->rpc->wanted_sec = sec;
++#else
++        nfs->rpc->kit_gss_required = sec != RPC_SEC_UNDEFINED;
++        if (nfs->rpc->kit_gss_required) {
++                nfs_set_error(nfs, "Kerberos/GSSAPI unavailable; security request refused");
++                /* Revoke a live plaintext transport too. A new mount is
++                 * refused until the caller explicitly clears the request. */
++                if (rpc_get_fd(nfs->rpc) >= 0)
++                        rpc_disconnect(nfs->rpc, "Kerberos/GSSAPI unavailable");
++        }
+ #endif
+ }
+ 
+@@ -372,18 +381,25 @@
  		} else {
  			nfs_set_readdir_max_buffer_size(nfs, atoi(val), atoi(val));
  		}
@@ -193,3 +231,38 @@
  #endif /* HAVE_TLS */
  #ifdef HAVE_LIBKRB5
  	} else if (nfs->rpc && !strcmp(arg, "sec")) {
+@@ -1351,6 +1367,10 @@
+ _nfs_mount_async(struct nfs_context *nfs, const char *server,
+                 const char *export, nfs_cb cb, void *private_data)
+ {
++        if (nfs->rpc->kit_gss_required) {
++                nfs_set_error(nfs, "Kerberos/GSSAPI unavailable; mount refused");
++                return -1;
++        }
+ 	switch (nfs->nfsi->version) {
+         case NFS_V3:
+                 return nfs3_mount_async(nfs, server, export, cb, private_data);
+--- a/lib/pdu.c
++++ b/lib/pdu.c
+@@ -759,6 +759,11 @@
+         assert(prio == PDU_Q_PRIO_LOW || prio == PDU_Q_PRIO_HI);
+ 
+ 	assert(rpc->magic == RPC_CONTEXT_MAGIC);
++        if (rpc->kit_gss_required) {
++                rpc_set_error(rpc, "Kerberos/GSSAPI unavailable; PDU refused");
++                rpc_free_pdu(rpc, pdu);
++                return -1;
++        }
+ 
+ #ifdef HAVE_LIBKRB5
+         switch (rpc->sec) {
+--- a/include/libnfs-private.h
++++ b/include/libnfs-private.h
+@@ -356,6 +356,7 @@
+ 	uint32_t magic;
+ 	int fd;
+         int socket_disabled; /* Do not allow read/write to the socket */
++        int kit_gss_required; /* Unavailable, explicitly requested security */
+ 	int old_fd;
+ 	/*
+ 	 * eventfd used to wake the multithreading service thread out of poll()
