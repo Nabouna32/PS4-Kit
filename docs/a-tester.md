@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.29 | Dernière mise à jour : 2026-12-27 20:19 (Europe/Paris)
+> Version : 1.30 | Dernière mise à jour : 2026-12-27 20:25 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -68,6 +68,8 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **dav1d AV1 logiciel** — Préparer le [témoin vidéo](video-codecs.md) en Debug/Release ; attendre trois images 32×24, plans 8/10 bits identiques pour chacun des masques restrictifs CPU, code 0. Mesurer ensuite des mires synthétiques plus représentatives (720p puis 1080p), avec nombres de threads explicitement choisis selon ressources autorisées, relever cadence/CPU/mémoire/erreurs et comparaison avec référence, sans présumer accélération matérielle.
 
 - [ ] ⚪ **FFmpeg 9.1** — Préparer une application issue du [témoin multimédia](video-codecs.md#-ffmpeg-statique-91) pour chaque licence/mode choisi, fournir les sept mires par leurs chemins locaux autorisés (H264 MP4, VP9 WebM, WAV PCM, AAC, AV1 8/10 et SRT). Consigner codes, dimensions, hashes YUV/PCM, fréquence/amplitude AAC, durée/PTS SRT ; attendre code 0 et les résultats de référence. Mesurer ensuite les flux synthétiques plus représentatifs 720p/1080p, débit réel, CPU/mémoire, pertes/PTS, A/V et performances. Évaluer HEVC, PGS/ASS/WebVTT, conversion couleur et rendu séparément ; aucune validation matérielle acquise. Contrôler FD/socket et réseau réel seulement dans la campagne autorisée (#357, protocole local), conserver les erreurs et ne pas assimiler protocole déclaré à connexion fonctionnelle.
+
+- [ ] ⚪ **libudfread** — Générer l’image UDF synthétique du [témoin](video-codecs.md#-libudfread-statique-120), l’inclure dans un paquet de contrôle et transmettre son chemin autorisé à l’application D/R. Attendre 0 pour volume, inventaire, texte UTF-8, trois blocs et lecture/seek/EOF exacts, callback mémoire fermé une fois, image inchangée. Relever erreurs, mémoire et débit. Ne jamais utiliser un lecteur optique physique ni une image utilisateur dans ce test.
 
 ## 🔬 Études préalables, hors fonctions livrées
 

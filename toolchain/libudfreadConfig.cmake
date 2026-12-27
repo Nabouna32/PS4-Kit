@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+get_filename_component(_udf_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+file(STRINGS "${_udf_prefix}/share/libudfread-profile" _udf_mode)
+if(_udf_mode STREQUAL "host")
+  if(CMAKE_CROSSCOMPILING)
+    message(FATAL_ERROR "libudfread hôte choisi sur cible")
+  endif()
+elseif(_udf_mode MATCHES "^(debug|release)$")
+  string(TOLOWER "${CMAKE_BUILD_TYPE}" _build_mode)
+  if(NOT CMAKE_CROSSCOMPILING OR NOT _build_mode STREQUAL _udf_mode)
+    message(FATAL_ERROR "Profil libudfread différent")
+  endif()
+else()
+  message(FATAL_ERROR "Profil libudfread inconnu")
+endif()
+find_package(Threads REQUIRED)
+if(TARGET libudfread::udfread)
+  get_target_property(_previous libudfread::udfread IMPORTED_LOCATION)
+  if(NOT _previous STREQUAL "${_udf_prefix}/lib/libudfread.a")
+    message(FATAL_ERROR "Fournisseur libudfread concurrent")
+  endif()
+else()
+  add_library(libudfread::udfread STATIC IMPORTED)
+  set_target_properties(libudfread::udfread PROPERTIES
+    IMPORTED_LOCATION "${_udf_prefix}/lib/libudfread.a"
+    INTERFACE_INCLUDE_DIRECTORIES "${_udf_prefix}/include"
+    INTERFACE_LINK_LIBRARIES "Threads::Threads")
+endif()
