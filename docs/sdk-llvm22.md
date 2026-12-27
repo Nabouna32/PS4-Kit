@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.24 | Dernière mise à jour : 2026-12-27 18:14 (Europe/Paris)
+> Version : 1.26 | Dernière mise à jour : 2026-12-27 18:32 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -507,3 +507,41 @@ Conserver un paquet par profil, sans duplication de recette par consommateur ni 
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte C/C++/CMake valident version, compression/décompression et égalité octets, streaming, deux flux concaténés, erreurs CRC/troncature/capacité/allocation et stdio sur fichier temporaire synthétique. Six OELF C/C++/CMake D/R puis six depuis préfixes relocalisés conformes ; trace du lien et pkg-config attestent le fournisseur réel. Exécution Orbis et comportement VFS/tempfile restent à qualifier sur console, voir la [grille permanente](a-tester.md).
+
+
+## 🐍 CPython statique 3.14.11 (#338)
+
+Le Kit fournit le runtime générique [CPython 3.14.11](https://www.python.org/downloads/release/python-31411/) (maintenance du 8 décembre 2026). Archive officielle SHA-256 et identité Sigstore vérifiées ; notice CPython, documentation des logiciels incorporés, notices HACL* et mpdecimal conservées. Pas de sources tierces ni binaire commis dans Git. La branche 3.14 est conservée pour la compatibilité des applications existantes ; une migration 3.15 demande une qualification ABI séparée.
+
+Le [configure](../toolchain/configure-cpython.sh) vérifie le SDK LLVM 22, les manifestes, profils et métadonnées des fournisseurs exacts : SQLite 3.55.0 VFS Orbis, OpenSSL 3.5.10, Expat 2.11.0, bzip2 1.0.8, XZ/liblzma 5.8.5, Zstandard 1.6.0, zlib 1.3 du SDK. Libffi 3.8.3 appel-only est vérifiée mais non liée : _ctypes requiert des callbacks exécutables indisponibles. Le [patch Orbis](../toolchain/cpython-3.14.11-orbis.patch) identifie le triplet et adapte deux inclusions, conserve le GIL standard et l'ABI wchar_t 16 bits ; implémentation pthread des verrous sans présumer les sémaphores POSIX. Aucun contournement de validation des fd, aucun chemin propre à une application.
+
+### 📦 Préfixe et consommation
+
+Préparer Bash, LLVM 22, Make, CMake/Ninja, pkg-config, patch, create-fself, archive verrouillée et un Python hôte **3.14.11** exact. Pour l'amorçage hôte, construire les sources amont dans une sortie distincte avec configure --disable-shared --without-ensurepip --disable-test-modules et make. Les paquets de qualification hôte utilisent leurs propres bibliothèques Kit et la zlib hôte native (pas l'archive Orbis).
+
+```bash
+./toolchain/configure-cpython.sh "$MODE" "$SDK" "$PYTHON_ARCHIVE" "$BUILD_PYTHON" "$OUTPUT" \
+  "$OPENSSL_PREFIX" "$EXPAT_PREFIX" "$SQLITE_PREFIX" "$BZIP2_PREFIX" "$XZ_PREFIX" "$ZSTD_PREFIX" "$LIBFFI_PREFIX"
+./toolchain/build-cpython.sh "$MODE" "$OUTPUT" "$BUILD_PYTHON"
+./toolchain/test-cpython.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF" \
+  "$OPENSSL_PREFIX" "$EXPAT_PREFIX" "$SQLITE_PREFIX" "$BZIP2_PREFIX" "$XZ_PREFIX" "$ZSTD_PREFIX" "$SDK/lib/libz.a"
+```
+
+Le profil host utilise dans la dernière commande l'archive zlib réellement liée sur hôte, avec son empreinte. Les profils debug/release requièrent le même SDK, leurs propres dépendances et aucune substitution hôte. Le paquet fournit libpython3.14.a (uniquement CPython et composants internes mpdecimal/HACL*), en-têtes et pyconfig.h, inventaire de modules optionnels, dépendances exactes et manifestes, notices, ZIP standard déterministe stocké sans compression. Les modules pure Python et ressources sont conservés hors tests et ensurepip ; les métadonnées sysconfig sont dérivées des variables d'ABI/configuration effectivement générées, sans chemins de compilation ni promesse de construction d'extensions dynamiques. Le profil Release enlève les sections de débogage de l'archive (pas les symboles ABI), Debug conserve ses symboles/données de débogage. Sur le candidat qualifié, libpython Release passe de 72 Mio à 14 Mio (liste des symboles externes définis identique), préfixe 86 à 28 Mio ; les six OELF D/R du nouveau préfixe sont conformes. Le ZIP identique est reproductible ; les archives de compilation et informations de débogage ne sont pas déclarées bit-à-bit identiques entre répertoires/machines.
+
+Pour pkg-config, fixer PKG_CONFIG_PATH vide et PKG_CONFIG_LIBDIR à la liste **explicite** des répertoires lib/pkgconfig de CPython, des six fournisseurs liés et du SDK ; contrôler les manifestes par profil. Utiliser pkg-config --static --cflags --libs ps4kit-python. Pour CMake, définir PS4KitPython_SDK et PS4KitPython_OPENSSL, PS4KitPython_EXPAT, PS4KitPython_SQLITE, PS4KitPython_BZIP2, PS4KitPython_XZ, PS4KitPython_ZSTD aux racines exactes ; le paquet refuse les manifestes ou profils différents.
+
+```cmake
+find_package(PS4KitPython 3.14.11 EXACT CONFIG REQUIRED
+             PATHS "${CPYTHON_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE PS4KitPython::Python)
+```
+
+L'application définit elle-même le chemin de python314.zip avec PyConfig.module_search_paths_set et PyWideStringList_Append, conserve la politique de permissions et traite les erreurs PyStatus/Py_FinalizeEx. Voir le [témoin C/C++](../toolchain/test-cpython.c). Ne pas intégrer un deuxième runtime, ne pas ajouter de recettes universelles dupliquées et ne pas supposer que le préfixe hôte correspond au chemin d'exécution cible.
+
+### 🧪 Qualification et capacités
+
+Sur WSL le 27 décembre 2026, hôte exact 3.14.11 et versions Kit précitées (zlib hôte 1.3.1), six cycles d'initialisation/finalisation C/C++/CMake avec ZIP : imports, compression/décompression et refus de flux invalides zlib/bzip2/XZ/Zstd, OpenSSL SSLContext et SHA, XML/refus invalide, SQLite en mémoire, Decimal, threading, ressources ZIP et sysconfig. Refus de _ctypes et extensions natives dynamiques. Debug/Release Orbis : six OELF C/C++/CMake puis six relocalisés depuis les préfixes versionnés ; traces de liaison des neuf archives exactes. ZIP 677 entrées, SHA-256 cf97191d457394012bec618096bf3861bba3060ae7d3b45a1331e5d89d83738e commun aux deux profils.
+
+> [!WARNING]
+> Le build configure les modules statiques compatibles à la liaison ; ce n'est pas une validation des comportements matériels. _ctypes, _multiprocessing, _posixshmem/_posixsubprocess, curses, dbm/gdbm, readline et Tk sont désactivés (closures, services, dépendances ou UI non qualifiés) ; _uuid reste absent sur Orbis, éventuel supplément hôte sans preuve cible. Test modules et chargement d'extensions dynamiques omis. Les capacités des modules socket, FD, chemins, mmap, processus/permissions et les ressources standard (certificats/TZ externes) restent à vérifier selon le système réel ; ne jamais masquer un échec système ni supposer qu'un add-on binaire fonctionne. **La promotion vers un consommateur dont le port requiert des sémantiques Orbis particulières est bloquée par [#357](https://github.com/Nabouna32/PS4-Kit/issues/357)**. Les primitives socket (non-blocage, flags de création) et descripteurs/FileIO (héritage, EINVAL, lecture ZIP) exigent un contrat générique justifié et une requalification. Ne pas adopter de constante de socket non qualifiée, ignorer globalement _Py_set_inheritable ni exempter des fichiers sans contrôle ; une politique applicative explicite conserve les erreurs et droits. Chaque consommateur valide ensuite ses extensions et son cycle de vie avant migration. Les essais matériels restent tous ⚪ dans la [grille permanente](a-tester.md).
