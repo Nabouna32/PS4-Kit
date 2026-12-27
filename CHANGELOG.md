@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.28 | Dernière mise à jour : 2026-12-27 19:55 (Europe/Paris)
+> Version : 1.29 | Dernière mise à jour : 2026-12-27 20:18 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [FFmpeg 9.1](docs/video-codecs.md) : fournisseur statique facultatif, profils LGPLv3/GPLv3 explicites, six archives et chaîne de dépendances verrouillée, témoins multimédias synthétiques et garde FD réseau ; exécution console non validée.
 - [dav1d 1.5.5](docs/video-codecs.md) : fournisseur statique AV1 logiciel, dispatch CPU, mires synthétiques 8/10 bits qualifiées sur hôte et liaisons Orbis D/R, sans mesure console.
 - [nghttp2 1.72.0](docs/network-contract.md) : fournisseur statique HTTP/2, deux streams en mémoire et liaisons Orbis D/R qualifiés ; aucun réseau ni exécution cible.
 - [Brotli 1.2.1](docs/sdk-llvm22.md) : fournisseur statique encodeur/décodeur/dictionnaire commun, qualification hôte des flux synthétiques et liaisons Orbis D/R, sans exécution cible.

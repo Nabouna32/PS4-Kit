@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-27 19:55 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-27 20:18 (Europe/Paris)
 
 ## 📌 Résumé
 
