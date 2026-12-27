@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.41 | Dernière mise à jour : 2026-12-27 21:55 (Europe/Paris)
+> Version : 1.42 | Dernière mise à jour : 2026-12-27 22:05 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- Retrait du raccordement optionnel LibJbc des nouveaux exports : aucun module, test ou intégration active ; historiques et exports existants préservés.
 - [librtmp 2.6](docs/network-contract.md) : fournisseur client RTMP/RTMPS standard, OpenSSL exact, aucun SWF/RTMPE ni serveur, confiance explicite, témoins locaux synthétiques et liaisons Orbis D/R sans exécution cible.
 - [libcurl 8.24.0](docs/network-contract.md) : fournisseur statique moderne sur OpenSSL/zlib/Brotli/Zstd/nghttp2/IDNA exacts, HTTP1 et H2 h2c/TLS1.3 locaux, fermeture et certificat vérifiés, PC/CMake/curl-config relocalisés ; SMB/NTLM retirés amont, aucun remplacement automatique.
 - [DVDNav filesystem explicite](docs/video-codecs.md#-filesystem-dvd-video-explicite) : entrée générique DVDRead callbacks, transfert ownership après succès complet, duplication/recherche/reset/rejeu sur FS mémoire synthétique, D/R relocalisés sans exécution cible.
