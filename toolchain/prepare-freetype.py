@@ -27,10 +27,13 @@ def prepare(archive, output, profile="autonomous"):
                     files[path] = source.extractfile(info).read()
     if hashlib.sha256(files[Path("docs/FTL.TXT")]).hexdigest() != lock["ftl_sha256"]:
         raise ValueError("Licence FreeType incorrecte")
-    if profile == "rich-bootstrap":
+    if profile in ("rich-bootstrap", "rich-final"):
         option_path = Path("include/freetype/config/ftoption.h")
         text = files[option_path].decode("utf-8")
-        for option in ("SYSTEM_ZLIB", "USE_BZIP2", "USE_PNG", "USE_BROTLI"):
+        options = ["SYSTEM_ZLIB", "USE_BZIP2", "USE_PNG", "USE_BROTLI"]
+        if profile == "rich-final":
+            options.append("USE_HARFBUZZ")
+        for option in options:
             needle = f"/* #define FT_CONFIG_OPTION_{option} */"
             if text.count(needle) != 1:
                 raise ValueError(f"Option FreeType amont inattendue : {option}")

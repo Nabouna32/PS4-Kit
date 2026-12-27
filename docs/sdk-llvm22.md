@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.38 | Dernière mise à jour : 2026-12-27 23:13 (Europe/Paris)
+> Version : 1.39 | Dernière mise à jour : 2026-12-27 23:20 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -298,6 +298,26 @@ target_link_libraries(application PRIVATE Freetype::Freetype)
 ```
 
 Consommation hôte C/C++/CMake 3/3 : bibliothèque 2.15.0 effective, famille DejaVu Sans, PostScript DejaVuSans, glyphes « A » et « é », bitmap rendu via sonde canonique. Police système libre autorisée DejaVu Sans (SHA-256 b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c, notice distribution vérifiée, aucun fichier de police commité). D/R compilés, six OELF puis six depuis préfixes relocalisés 117 fichiers chacun ; PC/CMake et manifeste contrôlés. Aucun test PS4 réel, préfixes optionnels distincts du SDK actif.
+
+### 🧩 Paire finale riche FreeType 2.15.0 / HarfBuzz 15.2.0
+
+#425 réutilise la recette FreeType existante, active USE_HARFBUZZ seul (jamais USE_HARFBUZZ_DYNAMIC). Le paquet HarfBuzz attesté est réutilisé sans recompilation : en-têtes FT normalisés identiques et dépendances exactes. Seule l'archive FreeType finale est liée ; aucune archive FT bootstrap au runtime. L'ancien profil autonome reste inchangé.
+
+```bash
+./toolchain/build-freetype-package.sh "$MODE" "$SDK" "$FREETYPE_ARCHIVE" "$OUTPUT" rich-final \
+  "$ZLIB_PREFIX" "$BZIP2_PREFIX" "$PNG_PREFIX" "$BROTLI_PREFIX" "$HB_PREFIX"
+./toolchain/test-freetype-pair.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$HB_PREFIX" \
+  "$ZLIB_PREFIX" "$BZIP2_PREFIX" "$PNG_PREFIX" "$BROTLI_PREFIX" "$CREATE_FSELF"
+# En mode host, ajouter TTF, WOFF2 et COLOR_TTF autorisés.
+```
+
+Pour transporter la paire, copier les préfixes attestés sous deux répertoires voisins `freetype` et `harfbuzz` (sans aucun fichier bootstrap FT), vérifier leurs deux inventaires, puis produire le manifeste externe `sha256sum freetype/share/freetype-artifacts.sha256 harfbuzz/share/harfbuzz-artifacts.sha256 > pair.sha256`. L'identité de HB est liée au manifeste FT, sans digest circulaire. Le profil de provenance HB reste ft-bootstrap-build mais son archive est qualifiée dans la paire finale.
+
+CMake : fixer `FREETYPE_FEATURE_PROFILE=rich-final`, `FREETYPE_HARFBUZZ_ROOT` vers la racine HB exacte, et les quatre racines FT de dépendances externes ; importer `Freetype 2.15.0 EXACT CONFIG` depuis **le préfixe FT final**. Les cibles Freetype::Freetype et harfbuzz::harfbuzz forment un cycle STATIC que CMake répète ; harfbuzz::vector, ::raster, ::subset sont également disponibles. `find_package(harfbuzz 15.2.0 EXACT CONFIG)` désigne lui aussi le préfixe FT final, et non le config intermédiaire HB. La cible source PS4Kit::FreeType ferme également le cycle. Avec pkg-config, liste fermée de tous les préfixes exacts et lien groupé `-Wl,--start-group $(pkg-config --static --libs freetype2 harfbuzz-vector harfbuzz-raster harfbuzz-subset) -Wl,--end-group` ; résoudre -lz vers l'archive zlib exacte, pas de fournisseur concurrent.
+
+Hôte : trois témoins C/C++/CMake 9/9 puis 9 relocalisés : CRC glyphes compressés 09ad9e9b, CBDT couleur dffe3d3e ; shaping/vector/raster/subset identiques au témoin intermédiaire ; auto-hint FreeType réel avec wrap de hb_shape (55 appels depuis FT, bitmap non vide). D/R 18 OELF puis 18 depuis la paire relocalisée ; trace exacte des archives réellement chargées. Cible source CMake hôte et D/R validée, archives reconstruites bit-identiques, deux OELF supplémentaires ; aucun test console.
+
+182 fichiers attestés par profil (123 FT + 59 HB) ; manifestes de paire H 014ed49dff7b472b406aa32a8cfff87aaceb099166c48f892725163a5faff118, D 7096ce4ab08d1f0fe0dd93bce40fe9f5db104f2688f73808f30c43d1621b6be5, R 6e2176060c02eaac1bb503952b80deecd769389f794f82b69430996fe08cdb9a. Fontconfig final et intégration des consommateurs restent à qualifier (#389).
 
 ### 🔤 HarfBuzz 15.2.0 : étape intermédiaire du profil typographique riche
 
