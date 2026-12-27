@@ -1,0 +1,103 @@
+--- a/cmake/findDependencies.cmake
++++ b/cmake/findDependencies.cmake
+@@ -49,7 +49,13 @@
+ endif( )
+ 
+ if( EXIV2_ENABLE_BMFF AND EXIV2_ENABLE_BROTLI )
+-    find_package( Brotli REQUIRED )
++    if(NOT IS_ABSOLUTE "${EXIV2_BROTLI_ROOT}")
++        message(FATAL_ERROR "EXIV2_BROTLI_ROOT explicite requis")
++    endif()
++    find_package(brotli 1.2.1 EXACT CONFIG REQUIRED PATHS "${EXIV2_BROTLI_ROOT}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
++    set(BROTLI_FOUND TRUE)
++    set(Brotli_LIBRARIES brotli::brotlidec)
++    get_target_property(Brotli_INCLUDE_DIRS brotli::brotlidec INTERFACE_INCLUDE_DIRECTORIES)
+ endif( )
+ 
+ if( EXIV2_ENABLE_WEBREADY )
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -252,9 +252,11 @@
+     target_compile_definitions(exiv2lib PUBLIC EXV_LOCALEDIR="${EXV_LOCALEDIR}")
+ endif()
+ 
+-if( Iconv_FOUND AND Iconv_LIBRARIES )
++if( Iconv_FOUND )
+     target_link_libraries( exiv2lib PRIVATE Iconv::Iconv )
+-    list(APPEND libs_private_list "iconv")
++    if(Iconv_LIBRARIES)
++        list(APPEND libs_private_list "iconv")
++    endif()
+     set(EXV_HAVE_LIBICONV TRUE)
+ else()
+     set(EXV_HAVE_LIBICONV FALSE)
+--- a/cmake/exiv2Config.cmake.in
++++ b/cmake/exiv2Config.cmake.in
+@@ -9,13 +9,7 @@
+   endif()
+ 
+   if(@EXIV2_ENABLE_BMFF@ AND @EXIV2_ENABLE_BROTLI@) # if(EXIV2_ENABLE_BMFF AND EXIV2_ENABLE_BROTLI)
+-    find_package(Brotli QUIET)
+-    if (NOT Brotli_FOUND)
+-      message(FATAL_ERROR
+-        "Static builds of exiv2 require Brotli. "
+-        "Please provide FindBrotli.cmake on CMAKE_MODULE_PATH "
+-        "or point to the cmake/ dir in the exiv2 source tree.")
+-    endif()
++    find_dependency(brotli 1.2.1 EXACT CONFIG PATHS "${EXIV2_BROTLI_ROOT}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+   endif()
+ 
+   if(@EXIV2_ENABLE_WEBREADY@) # if(EXIV2_ENABLE_WEBREADY)
+--- a/src/futils.cpp
++++ b/src/futils.cpp
+@@ -47,7 +47,7 @@
+ #include <mach-o/dyld.h>  // for _NSGetExecutablePath()
+ #endif
+ 
+-#if defined(__FreeBSD__)
++#if defined(__FreeBSD__) && !defined(__ORBIS__)
+ // clang-format off
+ #include <sys/mount.h>
+ #include <sys/param.h>
+@@ -368,7 +368,9 @@
+ }
+ 
+ std::string getProcessPath() {
+-#ifdef EXV_ENABLE_FILESYSTEM
++#if defined(__ORBIS__)
++  return "unavailable on Orbis";
++#elif defined(EXV_ENABLE_FILESYSTEM)
+ #if defined(__FreeBSD__)
+   std::string ret("unknown");
+   unsigned int n;
+--- a/src/version.cpp
++++ b/src/version.cpp
+@@ -48,7 +48,7 @@
+ #endif
+ #elif defined(__APPLE__)
+ #include <mach-o/dyld.h>
+-#elif defined(__FreeBSD__)
++#elif defined(__FreeBSD__) && !defined(__ORBIS__)
+ // clang-format off
+ #include <sys/param.h>
+ #include <sys/queue.h>
+@@ -124,7 +124,9 @@
+   std::set<std::string> paths;
+   std::string path;
+ 
+-#if defined(_WIN32) || defined(__CYGWIN__)
++#if defined(__ORBIS__)
++  libs.emplace_back("unavailable on Orbis");
++#elif defined(_WIN32) || defined(__CYGWIN__)
+ // enumerate loaded libraries and determine path to executable (unsupported on UWP)
+ #if defined(WINAPI_FAMILY) && (WINAPI_FAMILY != WINAPI_FAMILY_APP)
+   HMODULE handles[200];
+@@ -279,6 +281,8 @@
+       "solaris";
+ #elif defined(__NetBSD__)
+       "netbsd";
++#elif defined(__ORBIS__)
++          "orbis";
+ #elif defined(__FreeBSD__)
+           "freebsd";
+ #elif defined(__linux__)
