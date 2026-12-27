@@ -14,6 +14,23 @@ REFERENCE = Path(__file__).resolve().parents[1] / "docs/evidence/openorbis-0.5.4
 COLUMNS = ("État", "Chemin OpenOrbis 0.5.4", "Chemin PS4 Kit")
 
 
+# Ces familles sont des sources, exemples ou outils de distribution, pas des
+# interfaces de liaison de l'export. Toute nouvelle famille exige une revue.
+HOST_PREFIXES = ("samples/", "src/", "bin/", "extra/", "docs/", "scripts/", "tests/", "build/")
+HOST_FILES = {"CHANGELOG.md", "CONTRIBUTING.md", "DOCKER.md", "Dockerfile",
+              "README.md", "lib/README.md", "logo.png"}
+
+
+def excluded_state(path):
+    if path.startswith("include/c++/") or (path.startswith("lib/") and path.endswith((".o", "libc++experimental.a"))):
+        return "hors runtime LLVM 22"
+    if path.startswith("include/stb/"):
+        return "annexe stb"
+    if path.startswith(HOST_PREFIXES) or path in HOST_FILES:
+        return "hors export"
+    raise ValueError(f"Famille OpenOrbis non qualifiée : {path}")
+
+
 def compare(archive, manifest):
     with archive.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != manifest["openorbis_sha256"]:
@@ -34,12 +51,8 @@ def compare(archive, manifest):
             if entry:
                 digest = hashlib.file_digest(source.extractfile(member), "sha256").hexdigest()
                 state = "identique" if digest == entry["sha256"] else "différent"
-            elif path.startswith("include/c++/") or (path.startswith("lib/") and path.endswith((".o", "libc++experimental.a"))):
-                state = "hors runtime LLVM 22"
-            elif path.startswith("include/stb/"):
-                state = "annexe stb"
             else:
-                state = "hors export"
+                state = excluded_state(path)
             rows[path] = (state, path, target if entry else "—")
     return sorted(rows.values())
 

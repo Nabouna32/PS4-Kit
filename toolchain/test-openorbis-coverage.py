@@ -43,7 +43,13 @@ class Coverage(unittest.TestCase):
             record["files"][path]["sha256"] = "0" * 64
             self.assertEqual(compare(archive, record), [("différent", path, path)])
             record["files"].clear()
-            self.assertEqual(compare(archive, record), [("hors export", path, "—")])
+            with self.assertRaisesRegex(ValueError, "Famille OpenOrbis non qualifiée"):
+                compare(archive, record)
+            self.assertEqual(api["excluded_state"]("samples/example.c"), "hors export")
+            self.assertEqual(api["excluded_state"]("include/c++/v1/old"), "hors runtime LLVM 22")
+            self.assertEqual(api["excluded_state"]("include/stb/tests/test.c"), "annexe stb")
+            with self.assertRaisesRegex(ValueError, "non qualifiée"):
+                api["excluded_state"]("lib/new.a")
             record["openorbis_sha256"] = "0" * 64
             with self.assertRaisesRegex(ValueError, "Archive différente"):
                 compare(archive, record)
