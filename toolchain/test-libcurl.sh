@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+set -euo pipefail
+[ "$#" = 9 ] || { echo "Usage : $0 MODE SDK PREFIX OPENSSL ZSTD BROTLI NGHTTP2 IDNA CREATE_FSELF" >&2; exit 2; }
+mode=$1 sdk=$2 prefix=$3 openssl=$4 zstd=$5 brotli=$6 nghttp2=$7 idna=$8 fself=$9
+toolchain=$(cd "$(dirname "$0")" && pwd)
+grep -Fx "$mode" "$prefix/share/curl-profile"
+(cd "$prefix"; sha256sum --quiet -c share/curl-artifacts.sha256)
+cmp "$toolchain/curl-8.24.0-fd.patch" "$prefix/share/curl-8.24.0-fd.patch"
+cmp "$toolchain/../runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
+for pair in "openssl:$openssl" "zstd:$zstd" "brotli:$brotli" "nghttp2:$nghttp2" "tls:$idna"; do
+    name=${pair%%:*}; root=${pair#*:}
+    grep -Fx "$mode" "$root/share/$name-profile"
+    (cd "$root"; sha256sum --quiet -c "share/$name-artifacts.sha256")
+    grep -Fx "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)  $name-artifacts.sha256" "$prefix/share/curl-dependencies.sha256"
+done
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"
+args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
+if [ "$mode" = host ]; then
+    unset PS4_KIT_MODE
+    cc=clang-22; cxx=clang++-22
+    args=(-DCMAKE_C_COMPILER=clang-22)
+    zlibpc=/usr/lib/x86_64-linux-gnu/pkgconfig
+    zliblib=/usr/lib/x86_64-linux-gnu/libz.a
+    zlibinc=/usr/include
+else
+    case "$mode" in debug|release) ;; *) exit 2;; esac
+    export PS4_KIT_MODE="$mode"
+    zlibpc="$sdk/lib/pkgconfig"
+    zliblib="$sdk/lib/libz.a"
+    zlibinc="$sdk/include"
+fi
+grep -Fx "$(sha256sum "$zliblib" | cut -d' ' -f1)  libz.a" "$prefix/share/curl-zlib.sha256"
+grep -Fx "$(sha256sum "$zlibinc/zlib.h" | cut -d' ' -f1)  zlib.h" "$prefix/share/curl-zlib.sha256"
+unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
+export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$openssl/lib/pkgconfig:$zstd/lib/pkgconfig:$brotli/lib/pkgconfig:$nghttp2/lib/pkgconfig:$idna/lib/pkgconfig:$zlibpc"
+pkg-config --exact-version=8.24.0 libcurl
+test "$(realpath "$(pkg-config --path libcurl)")" = "$(realpath "$prefix/lib/pkgconfig/libcurl.pc")"
+read -r -a cflags <<< "$(pkg-config --static --cflags libcurl)"
+read -r -a libs <<< "$(pkg-config --static --libs libcurl)"
+# Le pkg-config hôte expose -lz même en --static ; sélectionner l'archive
+# réellement verrouillée au lieu d'autoriser la .so de la distribution.
+for i in "${!libs[@]}"; do
+    if [ "${libs[i]}" = -lz ]; then libs[i]="$zliblib"; fi
+done
+check_trace() {
+    local trace=$1 archive selected
+    for archive in "$prefix/lib/libcurl.a" "$openssl/lib/libssl.a" "$openssl/lib/libcrypto.a" \
+                   "$zliblib" "$zstd/lib/libzstd.a" "$brotli/lib/libbrotlidec.a" "$brotli/lib/libbrotlicommon.a" \
+                   "$nghttp2/lib/libnghttp2.a" "$idna/lib/libidn2.a" "$idna/lib/libunistring.a"; do
+        selected=$(grep -m1 -E "/${archive##*/}(\\(|$)" "$trace" | sed 's/(.*$//')
+        test "$(realpath "$selected")" = "$(realpath "$archive")"
+    done
+    if grep -Eq '/lib(z|curl|ssl|crypto|brotlidec|brotlicommon|zstd|nghttp2|idn2|unistring)\.so' "$trace"; then
+        echo "Fournisseur dynamique inattendu" >&2; return 1
+    fi
+}
+check_binary() {
+    local binary=$1
+    if [ "$mode" = host ]; then timeout 10 "$binary"; else
+        OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
+        cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
+        sha256sum "$binary.oelf"
+    fi
+}
+for lang in c cpp; do
+    driver=$cc; std=c11; xlang=c
+    if [ "$lang" = cpp ]; then driver=$cxx; std=c++20; xlang=c++; fi
+    "$driver" -std="$std" -Wall -Wextra -Werror -x "$xlang" "${cflags[@]}" -c "$toolchain/test-libcurl.c" -o "$tmp/$lang.o"
+    "$driver" "$tmp/$lang.o" -Wl,-t "${libs[@]}" -o "$tmp/$lang" > "$tmp/$lang.trace" 2>&1 || { cat "$tmp/$lang.trace" >&2; exit 1; }
+    check_trace "$tmp/$lang.trace"
+    check_binary "$tmp/$lang"
+done
+mkdir "$tmp/consumer"
+cp "$toolchain/test-libcurl.c" "$tmp/consumer/probe.c"
+cat > "$tmp/consumer/CMakeLists.txt" <<'EOF'
+cmake_minimum_required(VERSION 3.20)
+project(curl_consumer C)
+find_package(CURL 8.24.0 EXACT CONFIG REQUIRED PATHS "${CURL_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+add_executable(probe probe.c)
+target_link_libraries(probe PRIVATE CURL::libcurl_static)
+target_link_options(probe PRIVATE -Wl,-t)
+EOF
+cmake -S "$tmp/consumer" -B "$tmp/build" -G Ninja "${args[@]}" "-DCURL_PREFIX=$prefix" \
+    "-DCURL_OPENSSL_PREFIX=$openssl" "-DCURL_ZSTD_PREFIX=$zstd" "-DCURL_BROTLI_PREFIX=$brotli" \
+    "-DCURL_NGHTTP2_PREFIX=$nghttp2" "-DCURL_IDNA_PREFIX=$idna" \
+    "-DCURL_ZLIB_LIBRARY=$zliblib" "-DCURL_ZLIB_INCLUDE=$zlibinc"
+cmake --build "$tmp/build" > "$tmp/cmake.trace" 2>&1 || { cat "$tmp/cmake.trace" >&2; exit 1; }
+check_trace "$tmp/cmake.trace"
+check_binary "$tmp/build/probe"
+echo "libcurl $mode : consommation ordinaire sans connexion ; aucun test console"
