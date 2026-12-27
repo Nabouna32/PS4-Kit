@@ -60,6 +60,13 @@ for symbol in dav1d_open dav1d_send_data dav1d_get_picture dav1d_set_cpu_flags_m
     grep -E " T $symbol$" "$out/defined.txt"
 done
 pc="$prefix/lib/pkgconfig/dav1d.pc"
+# Meson installe le .pc sous libdata sur FreeBSD. Le contrat Kit est lib/pkgconfig.
+if [ -f "$prefix/libdata/pkgconfig/dav1d.pc" ]; then
+    test ! -e "$pc"
+    mkdir -p "$prefix/lib/pkgconfig"
+    mv "$prefix/libdata/pkgconfig/dav1d.pc" "$pc"
+    rmdir "$prefix/libdata/pkgconfig" "$prefix/libdata"
+fi
 sed -i -e 's|^prefix=.*$|prefix=${pcfiledir}/../..|' -e 's|^exec_prefix=.*$|exec_prefix=${prefix}|' \
     -e 's|^libdir=.*$|libdir=${prefix}/lib|' -e 's|^includedir=.*$|includedir=${prefix}/include|' "$pc"
 mkdir -p "$prefix/share/licenses" "$prefix/lib/cmake/dav1d"
