@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.27 | Dernière mise à jour : 2026-12-27 19:32 (Europe/Paris)
+> Version : 1.28 | Dernière mise à jour : 2026-12-27 19:55 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -64,6 +64,8 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **[Détection par chemin](volumes.md)** — Comparer les emplacements avant et après branchement. Vérifier que le refus de capacité ne masque pas un dossier accessible et qu’une erreur ne supprime pas les résultats voisins. Relever état et erreur sans conclure à une éjection.
 - [ ] ⚪ **Stockage** — Sur deux volumes autorisés, comparer chemins Unicode et capacités si accessibles. Lire une vidéo, effectuer un saut, fermer avant retrait puis reconnecter sans doublon. Distinguer détection et lecture ([#215](https://github.com/Nabouna32/PS4-Kit/issues/215)). Aucun transfert USB ni écriture de sauvegarde sans protocole dédié ([#216](https://github.com/Nabouna32/PS4-Kit/issues/216), [#219](https://github.com/Nabouna32/PS4-Kit/issues/219)).
 - [ ] ⚪ **Écran** — Sur écran compatible et autorisé, distinguer SDR 10 bits et HDR confirmé par l’écran puis comparer les niveaux de sortie et le retour SDR ([#222](https://github.com/Nabouna32/PS4-Kit/issues/222)). La simulation ne prouve pas le HDR.
+
+- [ ] ⚪ **dav1d AV1 logiciel** — Préparer le [témoin vidéo](video-codecs.md) en Debug/Release ; attendre trois images 32×24, plans 8/10 bits identiques pour chacun des masques restrictifs CPU, code 0. Mesurer ensuite des mires synthétiques plus représentatives (720p puis 1080p), avec nombres de threads explicitement choisis selon ressources autorisées, relever cadence/CPU/mémoire/erreurs et comparaison avec référence, sans présumer accélération matérielle.
 
 ## 🔬 Études préalables, hors fonctions livrées
 
