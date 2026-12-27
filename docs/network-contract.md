@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-27 13:28 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-27 13:36 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -28,3 +28,19 @@ Le test hôte crée des certificats synthétiques et un répertoire de configura
 
 > [!WARNING]
 > Le témoin utilise les closures statiques amont avec libffi désactivée. Ni serveur/remoting, ni authentification de pairs Unix, ni intégration GnuTLS, ni validation d’une chaîne TLS réelle ne sont qualifiés. Aucun succès TLS n’est simulé. Le prochain lot doit qualifier libffi, le chargement effectif des ancres et les refus TLS sur les versions verrouillées. Voir [#328](https://github.com/Nabouna32/PS4-Kit/issues/328).
+
+
+## 🧩 Appels ABI libffi — qualification expérimentale
+
+[libffi 3.8.3](https://github.com/libffi/libffi/releases/tag/v3.8.3) est la dernière version stable officielle vérifiée le 27 décembre 2026 ; elle contient les corrections amont de sécurité des closures et des retours de structures. L'[archive officielle](https://github.com/libffi/libffi/releases/download/v3.8.3/libffi-3.8.3.tar.gz), son empreinte publiée par GitHub et la notice LICENSE (MIT) sont contrôlées par le [script](../toolchain/test-libffi.sh). Le build ne modifie ni le système hôte ni le SDK.
+
+L'autoconf amont peut détecter le symbole memfd_create de libc.a, alors que le sysroot Orbis prioritaire n'expose ni la déclaration ni MFD_CLOEXEC. La recette vérifie d'abord que mmap compile, puis que les deux éléments memfd sont absents au niveau de la compilation. Elle fixe explicitement `ac_cv_func_memfd_create=no` d'après cette preuve et refuse de continuer si le contrat change. Aucun symbole, succès ou permission n'est simulé.
+
+```bash
+bash toolchain/test-libffi.sh "$SDK" "$LIBFFI_ARCHIVE"
+```
+
+Le test hôte appelle une fonction mixte entier 64 bits, flottant et entier 32 bits qui retourne une structure, rejette une ABI invalide et exécute un callback libffi. Un témoin hôte séparé vérifie que le mode appel seul refuse explicitement les callbacks (code 6). En Orbis, la bibliothèque est compilée en Debug et Release ; les consommateurs C/C++20 n'invoquent que ffi_call et sont vérifiés par inspection des références et des quatre OELF.
+
+> [!WARNING]
+> Le backend de closures FreeBSD/Orbis requiert des mappings de mémoire exécutable qui ne sont pas qualifiés. Le témoin cible exclut le code de callback et n’autorise pas son exécution. La réussite sur le PC, dont le backend diffère, ne prouve ni permission W^X ni exécution console. Ne pas activer les closures dans p11-kit Orbis sur cette base ; la qualification TLS réelle demeure distincte. Voir [#330](https://github.com/Nabouna32/PS4-Kit/issues/330).
