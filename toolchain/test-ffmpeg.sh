@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 10 ] || { echo "Usage : $0 MODE LICENSE_PROFILE SDK PREFIX OPENSSL DAV1D BZIP2 XZ CREATE_FSELF FIXTURES" >&2; exit 2; }
-mode=$1 license=$2 sdk=$3 prefix=$4 openssl=$5 dav1d=$6 bzip2=$7 xz=$8 fself=$9 fixtures=${10}
+[ "$#" = 9 ] || [ "$#" = 10 ] || { echo "Usage : $0 MODE LICENSE_PROFILE SDK PREFIX OPENSSL DAV1D BZIP2 XZ CREATE_FSELF [FIXTURES]" >&2; exit 2; }
+mode=$1 license=$2 sdk=$3 prefix=$4 openssl=$5 dav1d=$6 bzip2=$7 xz=$8 fself=$9 fixtures=${10:-}
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/ffmpeg-profile"
 grep -Fx "$license" "$prefix/share/ffmpeg-license-profile"
@@ -50,6 +50,25 @@ paths+=("$openssl/lib/libssl.a" "$openssl/lib/libcrypto.a" "$dav1d/lib/libdav1d.
         "$bzip2/lib/libbz2.a" "$xz/lib/liblzma.a" "$zliblib")
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
+if [ -z "$fixtures" ]; then
+    fixtures="$toolchain/fixtures"
+    av1fixtures="$tmp/av1-fixtures"
+    mkdir "$av1fixtures"
+    python3 - "$toolchain/test-dav1d-fixtures.h" "$av1fixtures" <<'PY_AV1'
+import pathlib, re, sys
+source = pathlib.Path(sys.argv[1]).read_text()
+output = pathlib.Path(sys.argv[2])
+for depth in (8, 10):
+    match = re.search(r"static const uint8_t av1_ivf" + str(depth) + r"\[\] = \{([^}]+)\};", source)
+    if not match:
+        raise SystemExit("Mire AV1 absente")
+    data = bytes(int(value, 16) for value in re.findall(r"0x([0-9a-fA-F]{2})", match.group(1)))
+    (output / f"synthetic{depth}.ivf").write_bytes(data)
+PY_AV1
+else
+    av1fixtures="$fixtures/av1-fixtures"
+fi
+
 printf '1\n00:00:01,000 --> 00:00:02,500\nPS4-Kit test\n\n' > "$tmp/synthetic.srt"
 check_trace() {
     local trace=$1 archive selected
@@ -69,7 +88,7 @@ check_binary() {
     if [ "$mode" = host ]; then
         timeout 30 "$binary" "$fixtures/ffmpeg-fixtures/h264.mp4" "$fixtures/ffmpeg-fixtures/vp9.webm" \
             "$fixtures/ffmpeg-fixtures/pcm.wav" "$fixtures/ffmpeg-fixtures/aac.m4a" \
-            "$fixtures/av1-fixtures/synthetic8.ivf" "$fixtures/av1-fixtures/synthetic10.ivf" "$tmp/synthetic.srt"
+            "$av1fixtures/synthetic8.ivf" "$av1fixtures/synthetic10.ivf" "$tmp/synthetic.srt"
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
@@ -82,7 +101,7 @@ if [ "$mode" = host ]; then
         b345b9db429967a86362b17f902470f5f4195a332900ce60ce55af079173f09b vp9.webm \
         3c0174ea30f8a579ce49402de88254fb6078844833636777988bed43cc13a62c pcm.wav \
         8491e8f17dab6f44eaffe9b0fc58301c4c842075d6d4cf47d36f391e1e6ee474 aac.m4a | sha256sum -c -)
-    (cd "$fixtures/av1-fixtures"; printf '%s  %s\n' \
+    (cd "$av1fixtures"; printf '%s  %s\n' \
         41ac6944e0b05a4e83a8118e100a5a8d40e6d32be90caaf4110d198c4cd56805 synthetic8.ivf \
         f081ce9ddc4772d732fb4149326dd7fa8f378f653f734cc4247c1ce8a6e208dd synthetic10.ivf | sha256sum -c -)
 fi
