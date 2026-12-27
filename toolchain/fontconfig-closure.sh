@@ -2,9 +2,16 @@
 # SPDX-License-Identifier: MIT
 # Validation commune aux trois étapes, sans découverte implicite des fournisseurs.
 fontconfig_closure() {
-    local mode=$1 ft=$2 expat=$3 name root selected
+    local mode=$1 ft=$2 expat=$3 name root selected pair
     shift 3
-    fc_feature=$(cat "$ft/share/freetype-feature-profile")
+    if [ -f "$ft/share/freetype-feature-profile" ]; then
+        fc_feature=$(cat "$ft/share/freetype-feature-profile")
+    else
+        # Le paquet autonome #382 antérieur au marqueur possède déjà ce contrat attesté.
+        grep -Fx 'Internal zlib; no external PNG/Brotli/bzip2/HarfBuzz enabled.' "$ft/share/freetype-build-contract" >&2
+        grep -E '  (./)?share/freetype-build-contract$' "$ft/share/freetype-artifacts.sha256" >&2
+        fc_feature=autonomous
+    fi
     fc_pkg_dirs=("$ft/lib/pkgconfig" "$expat/lib/pkgconfig")
     fc_pairs=("freetype:$ft" "expat:$expat")
     if [ "$fc_feature" = rich-final ]; then
