@@ -1,0 +1,9 @@
+--- a/libarchive/CMakeLists.txt
++++ b/libarchive/CMakeLists.txt
+@@ -250,0 +251,6 @@
++# Les API programme compilent leur propre refus si waitpid est absent.
++# Aucun objet de lancement de processus n'est alors nécessaire.
++IF(NOT HAVE_WAITPID AND NOT WIN32)
++  LIST(REMOVE_ITEM libarchive_SOURCES filter_fork_posix.c)
++ENDIF()
++

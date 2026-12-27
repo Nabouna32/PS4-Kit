@@ -17,6 +17,7 @@ printf '%s  %s\n' "$notice" "$src/COPYING" | sha256sum -c -
 patch --fuzz=0 -p1 -d "$src" < "$toolchain/libarchive-3.8.12-no-external-filter.patch"
 patch --fuzz=0 -p1 -d "$src" < "$toolchain/libarchive-3.8.12-orbis-static.patch"
 patch --fuzz=0 -p1 -d "$src" < "$toolchain/libarchive-3.8.12-declared-flags.patch"
+patch --fuzz=0 -p1 -d "$src" < "$toolchain/libarchive-3.8.12-no-process-object.patch"
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 export PKG_CONFIG_LIBDIR="$archive_pc_path"
