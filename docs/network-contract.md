@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.15 | Dernière mise à jour : 2026-12-27 22:42 (Europe/Paris)
+> Version : 1.16 | Dernière mise à jour : 2026-12-27 22:45 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -265,14 +265,18 @@ Requalification #412 sur SDK 5b55519/zlib 1.4 et OpenSSL #402 exacts : H/D/R RC0
 
 [Fournisseur générique](../toolchain/build-librtmp.sh), source [RTMPDump officielle](https://git.ffmpeg.org/rtmpdump.git) tag annoté v2.6, commit 138fdb258d9fc26f1843fd1b891180416c9dc575, archive Git canonique SHA-256 verrouillé ; signature non constatée. Bibliothèque LGPL-2.1-or-later, projet principal GPL : notices séparées conservées, fournir sources correspondantes et moyens de reliaison en redistribution statique. Aucun outil serveur ni exécutable publié. Ce fournisseur répond aux applications utilisant l'API librtmp, distincte de l'implémentation RTMP interne d'un moteur multimédia ; ne pas choisir deux implémentations concurrentes pour la même lecture.
 
-Le profil client direct IPv4 compile RTMP et RTMPS standard avec OpenSSL Kit 3.5.10 et zlib exact ; version tag/PC 2.6, valeur d'API amont inchangée RTMP_LIB_VERSION 0x020300 (2.3). L'en-tête fourni impose NO_CRYPTO pour exclure les extensions historiques propriétaires : disposition privée ABI différente du profil amont CRYPTO, tous les consommateurs doivent être recompilés avec ces en-têtes. TLS standard est intégrée indépendamment ; ni RTMPE, SWF verification, SecureToken hérité, authentification publication propriétaire, RTMPT/RTMPTS, SOCKS ou serveur ne sont disponibles. Protocole/port invalides et options non compatibles refusés, pas de repli RTMPS→RTMP ; identifiants ordinaires de connexion uniquement sur TLS, pas d'émulation de contrôles d'accès.
+Le profil client direct IPv4 compile RTMP et RTMPS standard avec OpenSSL Kit 3.5.10 et zlib exact ; depuis #414, SDK 1.4 et préfixe hôte source exacts, identité version/archives/deux headers comparée à celle d'OpenSSL à chaque build/packaging/test, PC/CMake exacts. L'ancien paquet reste lié à ses fournisseurs propres. Version tag/PC 2.6, valeur d'API amont inchangée RTMP_LIB_VERSION 0x020300 (2.3). L'en-tête fourni impose NO_CRYPTO pour exclure les extensions historiques propriétaires : disposition privée ABI différente du profil amont CRYPTO, tous les consommateurs doivent être recompilés avec ces en-têtes. TLS standard est intégrée indépendamment ; ni RTMPE, SWF verification, SecureToken hérité, authentification publication propriétaire, RTMPT/RTMPTS, SOCKS ou serveur ne sont disponibles. Protocole/port invalides et options non compatibles refusés, pas de repli RTMPS→RTMP ; identifiants ordinaires de connexion uniquement sur TLS, pas d'émulation de contrôles d'accès.
 
 RTMPS exige un chemin de fichier CA absolu `LIBRTMP_CA_FILE` choisi explicitement par l'application ; TLS 1.2 minimum, certificat/nom DNS ou SAN IP contrôlés, SNI DNS, SSL_connect == 1 et X509_V_OK obligatoires ; aucune CA implicite. Ne pas modifier l'environnement de CA pendant les connexions. Padding de handshake via RAND_bytes obligatoire, pas de valeur aléatoire faible, journalisation de URL/auth/AMF ou des octets réseau non activée automatiquement. Connexion TCP avec délai monotone borné, état FD et non-héritage relus (SOCK_CLOEXEC atomique hôte), SOCK non bloquant vérifié pendant connect/poll/SO_ERROR puis retour bloquant vérifié ; délais de lecture/écriture socket configurés et erreurs visibles. La résolution IPv4 par getaddrinfo reste synchrone et non incluse dans le délai TCP ; pas de promesse de délai global d'un transfert/handshake. L'application doit gérer SIGPIPE selon sa politique POSIX et ne pas muter le fd en concurrence. Le transport réel Orbis reste non qualifié (#357). Pas de service permanent, flux tiers ni lecture protégée.
 
 ```bash
-./toolchain/build-librtmp.sh "$MODE" "$SDK" "$ARCHIVE" "$OPENSSL_PREFIX" "$OUTPUT"
-./toolchain/package-librtmp.sh "$MODE" "$SDK" "$OPENSSL_PREFIX" "$OUTPUT"
-./toolchain/test-librtmp.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$OPENSSL_PREFIX" "$CREATE_FSELF"
+# Cible : MODE=debug/release, ZLIB_PREFIX=$SDK.
+# Hôte : MODE=host, ZLIB_PREFIX=préfixe hôte source exact.
+zlib_args=()
+if [ "$MODE" = host ]; then zlib_args+=("$ZLIB_PREFIX"); fi
+./toolchain/build-librtmp.sh "$MODE" "$SDK" "$ARCHIVE" "$OPENSSL_PREFIX" "$OUTPUT" "${zlib_args[@]}"
+./toolchain/package-librtmp.sh "$MODE" "$SDK" "$OPENSSL_PREFIX" "$OUTPUT" "$ZLIB_PREFIX"
+./toolchain/test-librtmp.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$OPENSSL_PREFIX" "$CREATE_FSELF" "${zlib_args[@]}"
 export PKG_CONFIG_PATH=
 export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$OPENSSL_PREFIX/lib/pkgconfig:$ZLIB_PC_DIR"
 pkg-config --static --cflags --libs librtmp
@@ -288,3 +292,5 @@ target_link_libraries(application PRIVATE LibRTMP::LibRTMP)
 ```
 
 Sur WSL : H/D/R RC0, C/C++/CMake 3/3 vérification API/version et AMF original, ancre absente refusée avant socket. [Témoin indépendant RTMP/RTMPS](../toolchain/test-librtmp-host.c) strictement boucle locale, certificat synthétique SAN IP choisi, handshake simple, message connect AMF puis métadonnées originales 23 octets exacts et fermeture client/serveur complète (échange close_notify TLS et FIN). Deux connexions positives, aucun test de délai expiré forcé ni flux externe. Pas de négociation play/ConnectStream complète, décodage FLV, émission publication, résolution DNS réelle, vérification nom DNS cible ou lecture média qualifiée dans ce témoin. Six OELF D/R puis six depuis préfixes relocalisés, PC/CMake/fournisseurs et notices contrôlés. Aucun test PS4 réel, préfixes distincts du SDK actif.
+
+Requalification #414 sur SDK 5b55519/zlib 1.4 et OpenSSL #402 : H/D/R RC0, C/C++/CMake 3/3 AMF/API avec ancre absente refusée avant socket, RTMP/RTMPS loopback handshake/connect+metadata 23 octets exacts et fermeture, six OELF D/R puis six depuis préfixes relocalisés. 17 fichiers D/R ; manifestes D 3e9896ef7772de8b3c898708498c45e3270b21054e9d3f45a6cd4ba21f77a06f et R eecfd4d8cf0d810ab95a2ba7308a21948f191c552803e8b2940f2ba232404580. Aucun changement de fonctionnalité ou de confiance, aucune promotion automatique.
