@@ -222,3 +222,11 @@
 +      target_compile_definitions(smb2 PRIVATE PS4KIT_SMB2_STRICT_FD)
 +      target_include_directories(smb2 PRIVATE "${PS4KIT_SMB2_FD_ROOT}")
 +    endif()
+--- a/include/portable-endian.h
++++ b/include/portable-endian.h
+@@ -57,0 +58,5 @@
++
++#elif defined(__ORBIS__)
++/* The SDK declares the byte-swap functions inline, not as macros.
++ * Do not redefine them as Linux __bswap_XX names. */
++#include <endian.h>
