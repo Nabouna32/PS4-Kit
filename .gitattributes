@@ -7,3 +7,6 @@ gpu/mesa-orbis-patches/*.patch whitespace=-blank-at-eol,-blank-at-eof
 
 # Preserve unified diff context in the native profile.
 gpu/mesa-orbis-native-patches/*.patch whitespace=-blank-at-eol,-blank-at-eof
+
+# Preserve unified diff context in the pinned p11-kit patch.
+toolchain/p11-kit-0.26.6-static.patch whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab

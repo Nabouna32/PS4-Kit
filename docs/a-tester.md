@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.8 | Dernière mise à jour : 2026-12-27 12:45 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-27 13:28 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -43,6 +43,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 
 - [ ] ⚪ **mDNS ponctuel** — Sur réseau privé autorisé, préparer un service PC connu. Interroger depuis un port automatique, vérifier la réponse unicast puis annuler sans écoute persistante. Garder les annonces désactivées.
 - [ ] ⚪ **Multicast** — A09 a constaté le refus de 5353 et 55353. Ne pas relancer A06. Si le port 5353 devient disponible, sélectionner l’interface, vérifier deux sockets, adhésion à 224.0.0.251 et échanges avec PC distincts du retour local, TTL 255. Fermer puis rouvrir le premier pendant que le second reste lié, réappliquer les options et répéter avant retrait. Consigner chaque refus.
+- [ ] ⚪ **PKCS#11 statique (témoin expérimental)** — Préparer un paquet de contrôle dédié avec les fichiers synthétiques du [protocole de qualification](network-contract.md), le module de configuration critique et la seule ancre sous `/app0/ps4kit-proof`. Lancer la sonde ; attendre 0 et les deux cycles réussis, avec certificat étranger absent. Ne pas importer de certificat système ni tester TLS ou serveur à partir de cette seule preuve.
 - [ ] ⚪ **Réseau réel** — Vérifier DNS, IPv6, perte et changement d’interface, reconnexion et refus TLS sur service autorisé ([#220](https://github.com/Nabouna32/PS4-Kit/issues/220)). La simulation locale ne couvre pas ces conditions.
 - [ ] ⚪ **Périphériques** — Relever modèle, disposition et connexion USB ou Bluetooth puis vérifier branchement, événements et retrait du clavier ([#213](https://github.com/Nabouna32/PS4-Kit/issues/213)). Contrôler les capacités de manette disponibles ([#217](https://github.com/Nabouna32/PS4-Kit/issues/217)).
 - [ ] ⚪ **[Détection par chemin](volumes.md)** — Comparer les emplacements avant et après branchement. Vérifier que le refus de capacité ne masque pas un dossier accessible et qu’une erreur ne supprime pas les résultats voisins. Relever état et erreur sans conclure à une éjection.
