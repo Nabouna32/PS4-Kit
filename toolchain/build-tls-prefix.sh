@@ -77,12 +77,14 @@ else
     export PATH="$deps/bin:$PATH"
 fi
 command -v asn1Parser
+asn1Parser --version | grep -F "4.21.0"
 if [ "$mode" != host ]; then
     CPPFLAGS="$CPPFLAGS -D_THREAD_SAFE" build_dep libunistring-1.5
 else
     build_dep libunistring-1.5
 fi
 build_dep libidn2-2.3.8 --disable-doc --with-libunistring-prefix="$deps"
+grep -Fx "#define HAVE_LIBUNISTRING 1" "$sources/libidn2-2.3.8/config.h"
 "$toolchain/build-gnutls-static.sh" "$mode" "$sdk" "$archives/gnutls-3.8.14.tar.xz" "$archives/p11-kit-0.26.6.tar.xz" "$work/core" "$runtime" "$deps" "$deps" "$deps" "$deps"
 mkdir "$prefix"
 cp -a "$work/core/prefix/." "$prefix/"
@@ -129,4 +131,8 @@ pkg-config --exact-version=3.8.14 gnutls
 flags=$(pkg-config --static --cflags --libs gnutls)
 [[ "$flags" != *"$work"* ]] || { echo "Métadonnées dépendantes du build" >&2; exit 1; }
 printf '%s\n' "$flags"
+(
+    cd "$prefix"
+    find . -type f ! -path './share/tls-artifacts.sha256' -print0 | sort -z | xargs -0 sha256sum > share/tls-artifacts.sha256
+)
 printf 'Préfixe autonome : %s\n' "$prefix"

@@ -10,6 +10,10 @@ toolchain=$(cd "$(dirname "$0")" && pwd)
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
 test "$(cat "$prefix/share/tls-profile")" = "$mode"
 cmp "$prefix/share/tls-sources.sha256" "$toolchain/tls-sources.sha256"
+for adaptation in p11-kit-0.26.6-static.patch gnutls-3.8.14-warning-flags.patch libunistring-1.5-orbis-locale.patch filter-gnulib-warning-flags.py; do
+    cmp "$prefix/share/$adaptation" "$toolchain/$adaptation"
+done
+(cd "$prefix" && sha256sum --quiet -c share/tls-artifacts.sha256)
 for lib in gmp nettle hogweed tasn1 unistring idn2 p11-kit gnutls; do
     test -s "$prefix/lib/lib$lib.a"
 done
