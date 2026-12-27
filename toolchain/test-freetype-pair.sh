@@ -56,11 +56,17 @@ case "$mode" in
  *) exit 2;;
 esac
 check_trace() {
-    local trace=$1 archive selected
+    local trace=$1 probe=$2 archive selected
     for archive in "$hb/lib/libharfbuzz.a" "$hb/lib/libharfbuzz-vector.a" "$hb/lib/libharfbuzz-raster.a" "$hb/lib/libharfbuzz-subset.a" \
                    "$ft/lib/libfreetype.a" "$zlib/lib/libz.a" "$bzip2/lib/libbz2.a" "$png/lib/libpng16.a" \
                    "$brotli/lib/libbrotlidec.a" "$brotli/lib/libbrotlicommon.a"; do
-        selected=$(grep -m1 -E "/${archive##*/}(\\(|$)" "$trace" | sed 's/(.*$//')
+        selected=$(grep -m1 -E "/${archive##*/}(\\(|$)" "$trace" | sed 's/(.*$//' || true)
+        # LLD ne trace que les archives dont un membre est sélectionné.
+        # Les modules spécialisés sont effectivement utilisés par le témoin HB.
+        if [ -z "$selected" ] && [ "$probe" != hb ]; then
+            case "${archive##*/}" in libharfbuzz-vector.a|libharfbuzz-raster.a|libharfbuzz-subset.a) continue;; esac
+        fi
+        test -n "$selected"
         test "$(realpath "$selected")" = "$archive"
     done
     # Aucun lien de l'archive bootstrap FT.
@@ -85,7 +91,7 @@ for probe in ft hb autohint; do
         name="$tmp/$probe-$lang"
         "$driver" -std="$std" -Wall -Wextra -Werror -x "$xlang" "${cflags[@]}" -c "$src" -o "$name.o"
         "$driver" "$name.o" -Wl,-t "${wrap[@]}" -Wl,--start-group "${libs[@]}" -Wl,--end-group -o "$name" > "$name.trace" 2>&1 || { cat "$name.trace"; exit 1; }
-        check_trace "$name.trace"; check_binary "$name" "$probe"
+        check_trace "$name.trace" "$probe"; check_binary "$name" "$probe"
     done
 done
 mkdir "$tmp/consumer"
@@ -112,6 +118,6 @@ cmake -G Ninja -S "$tmp/consumer" -B "$tmp/build" "${args[@]}" \
     "-DFREETYPE_BZIP2_ROOT=$bzip2" "-DFREETYPE_PNG_ROOT=$png" "-DFREETYPE_BROTLI_ROOT=$brotli"
 for probe in ft hb autohint; do
     cmake --build "$tmp/build" --target "$probe" > "$tmp/$probe-cmake.trace" 2>&1 || { cat "$tmp/$probe-cmake.trace"; exit 1; }
-    check_trace "$tmp/$probe-cmake.trace"; check_binary "$tmp/build/$probe" "$probe"
+    check_trace "$tmp/$probe-cmake.trace" "$probe"; check_binary "$tmp/build/$probe" "$probe"
 done
 echo "Paire FreeType/HarfBuzz finale $mode C/C++/CMake : PASS"
