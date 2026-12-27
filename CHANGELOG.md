@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.33 | Dernière mise à jour : 2026-12-27 20:56 (Europe/Paris)
+> Version : 1.34 | Dernière mise à jour : 2026-12-27 21:02 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [FreeType 2.15.0 précompilé](docs/sdk-llvm22.md) : export relocalisable de la cible Kit existante, métadonnées/glyphes hôtes, six liaisons Orbis D/R, zlib interne sans collision ; pas de deuxième recette.
 - [libxml2 2.15.4](docs/sdk-llvm22.md) : fournisseur statique XML, entropie sans repli faible, XPath/XSD/C14N/writer/gzip et politique ressources explicite qualifiés sur hôte, liaisons Orbis D/R sans exécution cible.
 - [libdvdnav 7.0.0](docs/video-codecs.md) : navigation DVD-Video statique sur DVDread Kit exact, titre/chapitre, événements, STOP/reset/rejeu sur dossier/ISO/callback hôte, liaisons Orbis D/R sans exécution cible.
 - [libdvdread 7.1.1](docs/video-codecs.md) : fournisseur statique DVD-Video en lecture seule, sans CSS ni découverte optique, trois entrées synthétiques qualifiées hôte et liens Orbis D/R ; aucun accès matériel.

@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.29 | Dernière mise à jour : 2026-12-27 20:56 (Europe/Paris)
+> Version : 1.30 | Dernière mise à jour : 2026-12-27 21:02 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -263,6 +263,29 @@ La recette utilise les modules portables de FreeType et le zlib embarqué.
 Elle ne cherche aucune bibliothèque système externe. HarfBuzz, Brotli,
 bzip2 et libpng externes sont absents. SDL2_ttf 2.24.0 demande SDL 2.0.10
 au minimum, alors que le SDK conserve SDL 2.0.9.
+
+### 📦 Fournisseur précompilé relocalisable
+
+[Export FreeType](../toolchain/build-freetype-package.sh) ajouté sans deuxième recette : le paquet utilise exactement PS4Kit::FreeType et prepare-freetype.py précédents, puis installe archive, en-têtes et notices. Source conforme au verrou 2.15.0, signature officielle .sig vérifiée (VALIDSIG E30674707856409FF1948010BE6C3AAC63AD8E3F Werner Lemberg, clé publique publiée et identité annoncée par la release). Licence FreeType (FTL) ou GPLv2 selon choix applicable ; notices complémentaires conservées, aucune police redistribuée.
+
+Le zlib 1.3.1 intégré à FreeType reste interne (symboles inflate locaux vérifiés, aucune définition publique concurrente), sans remplacer par le zlib 1.3 du SDK plus ancien. Le profil existant ne compile pas les fournisseurs externes PNG, Brotli, bzip2 ou HarfBuzz ; les compléter séparément après qualification, ne pas annoncer glyphes couleur ou WOFF2 non démontrés. Version de release/API 2.15.0 ; version pkg-config officielle libtool 26.7.20 (current:revision:age 26:7:20), non confondues.
+
+```bash
+./toolchain/build-freetype-package.sh "$MODE" "$SDK" "$FREETYPE_ARCHIVE" "$OUTPUT"
+./toolchain/test-freetype-package.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF" "$DEJAVU_FONT"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags --libs freetype2
+```
+
+```cmake
+find_package(Freetype 2.15.0 EXACT CONFIG REQUIRED PATHS "${FREETYPE_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE Freetype::Freetype)
+# Alias PS4Kit::FreeType disponible, ne pas mélanger source et paquet.
+```
+
+Consommation hôte C/C++/CMake 3/3 : bibliothèque 2.15.0 effective, famille DejaVu Sans, PostScript DejaVuSans, glyphes « A » et « é », bitmap rendu via sonde canonique. Police système libre autorisée DejaVu Sans (SHA-256 b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c, notice distribution vérifiée, aucun fichier de police commité). D/R compilés, six OELF puis six depuis préfixes relocalisés 117 fichiers chacun ; PC/CMake et manifeste contrôlés. Aucun test PS4 réel, préfixes optionnels distincts du SDK actif.
 
 ### 🧪 Qualification
 

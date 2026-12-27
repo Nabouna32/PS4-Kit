@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.33 | Dernière mise à jour : 2026-12-27 20:56 (Europe/Paris)
+> Version : 1.34 | Dernière mise à jour : 2026-12-27 21:02 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -21,6 +21,7 @@ Avant de changer de candidat, conserver les résultats dans l’historique Git e
 
 Préparer un exécutable de contrôle du SDK courant avant la session. Consigner les compteurs et erreurs sans données privées. Les liens renvoient aux protocoles détaillés ou aux issues responsables.
 
+- [ ] ⚪ **FreeType précompilé** — Préparer le [témoin paquet](sdk-llvm22.md#-freetype-2150-facultatif) en D/R et transmettre la police DejaVu Sans autorisée par son chemin explicite. Attendre version 2.15.0, famille/PostScript, glyphes A/é et bitmap non vide, code 0. Ne pas mélanger SceFreeType ni headers historiques. Aucun rendu ou débit réel acquis.
 - [ ] ⚪ **FreeType** — Inclure une police autorisée contenant « é » sous `/app0/test.ttf`. Lancer les [sondes C et C++](../samples/freetype/) en Debug et Release. Attendre 0 pour les quatre essais. Dans un paquet distinct sans police, attendre 2. Voir les [codes de retour](sdk-llvm22.md).
 - [ ] ⚪ **WebP** — Avec `WEBP_ARCHIVE`, lancer les [sondes image](../samples/image/) C et C++ en Debug et Release. Attendre 0 pour les quatre essais. Le témoin sans perte doit restituer un pixel rouge et un vert opaques. Voir les [codes de retour](sdk-llvm22.md).
 - [ ] ⚪ **SDL2_image** — Lancer les [sondes C et C++](../samples/image/) en Debug et Release. Attendre 0 pour les quatre essais. Les sondes vérifient la version, l’initialisation PNG et JPEG, deux pixels PNG, un pixel JPEG avec tolérance et le refus d’un PNG tronqué. Voir les [codes de retour](sdk-llvm22.md).
