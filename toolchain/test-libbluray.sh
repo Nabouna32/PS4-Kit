@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 9 ] || [ "$#" = 12 ] || { echo "Usage : $0 MODE SDK PREFIX UDFREAD FREETYPE FONTCONFIG EXPAT LIBXML2 CREATE_FSELF [FFMPEG TSMUXER GENISOIMAGE]" >&2; exit 2; }
+[ "$#" = 9 ] || [ "$#" = 13 ] || { echo "Usage : $0 MODE SDK PREFIX UDFREAD FREETYPE FONTCONFIG EXPAT LIBXML2 CREATE_FSELF [FFMPEG TSMUXER GENISOIMAGE HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$3 udf=$4 ft=$5 fc=$6 expat=$7 xml=$8 fself=$9
 ffmpeg=${10:-} muxer=${11:-} generator=${12:-}
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -15,12 +15,14 @@ for pair in "libudfread:$udf" "freetype:$ft" "fontconfig:$fc" "expat:$expat" "li
     grep -Fx "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)  $name-artifacts.sha256" "$prefix/share/libbluray-dependencies.sha256"
 done
 if [ "$mode" = host ]; then
-    zlibpc=/usr/lib/x86_64-linux-gnu/pkgconfig; zliblib=/usr/lib/x86_64-linux-gnu/libz.a; zlibinc=/usr/include
+    [ "$#" = 13 ] || exit 2
+    zlib=$(realpath -e "${13}")
 else
-    zlibpc="$sdk/lib/pkgconfig"; zliblib="$sdk/lib/libz.a"; zlibinc="$sdk/include"
+    [ "$#" = 9 ] || exit 2
+    zlib=$(realpath -e "$sdk")
 fi
-grep -Fx "$(sha256sum "$zliblib" | cut -d' ' -f1)  libz.a" "$xml/share/libxml2-zlib.sha256"
-grep -Fx "$(sha256sum "$zlibinc/zlib.h" | cut -d' ' -f1)  zlib.h" "$xml/share/libxml2-zlib.sha256"
+zlibpc="$zlib/lib/pkgconfig"; zliblib="$zlib/lib/libz.a"; zlibinc="$zlib/include"
+bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib" | cmp - "$xml/share/libxml2-zlib.identity"
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$udf/lib/pkgconfig:$ft/lib/pkgconfig:$fc/lib/pkgconfig:$expat/lib/pkgconfig:$xml/lib/pkgconfig:$zlibpc"
 pkg-config --exact-version=1.5.0 libbluray
 for pair in "libbluray:$prefix/lib/pkgconfig" "libudfread:$udf/lib/pkgconfig" "fontconfig:$fc/lib/pkgconfig" "freetype2:$ft/lib/pkgconfig" "expat:$expat/lib/pkgconfig" "libxml-2.0:$xml/lib/pkgconfig" "zlib:$zlibpc"; do

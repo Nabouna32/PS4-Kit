@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 7 ] || { echo "Usage : $0 MODE UDFREAD FREETYPE FONTCONFIG EXPAT LIBXML2 OUTPUT" >&2; exit 2; }
+[ "$#" = 8 ] || { echo "Usage : $0 MODE UDFREAD FREETYPE FONTCONFIG EXPAT LIBXML2 OUTPUT ZLIB_PREFIX" >&2; exit 2; }
 mode=$1 udf=$2 ft=$3 fc=$4 expat=$5 xml=$6 out=$7 prefix=$7/prefix
 toolchain=$(cd "$(dirname "$0")" && pwd)
 source="$out/libbluray-1.5.0"
@@ -12,6 +12,7 @@ for pair in "libudfread:$udf" "freetype:$ft" "fontconfig:$fc" "expat:$expat" "li
     grep -Fx "$mode" "$root/share/$name-profile"
     (cd "$root"; sha256sum --quiet -c "share/$name-artifacts.sha256")
 done
+bash "$toolchain/check-zlib-provider.sh" "$mode" "$8" | cmp - "$xml/share/libxml2-zlib.identity"
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
 llvm-nm-22 --defined-only "$prefix/lib/libbluray.a" > "$out/defined.txt"
 llvm-nm-22 --undefined-only "$prefix/lib/libbluray.a" > "$out/undefined.txt"

@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 10 ] || { echo "Usage : $0 MODE SDK ARCHIVE MESON_SCRIPT UDFREAD FREETYPE FONTCONFIG EXPAT LIBXML2 OUTPUT" >&2; exit 2; }
+{ [ "$#" = 10 ] || [ "$#" = 11 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE MESON_SCRIPT UDFREAD FREETYPE FONTCONFIG EXPAT LIBXML2 OUTPUT [HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 meson=$4 udf=$5 ft=$6 fc=$7 expat=$8 xml=$9 out=${10}
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
-for path in "$sdk" "$archive" "$meson" "$udf" "$ft" "$fc" "$expat" "$xml" "$out"; do
+if [ "$mode" = host ]; then
+    [ "$#" = 11 ] || exit 2
+    zlib=$(realpath -e "${11}")
+else
+    [ "$#" = 10 ] || exit 2
+    zlib=$(realpath -e "$sdk")
+fi
+for path in "$zlib" "$sdk" "$archive" "$meson" "$udf" "$ft" "$fc" "$expat" "$xml" "$out"; do
     [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || { echo "Chemin absolu sans espace requis" >&2; exit 2; }
 done
 test ! -e "$out"
@@ -26,18 +33,14 @@ if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
     export CC=clang-22 CXX=clang++-22
     build_type=release
-    zliblib=/usr/lib/x86_64-linux-gnu/libz.a; zlibinc=/usr/include/zlib.h
-    zlibpc=/usr/lib/x86_64-linux-gnu/pkgconfig
-    zlibversion=1.3.1
 else
     export PS4_KIT_MODE="$mode"
     build_type="$mode"
-    zliblib="$sdk/lib/libz.a"; zlibinc="$sdk/include/zlib.h"
-    zlibpc="$sdk/lib/pkgconfig"
-    zlibversion=1.3
 fi
-grep -Fx "$(sha256sum "$zliblib" | cut -d' ' -f1)  libz.a" "$xml/share/libxml2-zlib.sha256"
-grep -Fx "$(sha256sum "$zlibinc" | cut -d' ' -f1)  zlib.h" "$xml/share/libxml2-zlib.sha256"
+zliblib="$zlib/lib/libz.a"; zlibinc="$zlib/include/zlib.h"; zlibpc="$zlib/lib/pkgconfig"
+identity=$(bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib")
+printf '%s\n' "$identity" | cmp - "$xml/share/libxml2-zlib.identity"
+zlibversion=$(sed -n 's/^version //p' <<< "$identity")
 export PKG_CONFIG_LIBDIR="$udf/lib/pkgconfig:$ft/lib/pkgconfig:$fc/lib/pkgconfig:$expat/lib/pkgconfig:$xml/lib/pkgconfig:$zlibpc"
 for pair in "libudfread:1.2.0" "freetype2:26.7.20" "fontconfig:2.18.2" "expat:2.11.0" "libxml-2.0:2.15.4" "zlib:$zlibversion"; do
     pkg-config --exact-version="${pair#*:}" "${pair%%:*}"
