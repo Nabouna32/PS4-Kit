@@ -1,10 +1,10 @@
 # 🖼️ Pixels, images et glyphes
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-21 11:05 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-27 12:54 (Europe/Paris)
 
 ## 📌 Résumé
 
-Le SDK fournit `<ps4-kit/pixels.h>` pour convertir et redimensionner des pixels décodés en mémoire, sans allocation. Les codecs et FreeType restent des références sur PC.
+Le SDK fournit `<ps4-kit/pixels.h>` pour convertir et redimensionner des pixels décodés en mémoire, sans allocation. Des recettes statiques facultatives permettent aussi de compiler SDL2_image, WebP et FreeType pour Orbis, sans remplacer le SDK. Leurs intégrations, versions verrouillées et preuves sont détaillées dans le [guide SDK](sdk-llvm22.md). Le décodage et le rendu sur console ne sont pas encore validés.
 
 ## 🎨 Créer une miniature
 
@@ -32,7 +32,7 @@ Les refus précèdent toute écriture. Ordre des octets GRAY8, RGB8, RGBA8 ou BG
 
 `./ps4-kit check` vérifie les conversions en C et C++. Voir [les exemples exécutables](../toolchain/test-pixels.c).
 
-## 🧪 Codecs et polices sur PC
+## 🧪 Références historiques sur PC
 
 Lancer `bash toolchain/test-images.sh` avec Clang 22, pkg-config et les bibliothèques de développement. Versions pkg-config observées sous Ubuntu 26.04, libpng 1.6.57, libjpeg 2.1.5 et freetype2 26.5.20. Le premier argument permet de choisir une police locale. La référence DejaVu Sans vient de fonts-dejavu-core (licence Bitstream Vera et ajouts DejaVu, voir /usr/share/doc/fonts-dejavu-core/copyright). Aucun fichier tiers embarqué.
 
@@ -45,6 +45,16 @@ Le test génère un motif MIT de 64 × 64 pixels en mémoire. La limite de 4 096
 | FreeType à 32 px | é de 17 × 26 px | Police invalide, caractère absent |
 
 Les deux avertissements JPEG de fin prématurée sont attendus. Les tailles dépendent du motif et des versions. Ce test facultatif demande des dépendances supplémentaires et reste séparé du contrôle de base.
+
+## 🧩 Choisir une voie de décodage ou de rendu
+
+| Besoin | Voie facultative | Preuve disponible |
+|---|---|---|
+| Charger PNG et JPEG | [SDL2_image](sdk-llvm22.md) | Sondes C/C++ liées en Debug et Release ; exécution PS4 à vérifier |
+| Charger un WebP | [WebP et SDL2_image](sdk-llvm22.md) | Décodeur et démultiplexeur liés ; animation et formats avec perte non qualifiés |
+| Produire un glyphe | [FreeType portable](sdk-llvm22.md) | Rendu sur PC et lien Orbis ; pas de preuve d’affichage console |
+
+Ces voies ne constituent pas une qualification des interfaces natives `Sce*`. Les résultats matériels restent exclusivement dans la [grille de tests PS4](a-tester.md), avec le candidat réellement exécuté.
 
 ## ⚠️ Limites Orbis
 
