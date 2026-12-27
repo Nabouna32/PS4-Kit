@@ -1,10 +1,30 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.23 | Dernière mise à jour : 2026-12-27 12:20 (Europe/Paris)
+> Version : 1.24 | Dernière mise à jour : 2026-12-27 22:04 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
 Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique uniquement si vous avez besoin de rendu.
+
+## 📊 État actuel du Kit
+
+**Préversion en sources, non publiée sous forme de SDK binaire.** Le socle LLVM 22.1.2/OpenOrbis 0.5.4 repose sur un export immuable, contrôlé par manifeste, et deux modes de compilation d'une même ABI. Les composants facultatifs ci-dessous sont des fournisseurs séparés du sysroot, reproductibles par leurs recettes ; leur intégration à une application exige un verrou et une qualification consommateur.
+
+| Domaine | Disponible et qualifié hors console | Limites et guides |
+|---|---|---|
+| Socle et outils | Runtime C/C++, fils d'exécution, fichiers, compilateurs, CMake, Mesa/EGL/VideoOut | [Export et intégration](sdk-llvm22.md), [capacités natives](capacites-orbis.md) ; l'exécution matérielle reste distincte. |
+| Vidéo et audio | FFmpeg (profils LGPL/GPL), dav1d AV1 logiciel, primitives audio et surfaces vidéo | [Codecs et limites](video-codecs.md), [audio](audio.md) ; pas de décodage matériel généralisé déclaré. |
+| Images et textes | SDL2_image, PNG/JPEG/WebP, FreeType et Fontconfig statiques | [Images](images.md), [fournisseurs](sdk-llvm22.md) ; profil typographique riche à compléter. |
+| Disques et médias | UDF, DVDRead/DVDNav, callbacks filesystem virtuel, libbluray sur fournisseurs Kit | [Lecteurs et preuves](video-codecs.md) ; lecture DVD-Video/BDMV synthétique hors console, ni lecteur physique ni menus BD-J qualifiés. |
+| Réseau | TLS OpenSSL/GnuTLS, libmicrohttpd HTTPS, HTTP/2, SMB2/3, curl moderne, RTMP/RTMPS | [Contrats réseau](network-contract.md) ; modes et protocoles testés précisés, pas de service actif par défaut. NFS générique reste à qualifier. |
+| Données et compression | SQLite, Expat, libxml2, libxslt, XZ, BZip2, Brotli, Zstd | [Fournisseurs](sdk-llvm22.md) ; zlib du socle en cours de modernisation, aucun export actif remplacé. |
+| Python | CPython statique, libffi pour les appels, bibliothèque standard et dépendances | [Fournisseurs](sdk-llvm22.md) ; extensions natives dynamiques et closures non exposées, contrat runtime [#357](https://github.com/Nabouna32/PS4-Kit/issues/357) à qualifier. |
+
+**Comment lire cet état :** « qualifié hors console » indique les preuves hôtes et/ou liaisons Orbis D/R documentées pour chaque fournisseur ; ce n'est pas une garantie de fonctionnement sur PS4. Les [changements](../CHANGELOG.md) et les guides spécialisés donnent les versions et recettes exactes, la [grille permanente](a-tester.md) conserve les essais matériels à réaliser et leurs résultats. Ne pas dupliquer ces inventaires dans les descriptions générales.
+
+**Priorités ouvertes :** [moderniser zlib et qualifier un nouvel export](https://github.com/Nabouna32/PS4-Kit/issues/395), [fermeture typographique complète](https://github.com/Nabouna32/PS4-Kit/issues/389), [compléter les capacités optiques](https://github.com/Nabouna32/PS4-Kit/issues/368), [interfaces protégées officiellement accessibles](https://github.com/Nabouna32/PS4-Kit/issues/335) et [préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149). Aucune bibliothèque LibJbc réelle n'est utilisée ; [retrait du raccordement optionnel](https://github.com/Nabouna32/PS4-Kit/issues/397) en cours. Aucun contournement de protection.
+
+Mettre à jour cette vue lorsque l'état d'un domaine change ; conserver les résultats, paramètres et versions détaillés dans le guide canonique concerné.
 
 ## 🧭 Guides par usage
 
@@ -41,7 +61,3 @@ Les [rapports techniques](evidence/) identifient les révisions contrôlées. La
 - [Simuler la saisie Unicode et la fermeture des dialogues](dialog-contract.md)
 - [Simuler les transactions de sauvegarde par utilisateur](save-contract.md)
 
-
-## 🧩 Composants facultatifs
-
-- [SDL2_image 2.8.12](sdk-llvm22.md) : bibliothèque statique séparée du sysroot, avec les formats activés et les limites de dépendances documentés.
