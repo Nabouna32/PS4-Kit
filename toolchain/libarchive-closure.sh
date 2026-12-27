@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 archive_closure() {
     local mode=$1 zlib=$2 bz=$3 xz=$4 zstd=$5 expat=$6 ssl=$7 name root pair
-    archive_pairs=("bzip2:$bz" "liblzma:$xz" "zstd:$zstd" "expat:$expat" "openssl:$ssl")
+    archive_pairs=("bzip2:$bz" "xz:$xz" "zstd:$zstd" "expat:$expat" "openssl:$ssl")
     archive_pkg_dirs=("$zlib/lib/pkgconfig")
     bash "$(dirname "${BASH_SOURCE[0]}")/check-zlib-provider.sh" "$mode" "$zlib" | cmp - "$ssl/share/openssl-zlib.identity"
     for pair in "${archive_pairs[@]}"; do
