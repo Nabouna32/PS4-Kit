@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.53 | Dernière mise à jour : 2026-12-27 23:13 (Europe/Paris)
+> Version : 1.54 | Dernière mise à jour : 2026-12-27 23:20 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [Paire FreeType/HarfBuzz riche finale](docs/sdk-llvm22.md#-paire-finale-riche-freetype-2150--harfbuzz-1520) : cycle statique fermé, sans archive FT bootstrap, 55 appels réels hb_shape depuis auto-hint FT sur hôte, glyphes/PNG/vector/subset, H/D/R relocalisés et source CMake vérifiées. Fontconfig final à suivre.
 - [HarfBuzz 15.2.0 intermédiaire](docs/sdk-llvm22.md#-harfbuzz-1520--étape-intermédiaire-du-profil-typographique-riche) : shaping latin/arabe, SVG/PDF, raster PNG et subset hôte, D/R relocalisés, dix archives exactes. Étape avant FreeType final, aucune promotion runtime.
 - [FreeType riche bootstrap](docs/sdk-llvm22.md#-freetype-2150-facultatif) : même recette, zlib/BZip2/PNG/Brotli externes, glyphes gzip/bzip2/WOFF2 et couleur PNG testés sur hôte, D/R liés ; intermédiaire non promu, HarfBuzz/final à qualifier.
 - [libpng 1.6.59 statique](docs/images.md#-libpng-1659-statique) : fournisseur générique avec zlib 1.4 exacte, SSE x86 compilée, témoin RGBA hôte et D/R relocalisés.
