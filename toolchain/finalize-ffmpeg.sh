@@ -17,7 +17,7 @@ else()
   set(PACKAGE_VERSION_COMPATIBLE FALSE)
 endif()
 EOF
-# FCD, actual configured components and toolchain provenance; no personal paths.
+# Configuration effective des composants, sans chemins locaux.
 cp "$out/build/config_components.h" "$prefix/share/ffmpeg-config-components.h"
 grep -E '^#define (CONFIG_(GPL|VERSION3|NONFREE|OPENSSL|LIBDAV1D|ZLIB|BZLIB|LZMA|ICONV|RUNTIME_CPUDETECT)|HAVE_(X86ASM|PTHREADS)) ' "$out/build/config.h" > "$prefix/share/ffmpeg-config-profile"
 cat > "$prefix/share/ffmpeg-build-contract" <<'EOF'

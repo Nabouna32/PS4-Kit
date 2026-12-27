@@ -28,6 +28,8 @@ printf '%s  %s\n' e6dc72d5665a1ebd6dcc841de59278dad4ca77ecc47b03f1064a55c3e9ea8b
     da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768 "$source/COPYING.LGPLv3" \
     8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643 "$source/COPYING.GPLv2" \
     8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903 "$source/COPYING.GPLv3" | sha256sum -c -
+patch --fuzz=0 -p1 -d "$source" < "$toolchain/ffmpeg-9.1-fd-check.patch"
+cp "$toolchain/../runtime/ps4-kit/fd.h" "$source/ps4kit-fd.h"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
@@ -84,26 +86,4 @@ for option in CONFIG_LIBDAV1D_DECODER CONFIG_H264_DECODER CONFIG_HEVC_DECODER CO
 done
 make -C "$out/build" -j"${JOBS:-2}"
 make -C "$out/build" install
-for module in libavcodec libavformat libavfilter libavutil libswscale libswresample; do
-    test -s "$prefix/lib/$module.a"
-    pc="$prefix/lib/pkgconfig/$module.pc"
-    sed -i -e 's|^prefix=.*$|prefix=${pcfiledir}/../..|' -e 's|^exec_prefix=.*$|exec_prefix=${prefix}|' \
-        -e 's|^libdir=.*$|libdir=${prefix}/lib|' -e 's|^includedir=.*$|includedir=${prefix}/include|' "$pc"
-done
-mkdir -p "$prefix/share/licenses"
-cp "$source"/COPYING* "$source/LICENSE.md" "$prefix/share/licenses/"
-printf '%s\n' "$mode" > "$prefix/share/ffmpeg-profile"
-printf '%s\n' "$license" > "$prefix/share/ffmpeg-license-profile"
-for pair in "openssl:$openssl" "dav1d:$dav1d" "bzip2:$bzip2" "xz:$xz"; do
-    name=${pair%%:*}; root=${pair#*:}
-    printf '%s  %s\n' "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)" "$name-artifacts.sha256"
-done > "$prefix/share/ffmpeg-dependencies.sha256"
-sha256sum "$zliblib" "$zlibinc/zlib.h" | sed -E 's|  .*/|  |' > "$prefix/share/ffmpeg-zlib.sha256"
-cat > "$prefix/share/ffmpeg-source.sha256" <<'EOF'
-# https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
-# Signature GPG traditionnelle : FCF986EA15E6E293A5644F10B4322F04D67658D8.
-1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433  ffmpeg-9.1.tar.xz
-EOF
-# Métadonnées de fermeture statique, configuration CMake et qualification
-# de consommation à compléter sur les archives effectivement produites.
-printf 'Préfixe de travail FFmpeg : %s\n' "$prefix"
+"$toolchain/package-ffmpeg.sh" "$mode" "$license" "$sdk" "$archive" "$openssl" "$dav1d" "$bzip2" "$xz" "$out"
