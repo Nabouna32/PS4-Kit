@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.60 | Dernière mise à jour : 2026-12-28 00:02 (Europe/Paris)
+> Version : 1.61 | Dernière mise à jour : 2026-12-28 00:08 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -88,7 +88,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 
 - [ ] ⚪ **libdvdread DVD-Video** — Générer le DVD synthétique PAL du [témoin](video-codecs.md#-libdvdread-statique-711), préparer application D/R et chemins autorisés dossier, ISO et VOB ; exécuter les modes directory/image/stream, attendre code 0, même DiscID, signatures IFO et blocs exacts, refus types DVD-Audio/VR. Vérifier hash inchangé et relever erreurs/ressources. Aucune lecture physique ni média protégé, aucun scénario de déchiffrement.
 
-- [ ] ⚪ **libbluray** — Préparer le [témoin Blu-ray](video-codecs.md#-libbluray-statique-150) C/C++ D/R sur mire BDMV originale dossier/UDF/callback et libxml2/zlib 1.4 exacts pour le profil #410 ou la fermeture typographique riche #432 (sans mélange de profils). Attendre playlist 0, durée 93750 ticks, flux brut et rejeu exacts, XML « PS4 Kit synthetic disc », diagnostic cache désactivé si racine absente. Aucun lecteur physique ni média protégé, BD-J indisponible. Relever les erreurs horodatage/seek, sans confondre lecture et décodage ou navigation menu.
+- [ ] ⚪ **libbluray** — Préparer le [témoin Blu-ray](video-codecs.md#-libbluray-statique-150) C/C++ D/R sur mire BDMV originale dossier/UDF/callback et libxml2/zlib 1.4 exacts pour les profils autonome ou riche corrigés #439 (sans mélange de profils ni anciens paquets #410/#432 avec Mesa). Attendre playlist 0, durée 93750 ticks, flux brut et rejeu exacts, XML « PS4 Kit synthetic disc », diagnostic cache désactivé si racine absente. Aucun lecteur physique ni média protégé, BD-J indisponible. Relever les erreurs horodatage/seek, sans confondre lecture et décodage ou navigation menu.
 - [ ] ⚪ **DVDNav filesystem virtuel** — Préparer le [témoin FS mémoire](video-codecs.md#-filesystem-dvd-video-explicite) C/C++ D/R sur DVD original synthétique. Attendre source virtuelle absente refusée sans fermeture, ouverture/duplication/recherche secteur 0 et NAV exact, 411+2 blocs, reset/rejeu, libération duplicate puis propriétaire et une seule fermeture FS. Aucun lecteur physique ni chemin hôte par repli.
 - [ ] ⚪ **libdvdnav** — Préparer le [témoin navigation](video-codecs.md#-libdvdnav-statique-700) et la même mire DVD-Video originale en D/R, modes dossier/ISO/stream. Attendre 1 titre/chapitre, 411 données+2 NAV dans l’ordre exact, STOP, reset/rejeu identique et intégrité des fichiers ; relever événements, durée, ressources. Tester séparément menus interactifs, changements de chapitre et vidéo/audio réelle selon les capacités mesurées. Aucun lecteur physique ni média protégé.
 
