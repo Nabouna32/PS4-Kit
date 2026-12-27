@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.28 | Dernière mise à jour : 2026-12-27 19:28 (Europe/Paris)
+> Version : 1.33 | Dernière mise à jour : 2026-12-27 21:32 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -263,6 +263,29 @@ La recette utilise les modules portables de FreeType et le zlib embarqué.
 Elle ne cherche aucune bibliothèque système externe. HarfBuzz, Brotli,
 bzip2 et libpng externes sont absents. SDL2_ttf 2.24.0 demande SDL 2.0.10
 au minimum, alors que le SDK conserve SDL 2.0.9.
+
+### 📦 Fournisseur précompilé relocalisable
+
+[Export FreeType](../toolchain/build-freetype-package.sh) ajouté sans deuxième recette : le paquet utilise exactement PS4Kit::FreeType et prepare-freetype.py précédents, puis installe archive, en-têtes et notices. Source conforme au verrou 2.15.0, signature officielle .sig vérifiée (VALIDSIG E30674707856409FF1948010BE6C3AAC63AD8E3F Werner Lemberg, clé publique publiée et identité annoncée par la release). Licence FreeType (FTL) ou GPLv2 selon choix applicable ; notices complémentaires conservées, aucune police redistribuée.
+
+Le zlib 1.3.1 intégré à FreeType reste interne (symboles inflate locaux vérifiés, aucune définition publique concurrente), sans remplacer par le zlib 1.3 du SDK plus ancien. Le profil existant ne compile pas les fournisseurs externes PNG, Brotli, bzip2 ou HarfBuzz ; les compléter séparément après qualification, ne pas annoncer glyphes couleur ou WOFF2 non démontrés. Version de release/API 2.15.0 ; version pkg-config officielle libtool 26.7.20 (current:revision:age 26:7:20), non confondues.
+
+```bash
+./toolchain/build-freetype-package.sh "$MODE" "$SDK" "$FREETYPE_ARCHIVE" "$OUTPUT"
+./toolchain/test-freetype-package.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF" "$DEJAVU_FONT"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags --libs freetype2
+```
+
+```cmake
+find_package(Freetype 2.15.0 EXACT CONFIG REQUIRED PATHS "${FREETYPE_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE Freetype::Freetype)
+# Alias PS4Kit::FreeType disponible, ne pas mélanger source et paquet.
+```
+
+Consommation hôte C/C++/CMake 3/3 : bibliothèque 2.15.0 effective, famille DejaVu Sans, PostScript DejaVuSans, glyphes « A » et « é », bitmap rendu via sonde canonique. Police système libre autorisée DejaVu Sans (SHA-256 b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c, notice distribution vérifiée, aucun fichier de police commité). D/R compilés, six OELF puis six depuis préfixes relocalisés 117 fichiers chacun ; PC/CMake et manifeste contrôlés. Aucun test PS4 réel, préfixes optionnels distincts du SDK actif.
 
 ### 🧪 Qualification
 
@@ -601,3 +624,107 @@ Le préfixe fournit libbrotlicommon.a/libbrotlidec.a/libbrotlienc.a, en-têtes, 
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026, hôte/Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte C/C++/CMake du [témoin](../toolchain/test-brotli.c) vérifient les versions exactes, compression/décompression d'octets synthétiques 8 Kio, flux vide et streaming en blocs de tailles différentes, identités des contenus. Six OELF C/C++/CMake Debug/Release, puis six depuis préfixes relocalisés, conformes ; trace exacte des trois archives. Pas de test PS4 réel, pas de test de flux malformé dans cette qualification. Voir [grille permanente](a-tester.md). Intégration libcurl à qualifier dans #361.
+
+## 📄 libxml2 statique 2.15.4
+
+[Fournisseur XML](../toolchain/build-libxml2.sh) générique ([archive GNOME 2.15.4](https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.4.tar.xz)), distinct d'Expat. SHA-256 officielle vérifiée 98087fd181d9070724f3fbc65c7377db03038eb92bd882374daff44940138821, signature non vérifiée ; notice MIT et crédits spécifiques conservés. Bibliothèque statique facultative hors SDK actif, LLVM 22/CMake/Ninja.
+
+### 🔒 Contrat entropy et ressources
+
+Le [patch](../toolchain/libxml2-2.15.4-entropy.patch) exige getentropy réel : détection CMake dans unistd.h + sys/random.h (le SDK déclare getentropy en unistd.h), pas de repli temps/adresses en absence de primitive ou ENOSYS. EINTR reste relancé ; autre erreur déclenche l'abandon explicite déjà prévu par amont (fonction globale void xmlInitRandom, aucun faux succès). Ne jamais journaliser le sel. La liaison getentropy Orbis ne prouve pas sa disponibilité réelle ; aucun test de panne système.
+
+CMake FindIconv sous CMAKE_SYSTEM_NAME Generic ne sonde pas libc. La recette vérifie avant configuration le lien C des trois fonctions iconv_open/iconv/iconv_close avec le pilote Orbis et libc.a exacte, puis renseigne le résultat constaté au module CMake. Pas de stub ni bibliothèque hôte cible. Le profil garde XPath, XPointer, XInclude, XML Schema/Relax-NG/Schematron, C14N, HTML, catalogues, SAX1/push/reader/writer, iconv, threads et zlib exact ; ICU et bindings Python non inclus, modules dynamiques désactivés, ancien HTTP amont retiré, TLS comme mécanisme interne de stockage thread-local désactivé (pthreads). Aucun accès réseau automatique revendiqué.
+
+L'application choisit explicitement XML_PARSE_NONET et XML_PARSE_NO_XXE et, si elle autorise un catalogue/XInclude/DTD, fournit une politique de chargeur de ressources locale, bornée et vérifiée. Le chargeur d'application conserve la responsabilité de refuser les ressources non autorisées ; la disponibilité d'un parser n'établit pas l'autorisation de lire un fichier ou une URI.
+
+### 📦 Préfixe et consommation
+
+```bash
+./toolchain/build-libxml2.sh "$MODE" "$SDK" "$LIBXML2_ARCHIVE" "$OUTPUT"
+./toolchain/test-libxml2.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$SDK/lib/pkgconfig"
+pkg-config --static --cflags --libs libxml-2.0
+```
+
+```cmake
+set(LIBXML2_ZLIB_LIBRARY "${SDK}/lib/libz.a")
+set(LIBXML2_ZLIB_HEADER_DIR "${SDK}/include")
+find_package(LibXml2 2.15.4 EXACT CONFIG REQUIRED PATHS "${LIBXML2_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE LibXml2::LibXml2)
+```
+
+Le paquet fournit libxml2.a, headers sous include/libxml2, pkg-config et xml2-config relocalisés, CMake vérifiant le profil et l'archive/en-tête zlib exacts (SDK 1.3, hôte 1.3.1), manifeste, patch et notice. Le script xml2-config renseigne les flags ; choisir l'archive zlib du profil explicitement, plutôt que résoudre un .so hôte. Aucun xmllint, bindings Python ou module dynamique distribué.
+
+### 🧪 Qualification
+
+Le catalogue XML global ne charge plus aucun fichier implicite (ancien chemin de préfixe de build non relocalisable supprimé). Fonction catalogue préservée via API locale explicite ou `XML_CATALOG_FILES` choisi par l'application ; aucun repli sur /etc, HOME ou dossier du build. Les chemins de débogage ne sont pas un catalogue runtime. Le témoin hôte vérifie résolution d'une URN synthétique par API locale et environnement, aucune résolution implicite ni consultation de catalogue système. Le paquet corrigé est distinct du paquet initial et doit être préféré à celui-ci, puis les consommateurs sont reconstruits avec son manifeste.
+
+Sur WSL SDK b72030c / LLVM 22.1.2 : hôte/Debug/Release construits, getentropy référencé dans archive et sonde réelle iconv libc Orbis liée. [Témoin C API](../toolchain/test-libxml2.c) C/C++/CMake 3/3 : XML Unicode synthétique, XPath, validation XSD, sérialisation canonique C14N, writer, XML gzip local. Politique explicite : NO_XXE empêche le chargement du DTD, puis ressource URN synthétique demandée avec chargeur local qui refuse (une demande, une erreur visible XML_IO_EACCES code 1501), aucune I/O externe ni connexion. Les schémas, HTML, XInclude, Schematron et Relax-NG déclarés compilés ne signifient pas une qualification exhaustive ; XSD testé uniquement sur témoin ordinaire. Six OELF D/R puis six depuis préfixes relocalisés (56 fichiers chacun), liens fournisseurs exacts et xml2-config revalidé. Aucun test PS4 réel, pas de test de panne système ou entrée adversariale.
+
+## 🔤 Fontconfig statique 2.18.2
+
+Fournisseur générique facultatif pour la sélection des polices. Source officielle tag 2.18.2, commit a4e25ec391d417e4bca052fbfa5cd7ce5f7fd39e et SHA256 verrouillé ; signature non vérifiée. Meson 1.12.1 épinglé (SHA256 publié PyPI), aucune installation système ni téléchargement implicite. Licence permissive Fontconfig, notice conservée et modèles de configuration fournis sans activation automatique.
+
+Profil statique FreeType Kit 2.15.0 (version PC 26.7.20) et Expat Kit 2.11.0 exacts, manifestes verrouillés. Iconv activé ; Fontations/Rust, outils, NLS, docs, tests externes, construction de cache lors de l'installation désactivés. Le préprocesseur Orbis conserve ses contrôles de mode ; le générateur gperf sépare les données de grammaire des déclarations C injectées par le compilateur.
+
+```bash
+./toolchain/build-fontconfig.sh "$MODE" "$SDK" "$ARCHIVE" "$MESON_SCRIPT" "$FREETYPE_PREFIX" "$EXPAT_PREFIX" "$OUTPUT"
+./toolchain/package-fontconfig.sh "$MODE" "$FREETYPE_PREFIX" "$EXPAT_PREFIX" "$OUTPUT"
+./toolchain/test-fontconfig.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$FREETYPE_PREFIX" "$EXPAT_PREFIX" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$FREETYPE_PREFIX/lib/pkgconfig:$EXPAT_PREFIX/lib/pkgconfig"
+pkg-config --static --cflags --libs fontconfig
+```
+
+```cmake
+set(FONTCONFIG_FREETYPE_ROOT "/chemin/freetype")
+set(FONTCONFIG_EXPAT_ROOT "/chemin/expat")
+find_package(Fontconfig 2.18.2 EXACT CONFIG REQUIRED PATHS "${FONTCONFIG_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE Fontconfig::Fontconfig)
+```
+
+L'application fournit un fichier XML absolu `FONTCONFIG_FILE` ou utilise `FcConfigCreate` + `FcConfigParseAndLoadFromMemory` puis `FcConfigBuildFonts`. Les directories des polices et du cache writable sont explicitement renseignées dans le XML, sans reprise implicite de /etc, HOME, XDG ou répertoires système ; absence de configuration explicite = échec observable. Les modèles upstream restent à disposition de l'application ; aucun lien conf.d préactivé. Exemple pour un dossier de données applicatif (adapter aux montages disponibles) :
+
+```xml
+<fontconfig>
+  <dir>/app0/fonts</dir>
+  <cachedir>/data/application/fonts-cache</cachedir>
+  <config><rescan><int>0</int></rescan></config>
+</fontconfig>
+```
+
+Qualification hôte C/C++/CMake 3/3 : deux polices libres DejaVu Sans/Serif (paquet distribution, aucune police redistribuée), fichier et XML mémoire, sélection de famille et U+00E9, cache explicite relu, absence de fichier de config signalée. Compilations Debug/Release et six OELF, puis six OELF après relocalisation complète. Les appels lstat/readlink du SDK ne prouvent pas la disponibilité réelle des capacités filesystem ; ne pas assimiler cache, résolution des liens, mmap ou rendu console à une validation matérielle. Aucun test PS4 réel, préfixes optionnels distincts du SDK actif.
+
+## 📄 libxslt statique 1.1.45 / EXSLT 0.8.25
+
+Fournisseur XSLT générique facultatif sur libxml2 2.15.4 corrigé (catalogue explicite #390), zlib transitif exact. Source [GNOME officielle](https://download.gnome.org/sources/libxslt/1.1/libxslt-1.1.45.tar.xz), SHA-256 officiel verrouillé, signature non vérifiée. Licence MIT (Copyright copié), aucune redistribution binaire. XSLT et EXSLT statiques, threads/profiler activés ; programmes, Python, plugins dynamiques et crypto EXSLT/Gcrypt non qualifiés désactivés (le reste d'EXSLT est compilé). Ne pas confondre version de l'archive 1.1.45 et EXSLT/PC 0.8.25.
+
+La politique embarquée exige une décision explicite de l'application pour toute I/O XSLT : lecture de styles chargés par chemin, document(), import/include et sorties secondaires ; droits absents/refus/erreurs de callback ne permettent pas l'I/O. Conserve les fonctions publiques de sécurité et leur contrat ; le chargeur XML standard applique NO_XXE et NONET aux documents qu'il parse, aucun repli catalogue implicite. Les transformations locales sur arbres mémoire restent utilisables sans politique de fichiers. Pour un style local explicitement autorisé, l'application choisit un callback précis avec `xsltSetSecurityPrefs` et le contexte approprié (politique globale uniquement pour lecture initiale du style, restaurer ensuite ; éviter les mutations concurrentes). Les sorties mémoire sont privilégiées ; la sérialisation directe par l'application et un chargeur personnalisé restent sous sa propre responsabilité, pas une sandbox système. Pas de test réseau, entrée adversariale ou écriture de fichier par l'API effectué.
+
+```bash
+./toolchain/build-libxslt.sh "$MODE" "$SDK" "$ARCHIVE" "$LIBXML2_PREFIX" "$OUTPUT"
+./toolchain/package-libxslt.sh "$MODE" "$SDK" "$LIBXML2_PREFIX" "$OUTPUT"
+./toolchain/test-libxslt.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$LIBXML2_PREFIX" "$CREATE_FSELF"
+export LIBXSLT_LIBXML2_ROOT="$LIBXML2_PREFIX"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$LIBXML2_PREFIX/lib/pkgconfig:$ZLIB_PC_DIR"
+pkg-config --static --cflags --libs libexslt
+"$OUTPUT/prefix/bin/xslt-config" --cflags --libs
+```
+
+`xslt-config` statique et `xsltConf.sh` (à sourcer avec XSLT_PREFIX explicite) n'utilisent aucun préfixe de build ; les options de plugins/dynamique ne sont pas disponibles. En CMake fixer les racines exactes y compris zlib :
+
+```cmake
+set(LIBXSLT_LIBXML2_ROOT "/chemin/libxml2")
+set(LIBXML2_ZLIB_LIBRARY "/chemin/libz.a")
+set(LIBXML2_ZLIB_HEADER_DIR "/chemin/include")
+find_package(LibXslt 1.1.45 EXACT CONFIG REQUIRED PATHS "${LIBXSLT_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE LibXslt::LibExslt)
+# LibXslt::LibXslt disponible séparément.
+```
+
+Hôte C/C++/CMake 3/3 : deux transformations mémoire originales identiques, Unicode/tri/math:max, droit local absent refusé visiblement puis lecture style synthétique choisie via callback. H/D/R RC0 ; six OELF puis six après relocalisation complète, PC/CMake/outils vérifiés. Aucun chemin de préfixe temporaire dans les chaînes de libxslt runtime ni métadonnées PC/CMake/outils. Aucun test PS4 réel, préfixes versionnés distincts du SDK actif.

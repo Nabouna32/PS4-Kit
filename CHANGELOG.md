@@ -1,10 +1,22 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.27 | Dernière mise à jour : 2026-12-27 19:32 (Europe/Paris)
+> Version : 1.39 | Dernière mise à jour : 2026-12-27 21:37 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [DVDNav filesystem explicite](docs/video-codecs.md#-filesystem-dvd-video-explicite) : entrée générique DVDRead callbacks, transfert ownership après succès complet, duplication/recherche/reset/rejeu sur FS mémoire synthétique, D/R relocalisés sans exécution cible.
+- [libxslt 1.1.45 / EXSLT 0.8.25](docs/sdk-llvm22.md) : fournisseur statique sur libxml2 corrigé, ressources explicites, transformations hôtes et liaisons Orbis D/R sans exécution cible.
+- [libbluray 1.5.0](docs/video-codecs.md) : fournisseur statique sur cinq paquets Kit exacts, profil légal sans lecteur physique ni BD-J, playlist et métadonnées BDMV synthétiques sur hôte, liaisons Orbis D/R sans exécution cible.
+- [Catalogue libxml2 explicite](docs/sdk-llvm22.md#-libxml2-statique-2154) : supprime la valeur implicite du chemin de build, préserve la résolution catalogue API/env et requalifie le paquet H/D/R relocalisable.
+- [Fontconfig 2.18.2](docs/sdk-llvm22.md) : sélection de polices générique statique sur FreeType/Expat Kit exacts, configuration et cache explicites, témoins hôtes et liaisons Orbis D/R sans exécution réelle.
+- [FreeType 2.15.0 précompilé](docs/sdk-llvm22.md) : export relocalisable de la cible Kit existante, métadonnées/glyphes hôtes, six liaisons Orbis D/R, zlib interne sans collision ; pas de deuxième recette.
+- [libxml2 2.15.4](docs/sdk-llvm22.md) : fournisseur statique XML, entropie sans repli faible, XPath/XSD/C14N/writer/gzip et politique ressources explicite qualifiés sur hôte, liaisons Orbis D/R sans exécution cible.
+- [libdvdnav 7.0.0](docs/video-codecs.md) : navigation DVD-Video statique sur DVDread Kit exact, titre/chapitre, événements, STOP/reset/rejeu sur dossier/ISO/callback hôte, liaisons Orbis D/R sans exécution cible.
+- [libdvdread 7.1.1](docs/video-codecs.md) : fournisseur statique DVD-Video en lecture seule, sans CSS ni découverte optique, trois entrées synthétiques qualifiées hôte et liens Orbis D/R ; aucun accès matériel.
+- [libudfread 1.2.0](docs/video-codecs.md) : fournisseur statique UDF générique en lecture seule, image synthétique fichier/callback qualifiée sur hôte, liens Orbis D/R, sans accès matériel.
+- [FFmpeg 9.1](docs/video-codecs.md) : fournisseur statique facultatif, profils LGPLv3/GPLv3 explicites, six archives et chaîne de dépendances verrouillée, témoins multimédias synthétiques et garde FD réseau ; exécution console non validée.
+- [dav1d 1.5.5](docs/video-codecs.md) : fournisseur statique AV1 logiciel, dispatch CPU, mires synthétiques 8/10 bits qualifiées sur hôte et liaisons Orbis D/R, sans mesure console.
 - [nghttp2 1.72.0](docs/network-contract.md) : fournisseur statique HTTP/2, deux streams en mémoire et liaisons Orbis D/R qualifiés ; aucun réseau ni exécution cible.
 - [Brotli 1.2.1](docs/sdk-llvm22.md) : fournisseur statique encodeur/décodeur/dictionnaire commun, qualification hôte des flux synthétiques et liaisons Orbis D/R, sans exécution cible.
 - [libsmb2 7.0.0](docs/network-contract.md) : fournisseur statique, crypto fail-closed, SMB 3.1.1 signé/chiffré, lecture et srvsvc 0/1/2 qualifiés sur boucle locale ; liaisons Orbis, sans validation matérielle.

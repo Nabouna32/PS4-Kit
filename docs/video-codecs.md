@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-21 04:47 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2026-12-27 21:37 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -19,7 +19,7 @@ Progresser de l’AVC matériel vers la lecture longue, puis comparer les codecs
 |---|---|---|
 | H.264 / AVC | Videodec2, sortie NV12 | Profil, niveau, résolution, références et cadence |
 | H.265 / HEVC | Décodeur FFmpeg, 8 et 10 bits | Disponibilité effective d’une interface matérielle et coût CPU |
-| AV1 | FFmpeg avec libdav1d | Coût CPU, profondeur et intérêt d’une assistance GPU |
+| AV1 | [dav1d logiciel](#-dav1d-statique-155) et FFmpeg | Coût CPU, profondeur et intérêt d’une assistance GPU |
 | VP9 | Comparer FFmpeg et libvpx | Débit, profil et mémoire |
 | MPEG-2 | FFmpeg | Entrelacement et coût de conversion |
 
@@ -38,4 +38,205 @@ Sony documente la [lecture de certains MP4 4K sur PS4 Pro](https://blog.fr.plays
 
 ## 🤝 Répartition
 
-PS4 Kit fournit les primitives Orbis, les sondes génériques et les mesures de capacité. Les intégrateurs choisissent les bibliothèques et les réglages du lecteur. Toute remontée doit préciser les conditions de l’essai et distinguer le résultat du Kit de celui du lecteur.
+PS4 Kit fournit les primitives Orbis, les fournisseurs génériques facultatifs, les sondes et les mesures de capacité. Les intégrateurs choisissent les bibliothèques et les réglages du lecteur. Toute remontée doit préciser les conditions de l’essai et distinguer le résultat du Kit de celui du lecteur.
+
+
+## 🎞️ dav1d statique 1.5.5
+
+Le [fournisseur dav1d](../toolchain/build-dav1d.sh) AV1 logiciel générique ([VideoLAN 1.5.5](https://download.videolan.org/videolan/dav1d/1.5.5/dav1d-1.5.5.tar.xz), 17 novembre 2026) compile les profondeurs 8 et 16 bits (8/10/12 possibles selon flux), ASM x86-64 et sélection dynamique CPU. Archive officielle SHA-256 concordante avec le fichier publié, signature vérifiée (empreinte 65F7C6B4206BD057A7EB73787180713BE58D1ADC, clé VideoLAN publiée), notice BSD-2-Clause conservée. Aucun outil tiers/CLI distribué. Pas d'ISA AVX2/AVX512 forcée : les variantes sont compilées et choisies par le CPUID/XGETBV amont. Le profil cible utilise les pilotes LLVM 22 du Kit avec le socle Jaguar. Conserver les vérifications réelles du CPU ; le test hôte masque des capacités, il ne simule pas une console.
+
+### 📦 Préfixe et consommation
+
+Préparer Bash, Meson 1.10.1, NASM 3.01, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Construire chaque profil dans un répertoire neuf et séparer les préfixes versionnés du SDK actif.
+
+```bash
+./toolchain/build-dav1d.sh "$MODE" "$SDK" "$DAV1D_ARCHIVE" "$OUTPUT"
+./toolchain/test-dav1d.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags --libs dav1d
+```
+
+```cmake
+find_package(dav1d 1.5.5 EXACT CONFIG REQUIRED
+             PATHS "${DAV1D_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE dav1d::dav1d)
+```
+
+Le préfixe fournit libdav1d.a, en-têtes/version (API 7.0.0), configuration CMake profilée, pkg-config relatif (normalisé depuis libdata/pkgconfig sur FreeBSD), notice et manifestes source/profil/contrat de build. Threads et math dans la fermeture CMake ; conserver les archives et notices requises, pas de fournisseur hôte implicite.
+
+### 🧪 Qualification
+
+Sur WSL le 27 décembre 2026 : hôte/Debug/Release construits avec SDK b72030c (LLVM 22.1.2) et ASM contrôlée. [Adaptation Orbis](../toolchain/dav1d-1.5.5-orbis-affinity.patch) : le triplet FreeBSD ne remplace pas le typedef cpu_set_t de la libc Kit par cpuset_t. Audit du SDK b72030c : libc.a(affinity.lo), pthread_getaffinity_np retourne -1, errno ENOSYS, pas de masque d'affinité valide. L'amont contrôle le code de retour avant CPU_COUNT et journalise l'impossibilité ; mode par défaut un thread (n_threads=0). Pour profiter du multithreading en cible, le consommateur doit choisir explicitement n_threads selon les ressources CPU autorisées et mesurer réellement. Aucun nombre magique ni affinité simulée.
+
+Le [témoin](../toolchain/test-dav1d.c) décode deux [mires AV1 synthétiques](../toolchain/test-dav1d-fixtures.h), 3 images de 32×24, 8/10 bits, générées avec FFmpeg 7.0.2 testsrc2/libaom-av1. Références libaom et libdav1d hôte préexistant identiques ; codes de retour et dimensions contrôlés, plans visibles sans padding, 2 threads explicites et trois masques CPU (C pur, SSE2/SSSE3/SSE4.1 seulement, détection native). Trois exécutions C/C++/CMake du candidat hôte : 18 sorties YUV et SHA-256 exacts (8 bits 86b9d9a3c2e079dc8aba5e7f163dcf2ade0a1293769ceb4778bf5e4c063cb1a9, 3456 octets ; 10 bits 5ded9121b7885caa2e13e9d44b1cfdbc566eba5cb6410573cb43b254701ca7bf, 6912 octets). Environ 10 ms pour un témoin 6 décodages minuscules sur hôte (avec sorties); pas un benchmark ni une mesure Jaguar. Six OELF C/C++/CMake Debug/Release, puis six depuis préfixes relocalisés : conformes. Aucun test PS4 réel, débit 720p/1080p/4K et performance/thermique Jaguar inconnus ; voir [grille permanente](a-tester.md), #188 et intégration FFmpeg #367.
+
+## 🎬 FFmpeg statique 9.1
+
+[Fournisseur facultatif générique](../toolchain/build-ffmpeg.sh), source [FFmpeg 9.1](https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz), SHA-256 1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433, signature GPG traditionnelle FCF986EA15E6E293A5644F10B4322F04D67658D8 vérifiée avec clé officielle (signature PQ non vérifiée). Aucun CLI, aucun binaire tiers distribué ; conserver les notices, sources et adaptations correspondantes.
+
+### 📦 Contrat du paquet
+
+Six archives statiques : avformat 63.16.100, avcodec 63.24.100, avfilter 12.8.100, avutil 61.19.100, swscale 10.5.100, swresample 7.6.100. Choisir explicitement le profil `lgpl3` (sans composants GPL) ou `gpl3` (GPL version 3 ou ultérieure). OpenSSL 3 exige le contrat version3 ; aucun nonfree ni autodétection de fournisseurs. Respecter les obligations applicables à la redistribution des archives liées statiquement (sources correspondantes, notices et, selon profil, conformité GPL de l'ensemble ou possibilité de relier une application LGPL à une variante modifiée, y compris les conditions de débogage). Aucune publication binaire.
+
+Dépendances exactes : OpenSSL 3.5.10, dav1d 1.5.5, bzip2 1.0.8, liblzma 5.8.5, zlib du SDK (1.3 ; hôte 1.3.1), iconv et pthreads du socle, LLVM 22/NASM 3.01, configuration cible x86-64 btver2 (Jaguar) et dispatch CPU. SceNet explicite seulement cible ; atomic/dl hôtes si requis. HTTP(S) natif OpenSSL compilé, libcurl transport explicitement OFF tant que #361 n'est pas entièrement qualifiée. Pas de libpostproc dans FFmpeg amont 9.x, pas de libavdevice, pas de bibliothèques externes non qualifiées (libass notamment) ni accélération matérielle présumée. Les éventuels ajouts spécifiques, profils et patches des intégrateurs restent chez eux ; aucun remplacement silencieux d'un FFmpeg consommé avec API ou fonctionnalités différentes.
+
+```bash
+./toolchain/build-ffmpeg.sh "$MODE" "$LICENSE_PROFILE" "$SDK" "$FFMPEG_ARCHIVE" \
+    "$OPENSSL_PREFIX" "$DAV1D_PREFIX" "$BZIP2_PREFIX" "$XZ_PREFIX" "$OUTPUT"
+./toolchain/test-ffmpeg.sh "$MODE" "$LICENSE_PROFILE" "$SDK" "$OUTPUT/prefix" \
+    "$OPENSSL_PREFIX" "$DAV1D_PREFIX" "$BZIP2_PREFIX" "$XZ_PREFIX" "$CREATE_FSELF"
+```
+
+Utiliser un dossier neuf par licence et mode. Les manifestes verrouillent les fournisseurs (SHA-256 de leur inventaire vérifié), l'archive et l'en-tête zlib exacts, la configuration des composants et les archives finales. Ils permettent de vérifier et relocaliser les paquets sans présumer une identité binaire entre répertoires de compilation (chemins de debug/configuration). Les métadonnées pkg-config sont relatives, sans objets de démarrage ni préfixes locaux hardcodés ; toujours renseigner explicitement `PKG_CONFIG_LIBDIR` avec le paquet, ses quatre fournisseurs et le répertoire pkg-config zlib du SDK, vider PKG_CONFIG_PATH et utiliser `pkg-config --static --cflags --libs libavfilter libavformat libavcodec libswscale libswresample libavutil`. En hôte, choisir explicitement l'archive zlib (pas un .so). Pour CMake :
+
+```cmake
+set(FFMPEG_LICENSE_PROFILE gpl3) # ou lgpl3 selon le paquet réellement choisi
+set(FFMPEG_OPENSSL_ROOT "${OPENSSL_PREFIX}")
+set(FFMPEG_DAV1D_ROOT "${DAV1D_PREFIX}")
+set(FFMPEG_BZIP2_ROOT "${BZIP2_PREFIX}")
+set(FFMPEG_XZ_ROOT "${XZ_PREFIX}")
+set(FFMPEG_ZLIB_LIBRARY "${SDK}/lib/libz.a")
+set(FFMPEG_ZLIB_HEADER_DIR "${SDK}/include")
+find_package(FFmpeg 9.1 EXACT CONFIG REQUIRED PATHS "${FFMPEG_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE FFmpeg::FFmpeg)
+```
+
+CMake refuse un profil incompatible, une licence non explicitement choisie, un manifeste différent ou une archive manquante. Contrôler aussi les inventaires complets avant déploiement.
+
+### 🧪 Qualification et limites
+
+[Témoins C API](../toolchain/test-ffmpeg.c), trois chemins de consommation C/C++/CMake, [mires originales](../toolchain/fixtures/ffmpeg-fixtures/README.md) dans Git, AV1 réutilisant la source canonique dav1d. H264 MP4 et VP9 WebM : trois images 64×48, YUV420p 13824 octets, SHA-256 de référence exact. PCM WAV mono 48 kHz : 4800 échantillons, SHA-256 exact. AAC : 4800 échantillons, 100 passages positifs par zéro (1 kHz), pic 5091, SHA-256 5e0a7243361ba4d4ffb17f4547245b2f18b1d6df8d318c12c975f15a8c4f1b73 pour GPL3 hôte. L'avertissement amont de timestamps pour les échantillons écartés reste visible ; la vérification n'impose pas les arrondis d'une ancienne version. AV1 libdav1d 8 et 10 bits : trois images 32×24, plans visibles sans padding, hashes exacts du témoin dav1d. SubRip : texte synthétique, PTS 1000 ms, durée 1500 ms, EOF. Les filtres/conversions sont liés et leurs contextes alloués ; pas de benchmark. HEVC compilé mais décodage non testé (ancienne référence inutilisable), ASS/SSA/WebVTT/PGS déclarés, pas de rendu de sous-titres testé.
+
+[Adaptation des sockets](../toolchain/ffmpeg-9.1-fd-check.patch) : le helper FD du Kit contrôle effectivement non-héritage et nonblocage par lecture, modification, relecture ; création/acceptation refusées et fd neuf fermé si état non établi, échec de fermeture visible. Les chemins connect/WHIP ne continuent pas après échec du nonblocage. Le témoin hôte ouvre une socket sans connexion, ni bind, ni écoute, vérifie les drapeaux et ferme ; il énumère file/http/https/tcp mais n'établit aucune connexion. Pas de validation DNS/TLS/streaming, ni de preuve du contrat des descripteurs sur console. L'obstacle transversal #357 reste : fichier et réseau Orbis réels à qualifier avant intégration produit. Aucun test PS4 réel, débit et performance Jaguar non mesurés. Conserver les consommateurs existants jusqu'à qualification de leur profil et des adaptations nécessaires.
+
+Résultats WSL du 27 décembre 2026 (SDK b72030c, LLVM 22.1.2) : les trois builds (hôte, Debug, Release) de chaque licence ont réussi. Hôte : licence effective contrôlée à l'exécution, trois consommations C/C++/CMake par profil, 36 décodages au total puis répétition depuis les fixtures du dépôt, mêmes résultats pour LGPLv3 et GPLv3. Douze OELF Debug/Release conformes (3 consommations × 2 modes × 2 licences), puis douze depuis les quatre préfixes relocalisés ; 198 fichiers vérifiés chacun, aucun fournisseur hôte en cible. CMake refuse également une licence incohérente. Tous les contrôles natifs du Kit ont passé. Artefacts locaux distincts du SDK actif ; aucune publication ni substitution d'une application.
+
+## 💿 libudfread statique 1.2.0
+
+[Fournisseur UDF](../toolchain/build-libudfread.sh) générique ([archive VideoLAN](https://download.videolan.org/pub/videolan/libudfread/1.2.0/libudfread-1.2.0.tar.xz)), lecture seule d'une image UDF autorisée, via chemin local ou callback blocs explicite. SHA-512 publiée vérifiée, SHA-256 bb477cbd4cfbfc7787d9d05b71ee5e70430f5cfebf1297497f7e83547958050f ; aucune signature publiée constatée. LGPL-2.1-or-later, notice conservée et obligations de reliaison en statique à respecter. Aucun accès au lecteur optique, aucun déchiffrement ou contournement de protection. Les applications restent responsables de leurs sources, droits et ressources.
+
+### 📦 Préfixe et consommation
+
+Meson 1.10.1/Ninja, LLVM 22, bibliothèque statique et API publique (SONAME amont 3.0.0, paquet 1.2.0), pthreads et pread détectés à la configuration. Les exemples CLI ne sont pas distribués. Le [correctif](../toolchain/libudfread-1.2.0-version-cxx.patch) ajoute la déclaration C manquante autour de udfread_get_version dans le header version : lien C++ amont échouait par symbole manglé, correction sans changement d'ABI C. Les valeurs d'erreur amont restent visibles.
+
+```bash
+./toolchain/build-libudfread.sh "$MODE" "$SDK" "$UDFREAD_ARCHIVE" "$OUTPUT"
+./toolchain/test-libudfread.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF" "$GENISOIMAGE"
+# GENISOIMAGE requis seulement pour le test hôte (version 1.1.11).
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags --libs libudfread
+```
+
+```cmake
+find_package(libudfread 1.2.0 EXACT CONFIG REQUIRED
+             PATHS "${UDFREAD_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE libudfread::udfread)
+```
+
+Paquet relocalisable : libudfread.a, trois en-têtes, pkg-config relatif et CMake contrôlant le profil, source/notice/patch et manifeste d'artefacts. Construire chaque mode dans un dossier neuf, hors SDK actif. Pas de fallback vers un fournisseur hôte.
+
+### 🧪 Qualification
+
+WSL, SDK b72030c / LLVM 22.1.2 : hôte, Debug et Release compilés. [Témoin C API](../toolchain/test-libudfread.c) et [génération d'image](../toolchain/test-libudfread.sh) exclusivement synthétiques : genisoimage 1.1.11 déjà disponible, volume PS4KIT_UDF_TEST, 437 blocs de 2048 octets (894976 octets), deux fichiers texte dont un vide, répertoire et nom UTF-8 « café.txt », charge binaire déterministe de 7003 octets. Trois consommations hôtes C/C++/CMake valident volume et taille, inventaire et rewind, openat, adresse de bloc, trois blocs exacts, lecture traversant frontière, seek/tell/EOF, texte/Unicode et refus d'un fichier inexistant. Chaque exécution lit aussi l'image via callback mémoire borné, 26 lectures et une unique fermeture ; SHA-256 de l'image inchangé avant/après. Aucune image binaire ni outil tiers ajouté au dépôt. L'empreinte d'image varie avec les métadonnées du générateur ; la comparaison de contenu est déterministe. Six OELF C/C++/CMake D/R puis six depuis préfixes relocalisés : conformité du lien, pas d'exécution cible. Pas de test PS4 réel, accès lecteur physique non établi ; voir #368 et la grille matérielle permanente.
+
+## 📀 libdvdread statique 7.1.1
+
+[Fournisseur générique DVD-Video](../toolchain/build-libdvdread.sh), source [VideoLAN 7.1.1](https://download.videolan.org/videolan/libdvdread/last/libdvdread-7.1.1.tar.xz), SHA-256 a0d47876548bec806774bbf8dbf20bb19ba139464383156b32eb8e59915b90a9, signature GPG 65F7C6B4206BD057A7EB73787180713BE58D1ADC vérifiée. Bibliothèque GPL-2.0-or-later (amont GPLv2/v3), conserver licences, notices, sources correspondantes et respecter GPL pour la redistribution liée statiquement. Aucun binaire publié.
+
+### 📦 Profil explicite sans déchiffrement
+
+L'option Meson amont libdvdcss=disabled autorisait encore le chargement dynamique. Le [correctif](../toolchain/libdvdread-7.1.1-no-css.patch) interdit la liaison, le chargement et les wrappers CSS/CPXM dans ce profil sans déchiffrement. Il supprime aussi le sondage préalable d'une entrée inconnue, la substitution d'un périphérique à un répertoire, l'inspection des montages et les chemins physiques implicites. DVDOpen et DVDOpenStream acceptent uniquement DVD-Video via image régulière explicite, répertoire ou callback fourni, VMG IFO et table de titres réellement vérifiés ; les types DVD-Audio et DVD-VR sont explicitement refusés avant I/O. Ce profil ne prétend pas faire de détection automatique. Le contrat DVDOpenFiles (système de fichiers fourni par l'application) conserve la propriété du callback en cas d'échec, mais n'a pas reçu de test fonctionnel spécifique. Aucun droit au lecteur physique ni support de contenu protégé établi. Aucun contournement.
+
+Meson 1.10.1/Ninja, LLVM 22, bibliothèque statique (SONAME amont 8.2.0, paquet 7.1.1). En-têtes et pkg-config relatif, CMake profilé, notices et manifeste. Fermeture vérifiée : pas de dlopen/dlsym/dlclose, symboles CSS ni inspection des montages dans les archives. Le contrat FD/fichiers réel Orbis reste à qualifier (#357).
+
+```bash
+./toolchain/build-libdvdread.sh "$MODE" "$SDK" "$DVDREAD_ARCHIVE" "$OUTPUT"
+./toolchain/test-libdvdread.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF" \
+    "$FFMPEG" "$DVDAUTHOR" "$GENISOIMAGE" # trois outils requis seulement en hôte
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags --libs dvdread
+```
+
+```cmake
+find_package(dvdread 7.1.1 EXACT CONFIG REQUIRED PATHS "${DVDREAD_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE dvdread::dvdread)
+```
+
+### 🧪 Qualification
+
+[Témoin C API](../toolchain/test-libdvdread.c) et [génération](../toolchain/test-libdvdread.sh) : mire originale PAL 720×576 à 25 images/s, une seconde de vidéo synthétique MPEG-2 et signal 1 kHz AC3 mono 48 kHz. FFmpeg hôte 7.0.2, dvdauthor 0.7.2 (paquet officiel Ubuntu 0.7.2-3build2 amd64, SHA-256 c80200b9d8eb9bd4c31b69afd4c9c5df15feeb5fb2b5b134b0e171f406284e92, extrait isolément sans installation), genisoimage 1.1.11, aucun outil ou image ajouté à Git. Pas de contenu tiers, clé ni média utilisateur.
+
+Sur WSL SDK b72030c/LLVM22.1.2, hôte, D/R construits RC0. Trois chemins C/C++/CMake × trois entrées (dossier, ISO, callback mémoire) : 9 exécutions réussies ; DiscID identique 904e6d5498c6fd2da183daf8e1b6fe8f, une table titre, VMG/VTS IFO et signatures exactes, 413 blocs VOB, premiers et derniers trois blocs concordants avec le VOB généré, 23 lectures et 17 seeks du callback. DVD-Audio et DVD-VR refusés explicitement. Les SHA des ISO/IFO/VOB restent inchangés avant/après chaque exécution ; pas de test sur une entrée corrompue ni lecteur réel. Les 6 OELF D/R puis 6 depuis paquet relocalisé sont conformes (24 fichiers par paquet). L'amont émet un avertissement de prototype manquant ifoFree_UD_PGCIT ; conservé et non masqué, aucun échec de compilation. Préparer libdvdnav séparément, aucune navigation interactive ni exécution console acquise.
+
+## 🧭 libdvdnav statique 7.0.0
+
+[Fournisseur navigation DVD-Video](../toolchain/build-libdvdnav.sh), source [VideoLAN 7.0.0](https://download.videolan.org/videolan/libdvdnav/last/libdvdnav-7.0.0.tar.xz), SHA-256 a2a18f5ad36d133c74bf9106b6445806fa253b09141a46392550394b647b221e, signature GPG 65F7C6B4206BD057A7EB73787180713BE58D1ADC vérifiée. GPL-2.0-or-later, SONAME amont 4.4.0, paquet 7.0.0. Respecter licences, sources correspondantes, notices et obligations de redistribution statique. Aucun binaire publié.
+
+### 📦 Fournisseur unique
+
+Consommer exclusivement libdvdread 7.1.1 Kit qualifié précédemment, profil sans déchiffrement, verrou de son manifeste et vérification des archives. Meson nofallback, pkg-config exige version exacte ; CMake exige DVDNAV_DVDREAD_ROOT et manifeste attendu. Aucun fournisseur du système ni sous-projet dupliqué. LLVM 22/Meson 1.10.1/Ninja et pthreads du socle ; aucune voie de chargement CSS/DRM.
+
+Le [correctif](../toolchain/libdvdnav-7.0.0-stream-input.patch) conserve les callbacks déjà possédés par DVDread lorsque la VM est réinitialisée sans nouvelle source ; les handlers sans callback retournent une erreur (et non un octet fictif). Le titre/volume et le serial (encodage 8 bits uniquement) utilisent l'API UDF de l'entrée déjà validée, sans second open brut ; métadonnées indisponibles pour un dossier (message et chaînes vides, contrat API conservé). Aucun préchargement spéculatif de VOB pour déchiffrement. L'entrée reste explicite, DVD-Video seul, sans lecteur physique ni auto-détection de médias protégés.
+
+```bash
+./toolchain/build-libdvdnav.sh "$MODE" "$SDK" "$DVDNAV_ARCHIVE" "$DVDREAD_PREFIX" "$OUTPUT"
+./toolchain/test-libdvdnav.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$DVDREAD_PREFIX" \
+    "$CREATE_FSELF" "$FFMPEG" "$DVDAUTHOR" "$GENISOIMAGE" # outils de génération hôte uniquement
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$DVDREAD_PREFIX/lib/pkgconfig"
+pkg-config --static --cflags --libs dvdnav
+```
+
+```cmake
+set(DVDNAV_DVDREAD_ROOT "${DVDREAD_PREFIX}")
+find_package(dvdnav 7.0.0 EXACT CONFIG REQUIRED PATHS "${DVDNAV_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE dvdnav::dvdnav)
+```
+
+### 🧪 Qualification
+
+[Témoin C API](../toolchain/test-libdvdnav.c), [générateur commun](../toolchain/make-test-dvd-fixture.sh) avec libdvdread : DVD PAL synthétique 1 s, aucun contenu tiers. Sur WSL SDK b72030c / LLVM 22.1.2, builds hôte/D/R RC0. C/C++/CMake × dossier/ISO/callback mémoire, neuf exécutions réussies ; 1 titre/1 chapitre, événements VTS et cellule, 411 blocs de données + 2 paquets NAV dans l'ordre exact des 413 blocs VOB, STOP, reset et rejeu identiques, callback 844 lectures/13 seeks. Vérification métadonnées volume exactes sur image/flux, absence explicite sur dossier. Hashes ISO, IFO et VOB inchangés ; témoins DVDread repassés après mutualisation du générateur. Le reset amont effaçait des callbacks encore référencés : correction qualifiée sur cette navigation ordinaire. Six OELF D/R puis six depuis préfixes relocalisés (18 fichiers chacun) avec fermeture DVDread exacte. Pas de menu interactif ni navigation complexe testés, aucun décodage vidéo/audio mesuré, aucun test PS4 réel, #357 reste pour fichiers et réseau réels. Aucun remplacement consommateur sans validation d'intégration.
+
+### 🔌 Filesystem DVD-Video explicite
+
+Le [complément générique](../toolchain/libdvdnav-7.0.0-filesystem.patch) ajoute `dvdnav_open_files(&nav, priv, logcb, path, fs)` avec `dvd_reader_filesystem_h` de DVDRead 7.1.1. Les callbacks stat/dir/file/read/seek/close sont tous requis ; fournir la racine virtuelle choisie par l'appelant, aucun chemin natif par repli ni recherche de lecteur physique. Le profil DVD-Video non protégé reste identique ; pas de déchiffrement.
+
+DVDRead transfère la propriété du filesystem dès l'ouverture de son lecteur, mais l'initialisation VM/IFO/cache DVDNav peut encore échouer. Un proxy retarde la fermeture du filesystem original jusqu'au succès complet de l'ouverture DVDNav. Un échec laisse la propriété à l'appelant ; un succès implique une fermeture unique par dvdnav_close. Les callbacks et leur contexte restent valides jusqu'à fermeture. Les duplications empruntent le lecteur/VMGI du propriétaire : utiliser `dvdnav_free_dup` avant `dvdnav_close` du propriétaire, sans opérations concurrentes sur le lecteur partagé. Les erreurs de copie ne doivent pas fermer le lecteur emprunté. Un reset sans nouvelle source conserve l'entrée existante.
+
+Témoin C/C++/CMake du paquet renouvelé : 12 exécutions réussies (dossier, ISO, stream mémoire et nouvelle racine FS virtuelle), aucune régression des entrées historiques. Les cinq fichiers VMG/VTS du DVD original sont préchargés en mémoire et tous les callbacks ne servent que ces données. Source virtuelle indisponible refusée avec statut d'erreur, zéro fermeture FS ; ouverture réussie, duplication, recherche secteur 0 avec premier NAV exact, reset, navigation complète dupliquée puis propriétaire et rejeu : 411 blocs + 2 NAV par parcours, un titre/chapitre. Stat 12, 28/28 ouvertures/fermetures dirs, 10/10 fichiers, 1313 lectures/53 seeks, fermeture FS unique après fermeture propriétaire. Hashes fixture inchangés. Six OELF D/R puis six depuis préfixes relocalisés ; même version amont 7.0.0 mais manifeste distinct de l'ancien paquet, lequel reste intact. Aucun test PS4 réel, les adaptateurs VFS applicatifs restent hors Kit.
+
+## 🎬 libbluray statique 1.5.0
+
+[Fournisseur Blu-ray générique](../toolchain/build-libbluray.sh), source [VideoLAN 1.5.0](https://download.videolan.org/videolan/libbluray/last/libbluray-1.5.0.tar.xz), SHA-256 f676408e91a5d321abf8b8d4dfdae36205c297dab5c54c3ec519639025f474a2 et signature GPG 65F7C6B4206BD057A7EB73787180713BE58D1ADC vérifiée. LGPL-2.1-or-later, SONAME amont 4.0.0, paquet 1.5.0. Notice incluse ; fournir sources correspondantes, notices et moyens de reliaison requis par la LGPL en redistribution statique. Aucun binaire publié.
+
+Profil statique sans doublons : Meson 1.12.1, libudfread 1.2.0 externe, FreeType 2.15.0 (PC 26.7.20), Fontconfig 2.18.2, Expat 2.11.0, libxml2 2.15.4 avec catalogue explicite corrigé #390, zlib verrouillé transitivement. Fontes et métadonnées XML activées (XML_PARSE_NO_XXE et NONET, pas de nettoyage global libxml2). Les chemins config/polices/cache Fontconfig restent explicites par application. Le profil de FreeType autonome ne prétend pas disposer du profil typographique complet HarfBuzz/PNG/Brotli/bzip2. Aucun accès à un lecteur physique ni détection de montage ; fournir dossier absolu, fichier image régulier ou callbacks. Un échec du fournisseur I/O personnalisé ne retombe pas silencieusement sur le fichier natif. AACS/BD+ détectés sans chargement dynamique, refus observable avant lecture ; aucune clé ni composant de déprotection. BD-J absent, champ bdj_supported=0, aucun chargeur JVM implicite ni JAR, support légitime à qualifier distinctement. Aucun outil, exemples ou composant tiers implicite.
+
+La persistance optionnelle des propriétés de disque utilise uniquement un `LIBBLURAY_PROPERTIES_ROOT` absolu fourni par l'application ; sinon désactivée avec diagnostic visible, aucun cache HOME/XDG implicite. Ne pas confondre ce cache (heuristiques de playlist) avec le cache de fontes.
+
+```bash
+./toolchain/build-libbluray.sh "$MODE" "$SDK" "$ARCHIVE" "$MESON_SCRIPT" \
+  "$UDFREAD_PREFIX" "$FREETYPE_PREFIX" "$FONTCONFIG_PREFIX" "$EXPAT_PREFIX" "$LIBXML2_PREFIX" "$OUTPUT"
+./toolchain/package-libbluray.sh "$MODE" "$UDFREAD_PREFIX" "$FREETYPE_PREFIX" \
+  "$FONTCONFIG_PREFIX" "$EXPAT_PREFIX" "$LIBXML2_PREFIX" "$OUTPUT"
+./toolchain/test-libbluray.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$UDFREAD_PREFIX" \
+  "$FREETYPE_PREFIX" "$FONTCONFIG_PREFIX" "$EXPAT_PREFIX" "$LIBXML2_PREFIX" "$CREATE_FSELF" \
+  "$FFMPEG" "$TSMUXER" "$GENISOIMAGE" # trois outils uniquement pour hôte
+```
+
+CMake : fixer `LIBBLURAY_LIBUDFREAD_ROOT`, `LIBBLURAY_FREETYPE_ROOT`, `LIBBLURAY_FONTCONFIG_ROOT`, `LIBBLURAY_EXPAT_ROOT`, `LIBBLURAY_LIBXML2_ROOT`, `LIBXML2_ZLIB_LIBRARY` et `LIBXML2_ZLIB_HEADER_DIR` aux fournisseurs exacts, puis :
+
+```cmake
+find_package(libbluray 1.5.0 EXACT CONFIG REQUIRED PATHS "${LIBBLURAY_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE libbluray::bluray)
+```
+
+pkg-config : sélectionner uniquement les préfixes PC listés et zlib exact ; `pkg-config --static --cflags --libs libbluray`. [Témoin](../toolchain/test-libbluray.c), [générateur](../toolchain/make-test-bluray-fixture.sh) avec FFmpeg 7.0.2, tsMuxeR 2.7.0 et genisoimage 1.1.11 hôtes exacts : mire originale 720p24 une seconde, sans contenu tiers, image UDF logiciel (pas une preuve accès/format physique Blu-ray), XML original.
+
+H/D/R construits RC0. H C/C++/CMake × dossier/image UDF/callback : neuf exécutions, playlist 0, un clip et chapitre, durée 93750 ticks, contenu M2TS brut intégral exact via bd_read_file, lecture playlist filtrée avec synchronisation MPEG-TS et seek/rejeu exact, XML original, 52 lectures callback. L'avertissement timestamp SPN 0 amont reste visible ; aucune prétention de décodage vidéo, menus HDMV interactifs, AVCHD distinct, rendu texte/graphique ou BD-J validés. Hashes image/dossier invariants, HOME/XDG isolés vides. Six OELF D/R puis six depuis préfixes relocalisés, fermeture statique exacte. Aucun test PS4 réel ni promotion automatique consommateur.

@@ -1,0 +1,140 @@
+--- a/meson.build
++++ b/meson.build
+@@ -94 +94,3 @@
+-if libdvdcss_dependency.found()
++if get_option('libdvdcss').disabled()
++    cdata.set('DVDREAD_NO_CSS', 1)
++elif libdvdcss_dependency.found()
+--- a/src/dvd_input.c
++++ b/src/dvd_input.c
+@@ -59,0 +60 @@
++#ifndef DVDREAD_NO_CSS
+@@ -101,0 +103 @@
++#endif /* DVDREAD_NO_CSS */
+@@ -106,0 +109 @@
++#ifndef DVDREAD_NO_CSS
+@@ -108,0 +112 @@
++#endif
+@@ -138,0 +143 @@
++#ifndef DVDREAD_NO_CSS
+@@ -139,0 +145 @@
++#endif
+@@ -149,0 +156 @@
++#ifndef DVDREAD_NO_CSS
+@@ -244,0 +252 @@
++#endif /* DVDREAD_NO_CSS */
+@@ -427,0 +436,7 @@
++#ifdef DVDREAD_NO_CSS
++  (void)dvda_flag;
++  DVDReadLog(priv, logcb, DVD_LOGGER_LEVEL_WARN,
++             "Encrypted DVD support explicitly disabled.");
++  dvdinput_setup_builtin(priv, logcb);
++  return 0;
++#else
+@@ -565,0 +581 @@
++#endif /* DVDREAD_NO_CSS */
+--- a/src/dvd_reader.c
++++ b/src/dvd_reader.c
+@@ -32,0 +33 @@
++#ifndef DVDREAD_NO_CSS
+@@ -48,0 +50 @@
++#endif /* DVDREAD_NO_CSS */
+@@ -287 +289 @@
+-#if defined(__sun)
++#if defined(__sun) && !defined(DVDREAD_NO_CSS)
+@@ -342,0 +345 @@
++#ifndef DVDREAD_NO_CSS
+@@ -377,0 +381 @@
++#endif /* DVDREAD_NO_CSS */
+@@ -389,0 +394 @@
++#ifndef DVDREAD_NO_CSS
+@@ -428,0 +434,18 @@
++#else
++/* This profile deliberately supports DVD-Video only. An explicit path or
++ * stream is not a valid DVD until the ordinary VMG IFO is verified. */
++static dvd_reader_t *DVDReadVideoOnly(dvd_reader_t *ctx, int caller_fs)
++{
++  ifo_handle_t *ifo = ifoOpen(ctx, 0);
++  int valid = ifo && ifo->vmgi_mat && ifo->tt_srpt && ifo->tt_srpt->nr_of_srpts > 0;
++  if (ifo) ifoClose(ifo);
++  if (!valid) {
++    Log0(ctx, "A valid DVD-Video VMG/title table is required in this profile.");
++    if (caller_fs) ctx->fs = NULL; /* caller keeps its filesystem on failure */
++    DVDClose(ctx);
++    return NULL;
++  }
++  return ctx;
++}
++#endif /* DVDREAD_NO_CSS */
++
+@@ -437,0 +461 @@
++#ifndef DVDREAD_NO_CSS
+@@ -438,0 +463 @@
++#endif
+@@ -447,0 +473,8 @@
++
++#ifdef DVDREAD_NO_CSS
++  if (type != DVD_V) {
++    Log0(ctx, "DVD-Audio and DVD-VR are not enabled in this profile.");
++    free(ctx);
++    return NULL;
++  }
++#endif
+@@ -466,0 +500,3 @@
++#ifdef DVDREAD_NO_CSS
++    return DVDReadVideoOnly(ctx, 1);
++#else
+@@ -473,0 +510 @@
++#endif
+@@ -490,0 +528,3 @@
++#ifdef DVDREAD_NO_CSS
++    return DVDReadVideoOnly(ctx, 0);
++#else
+@@ -492,0 +533 @@
++#endif
+@@ -519 +560 @@
+-
++#ifndef DVDREAD_NO_CSS
+@@ -529,0 +571 @@
++#endif /* DVDREAD_NO_CSS */
+@@ -535,0 +578,16 @@
++#ifdef DVDREAD_NO_CSS
++  /* The unencrypted profile accepts explicit regular images and directories
++   * only. Never inspect mount tables or substitute a physical device. */
++  if ((fileinfo.st_mode & DVD_S_IFMT) == DVD_S_IFREG)
++    ctx->rd = DVDOpenImageFile(ctx, path, NULL, 0);
++  else if ((fileinfo.st_mode & DVD_S_IFMT) == DVD_S_IFDIR)
++    ctx->rd = DVDOpenPath(path);
++  else {
++    Log0(ctx, "Device access disabled in this profile.");
++    goto DVDOpen_error;
++  }
++  free(path);
++  if (!ctx->rd)
++    return DVDFreeContext(ctx);
++  return DVDReadVideoOnly(ctx, 0);
++#else
+@@ -737,0 +796 @@
++#endif /* DVDREAD_NO_CSS */
+@@ -754,0 +814,7 @@
++#ifdef DVDREAD_NO_CSS
++  /* No implicit opening before DVDOpenCommon validates an explicit input. */
++  (void)ppath;
++  (void)stream;
++  (void)stream_cb;
++  return DVD_V;
++#else
+@@ -799,0 +866 @@
++#endif /* DVDREAD_NO_CSS */
+@@ -1049,0 +1117 @@
++#ifndef DVDREAD_NO_CSS
+@@ -1106,0 +1175 @@
++#endif /* DVDREAD_NO_CSS */
+--- a/src/dvdread/dvd_reader.h
++++ b/src/dvdread/dvd_reader.h
+@@ -123,0 +124,5 @@
++ * In the build profile with libdvdcss explicitly disabled, this API accepts
++ * only DVD-Video with a valid VMG IFO through an explicit regular image,
++ * directory or caller-owned stream. Physical devices, implicit discovery,
++ * DVD-Audio, DVD-VR and decryption are not enabled.<br>
++ *

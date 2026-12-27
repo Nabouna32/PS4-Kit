@@ -1,0 +1,11 @@
+--- a/src/cpu.c
++++ b/src/cpu.c
+@@ -48,7 +48,7 @@
+ #if HAVE_PTHREAD_NP_H
+ #include <pthread_np.h>
+ #endif
+-#if defined(__FreeBSD__)
++#if defined(__FreeBSD__) && !defined(__ORBIS__)
+ #define cpu_set_t cpuset_t
+ #endif
+ #endif

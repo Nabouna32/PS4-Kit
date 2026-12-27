@@ -1,0 +1,186 @@
+--- a/src/fcinit.c
++++ b/src/fcinit.c
+@@ -39,51 +38,0 @@
+-static FcConfig *
+-FcInitFallbackConfig (const FcChar8 *sysroot)
+-{
+-    FcConfig      *config;
+-    const FcChar8 *fallback = (const FcChar8 *)
+-	""
+-	"<fontconfig>" FC_DEFAULT_FONTS
+-	"  <dir prefix=\"xdg\">fonts</dir>"
+-	"  <cachedir>" FC_CACHEDIR
+-	"</cachedir>"
+-	"  <cachedir prefix=\"xdg\">fontconfig</cachedir>"
+-	"  <include ignore_missing=\"yes\">" CONFIGDIR
+-	"</include>"
+-	"  <include ignore_missing=\"yes\" prefix=\"xdg\">fontconfig/conf.d</include>"
+-	"  <include ignore_missing=\"yes\" prefix=\"xdg\">fontconfig/fonts.conf</include>"
+-	"</fontconfig>";
+-
+-    config = FcConfigCreate();
+-    if (!config)
+-	goto bail0;
+-    FcConfigSetSysRoot (config, sysroot);
+-    if (!FcConfigParseAndLoadFromMemory (config, fallback, FcFalse))
+-	goto bail1;
+-
+-    return config;
+-
+-bail1:
+-    FcConfigDestroy (config);
+-bail0:
+-    return 0;
+-}
+-
+-static FcConfig *
+-FcInitFallbackConfigWithFilter (FcConfig *config, const FcChar8 *sysroot)
+-{
+-    FcConfig *fallback = FcInitFallbackConfig (sysroot);
+-
+-    /* Copy filter data */
+-    fallback->filter_func = config->filter_func;
+-    fallback->filter_data = config->filter_data;
+-    fallback->destroy_data_func = config->destroy_data_func;
+-    config->filter_func = NULL;
+-    config->filter_data = NULL;
+-    config->destroy_data_func = NULL;
+-    /* Rebuild fontset */
+-    FcConfigBuildFonts (fallback);
+-
+-    FcConfigDestroy (config);
+-
+-    return fallback;
+-}
+@@ -111,3 +60,8 @@
+-    if (!FcConfigParseAndLoad (config, 0, FcTrue)) {
+-	const FcChar8 *sysroot = FcConfigGetSysRoot (config);
+-	FcConfig      *fallback = FcInitFallbackConfigWithFilter (config, sysroot);
++    /* Kit profile: only caller-selected configuration, never the default
++     * system/user configuration or an implicit cache-directory fallback. */
++    const char *path = getenv ("FONTCONFIG_FILE");
++    if (!path || !path[0] || !FcStrIsAbsoluteFilename ((const FcChar8 *)path)) {
++        fprintf (stderr, "Fontconfig error: explicit absolute FONTCONFIG_FILE required.\n");
++        FcConfigDestroy (config);
++        return NULL;
++    }
+@@ -115 +69,4 @@
+-	return fallback;
++    if (!FcConfigParseAndLoad (config, (const FcChar8 *)path, FcTrue)) {
++        fprintf (stderr, "Fontconfig error: explicit configuration could not be loaded.\n");
++        FcConfigDestroy (config);
++        return NULL;
+@@ -117,51 +74,4 @@
+-    (void)FcConfigParseOnly (config, (const FcChar8 *)FC_TEMPLATEDIR, FcFalse);
+-
+-    if (config->cacheDirs && config->cacheDirs->num == 0) {
+-	FcChar8 *prefix, *p;
+-	size_t   plen;
+-	FcBool   have_own = FcFalse;
+-	char    *env_file, *env_path;
+-
+-	env_file = getenv ("FONTCONFIG_FILE");
+-	env_path = getenv ("FONTCONFIG_PATH");
+-	if ((env_file != NULL && env_file[0] != 0) ||
+-	    (env_path != NULL && env_path[0] != 0))
+-	    have_own = FcTrue;
+-
+-	if (!have_own) {
+-	    fprintf (stderr,
+-	             "Fontconfig warning: no <cachedir> elements found. Check configuration.\n");
+-	    fprintf (stderr,
+-	             "Fontconfig warning: adding <cachedir>%s</cachedir>\n",
+-	             FC_CACHEDIR);
+-	}
+-	prefix = FcConfigXdgCacheHome();
+-	if (!prefix)
+-	    goto bail;
+-	plen = strlen ((const char *)prefix);
+-	p = realloc (prefix, plen + 12);
+-	if (!p)
+-	    goto bail;
+-	prefix = p;
+-	memcpy (&prefix[plen], FC_DIR_SEPARATOR_S "fontconfig", 11);
+-	prefix[plen + 11] = 0;
+-	if (!have_own)
+-	    fprintf (stderr,
+-	             "Fontconfig warning: adding <cachedir prefix=\"xdg\">fontconfig</cachedir>\n");
+-
+-	if (!FcConfigAddCacheDir (config, (FcChar8 *)FC_CACHEDIR) ||
+-	    !FcConfigAddCacheDir (config, (FcChar8 *)prefix)) {
+-	    FcConfig      *fallback;
+-	    const FcChar8 *sysroot;
+-
+-	bail:
+-	    sysroot = FcConfigGetSysRoot (config);
+-	    fprintf (stderr,
+-	             "Fontconfig error: out of memory");
+-	    if (prefix)
+-		FcStrFree (prefix);
+-	    fallback = FcInitFallbackConfigWithFilter (config, sysroot);
+-
+-	    return fallback;
+-	}
+-	FcStrFree (prefix);
++    if (!config->cacheDirs || config->cacheDirs->num == 0) {
++        fprintf (stderr, "Fontconfig error: explicit cachedir required.\n");
++        FcConfigDestroy (config);
++        return NULL;
+--- a/src/fccfg.c
++++ b/src/fccfg.c
+@@ -2360 +2359,0 @@
+-    FcChar8  *dir;
+@@ -2364 +2363 @@
+-    npath = 2; /* default dir + null */
++    npath = 1; /* explicit paths plus null, no implicit default */
+@@ -2388,0 +2388,2 @@
++            if (!FcStrIsAbsoluteFilename (path[i]))
++                goto bail1;
+@@ -2397,16 +2397,0 @@
+-#ifdef _WIN32
+-    if (fontconfig_path[0] == '\0') {
+-	char *p;
+-	if (!GetModuleFileName (NULL, (LPCH)fontconfig_path, sizeof (fontconfig_path)))
+-	    goto bail1;
+-	p = strrchr ((const char *)fontconfig_path, '\\');
+-	if (p)
+-	    *p = '\0';
+-	strcat ((char *)fontconfig_path, "\\fonts");
+-    }
+-#endif
+-    dir = (FcChar8 *)FONTCONFIG_PATH;
+-    path[i] = malloc (strlen ((char *)dir) + 1);
+-    if (!path[i])
+-	goto bail1;
+-    strcpy ((char *)path[i], (const char *)dir);
+@@ -2433 +2418 @@
+-static FcBool _FcConfigHomeEnabled = FcTrue; /* MT-goodenough */
++static FcBool _FcConfigHomeEnabled = FcFalse; /* MT-goodenough */
+@@ -2604,2 +2589,4 @@
+-	if (!url)
+-	    url = (FcChar8 *)FONTCONFIG_FILE;
++        if (!url || !url[0] || !FcStrIsAbsoluteFilename (url)) {
++            FcConfigDestroy (config);
++            return NULL;
++        }
+--- a/fonts.conf.in
++++ b/fonts.conf.in
+@@ -29 +28,0 @@
+-	<dir prefix="xdg">fonts</dir>
+@@ -31 +29,0 @@
+-	<dir>~/.fonts</dir>
+@@ -83 +80,0 @@
+-	<include ignore_missing="yes">@CONFIGDIR@</include>
+@@ -87,2 +83,0 @@
+-	<cachedir>@FC_CACHEDIR@</cachedir>
+-	<cachedir prefix="xdg">fontconfig</cachedir>
+@@ -90 +84,0 @@
+-	<cachedir>~/.fontconfig</cachedir>
+--- a/meson.build
++++ b/meson.build
+@@ -70 +70 @@
+-jsonc_dep = dependency('json-c', required: false)
++jsonc_dep = dependency('json-c', method: 'pkg-config', required: false)
+@@ -77 +77 @@
+-  xml_dep = dependency('expat', required: false)
++  xml_dep = dependency('expat', method: 'pkg-config', required: false)
