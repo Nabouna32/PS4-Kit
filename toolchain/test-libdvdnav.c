@@ -216,6 +216,32 @@ static int play(dvdnav_t *nav,const unsigned char *payload,size_t length,Evidenc
     return 1;
 }
 
+static int seek_replay(dvdnav_t *nav,const unsigned char *payload,size_t length)
+{
+    uint8_t block[2048];
+    unsigned count=0;
+    for(unsigned iteration=0;iteration<256 && count<3;iteration++) {
+        int32_t event=-1,len=0;
+        if(dvdnav_get_next_block(nav,block,&event,&len)!=DVDNAV_STATUS_OK) return 1;
+        if(event==DVDNAV_BLOCK_OK || event==DVDNAV_NAV_PACKET) {
+            if(len!=2048 || ((size_t)count+1)*2048>length ||
+                memcmp(block,payload+(size_t)count*2048,2048)) return 1;
+            count++;
+        }
+    }
+    if(count!=3 || dvdnav_sector_search(nav,0,SEEK_SET)!=DVDNAV_STATUS_OK) return 1;
+    for(unsigned iteration=0;iteration<256;iteration++) {
+        int32_t event=-1,len=0;
+        if(dvdnav_get_next_block(nav,block,&event,&len)!=DVDNAV_STATUS_OK) return 1;
+        if(event==DVDNAV_NAV_PACKET) {
+            if(len!=2048 || memcmp(block,payload,2048)) return 1;
+            puts("Filesystem mémoire : recherche secteur 0 et premier NAV exact");
+            return 0;
+        }
+    }
+    return 1;
+}
+
 int main(int argc,char **argv)
 {
     if(argc!=5 || DVDNAV_VERSION!=70000 || strcmp(dvdnav_version(),"7.0.0")) return 1;
@@ -252,7 +278,8 @@ int main(int argc,char **argv)
         virtual_owned=1;
         if(dvdnav_title_play(nav,1)!=DVDNAV_STATUS_OK || dvdnav_dup(&dup,nav)!=DVDNAV_STATUS_OK) goto end;
         Evidence copy={0,0,0,0,0,0};
-        if(play(dup,payload,payload_size,&copy)) goto end;
+        if(seek_replay(dup,payload,payload_size) ||
+            dvdnav_reset(dup)!=DVDNAV_STATUS_OK || play(dup,payload,payload_size,&copy)) goto end;
         if(dvdnav_free_dup(dup)!=DVDNAV_STATUS_OK) goto end;
         dup=NULL;
         if(virtual_input.fs_closes || copy.blocks!=411 || copy.nav!=2) goto end;
