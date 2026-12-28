@@ -1,0 +1,5 @@
+--- a/src/cmsnamed.c
++++ b/src/cmsnamed.c
+@@ -259 +259 @@
+-                        *out++ = (wchar_t)(0xd800 + (codepoint >> 10));
++                        *out++ = (wchar_t)(0xd800 + ((codepoint - 0x10000) >> 10));

@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.54 | Dernière mise à jour : 2026-12-28 01:18 (Europe/Paris)
+> Version : 1.55 | Dernière mise à jour : 2026-12-28 01:26 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -738,6 +738,21 @@ Hôte C++17/C++20/C API et CMake C/C++ 5/5 deux fois, écriture/lecture Unicode 
 
 > [!WARNING]
 > Sur les cinq témoins principaux OELF Debug (avant et après relocation), llvm-readelf avertit SHT_DYNAMIC/PT_DYNAMIC ; le témoin ID3 séparé et Release ne présentent pas cet avertissement. Il apparaît après conversion create-fself, alors que l'ELF d'entrée ne comporte pas cet avertissement et le vérificateur de segments RW renvoie 0. Anomalie outillage #437 corrigée dans un candidat séparé, D/R revalidés sans avertissement. La qualification porte sur les archives et liaisons, pas l'exécution console.
+
+## 🎨 Little CMS statique 2.20 (ICC)
+
+Fournisseur générique MIT, stable officielle verrouillée (digest officiel, commit non signé). Core statique avec threads exigés et SSE2 selon sonde du compilateur, outils et plugins GPL non exportés. Profils ICC générables en mémoire ; aucune configuration écran/application ni décision HDR dans le Kit.
+
+La sérialisation des unités wchar choisit la largeur effective du type, plutôt que WCHAR_MAX provenant de la libc ; Orbis wchar_t 16-bit unsigned, hôte Linux wchar_t 32-bit signé. En cible le SDK 5b55519 a une incohérence d'en-tête (WCHAR_MAX=4294967295, compilateur=65535) suivie séparément #463. La conversion UTF8→UTF16 corrige le calcul de l'unité haute surrogate ; témoin isolé wchar16 en mémoire (pas d'API wide libc) validé. **Limite amont #464** : un caractère non-BMP MLU sérialisé par un hôte wchar32 peut devenir « ? » (U+1F3B5 reproduit) ; offsets du pool nécessitent correction distincte. Ne pas annoncer ce scénario validé. BMP ICC et Unicode direct en mémoire sont testés.
+
+```bash
+./toolchain/build-lcms2.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
+./toolchain/package-lcms2.sh "$MODE" "$OUTPUT"
+./toolchain/test-lcms2.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig" pkg-config --static --cflags --libs lcms2
+```
+
+CMake : `find_package(lcms2 2.20 EXACT CONFIG REQUIRED PATHS "${LCMS2_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` et `lcms2::lcms2`, garde de profil et libm symbolique/Threads. Hôte C/C++/CMake 3/3 deux fois : profil ICC original 660 octets créé/sérialisé/relu, MLU BMP UTF8/wide et six couleurs RGB-Lab-RGB erreur ≤2 ; UTF8 nonBMP en mémoire exact. Témoin wchar16 hôte isolé : U+1F3B5 → D83C DFB5 et retour UTF8 exact. H/D/R RC0, six OELF D/R puis six depuis préfixes relocalisés et table dynamique #442, 14 fichiers attestés chacun, SDK5b55519, recette23f67cf. Aucun test PS4 réel ni résultat écran/calibration/HDR.
 
 ## 📦 libplist statique 2.9.1
 
