@@ -38,6 +38,8 @@
     "ps4-kit-libdvdread/da92cc0be606d882bb726f43cc5b74f14711275f/release/share/dvdread-artifacts.sha256": "bd8604e2776bbe31c4abfc28b2582d704351c7ab0b578addf48ed6cb7e57acae",
     "ps4-kit-liblzma/ad73f8399674021b823f1f2fffeae5b38a883426/debug/share/xz-artifacts.sha256": "3d4e1bd94560bac848f259370f86635b3cab59009b9437cefd035cd9f588a4e8",
     "ps4-kit-liblzma/ad73f8399674021b823f1f2fffeae5b38a883426/release/share/xz-artifacts.sha256": "0da634cb1f8928e675ba446700295329c3e944d4e525a7b223df686c77d8a3f4",
+    "ps4-kit-libplist/e90d2ec9661adbc9cb48545d29f06dc8e9fb272f/debug/share/libplist-artifacts.sha256": "58ca2313418ae4a0167197a04e99211a0cd1e54583463c57fdb01d2292ff05f4",
+    "ps4-kit-libplist/e90d2ec9661adbc9cb48545d29f06dc8e9fb272f/release/share/libplist-artifacts.sha256": "c1e6efe0b6d5e4d503d9fff39b192591a12397d6792b1904223bad72594109b5",
     "ps4-kit-libpng/eb5c1d27643da0ef54137af1a0bb36781f68a0c4/debug/share/libpng-artifacts.sha256": "4506912398f1687b6c0e3aff1eec8ae91289f8723171e5b4c6f1d38294464ac1",
     "ps4-kit-libpng/eb5c1d27643da0ef54137af1a0bb36781f68a0c4/release/share/libpng-artifacts.sha256": "0f76f62bf275b1a1396d43c0c5f59d0f4a11289235661081d1594180c0837982",
     "ps4-kit-librtmp/fe9ede4a448ed91ab1abf3ce45f1b721ba170764/debug/share/rtmp-artifacts.sha256": "3e9896ef7772de8b3c898708498c45e3270b21054e9d3f45a6cd4ba21f77a06f",
