@@ -45,7 +45,10 @@ check() {
         selected=$(grep -m1 -E '/libflatbuffers[.]a(\(|$)' "$trace" | sed 's/(.*$//')
         test "$(realpath "$selected")" = "$prefix/lib/libflatbuffers.a"
     else
-        ! grep -Eq '/libflatbuffers[.]a(\(|$)' "$trace"
+        if grep -Eq '/libflatbuffers[.]a(\(|$)' "$trace"; then
+            echo 'Archive parser hôte liée dans le runtime en-têtes' >&2
+            return 1
+        fi
     fi
     if [ "$mode" = host ]; then "$exe" "$schema" "$json" "$binary"
     else
