@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.10 | Dernière mise à jour : 2026-12-28 00:08 (Europe/Paris)
+> Version : 1.11 | Dernière mise à jour : 2026-12-28 02:14 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -262,3 +262,21 @@ target_link_libraries(application PRIVATE libbluray::bluray)
 pkg-config : sélectionner uniquement les préfixes PC listés et zlib exact ; `pkg-config --static --cflags --libs libbluray`. [Témoin](../toolchain/test-libbluray.c), [générateur](../toolchain/make-test-bluray-fixture.sh) avec FFmpeg 7.0.2, tsMuxeR 2.7.0 et genisoimage 1.1.11 hôtes exacts : mire originale 720p24 une seconde, sans contenu tiers, image UDF logiciel (pas une preuve accès/format physique Blu-ray), XML original.
 
 H/D/R construits RC0. H C/C++/CMake × dossier/image UDF/callback : neuf exécutions, playlist 0, un clip et chapitre, durée 93750 ticks, contenu M2TS brut intégral exact via bd_read_file, lecture playlist filtrée avec synchronisation MPEG-TS et seek/rejeu exact, XML original, 52 lectures callback. L'avertissement timestamp SPN 0 amont reste visible ; aucune prétention de décodage vidéo, menus HDMV interactifs, AVCHD distinct, rendu texte/graphique ou BD-J validés. Hashes image/dossier invariants, HOME/XDG isolés vides. Six OELF D/R puis six depuis préfixes relocalisés, fermeture statique exacte. Aucun test PS4 réel ni promotion automatique consommateur. Requalification #410 sur SDK 5b55519/zlib 1.4 et libxml2 #406 : H/D/R RC0, neuf témoins hôte dossier/UDF/callback et mêmes résultats playlist/seek/XML (56 callbacks sur flux synthétique), six OELF D/R puis six depuis préfixes relocalisés. 18 fichiers par profil ; manifestes D 0e9b603d1793e190c6618b277f22b440ec2c40615b6dfce28d6de8b4738e5d37 et R 4a0f38742b049cbd063fac93781629d240ae3140cd2ddde7d2e0e2e65c559e6c. Aucun accès physique/protection/BD-J ni mutation ancienne.
+
+## 📀 libcdio 2.4.0 — images ISO9660 et UDF explicites
+
+Cinq fournisseurs statiques du même source [officielle 2.4.0](https://github.com/libcdio/libcdio-C/releases/tag/2.4.0), publication 12/08/2026, commit ee2f9e38 vérifié GitHub et SHA256 publié de l'archive contrôlé (pas de signature détachée de l'archive constatée). GPL-3.0-or-later et notices BSD UDF/NetBSD conservées ; aucune redistribution binaire du Kit. Version plus récente que 2.3.0 avec améliorations de contrôle des champs Rock Ridge/UDF et images ; aucune batterie d'entrées déformées.
+
+Profil explicite : aucune macro pilote lecteur physique, aucun programme ou exemple, pilotes physiques/configuration dev volontairement exclus. Les chemins ISO/UDF sont des fichiers réguliers fournis par l'application ; vérification stat et fstat, ouverture lecture seule sans suivre le lien symbolique final, aucune découverte implicite, DRIVER_UNKNOWN et DRIVER_DEVICE refusés par cdio_open, aucun média par défaut. UDF ouvre directement son flux de fichier, sans recherche de lecteur préalable. Les autres drivers d'images nommés ne font pas partie de cette preuve. La bibliothèque n'autorise ni accès matériel réel ni manipulation de protections.
+
+```bash
+./toolchain/build-libcdio.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
+./toolchain/package-libcdio.sh "$MODE" "$OUTPUT"
+./toolchain/make-test-libcdio-fixture.sh "$GENISOIMAGE" "$FIXTURE"
+./toolchain/test-libcdio.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$FIXTURE/kit.iso" "$CREATE_FSELF"
+PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig" pkg-config --static --cflags --libs libiso9660++ libudf
+```
+
+CMake : CDIO 2.4.0 EXACT CONFIG, cibles CDIO::cdio, CDIO::cdio_cpp, CDIO::iso9660, CDIO::iso9660_cpp, CDIO::udf. Pas de fichiers libtool absolus, aucun chemin de build imposé. SDK1bec123, recette 9a9a3f8, 61 fichiers/profil. Hôte C/C++/CMake 4/4 deux fois : image ISO+UDF originale créée avec genisoimage, volume KITISO, Rock Ridge/Joliet, nom UTF-8 et texte exact, UDF même fichier et taille, C++ IFS et PVD, exception opération non prise en charge ; aucune découverte de média. D/R huit OELF puis huit depuis préfixes relocalisés et tables dynamiques #442, cinq archives réellement liées. Pas de test PS4 réel, débit, VFS d'application ni lecteur physique revendiqués.
+
+Le wrapper C++ Stat est utilisé en propriété unique ; audit de copie/affectation amont ouvert #472. Les API IFS/ISO et champs de taille utilisés en 2.3.0 sont conservés dans le périmètre examiné, mais chaque consommateur doit vérifier lecture/seek/listing et sa fermeture avant migration (aucune substitution automatique ni validation console).
