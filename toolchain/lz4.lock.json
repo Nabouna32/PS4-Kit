@@ -1,0 +1,9 @@
+{
+  "version": "1.12.0",
+  "commit": "36f36d0f3e59668936da3d2b3a48e85cd1613062",
+  "url": "https://github.com/lz4/lz4/releases/download/v1.12.0/lz4-1.12.0.tar.gz",
+  "sha256": "90da509d3f0e5d4c6457ab1046a32c986a8e0785ab899086df1cffbcc2220954",
+  "license_sha256": "8b58c446121a109ccf32edc094bba3010a3d85e4ee3702950db55e4d3e87736c",
+  "sigstore_bundle_sha256": "b587cbfe7802189799bdbb709356bcd7c9687eb031b89e7b4089e99168e20493",
+  "sigstore_identity": "https://github.com/lz4/lz4/.github/workflows/release-assets.yml@refs/tags/v1.12.0"
+}

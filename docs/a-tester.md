@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.67 | Dernière mise à jour : 2026-12-28 01:00 (Europe/Paris)
+> Version : 1.68 | Dernière mise à jour : 2026-12-28 01:06 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -36,6 +36,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **libxslt / EXSLT** — Préparer le [témoin XSLT](sdk-llvm22.md#-libxslt-statique-1145--exslt-0825) C/C++ D/R avec style synthétique local et le fournisseur XML/zlib 1.4 exact pour le profil #408. Attendre code 0 : deux transformations Unicode/tri/math:max identiques, droit de lecture absent explicitement refusé puis fichier style autorisé. Aucun réseau ni écriture de fichier de sortie ; consigner les erreurs.
 - [ ] ⚪ **Exiv2** — Préparer le [témoin métadonnées images](sdk-llvm22.md#-exiv2-statique-0289) D/R sur trois mires originales TIFF/PNG/JXL, EXIF 2×2 orientation1, commentaire PNG zTXt, Exif JXL brob et conversion Latin1→UTF8 exacts, code 0. Noter version, temps et résultat ; XMP/video hors profil #440, candidat correction outil Debug #437 à qualifier dans le consommateur.
 - [ ] ⚪ **TagLib** — Préparer le [témoin métadonnées C/C++](sdk-llvm22.md#-taglib-statique-232) avec trois fichiers silencieux synthétiques WAV/FLAC/MP3 dédiés, jamais une donnée utilisateur. Attendre écriture Unicode/piste, propriétés audio et PCM intacts, titre ID3v2.4 compressé exact. Noter version, profil, temps et résultat ; candidat correction outil OELF Debug #437 à qualifier dans le consommateur avant validation réelle.
+- [ ] ⚪ **LZ4** — Exécuter le [témoin blocs, HC, dictionnaire et frames](sdk-llvm22.md#-lz4-statique-1120) sur D/R ; décompression des 140000 octets originaux exacte, checksums actifs, code 0 attendu. Noter version et résultat ; non testé sur console.
 - [ ] ⚪ **libarchive** — Lancer le [témoin archives](sdk-llvm22.md#-libarchive-statique-3812-archives-en-lecture) avec archives originales synthétiques aux chemins explicites, plain/gzip/bzip2/xz/zstd/ZIP/XAR, octets exacts et EOF, checksum XAR, diagnostic filtre indisponible. Code 0 attendu, aucune extraction ni test périphérique ; console non testée.
 - [ ] ⚪ **nlohmann/json** — Lancer le [témoin C++17/20](sdk-llvm22.md#-nlohmannjson-3120-en-têtes-c) pour objets, tableaux, Unicode, JSON/CBOR/MessagePack, exceptions clé absente/type erroné. Code 0 attendu ; aucun essai console acquis.
 - [ ] ⚪ **libass** — Lancer le [témoin ASS](sdk-llvm22.md#-libass-statique-0175--rendu-ass-riche) avec police DejaVu Sans et config/cache applicatifs explicites. Attendre rendu Latin/Arabe/Hébreu, code 0, aucune image hors événement et différence de découpe avec/sans wrap Unicode. Noter version, temps et résultat ; non testé sur console.

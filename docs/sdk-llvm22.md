@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.51 | Dernière mise à jour : 2026-12-28 01:00 (Europe/Paris)
+> Version : 1.52 | Dernière mise à jour : 2026-12-28 01:06 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -738,6 +738,18 @@ Hôte C++17/C++20/C API et CMake C/C++ 5/5 deux fois, écriture/lecture Unicode 
 
 > [!WARNING]
 > Sur les cinq témoins principaux OELF Debug (avant et après relocation), llvm-readelf avertit SHT_DYNAMIC/PT_DYNAMIC ; le témoin ID3 séparé et Release ne présentent pas cet avertissement. Il apparaît après conversion create-fself, alors que l'ELF d'entrée ne comporte pas cet avertissement et le vérificateur de segments RW renvoie 0. Anomalie outillage #437 corrigée dans un candidat séparé, D/R revalidés sans avertissement. La qualification porte sur les archives et liaisons, pas l'exécution console.
+
+## 📦 LZ4 statique 1.12.0
+
+Fournisseur générique BSD2, archive officielle et provenance Sigstore/SLSA vérifiées. Profil statique monothread stable amont ; multithread expérimental non activé, aucun CLI. ABI v1.x conservée, utiliser `LZ4_decompress_safe` et API frame avec checksums ; ne pas choisir les anciennes API fast non bornées. Nouvelle version corrige notamment la compatibilité des marges in-place : recompiler les consommateurs de ces macros avec les en-têtes épinglés.
+
+```bash
+./toolchain/build-lz4.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
+./toolchain/test-lz4.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig" pkg-config --static --cflags --libs liblz4
+```
+
+CMake : `find_package(lz4 1.12.0 EXACT CONFIG REQUIRED PATHS "${LZ4_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` et `LZ4::lz4`. Cible statique exacte et garde de profil. Hôte C/C++/CMake 3/3 deux fois, blocs/HC/dictionnaire et frames liées avec checksums : 140000 octets synthétiques → 2319, décompression exacte. H/D/R RC0 ; six OELF D/R puis six depuis préfixes relocalisés et table dynamique #442, aucune collision de symbole fort avec libarchive #454 et xxHash déjà préfixé par amont. 15 fichiers attestés chacun, SDK 5b55519, recette 9ba81d4. Aucun test PS4 réel ni mesure de performance console.
 
 ## 📦 libarchive statique 3.8.12 (archives en lecture)
 
