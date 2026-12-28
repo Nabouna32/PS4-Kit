@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.95 | Dernière mise à jour : 2026-12-28 12:12 (Europe/Paris)
+> Version : 1.96 | Dernière mise à jour : 2026-12-28 12:19 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [WavPack 5.9.0](docs/integration.md#-wavpack-statique-590) : encodeur/décodeur PCM24 et DSD natif, threads/ASM/legacy compilés, PCM et DSD exacts hôte, seek et refus entrée invalide, H/D/R relocalisés.
 - [libmpg123 1.34.1](docs/integration.md#-libmpg123-statique-1341) : décodeur MPEG audio statique facultatif, PIC sans réseau/programmes, fermeture libm, décodage PCM silencieux exact et H/D/R relocalisés ; aucun test sur console.
 - [libopusenc 0.3](docs/integration.md#-libopusenc-statique-03) : encodeur Ogg Opus haut niveau statique sur Opus exact, six objets ELF sans archive imbriquée, callbacks/pull et lecture Opusfile locale, H/D/R relocalisés.
 - [libvpx 1.17.0](docs/video-codecs.md#-libvpx-statique-1170--vp8vp9) : VP8/VP9 8/10/12 bits, ELF64 SIMD dispatch, Debug optimisé pour piles bornées par avertissement SDK, trames synthétiques et H/D/R relocalisés.
