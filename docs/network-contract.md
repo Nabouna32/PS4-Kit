@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.19 | Dernière mise à jour : 2026-12-28 02:31 (Europe/Paris)
+> Version : 1.20 | Dernière mise à jour : 2026-12-28 17:53 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -305,6 +305,26 @@ target_link_libraries(application PRIVATE LibRTMP::LibRTMP)
 Sur WSL : H/D/R RC0, C/C++/CMake 3/3 vérification API/version et AMF original, ancre absente refusée avant socket. [Témoin indépendant RTMP/RTMPS](../toolchain/test-librtmp-host.c) strictement boucle locale, certificat synthétique SAN IP choisi, handshake simple, message connect AMF puis métadonnées originales 23 octets exacts et fermeture client/serveur complète (échange close_notify TLS et FIN). Deux connexions positives, aucun test de délai expiré forcé ni flux externe. Pas de négociation play/ConnectStream complète, décodage FLV, émission publication, résolution DNS réelle, vérification nom DNS cible ou lecture média qualifiée dans ce témoin. Six OELF D/R puis six depuis préfixes relocalisés, PC/CMake/fournisseurs et notices contrôlés. Aucun test PS4 réel, préfixes distincts du SDK actif.
 
 Requalification #414 sur SDK 5b55519/zlib 1.4 et OpenSSL #402 : H/D/R RC0, C/C++/CMake 3/3 AMF/API avec ancre absente refusée avant socket, RTMP/RTMPS loopback handshake/connect+metadata 23 octets exacts et fermeture, six OELF D/R puis six depuis préfixes relocalisés. 17 fichiers D/R ; manifestes D 3e9896ef7772de8b3c898708498c45e3270b21054e9d3f45a6cd4ba21f77a06f et R eecfd4d8cf0d810ab95a2ba7308a21948f191c552803e8b2940f2ba232404580. Aucun changement de fonctionnalité ou de confiance, aucune promotion automatique.
+
+## 🗃️ MariaDB Connector/C statique 3.4.12 — client SQL
+
+[Fournisseur facultatif générique](../toolchain/build-mariadb.sh) pour les applications qui utilisent une base MariaDB/MySQL distante. [Source officielle 3.4.12](../toolchain/mariadb-connector-c.lock.json), SHA-256 publié exact et signature RSA vérifiée avec la clé `4C470FFFEFC4D3DC59778655CE1A3DD5E3C94F49` du keyserver public (confiance non certifiée localement), licence LGPL et notices des sources à préserver. Respecter les obligations de reliaison en statique et les licences de la fermeture. Aucun serveur, outil, binaire publié ni base utilisateur.
+
+Profil statique, OpenSSL 3.5.10, zlib 1.4 et Zstd 1.6.0 exactement assortis au SDK 1bec123 et au mode ; pas de zlib embarquée ni de recherche de dépendance hôte implicite. TCP, threads, API synchrones/asynchrones, colonnes dynamiques, plugins natifs mysql_native_password, caching_sha2_password, sha256_password, client_ed25519, PARSEC et compressions zlib/Zstd compilés. GSSAPI, dialog, cleartext, old password, remote I/O et chargement dynamique exclus. LOAD DATA LOCAL désactivé par défaut ; vérification certificat activée. Le consommateur fixe explicitement TLS obligatoire, ancre de confiance autorisée, hôte, port, délais et ses propres données ; ne jamais déduire une connexion sécurisée du seul profil compilé.
+
+```bash
+toolchain/build-mariadb.sh "$MODE" "$SDK" "$ARCHIVE" "$OPENSSL" "$ZLIB" "$ZSTD" "$OUT"
+toolchain/package-mariadb.sh "$MODE" "$OUT" "$OPENSSL" "$ZLIB" "$ZSTD"
+toolchain/test-mariadb.sh "$MODE" "$SDK" "$OUT/prefix" "$OPENSSL" "$ZLIB" "$ZSTD" "$CREATE_FSELF"
+```
+
+Le préfixe fournit libmariadb.a, en-têtes `include/mariadb`, `libmariadb.pc` (utiliser `pkg-config --static` avec les quatre préfixes explicites) et `MariaDB::MariaDB` CMake CONFIG EXACT. Renseigner `MARIADB_OPENSSL_ROOT`, `MARIADB_ZLIB_ROOT` et `MARIADB_ZSTD_ROOT` ; manifestes, archives et profil contrôlés avant lien. L'[adaptation statique](../toolchain/mariadb-3.4.12-static-fd.patch) élimine la cible partagée et le chargement de plugins dynamiques ; les sockets neuves utilisent le helper commun de non-héritage et nonblocage avec relecture effective. Échec et fermeture visibles ; [#357](https://github.com/Nabouna32/PS4-Kit/issues/357) reste à prouver sur matériel. Le [correctif d'en-têtes publics](../toolchain/mariadb-3.4.12-public-headers.patch) installe le contrat de compression manquant et rend les types des colonnes dynamiques portables en C standard, sans changement ABI.
+
+### 🧪 Qualification et limites
+
+WSL le 28 décembre 2026 : H/D/R RC0 après correction de la collision de cible partagée, 80 objets compilés selon chaque profil. Hôte : version 30412, sécurité/options TLS (certificat par défaut et TLS obligatoire explicite), local-infile désactivé, plugins natifs/sha2/ed25519/PVIO/Zstd présents et plugin cleartext refusé, statement initialisé/libéré, colonne dynamique -42 exacte ; port loopback réservé sans serveur et connexion refusée (CR_CONNECTION_ERROR 2002, erreur non vide). H/D/R C/C++/CMake 9/9 puis répétition depuis paquets relocalisés ; six OELF D/R contrôlés par phase, traces de liaison des cinq archives exactes. Pas de connexion SQL réussie, serveur isolé absent, aucun identifiant réel. Authentification, requêtes, préparations distantes, transactions, compression sur fil, TLS/nom/CA et API asynchrones non exécutés. Aucun test PS4 réel, aucune activation applicative automatique ; voir la grille et #357.
+
+Paquets permanents `ps4-kit-mariadb/8a00132e52a09696f49793817dfbe342afb25af3/{host,debug,release}`, manifestes H `60d0d2f48da0e6e6cd2ccf1b8ecfd12752838d37fa9439110fc37a9d05a4967f`, D `f6c71611a0de34e80ab364975286fcbe77ec30cb5905a4d6bb67c1d86f88a660`, R `f203431d54c2b563e483bfe5f1874657a9c37ea34b267737391e813758e8ec6e`. SDK actif inchangé.
 
 ## 🔐 libssh 0.12.2 client statique (SSH/SFTP)
 
