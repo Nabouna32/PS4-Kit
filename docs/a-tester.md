@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.93 | Dernière mise à jour : 2026-12-28 05:12 (Europe/Paris)
+> Version : 1.94 | Dernière mise à jour : 2026-12-28 05:18 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -42,6 +42,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **Exiv2 riche** — Préparer le [témoin XMP/vidéo](sdk-llvm22.md#-profil-riche-xmp-et-métadonnées-vidéo) D/R : conserver les trois images, vérifier aller-retour trois champs XMP Unicode, MP4/WebM/AVI 64×48 et durées 1000/1000/999 ms, avec paquet #480 ASF vidéo seule 64×48, durée10000000 (100 ns), codec wmv2 sans audio ; ASF vidéo+flux silencieux 64×48, durée10430000, vidéo wmv2 et audio Windows Media Audio V8 distincts, code 0. Noter version, temps et résultat ; ancien profil #440 préservé.
 - [ ] ⚪ **TinyXML2** — Préparer le [témoin XML](sdk-llvm22.md#-tinyxml2-statique-1100) D/R, passer un fichier synthétique dans un répertoire temporaire autorisé. Attendre DOM, Unicode et références numériques valides, attribut 64 bits, sérialisation mémoire/fichier exacte et erreur syntaxique ordinaire visible ; relever code/ressources, garder le fichier de test séparé des données utilisateur. Aucun test PS4 réel ni test d'exploitation.
 
+- [ ] ⚪ **LibTIFF riche** — Lancer les [témoins TIFF riches](sdk-llvm22.md#-profil-tiff-riche-avec-lerc-et-libdeflate) D/R : ancien jeu complet, trois variantes LERC RGB exactes et paramètres relus, raster flottant ≤ 0,01, Deflate zlib sans appel libdeflate et parcours complet libdeflate avec appels de compression/décompression, code 0 attendu. Noter profil et version. JBIG non disponible, aucun test matériel effectué.
 - [ ] ⚪ **LibTIFF** — Lancer les [témoins TIFF C/C++](sdk-llvm22.md#-libtiff-statique-472--cc-codecs-et-bigtiff) D/R : images mémoire synthétiques, pixels sans perte, JPEG 8/12 et PixarLog dans les tolérances, BigTIFF et stream Zstd exacts, fermetures correctes et code 0. Relever versions et profils ; LERC/libdeflate/JBIG indisponibles dans ce profil, aucun fichier utilisateur ni test de vulnérabilité.
 - [ ] ⚪ **TinyXML legacy** — Préparer le [témoin STL DOM](sdk-llvm22.md#-tinyxml-legacy-statique-262) D/R, avec fichier synthétique temporaire autorisé. Attendre attributs entier/double/absent, Unicode é/emoji, CDATA, insertion et print/relecture exacts, code 0. La paire TinyXML2 exacte doit aussi lier et fonctionner indépendamment ; relever ressources et version, aucun document utilisateur ni test de vulnérabilité.
 
