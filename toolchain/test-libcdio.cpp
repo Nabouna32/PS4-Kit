@@ -36,6 +36,12 @@ static int test_copy(ISO9660::IFS& image)
     auto& move_alias=moved_again;
     moved_again=std::move(move_alias);
     REQUIRE(moved_again.p_stat==before && !std::strcmp(moved_again.p_stat->rr.psz_symlink,"README.TXT"));
+    // Affectation sur un propriétaire déjà alimenté : l'ancien contenu est libéré.
+    assigned=moved_again;
+    REQUIRE(assigned.p_stat!=moved_again.p_stat &&
+            assigned.p_stat->rr.psz_symlink!=moved_again.p_stat->rr.psz_symlink);
+    assigned=std::move(moved_again);
+    REQUIRE(!moved_again.p_stat && assigned.p_stat==before);
     ISO9660::Stat empty(copied);
     REQUIRE(!empty.p_stat);
     empty=assigned;
