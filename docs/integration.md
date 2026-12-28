@@ -1,8 +1,37 @@
 # Intégrer PS4 Kit
 
-> Version : 1.24 | Dernière mise à jour : 2026-12-28 23:48 (Europe/Paris)
+> Version : 1.25 | Dernière mise à jour : 2026-12-29 00:05 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
+
+## 🖥️ Prérequis
+
+- **Hôte** : Linux ou WSL 2. Construire dans le système de fichiers Linux de WSL est nettement plus rapide que sur un lecteur Windows.
+- **Outils de base** : Clang/LLD/outils LLVM 22.1.2, Python 3.11+, CMake 3.24+, Ninja et pkg-config.
+- **Fabrication et packaging facultatifs** : définir OPENORBIS sur les ressources 0.5.4 et PKGTOOL sur la commande de packaging compatible. Ajouter create-fself au PATH.
+- **Graphisme/Mesa facultatifs** : glslangValidator ; Mesa requiert aussi Meson, Mako et PyYAML.
+- **Console (uniquement pour les essais autorisés)** : PS4 compatible homebrew avec serveur FTP. Port par défaut : 2121 ; réglage par `PS4_FTP_PORT`.
+
+## Premier exécutable
+
+Un export contient les bibliothèques et en-têtes cibles. [Produire un export](sdk-llvm22.md) si nécessaire. Depuis la racine du kit, indiquer son chemin absolu.
+
+```bash
+SDK=/chemin/export
+./ps4-kit verify --output "$SDK"
+cmake -G Ninja -S samples/hello-llvm22 -B build/hello \
+  -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" -DCMAKE_BUILD_TYPE=Release
+cmake --build build/hello
+llvm-readelf-22 -h build/hello/hello
+```
+
+| Besoin | Intégration |
+|---|---|
+| C et C++ | Reprendre le [CMakeLists.txt](../samples/hello-llvm22/CMakeLists.txt) et remplacer les sources |
+| EGL et GLES | Lier la cible `PS4Kit::Graphics` et inclure `<ps4-kit/window.h>` pour le contrat de fenêtre native |
+| Vérifier le kit | `./ps4-kit check "$SDK"` compile aussi la [sonde EGL](../gpu/egl-probe.c) |
+
+Le résultat est un ELF Orbis. Son édition de liens ne vérifie ni le rendu ni le démarrage sur console. Utiliser un dossier de compilation neuf pour migrer et distinct par export/mode. PS4 Kit emploie un `wchar_t` de 16 bits et requiert des dépendances compatibles avec cette ABI.
 
 ## 🧩 Fonctionnalités
 
@@ -103,13 +132,6 @@ Suivre la validation de la présentation dans [#91](https://github.com/Nabouna32
 
 Voir [l'index documentaire](README.md).
 
-## 🖥️ Prérequis
-
-- **Hôte** : Linux ou WSL 2. Construire dans le système de fichiers Linux de WSL est nettement plus rapide que sur un lecteur Windows.
-- **Paquets** : définir OPENORBIS sur les ressources 0.5.4 et PKGTOOL sur la commande de packaging compatible. Ajouter create-fself au PATH.
-- **Outils** : Clang/LLD/LLVM 22.1.2, CMake, Ninja, `glslangValidator` et Python 3. Mesa requiert aussi Meson, Mako et PyYAML.
-- **Console** : PS4 compatible homebrew avec serveur FTP. Port par défaut : 2121 ; réglage par `PS4_FTP_PORT`.
-
 ## 🚀 Préparer et construire
 
 Depuis la racine du dépôt :
@@ -160,7 +182,7 @@ cmake --build build/d3d12-debug
 
 Le test D3D12 valide la liaison et la conversion. Il ne dessine aucune image.
 
-[Produire le SDK](sdk-llvm22.md) · [Compiler une application](profil-llvm22.md)
+[Produire le SDK](sdk-llvm22.md) · [Compiler une application](#premier-exécutable)
 
 ## 🎧 Audio Xiph statique H/D/R
 
