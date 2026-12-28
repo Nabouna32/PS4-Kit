@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.83 | Dernière mise à jour : 2026-12-28 20:07 (Europe/Paris)
+> Version : 1.84 | Dernière mise à jour : 2026-12-28 20:13 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -731,6 +731,14 @@ Le [patch de calcul des chemins](../toolchain/cpython-3.14.11-explicit-path.patc
 Le configure exécute les [mocks du calcul](../toolchain/test-cpython-path-config.py), verrouille l’empreinte du patch, et le build atteste aussi l’en-tête gelé getpath.h utilisé par le runtime. Pour ce nouveau paquet, ajouter l’argument final explicite `explicit-paths` à test-cpython.sh (les anciens paquets restent identifiables et immuables). Le [témoin C](../toolchain/test-cpython-path-runtime.c) compare les six sorties et le ZIP demandé, avec une sentinelle venv synthétique ; en hôte il couvre les chemins complets, la découverte partielle conservée et l’échec du ZIP absent. En cible il est lié sans exécution matérielle.
 
 Qualification #552 sur WSL le 28 décembre 2026 : paquet distinct recette f49fe968f05d322519924dc2a3d809554e3bd4ba, SDK cible c9cef58 (manifeste 3c7613403c28191cb3048b694ef16b672512e534385aa51474cf69486c1eeac9). Les trois builds et les trois tests après relocation passent ; hôte C/C++/CMake et témoin des chemins explicites/partiels PASS, ZIP manquant refusé avec diagnostic encodings. Quatre OELF par profil cible et par emplacement (16), sans exécution console. Comparés au précédent paquet #473, les 3606 symboles externes hôte et 3601 par profil cible sont identiques (ensemble nom/type), ZIP bit-à-bit identique. Manifestes SHA-256 : hôte ea894a23215d0ab8cc79e6cd25da8237bd0414944f200cc69aaa6b2e3c48cae4 (296 fichiers), Debug de528381c7c8edcc71ef6744d69089104b97ac826ee294308dcd60d4572326ad (297), Release 8cec5a5048c7b847bb409e8f36fb30cf35fd8f5298d36f4f098cdd4e0079e1be (297). Contrôle natif complet RC0. Le patch et l’en-tête gelé sont attestés dans les trois manifestes, sans prétendre une archive binaire reproductible. Les chemins explicites ne résolvent pas le contrôle FD #357, ni la qualification de uname #554. Aucun paquet actif consommateur modifié.
+
+### 🔧 Disponibilité de uname sur Orbis (#554)
+
+Le SDK c9cef58 déclare et définit uname, mais son membre libc.a uname.lo (SHA-256 eb8c72883e7bd639fa364fdb7568074aa5a6af5ae4132421e08145c0deff118d) appelle uniquement ___errno_location, écrit 78 (ENOSYS confirmé avec le header et le compilateur cible) et retourne -1, sans remplir utsname. Ce constat est spécifique à la libc verrouillée (SHA-256 dd3f25830490bc0aab6a87a1bce890a502e2ec874ac8c3169e37210c4e49aef7), pas une affirmation d'absence de symbole ou une exécution réelle.
+
+Le configure cible indique explicitement ac_cv_func_uname=no : pas d’API os.uname annoncée mais inutilisable, aucune modification hôte. Le build vérifie HAVE_UNAME absent, marque uname-contract unavailable-orbis dans le manifeste et refuse toute référence non résolue uname dans libpython. platform.uname conserve le comportement amont documenté pour une fonction absente (sys.platform, nom de nœud si disponible et chaînes vides pour les informations inconnues), sans valeur système inventée ; l’OSError d’une fonction hôte présente reste propagé. Le processeur est résolu tardivement par l'amont et la tentative d'import subprocess peut être indisponible sur ce profil.
+
+Qualification sur WSL 28 décembre 2026 : recette 763c6e0643234a832396a187c928c620f6dfb38f, nouveau paquet Debug/Release c9cef58 (297 fichiers chacun) ; manifestes SHA-256 Debug 84e692d501f5be886b19063f2a1fd8e7aa6d2cf9a9978ec4ec68a8f04720ba4c et Release a31d03e75a90d826ead844a3b5fa972857bfee58ec5a019cd0f5225ea240d5a9. Hôte inchangé : réutiliser exactement f49fe968 vérifié ci-dessus, sans dupliquer l’archive ; nouveaux tests hôte en six cycles passent (os.uname normal, OSError injecté propagé, fonction absente simulée sans changement du runtime). Les deux nouveaux ZIP standard sont identiques D/R, SHA-256 150d6c078d3d517b8219879c608b1e6c9d5b7a8d5cd507959f48f990e38cb5d8 ; par rapport à #552 seules deux entrées sysconfig changent et uniquement HAVE_UNAME 1→0, aucune suppression de modules/ressources, ensemble des symboles externes identique. D/R et relocation : témoins C/C++/CMake/chemins (16 OELF) qualifiés sans exécution cible ; contrôle natif complet RC0. Le paquet #552 reste historique et intact, sans deuxième runtime applicatif ; #357 reste bloquant pour promotion.
 
 ### 🧪 Qualification et capacités
 
