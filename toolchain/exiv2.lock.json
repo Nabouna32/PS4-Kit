@@ -4,5 +4,6 @@
   "url": "https://codeload.github.com/Exiv2/exiv2/tar.gz/b0859fc61fea5dedfc898aece6b15893ddf4314e",
   "sha256": "4f6842609d10f9f9de8b6e6b34198df09116ee77ef0614ac1d7f4f946a2eee51",
   "copying_sha256": "a7ba75cb966aca374711e2af49e5f3aea6a4443a803440f5d93e73a5a1222f66",
-  "license_sha256": "e064f4e17128000240eea484e6204ae37643de3c22f8427eb20102d2ac3fcafe"
+  "license_sha256": "e064f4e17128000240eea484e6204ae37643de3c22f8427eb20102d2ac3fcafe",
+  "xmpsdk_license_sha256": "e85172c383c48af915f85d30da66037f5e35b62000019a295989b8a1a561eaa5"
 }

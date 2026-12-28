@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.59 | Dernière mise à jour : 2026-12-28 02:44 (Europe/Paris)
+> Version : 1.60 | Dernière mise à jour : 2026-12-28 02:58 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -731,7 +731,7 @@ Tests unitaires sur ELF64 synthétique : l'amont échoue index1024 et accepte se
 
 ## 📷 Exiv2 statique 0.28.9
 
-Fournisseur générique métadonnées images C++17 mémoire, source codeload commit officiel b0859fc61fea5dedfc898aece6b15893ddf4314e, tag annoté vérifié par API GitHub, archive SHA calculé 4f6842609d10f9f9de8b6e6b34198df09116ee77ef0614ac1d7f4f946a2eee51. Notices COPYING et LICENSE conservées (GPL-2.0-or-later ; obligations de redistribution statique à respecter, aucun binaire publié). Profil initial PNG/BMFF/Brotli, données objectifs et iconv libc activés, XMP/video/web/filesystem/NLS/inih/outils désactivés explicitement. Profil XMP/video à qualifier séparément #440. Aucun système FreeBSD procstat ni lecture /proc sur Orbis, diagnostic visible « unavailable on Orbis » ; conversion iconv libc vérifiée par liaison réelle, pas de stub.
+Fournisseur générique métadonnées images C++17 mémoire, source codeload commit officiel b0859fc61fea5dedfc898aece6b15893ddf4314e, tag annoté vérifié par API GitHub, archive SHA calculé 4f6842609d10f9f9de8b6e6b34198df09116ee77ef0614ac1d7f4f946a2eee51. Notices COPYING et LICENSE conservées (GPL-2.0-or-later ; obligations de redistribution statique à respecter, aucun binaire publié). Profil initial PNG/BMFF/Brotli, données objectifs et iconv libc activés, XMP/video/web/filesystem/NLS/inih/outils désactivés explicitement. Profil riche XMP/vidéo distinct qualifié ci-dessous #440. Aucun système FreeBSD procstat ni lecture /proc sur Orbis, diagnostic visible « unavailable on Orbis » ; conversion iconv libc vérifiée par liaison réelle, pas de stub.
 
 ```bash
 ./toolchain/build-exiv2.sh "$MODE" "$SDK" "$EXIV2_ARCHIVE" "$BROTLI_PREFIX" "$ZLIB_PREFIX" "$OUTPUT"
@@ -744,6 +744,25 @@ Fournisseur générique métadonnées images C++17 mémoire, source codeload com
 CMake : fixer EXIV2_ZLIB_ROOT et EXIV2_BROTLI_ROOT exacts, importer exiv2 0.28.9 EXACT CONFIG et cible Exiv2::exiv2lib. CMake prouve iconv libc par compilation ET liaison, refuse fournisseur externe ; PC `--static` libbrotlidec/common 1.2.1 et zlib1.4 exacte, aucun lien système implicite. Hôte C++17/C++20/CMake 3/3 deux fois : TIFF, PNG zTXt/eXIf et vrai JXL brob Exif 2×2 orientation 1, conversion Latin1→UTF8. Mires originales reproduites bit à bit : TIFF b8958627fa830985ea6ff6e68d6d7ef06e06ea37340c50764df6449658068d5f, PNG b5d1a82782b2bb5cf58b7c5266ec375e20740fbdfbcdd64013d53a71003ce5d4, JXL b4e541c3b41e3d0b9f581be6f04506d54dda0c78762d61afd61dd412a6ceb6ac ; cjxl/djxl 0.11.1 (Ubuntu libjxl-tools 0.11.1-6ubuntu4.4, paquet SHA officiel 2fabfdddd305902bd830898e53291e62a382e137f21ef5a25043a18a9778dc3f extrait hors système) et FFmpeg existant, pixels 2×2 décodés exacts SHA 81f9456ee0bb909b7fb7c887c21c21f9fc45430e881dd5d92450609410fc3936. Aucun média utilisateur ni image protégée.
 
 D/R six OELF puis six depuis préfixes relocalisés, quatre archives exactes dans traces sans procstat ni iconv externe. 59 fichiers/profil H 162160896d3e18991330682d446481e36d3aa7f05e85208e8d5fc45b57b6d295, D 51558dc1967a84b6437de7420d3d34d04db5c7fc1748acfb54e23168f283f93f, R d9d3ae228b00abf6d2309718ea52a70182b858b595551b2a6af0fc2c8cbf3a2f. Avertissement outil historique SHT_DYNAMIC/PT_DYNAMIC en Debug #437, vérificateur de segments RC0 ; candidat corrigé revalidé D/R sans avertissement (voir ci-dessus), aucune exécution cible ni promotion automatique.
+
+### 📹 Profil riche XMP et métadonnées vidéo
+
+#440 ajoute un profil `rich` distinct, sans remplacer le profil de base. XMP intégré au fournisseur Exiv2, toolkit embarqué sous BSD-3-Clause (notice `doc/COPYING-XMPSDK` SHA e85172c383c48af915f85d30da66037f5e35b62000019a295989b8a1a561eaa5), Expat Kit 2.11.0 exact, libz 1.4 unique et Brotli statique exacts. L'option amont `BanAllEntityUsage=1` est présente dans les trois commandes de compilation de l'adaptateur ; le validateur et l'adaptateur refusent DOCTYPE, aucun chargeur d'entités externe ajouté. Web, système de fichiers implicite, NLS, inih et outils restent désactivés. Aucun accès utilisateur ou réseau.
+
+```bash
+./toolchain/build-exiv2.sh "$MODE" "$SDK" "$EXIV2_ARCHIVE" "$BROTLI_PREFIX" "$ZLIB_PREFIX" "$OUTPUT" rich "$EXPAT_PREFIX"
+./toolchain/package-exiv2.sh "$MODE" "$OUTPUT" "$BROTLI_PREFIX" "$ZLIB_PREFIX" "$EXPAT_PREFIX"
+./toolchain/test-exiv2.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$BROTLI_PREFIX" "$ZLIB_PREFIX" "$CREATE_FSELF" rich "$EXPAT_PREFIX"
+# Hôte : générer les mires image puis ajouter les mires vidéo dans le même dossier.
+./toolchain/make-test-exiv2-video-fixtures.sh "$FIXTURE_DIR" "$FFMPEG"
+./toolchain/test-exiv2.sh host "$SDK" "$OUTPUT/prefix" "$BROTLI_PREFIX" "$ZLIB_PREFIX" "$CREATE_FSELF" "$FIXTURE_DIR" rich "$EXPAT_PREFIX" "$OUTPUT/exiv2-b0859fc61fea5dedfc898aece6b15893ddf4314e"
+```
+
+CMake : `EXIV2_FEATURE_PROFILE=rich`, `EXIV2_EXPAT_ROOT` explicitement requis en plus des autres fournisseurs, cible Exiv2::exiv2lib. Refus du profil riche sans sélection : constaté. PC statique inclut expat=2.11.0 ; les cinq archives réelles sont vérifiées dans chaque trace. Le correctif LP64 supprime la discordance des arguments XMP avec les formats long long/unsigned long et préserve la conversion hex signée ; Expat utilise les API de position 64 bits. Le correctif Matroska aligne à droite les entiers EBML à largeur variable avant lecture 64 bits : auparavant le WebM original donnait largeur 64<<56 et hauteur 48<<56, après correction 64×48 et TimecodeScale=0.001, durée1000 ms.
+
+Hôte C++17/C++20/CMake 3/3 deux fois : toutes les anciennes mires images, trois propriétés XMP avec texte Unicode sérialisées et relues, API toolkit compilée depuis les en-têtes du build pour valeurs décimales 64 bits 0/±4294967297/min/max et hex 0x100000001. Quatre mires 64×48 de trois images, sans audio, produites par FFmpeg 7.0.2 hôte SHA e7e7fb30477f717e6f55f9180a70386c62677ef8a4d4d1a5d948f4098aa3eb99 et reproduites bit à bit : MP4 durée1000 ms, WebM 1000 ms, AVI 999 ms et dimensions exactes ; ASF SendDuration=10000000 unités 100 ns (1 s), dimensions absentes et codec classé à tort dans audio, à corriger #480. Ce témoin n'établit pas toutes les métadonnées de tous les conteneurs ni la capacité de décoder une vidéo. Profil base historique revalidé 3/3 hôte sans mutation.
+
+D/R C++17/C++20/CMake, trois OELF par profil puis depuis préfixes relocalisés et permanents, vérification sections dynamiques #442. 67 fichiers par profil ; recette 67fea8a, SDK1bec123, H ea04fa04ec1460c419a5059b4badcb45bf534089c6c805cdfb6fb833def20613, D 934914284f8535baf0abee86ad7799704e00b508d36242e7ee0538c63732e762, R 0fa3b2166238b77eaa6db715cc0c14f66d56b92580eba11b9cc231620e01c7e3. Aucun ancien paquet modifié, aucune exécution PS4 réelle ni substitution consommateur automatique.
 
 ## 🎧 TagLib statique 2.3.2
 
