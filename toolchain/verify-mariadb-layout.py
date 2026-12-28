@@ -10,7 +10,7 @@ import sys
 toolchain = Path(__file__).resolve().parent
 manifest_name = "share/mariadb-artifacts.sha256"
 layout_changes = {"lib/pkgconfig/libmariadb.pc", "lib/cmake/MariaDB/MariaDBConfig.cmake"}
-build = "8a00132e52a09696f49793817dfbe342afb25af3"
+lock_path = toolchain / "mariadb-layout-compatibility.json"
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -47,9 +47,11 @@ def main():
         raise ValueError("Usage : verify-mariadb-layout.py MODE OLD_PREFIX [NEW_PREFIX]")
     mode = sys.argv[1]
     old = Path(sys.argv[2]).resolve(strict=True)
-    lock = json.loads((toolchain / "avc-sdk-compatibility.json").read_text())
-    key = f"ps4-kit-mariadb/{build}/{mode}/{manifest_name}"
-    if digest(old / manifest_name) != lock["additional_packages"][key]:
+    lock = json.loads(lock_path.read_text())
+    if lock["schema_version"] != 1 or set(lock["changed_metadata"]) != layout_changes:
+        raise ValueError("Contrat de repack MariaDB différent")
+    profile = lock["profiles"][mode]
+    if digest(old / manifest_name) != profile["original_manifest_sha256"]:
         raise ValueError("Identité historique MariaDB non attestée")
     before = verify(old, mode)
     print(f"MariaDB {mode} historique : {len(before)} fichiers et manifeste intègres")
@@ -57,11 +59,11 @@ def main():
         new = Path(sys.argv[3]).resolve(strict=True)
         if old == new:
             raise ValueError("Le repack doit être distinct")
+        if digest(new / manifest_name) != profile["repack_manifest_sha256"]:
+            raise ValueError("Identité repack MariaDB non attestée")
         after = verify(new, mode)
         if before.keys() != after.keys() or {name for name in before if before[name] != after[name]} != layout_changes:
             raise ValueError("Delta MariaDB non borné aux deux métadonnées")
-        if digest(new / "lib/cmake/MariaDB/MariaDBConfig.cmake") != digest(toolchain / "MariaDBConfig.cmake"):
-            raise ValueError("Configuration CMake MariaDB différente de la recette")
         print(f"MariaDB {mode} : seulement PC et CMake modifiés, {len(after)-len(layout_changes)} fichiers inchangés")
         print(f"Nouveau manifeste SHA-256 {digest(new / manifest_name)}")
 
