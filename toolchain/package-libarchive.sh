@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
-[ "$#" = 8 ] || { echo "Usage : $0 MODE BUILD_OUTPUT ZLIB BZIP2 XZ ZSTD EXPAT OPENSSL" >&2; exit 2; }
+{ [ "$#" = 8 ] || [ "$#" = 9 ]; } || { echo "Usage : $0 MODE BUILD_OUTPUT ZLIB BZIP2 XZ ZSTD EXPAT OPENSSL [LZ4]" >&2; exit 2; }
 mode=$1 out=$(realpath -e "$2") prefix=$2/prefix; shift 2
 zlib=$1 bz=$2 xz=$3 zstd=$4 expat=$5 ssl=$6
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -26,6 +26,7 @@ cp "$toolchain/LibArchiveConfig.cmake" "$toolchain/LibArchiveConfigVersion.cmake
 cp "$out/build/config.h" "$prefix/share/libarchive-config.h"
 printf '%s\n' "$mode" > "$prefix/share/libarchive-profile"
 archive_manifest > "$prefix/share/libarchive-dependencies.sha256"
+printf '%s\n' "$archive_feature" > "$prefix/share/libarchive-feature-profile"
 bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib" > "$prefix/share/libarchive-zlib.identity"
 cat > "$prefix/lib/pkgconfig/libarchive.pc" <<'PC'
 prefix=${pcfiledir}/../..
@@ -40,6 +41,12 @@ Libs: -L${libdir} -larchive
 Libs.private: -ldl
 Requires.private: bzip2 = 1.0.8, liblzma = 5.8.5, libzstd = 1.6.0, expat = 2.11.0, libcrypto = 3.5.10, zlib = 1.4
 PC
+if [ "$archive_feature" = lz4 ]; then
+    grep -Fx "#define HAVE_LIBLZ4 1" "$out/build/config.h"
+    sed -i 's/^Requires.private:.*/&, liblz4 = 1.12.0/' "$prefix/lib/pkgconfig/libarchive.pc"
+else
+    if grep -E '^#define HAVE_LIBLZ4 ' "$out/build/config.h"; then exit 1; fi
+fi
 # Interdit la fermeture qui contient des symboles de lancement de processus.
 llvm-nm-22 --undefined-only "$prefix/lib/libarchive.a" > "$out/undefined-symbols.txt"
 if grep -E ' U (fork|vfork|waitpid|posix_spawnp|execve|execv|execvp|system|popen)$' "$out/undefined-symbols.txt"; then exit 1; fi
