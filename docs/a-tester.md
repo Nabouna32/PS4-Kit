@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.105 | Dernière mise à jour : 2026-12-28 18:30 (Europe/Paris)
+> Version : 1.106 | Dernière mise à jour : 2026-12-28 18:49 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -56,6 +56,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 
 - [ ] ⚪ **libjpeg-turbo** — Préparer le [témoin JPEG/TurboJPEG](sdk-llvm22.md#-libjpeg-turbo-statique-322--jpeg-et-turbojpeg-simd) D/R, passer un chemin PNG temporaire autorisé et verrouiller zlib1.4 exact. Attendre JPEG Huffman/arithmetic et RGB lossy dans la tolérance, lossless 8/12/16 exact, PNG RGB exact, code 0. Mesurer ensuite temps/mémoire/dispatch des extensions CPU réellement détectées sans forcer une ISA non supportée. Aucun test PS4 réel ni image utilisateur.
 
+- [ ] ⚪ **libavif** — Générer les [quatre mires originales](sdk-llvm22.md#-libavif-statique-142--image-av1) sur hôte full et copier les fichiers de test. Lancer les témoins full/decode D/R : YUV444 8/10/12, alpha/RGBA/Exif/XMP exacts, YUV420 plans exacts et RGB écart≤1, encodeur absent refusé en decode, code 0. Mesurer temps, mémoire et grandes images ; ne pas assimiler à l’intégration SDL2_image. Aucun test PS4 réel.
 - [ ] ⚪ **WebP** — Préparer le [témoin codec/animation](sdk-llvm22.md#-webp-statique-160--image-animation-et-sharpyuv) D/R, aucune donnée utilisateur. Attendre mire RGBA lossless exacte, lossy≤10, SharpYUV gris 128±1, chunk XMP original, deux frames 100/250 ms et reset, decoder seul exact, code 0. Mesurer ensuite ressources et dispatch détecté sans forcer une ISA non supportée ; qualifier threads réels et usage sur console.
 
 - [ ] ⚪ **TagLib** — Préparer le [témoin métadonnées C/C++](sdk-llvm22.md#-taglib-statique-232) avec trois fichiers silencieux synthétiques WAV/FLAC/MP3 dédiés, jamais une donnée utilisateur. Attendre écriture Unicode/piste, propriétés audio et PCM intacts, titre ID3v2.4 compressé exact. Noter version, profil, temps et résultat ; candidat correction outil OELF Debug #437 à qualifier dans le consommateur avant validation réelle.

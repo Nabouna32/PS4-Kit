@@ -1,0 +1,23 @@
+{
+  "version": "1.4.2",
+  "commit": "c5240fc79fe5c2407e10afd35f5505ef6333ea49",
+  "tag": "bd32fb40a3b2028eb555b67f769c57a32ed8a1b4",
+  "url": "https://codeload.github.com/AOMediaCodec/libavif/tar.gz/refs/tags/v1.4.2",
+  "sha256": "2b645287340ba5a631d268b551dc2d72bd73ac33335962dd36dcdb6d8366921d",
+  "license_sha256": "165abf92cc04b39e80d29cadea7a6a7e8fddf59407d4ad2616507a7ebe8216f9",
+  "sdk_manifest_sha256": "b2f48b4a4f3d4b1f959f5aca2445924d5a06b8fe0ce699a944384095112b52c1",
+  "providers": {
+    "host": {
+      "aom": "4a99a4fa00806b61b5bb72eafde20dad966812eb4c8d6b7da98abf123ca668fc",
+      "dav1d": "0ca0465686acbaae5a3f291f017402f99ec3c5202612df12f4a2bca177c6a72e"
+    },
+    "debug": {
+      "aom": "9f861e51aaf5483250e8aa9c53dfe4b3e2561d16bbd8a3a032fcbcfcd7f4b172",
+      "dav1d": "c524ebf91ff342512890f7f69267a5002c08df8bae26fe663ae39d9d65b57322"
+    },
+    "release": {
+      "aom": "17a76759594b3a7f49c819c4d07798f3bbe0c6a30ab218630447be5bb6477822",
+      "dav1d": "85519dbd2d58cfe9ce0027eb102e182164eab7a6d4ddeb6173504180726d49ea"
+    }
+  }
+}
