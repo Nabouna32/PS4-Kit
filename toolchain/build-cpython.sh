@@ -46,7 +46,7 @@ llvm-nm-22 --defined-only --extern-only "$prefix/lib/libpython3.14.a" > "$out/py
 for symbol in Py_InitializeFromConfig Py_FinalizeEx PyInit__sqlite3 PyInit__ssl PyInit__hashlib PyInit_pyexpat PyInit__elementtree PyInit__bz2 PyInit__lzma PyInit__zstd PyInit_zlib; do
     grep -E " [Tt] $symbol$" "$out/python-symbols.txt"
 done
-if grep -E ' [Tt] (PyInit__ctypes|SSL_CTX_new|sqlite3_open|XML_ParserCreate_MM|BZ2_bzCompress|lzma_easy_buffer_encode|ZSTD_compress|deflate)$' "$out/python-symbols.txt"; then
+if grep -E ' [Tt] (PyInit__ctypes|PyInit__remote_debugging|PyInit__uuid|SSL_CTX_new|sqlite3_open|XML_ParserCreate_MM|BZ2_bzCompress|lzma_easy_buffer_encode|ZSTD_compress|deflate)$' "$out/python-symbols.txt"; then
     echo "Symbole externe incorporé ou module non qualifié" >&2; exit 1
 fi
 make DESTDIR="$prefix" inclinstall

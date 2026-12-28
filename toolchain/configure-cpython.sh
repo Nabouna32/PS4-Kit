@@ -65,6 +65,9 @@ export py_cv_module__ctypes=n/a
 export py_cv_module__multiprocessing=n/a py_cv_module__posixshmem=n/a py_cv_module__posixsubprocess=n/a
 export py_cv_module__curses=n/a py_cv_module__curses_panel=n/a py_cv_module__dbm=n/a py_cv_module__gdbm=n/a
 export py_cv_module_readline=n/a py_cv_module__tkinter=n/a py_cv_module__uuid=n/a
+# Le contrat de lecture de mémoire d'un autre processus n'est pas qualifié.
+# Désactivation explicite du profil, pas une affirmation d'absence de symbole.
+export py_cv_module__remote_debugging=n/a ac_cv_func_process_vm_readv=no
 # Aucun module natif dynamique : l'ABI de chargement Orbis n'est pas qualifiée.
 export ac_cv_func_dlopen=no ac_cv_lib_dl_dlopen=no DYNLOADFILE=dynload_stub.o
 if [ "$mode" = host ]; then
@@ -148,6 +151,9 @@ for module in _SQLITE3 _SSL _HASHLIB PYEXPAT _ELEMENTTREE _BZ2 _LZMA _ZSTD ZLIB;
     grep -Fx "MODULE_${module}_STATE=yes" Makefile
 done
 grep -Fx 'MODULE__CTYPES_STATE=n/a' Makefile
+grep -Fx 'MODULE__REMOTE_DEBUGGING_STATE=n/a' Makefile
+grep -Fx 'MODULE__UUID_STATE=n/a' Makefile
+if grep -E '^#define HAVE_PROCESS_VM_READV 1$' pyconfig.h; then exit 1; fi
 grep -Fx 'DYNLOADFILE=\tdynload_stub.o' Makefile || grep -E '^DYNLOADFILE=[[:space:]]*dynload_stub.o$' Makefile
 grep -Fx "MODULE_PYEXPAT_LDFLAGS=$expat/lib/libexpat.a" Makefile
 printf 'Configuration CPython statique : %s\n' "$PWD"

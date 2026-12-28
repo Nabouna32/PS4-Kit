@@ -38,7 +38,7 @@ static int run(const char *zip, int argc, char **argv)
     PyConfig_Clear(&config);
 
     const char *code =
-        "import sys, sysconfig, importlib, importlib.resources, importlib.machinery\n"
+        "import sys, sysconfig, importlib, importlib.resources, importlib.machinery, importlib.util\n"
         "import bz2, zlib, lzma, sqlite3, ssl, hashlib, pyexpat, decimal, threading\n"
         "from compression import zstd\n"
         "import xml.etree.ElementTree as ET\n"
@@ -50,6 +50,8 @@ static int run(const char *zip, int argc, char **argv)
         "assert zlib.ZLIB_VERSION == zlib.ZLIB_RUNTIME_VERSION == '1.4'\n"
         "assert sysconfig.get_config_var('SOABI') is not None\n"
         "assert not importlib.machinery.EXTENSION_SUFFIXES\n"
+        "assert importlib.util.find_spec('_remote_debugging') is None\n"
+        "assert importlib.util.find_spec('_uuid') is None\n"
         "assert importlib.resources.files('encodings').joinpath('aliases.py').read_bytes()\n"
         "import os, errno, socket\n"
         "with open(sys.path[0], 'rb') as resource:\n"
