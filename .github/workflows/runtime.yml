@@ -24,6 +24,8 @@ jobs:
         run: ./ps4-kit check
       - name: Vérifier les arguments de la commande check
         run: bash toolchain/test-check-command.sh
+      - name: Vérifier les arguments du témoin SQL hôte
+        run: bash toolchain/test-mariadb-sql-host-arguments.sh
       - name: Vérifier les modes de compilation
         run: bash toolchain/test-build-modes.sh
       - name: Comparer les preuves Mesa aux verrous
