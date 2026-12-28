@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.89 | Dernière mise à jour : 2026-12-28 04:43 (Europe/Paris)
+> Version : 1.90 | Dernière mise à jour : 2026-12-28 04:48 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -41,6 +41,8 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **Exiv2** — Préparer le [témoin métadonnées images](sdk-llvm22.md#-exiv2-statique-0289) D/R sur trois mires originales TIFF/PNG/JXL, EXIF 2×2 orientation1, commentaire PNG zTXt, Exif JXL brob et conversion Latin1→UTF8 exacts, code 0. Noter version, temps et résultat.
 - [ ] ⚪ **Exiv2 riche** — Préparer le [témoin XMP/vidéo](sdk-llvm22.md#-profil-riche-xmp-et-métadonnées-vidéo) D/R : conserver les trois images, vérifier aller-retour trois champs XMP Unicode, MP4/WebM/AVI 64×48 et durées 1000/1000/999 ms, avec paquet #480 ASF vidéo seule 64×48, durée10000000 (100 ns), codec wmv2 sans audio ; ASF vidéo+flux silencieux 64×48, durée10430000, vidéo wmv2 et audio Windows Media Audio V8 distincts, code 0. Noter version, temps et résultat ; ancien profil #440 préservé.
 - [ ] ⚪ **TinyXML2** — Préparer le [témoin XML](sdk-llvm22.md#-tinyxml2-statique-1100) D/R, passer un fichier synthétique dans un répertoire temporaire autorisé. Attendre DOM, Unicode et références numériques valides, attribut 64 bits, sérialisation mémoire/fichier exacte et erreur syntaxique ordinaire visible ; relever code/ressources, garder le fichier de test séparé des données utilisateur. Aucun test PS4 réel ni test d'exploitation.
+
+- [ ] ⚪ **TinyXML legacy** — Préparer le [témoin STL DOM](sdk-llvm22.md#-tinyxml-legacy-statique-262) D/R, avec fichier synthétique temporaire autorisé. Attendre attributs entier/double/absent, Unicode é/emoji, CDATA, insertion et print/relecture exacts, code 0. La paire TinyXML2 exacte doit aussi lier et fonctionner indépendamment ; relever ressources et version, aucun document utilisateur ni test de vulnérabilité.
 
 - [ ] ⚪ **PCRE2** — Préparer le [témoin Unicode](sdk-llvm22.md#-pcre2-statique-1050--unicode-sans-jit) D/R : captures et offsets 8/16/32, groupes POSIX, non-correspondance normale, CONFIG_UNICODE=1 et CONFIG_JIT=0. Attendre code 0, relever temps/mémoire et version ; aucun JIT, test adversarial ou donnée utilisateur.
 
