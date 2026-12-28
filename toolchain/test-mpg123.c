@@ -37,6 +37,6 @@ int main(void)
     mpg123_exit();
     printf("rate=%ld channels=%d encoding=%d decoded=%zu peak=%d status=%d\n",
            rate, channels, encoding, total, peak, rc);
-    return !(total && rate == 48000 && channels == 1 && peak <= 1 &&
+    return !(total == 19200 && rate == 48000 && channels == 1 && peak == 0 &&
              (rc == MPG123_DONE || rc == MPG123_NEED_MORE));
 }
