@@ -1,0 +1,13 @@
+{
+  "version": "1.17.0",
+  "commit": "6df3ec34557879fff673706f4a1d9fbd0f3a6f0e",
+  "tag": "82615ff0733cd4063838c352bc2e2ab225f37ade",
+  "tag_signature_fingerprint": "8DA70C3B2338B012BAB30EE51C1C1A9A2A45D4D4",
+  "url": "https://codeload.github.com/webmproject/libvpx/tar.gz/6df3ec34557879fff673706f4a1d9fbd0f3a6f0e",
+  "sha256": "073bd6202e4c55c8cb759abbb123aecd4cc8d99f52ba27af790178cfb1108423",
+  "license_sha256": "8267348d5af1262c11d1a08de2f5afc77457755f1ac658627dd9acf71011d615",
+  "patents_sha256": "cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c",
+  "authors_sha256": "8a98b560e5314713550e6d3ba2d8acf3ef54dfc870fc448bef08a7c57648a0bd",
+  "patch_sha256": "4f993cffe86a4dbc6de9ed6b130a9a5ccf17d85f0ed6a82f3f3604e61928ead4",
+  "sdk_manifest_sha256": "b2f48b4a4f3d4b1f959f5aca2445924d5a06b8fe0ce699a944384095112b52c1"
+}
