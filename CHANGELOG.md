@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.106 | Dernière mise à jour : 2026-12-28 19:24 (Europe/Paris)
+> Version : 1.107 | Dernière mise à jour : 2026-12-28 20:07 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [CPython chemins explicites](docs/sdk-llvm22.md#-chemins-pyconfig-explicites-552) : PyConfig isolé complet conserve ses six sorties sans sonde venv facultative, comportement normal et erreurs inchangés ; nouveau paquet c9cef58 H/D/R et relocation, aucune promotion, #357 et #554 restent distincts.
 - [MariaDB 3.4.12](docs/network-contract.md#-repack-des-en-têtes-et-qualification-avc-550) : deux conventions d’en-têtes, repack sans rebuild, reliaison c9cef58 et SQL/TLS hôte isolé (commit/rollback, requête paramétrée, compression et refus TLS), aucun test console.
 - [Contrat des ouvertures relatives](docs/volumes.md#-ouverture-relative-et-confinement) : wrappers `*at` de compatibilité non assimilables à un confinement natif, capacité à laisser désactivée sans primitive attestée.
 - [libavif 1.4.2](docs/sdk-llvm22.md#-libavif-statique-142--image-av1) : AVIF statique, profils full et decode sans AOM, mires YUV444 8/10/12 alpha/Exif/XMP et YUV420 originales, H/D/R relocalisés et contraintes exactes ; aucun test console.

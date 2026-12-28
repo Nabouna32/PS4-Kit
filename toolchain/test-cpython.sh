@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 11 ] || { echo "Usage : $0 MODE SDK PREFIX CREATE_FSELF OPENSSL EXPAT SQLITE BZIP2 XZ ZSTD ZLIB_PREFIX" >&2; exit 2; }
+{ [ "$#" = 11 ] || [ "$#" = 12 ]; } || { echo "Usage : $0 MODE SDK PREFIX CREATE_FSELF OPENSSL EXPAT SQLITE BZIP2 XZ ZSTD ZLIB_PREFIX [explicit-paths]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") fself=$4 openssl=$5 expat=$6 sqlite=$7 bzip2=$8 xz=$9 zstd=${10} zlib_root=$(realpath -e "${11}"); zlib="$zlib_root/lib/libz.a"
+path_profile=${12:-core}
+case "$path_profile" in core|explicit-paths) ;; *) exit 2;; esac
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/cpython-profile"
 grep -Fx static-gil-no-dynamic-extensions "$prefix/share/cpython-capability"
@@ -11,6 +13,11 @@ cmp "$runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
 cmp "$toolchain/cpython-3.14.11-fd-check.patch" "$prefix/share/cpython-3.14.11-fd-check.patch"
 grep -Fx "fd-contract $(sha256sum "$runtime/ps4-kit/fd.h" | cut -d' ' -f1)" "$prefix/share/cpython-dependencies.txt"
 grep -Fx "cpython-fd-patch $(sha256sum "$toolchain/cpython-3.14.11-fd-check.patch" | cut -d' ' -f1)" "$prefix/share/cpython-dependencies.txt"
+if [ "$path_profile" = explicit-paths ]; then
+    cmp "$toolchain/cpython-3.14.11-explicit-path.patch" "$prefix/share/cpython-3.14.11-explicit-path.patch"
+    grep -Fx "cpython-path-patch $(sha256sum "$toolchain/cpython-3.14.11-explicit-path.patch" | cut -d' ' -f1)" "$prefix/share/cpython-dependencies.txt"
+    grep -Ex 'cpython-getpath-frozen [0-9a-f]{64}' "$prefix/share/cpython-dependencies.txt"
+fi
 (
     cd "$prefix"
     test -z "$(find . -type l -print -quit)"
@@ -105,4 +112,27 @@ cmake -S "$tmp/consumer" -B "$tmp/build" -G Ninja "${args[@]}" \
 cmake --build "$tmp/build" > "$tmp/cmake.trace" 2>&1 || { cat "$tmp/cmake.trace" >&2; exit 1; }
 trace_check "$tmp/cmake.trace"
 check_binary "$tmp/build/probe"
+if [ "$path_profile" = explicit-paths ]; then
+    "$cc" -std=c17 -Wall -Wextra -Werror "${cflags[@]}" -c "$toolchain/test-cpython-path-runtime.c" -o "$tmp/path.o"
+    "$cc" "$tmp/path.o" -Wl,-t "${libs[@]}" -o "$tmp/path-probe" >"$tmp/path.trace" 2>&1 || { cat "$tmp/path.trace" >&2; exit 1; }
+    trace_check "$tmp/path.trace"
+    if [ "$mode" = host ]; then
+        mkdir -p "$tmp/fixture/app/bin" "$tmp/fixture/app/runtime"
+        printf 'synthetic executable path\n' >"$tmp/fixture/app/bin/runner"
+        chmod 700 "$tmp/fixture/app/bin/runner"
+        printf 'home = %s\n' "$tmp/fixture/app/runtime" >"$tmp/fixture/app/pyvenv.cfg"
+        zip="$prefix/lib/python314.zip"
+        exe="$tmp/fixture/app/bin/runner"
+        root="$tmp/fixture/app/runtime"
+        timeout 40 "$tmp/path-probe" "$zip" "$root" "$exe" "$root" explicit
+        timeout 40 "$tmp/path-probe" "$zip" "$root" "$exe" "$tmp/fixture/app" partial
+        # Un ZIP demandé mais inexistant reste une erreur, sans retour au chemin par défaut.
+        if timeout 40 "$tmp/path-probe" "$tmp/fixture/missing.zip" "$root" "$exe" "$root" explicit >"$tmp/missing.log" 2>&1; then
+            cat "$tmp/missing.log" >&2; exit 1
+        fi
+        grep -F 'CPython path initialization failed' "$tmp/missing.log"
+    else
+        check_binary "$tmp/path-probe"
+    fi
+fi
 echo "CPython $mode : consommation C/C++/CMake qualifiée (aucun test console)."

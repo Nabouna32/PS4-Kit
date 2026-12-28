@@ -1,0 +1,21 @@
+--- a/Modules/getpath.py
++++ b/Modules/getpath.py
+@@ -374,7 +374,17 @@
+ # Calling Py_SetPath() will override venv detection.
+ # Calling Py_SetPythonHome() or setting $PYTHONHOME will override the 'home' key
+ # specified in pyvenv.cfg.
+-if not py_setpath:
++# An isolated embedder that supplied all path outputs and an explicit home
++# does not need optional venv discovery. In particular, do not probe a
++# parent directory only to ignore its result or replace the supplied prefix.
++# Leave normal discovery (including its I/O errors) unchanged otherwise.
++explicit_isolated_paths = (
++    config.get('isolated', 0) and not use_environment and home_was_set
++    and pythonpath_was_set and pythonpath is not None
++    and all((executable, base_executable, prefix, exec_prefix,
++             base_prefix, base_exec_prefix))
++)
++if not py_setpath and not explicit_isolated_paths:
+     try:
+         # prefix2 is just to avoid calculating dirname again later,
+         # as the path in venv_prefix is the more common case.

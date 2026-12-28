@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.81 | Dernière mise à jour : 2026-12-28 18:49 (Europe/Paris)
+> Version : 1.83 | Dernière mise à jour : 2026-12-28 20:07 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -71,7 +71,7 @@ Le [témoin historique commun](../toolchain/historical_sdk_providers.py) conserv
 L'attestation additive établit l'identité des interfaces et archives antérieures, **pas** la qualification d'un paquet non listé ni l'autorisation de passer outre un verrou de recette.
 
 - **Reliaisons acceptées** : les 17 groupes de la première suite et les 37 groupes historiques (LCMS2 commun) ont réellement passé leurs témoins canoniques sur c9cef58 ; les paquets conservent leurs identités d'origine. Le consommateur doit encore reconfigurer, recompiler et vérifier son produit complet sur le nouvel export.
-- **Verrou SDK de test** : TIFF core/riche refuse le nouveau manifeste et n'a pas été relinké. CPython, Xiph, libopusenc (fermeture Xiph), libaom, WavPack, mpg123, SpeexDSP, libavif et le profil FFmpeg riche exigent également le manifeste 1bec123 dans leurs tests/identités. Ils restent intacts et non requalifiés pour c9cef58. Actualiser le contrat par un lot dédié, attestant explicitement la nouvelle combinaison ou reconstruisant un paquet distinct ; ne pas modifier les paquets ni contourner leur refus.
+- **Verrou SDK de test** : TIFF core/riche refuse le nouveau manifeste et n'a pas été relinké. Les anciens paquets CPython, Xiph, libopusenc (fermeture Xiph), libaom, WavPack, mpg123, SpeexDSP, libavif et le profil FFmpeg riche exigent également le manifeste 1bec123 dans leurs tests/identités. Ils restent intacts et non requalifiés pour c9cef58 ; CPython dispose désormais d’un nouveau paquet distinct [qualifié par #552](#-chemins-pyconfig-explicites-552), sans promotion du runtime applicatif. Actualiser le contrat par un lot dédié, attestant explicitement la nouvelle combinaison ou reconstruisant un paquet distinct ; ne pas modifier les paquets ni contourner leur refus.
 - **Verrou SDK de construction** : les recettes LERC, libdeflate, libvpx et MariaDB ont encore une source de construction liée à 1bec123 bien que leurs archives existantes aient été relinkées avec succès. Une nouvelle construction sur c9cef58 exige une requalification de son verrou. Les autres paquets dont seuls les manifestes ont été contrôlés nécessitent les tests pertinents des consommateurs.
 - Les restrictions #357 (FD Orbis) et [essais AVC](videodec2.md) restent indépendantes de cette preuve. Aucun SDK consommateur n'est promu par ce lot.
 
@@ -723,6 +723,14 @@ target_link_libraries(application PRIVATE PS4KitPython::Python)
 ```
 
 L'application définit elle-même le chemin de python314.zip avec PyConfig.module_search_paths_set et PyWideStringList_Append, conserve la politique de permissions et traite les erreurs PyStatus/Py_FinalizeEx. Voir le [témoin C/C++](../toolchain/test-cpython.c). Ne pas intégrer un deuxième runtime, ne pas ajouter de recettes universelles dupliquées et ne pas supposer que le préfixe hôte correspond au chemin d'exécution cible.
+
+### 🔧 Chemins PyConfig explicites (#552)
+
+Le [patch de calcul des chemins](../toolchain/cpython-3.14.11-explicit-path.patch) ne recherche pas de pyvenv.cfg facultatif lorsqu’une configuration isolée, sans environnement, indique explicitement home, module_search_paths_set et les six sorties non vides executable/base_executable, prefix/exec_prefix et base_prefix/base_exec_prefix. Les configurations normales et partielles conservent la découverte amont. Cette correction ne traduit aucune erreur et ne modifie ni permissions ni accès ZIP/FileIO. Un ZIP standard manquant doit toujours échouer.
+
+Le configure exécute les [mocks du calcul](../toolchain/test-cpython-path-config.py), verrouille l’empreinte du patch, et le build atteste aussi l’en-tête gelé getpath.h utilisé par le runtime. Pour ce nouveau paquet, ajouter l’argument final explicite `explicit-paths` à test-cpython.sh (les anciens paquets restent identifiables et immuables). Le [témoin C](../toolchain/test-cpython-path-runtime.c) compare les six sorties et le ZIP demandé, avec une sentinelle venv synthétique ; en hôte il couvre les chemins complets, la découverte partielle conservée et l’échec du ZIP absent. En cible il est lié sans exécution matérielle.
+
+Qualification #552 sur WSL le 28 décembre 2026 : paquet distinct recette f49fe968f05d322519924dc2a3d809554e3bd4ba, SDK cible c9cef58 (manifeste 3c7613403c28191cb3048b694ef16b672512e534385aa51474cf69486c1eeac9). Les trois builds et les trois tests après relocation passent ; hôte C/C++/CMake et témoin des chemins explicites/partiels PASS, ZIP manquant refusé avec diagnostic encodings. Quatre OELF par profil cible et par emplacement (16), sans exécution console. Comparés au précédent paquet #473, les 3606 symboles externes hôte et 3601 par profil cible sont identiques (ensemble nom/type), ZIP bit-à-bit identique. Manifestes SHA-256 : hôte ea894a23215d0ab8cc79e6cd25da8237bd0414944f200cc69aaa6b2e3c48cae4 (296 fichiers), Debug de528381c7c8edcc71ef6744d69089104b97ac826ee294308dcd60d4572326ad (297), Release 8cec5a5048c7b847bb409e8f36fb30cf35fd8f5298d36f4f098cdd4e0079e1be (297). Contrôle natif complet RC0. Le patch et l’en-tête gelé sont attestés dans les trois manifestes, sans prétendre une archive binaire reproductible. Les chemins explicites ne résolvent pas le contrôle FD #357, ni la qualification de uname #554. Aucun paquet actif consommateur modifié.
 
 ### 🧪 Qualification et capacités
 
