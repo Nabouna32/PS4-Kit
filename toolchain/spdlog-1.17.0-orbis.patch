@@ -1,0 +1,41 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -228,9 +228,10 @@
+ # Use fmt package if using external fmt
+ # ---------------------------------------------------------------------------------------
+ if(SPDLOG_FMT_EXTERNAL OR SPDLOG_FMT_EXTERNAL_HO)
+-    if(NOT TARGET fmt::fmt)
+-        find_package(fmt CONFIG REQUIRED)
++    if(NOT IS_ABSOLUTE "${SPDLOG_PS4_KIT_FMT_ROOT}")
++        message(FATAL_ERROR "Préfixe fmt Kit externe explicite requis")
+     endif()
++    find_package(fmt 12.2.1 EXACT CONFIG REQUIRED PATHS "${SPDLOG_PS4_KIT_FMT_ROOT}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+     target_compile_definitions(spdlog PUBLIC SPDLOG_FMT_EXTERNAL)
+     target_compile_definitions(spdlog_header_only INTERFACE SPDLOG_FMT_EXTERNAL)
+ 
+--- a/include/spdlog/details/tcp_client.h
++++ b/include/spdlog/details/tcp_client.h
+@@ -3,6 +3,10 @@
+ 
+ #pragma once
+ 
++#if defined(__ORBIS__)
++#error "spdlog: sink réseau Orbis non qualifié (contrat FD/socket)"
++#endif
++
+ #ifdef _WIN32
+ #error include tcp_client-windows.h instead
+ #endif
+--- a/include/spdlog/details/udp_client.h
++++ b/include/spdlog/details/udp_client.h
+@@ -3,6 +3,10 @@
+ 
+ #pragma once
+ 
++#if defined(__ORBIS__)
++#error "spdlog: sink réseau Orbis non qualifié (contrat FD/socket)"
++#endif
++
+ // Helper RAII over unix udp client socket.
+ // Will throw on construction if the socket creation failed.
+ 
