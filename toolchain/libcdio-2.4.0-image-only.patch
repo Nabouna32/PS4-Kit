@@ -169,24 +169,72 @@
  }
  
  /**
-@@ -965,10 +924,12 @@
- 
-   if (CdIo_last_driver == -1) cdio_init();
- 
--  if (!psz_orig_source || !*psz_orig_source)
--    psz_source = cdio_get_default_device(NULL);
--  else
--    psz_source = strdup(psz_orig_source);
+@@ -961,53 +920,19 @@
+ cdio_open_am (const char *psz_orig_source, driver_id_t driver_id,
+               const char *psz_access_mode)
+ {
+-  char *psz_source;
++  CdIo_t *ret;
 +  if (!psz_orig_source || !*psz_orig_source ||
 +      (driver_id != DRIVER_NRG && driver_id != DRIVER_BINCUE &&
 +       driver_id != DRIVER_CDRDAO))
 +    return NULL;
-+  psz_source = strdup(psz_orig_source);
-+  if (!psz_source) return NULL;
  
-   switch (driver_id) {
-   case DRIVER_UNKNOWN:
-@@ -1042,10 +1003,9 @@
+   if (CdIo_last_driver == -1) cdio_init();
+-
+-  if (!psz_orig_source || !*psz_orig_source)
+-    psz_source = cdio_get_default_device(NULL);
+-  else
+-    psz_source = strdup(psz_orig_source);
+-
+-  switch (driver_id) {
+-  case DRIVER_UNKNOWN:
+-    {
+-      CdIo_t *p_cdio=scan_for_driver(cdio_drivers,
+-                                     psz_source, psz_access_mode);
+-      free(psz_source);
+-      return p_cdio;
+-    }
+-  case DRIVER_DEVICE:
+-    {
+-      /* Scan for a driver. */
+-      CdIo_t *ret = cdio_open_am_cd(psz_source, psz_access_mode);
+-      free(psz_source);
+-      return ret;
+-    }
+-    break;
+-  case DRIVER_AIX:
+-  case DRIVER_FREEBSD:
+-  case DRIVER_LINUX:
+-  case DRIVER_NETBSD:
+-  case DRIVER_SOLARIS:
+-  case DRIVER_WIN32:
+-  case DRIVER_OSX:
+-  case DRIVER_NRG:
+-  case DRIVER_BINCUE:
+-  case DRIVER_CDRDAO:
+-    if ((*CdIo_all_drivers[driver_id].have_driver)()) {
+-      CdIo_t *ret =
+-        (*CdIo_all_drivers[driver_id].driver_open_am)(psz_source,
+-                                                      psz_access_mode);
+-      if (ret) ret->driver_id = driver_id;
+-      free(psz_source);
+-      return ret;
+-    }
+-  }
+-
+-  free(psz_source);
+-  return NULL;
++  if (!(*CdIo_all_drivers[driver_id].have_driver)())
++    return NULL;
++  ret = (*CdIo_all_drivers[driver_id].driver_open_am)(psz_orig_source,
++                                                    psz_access_mode);
++  if (ret) ret->driver_id = driver_id;
++  return ret;
+ }
+ 
+ 
+@@ -1042,10 +967,9 @@
  CdIo_t *
  cdio_open_am_cd (const char *psz_source, const char *psz_access_mode)
  {
