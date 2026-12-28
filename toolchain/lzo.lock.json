@@ -1,0 +1,11 @@
+{
+  "version": "2.10",
+  "url": "https://www.oberhumer.com/opensource/lzo/download/lzo-2.10.tar.gz",
+  "sha1_official": "4924676a9bae5db58ef129dc1cebce3baa3c4b5d",
+  "sha256": "c0f892943208266f9b6543b3ae308fab6284c5c90e627931446fb49b4221a072",
+  "license_sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+  "upstream_patch_url": "https://www.oberhumer.com/opensource/lzo/",
+  "upstream_patch_sha256": "e4267ec881724191c66c57113582a74ff7303f1e2690389ad74752357eb9d586",
+  "cmake_patch_sha256": "3e353d5ae073c8107d4863ba2017db7d07420553318fb4c19e200bf0f07b0a5c",
+  "provenance": "Official HTTPS archive; published SHA1 matches, SHA256 recorded. No detached signature provided. Upstream product patch by XananasX7 and David Korczynski published on official page; no vulnerability fixture."
+}
