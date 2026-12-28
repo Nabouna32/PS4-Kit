@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.94 | Dernière mise à jour : 2026-12-28 05:18 (Europe/Paris)
+> Version : 1.95 | Dernière mise à jour : 2026-12-28 05:34 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -81,6 +81,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **Zstandard** — Préparer les [sondes C et C++](sdk-llvm22.md), lancer en Debug/Release. Attendre 0 pour compression/décompression, streaming deux workers, erreur de capacité, troncature/checksum et dictionnaire (refus sans celui-ci). Relever erreurs, durée et ressources, sans assimiler liaison à vraie exécution.
 - [ ] ⚪ **liblzma** — Préparer les [sondes C et C++](sdk-llvm22.md) et lancer en Debug/Release. Attendre 0 pour compression/décompression, refus des entrées invalides et limitations mémoire, réinitialisations multithread. Relever les erreurs et la durée ; distinguer lien et vraie exécution.
 - [ ] ⚪ **Pixels** — Exécuter [les 16 conversions](../toolchain/test-pixels.c) en debug et release. Attendre un retour nul, des marges intactes et le refus des chevauchements ([#249](https://github.com/Nabouna32/PS4-Kit/issues/249)).
+- [ ] ⚪ **Audio Xiph** — Lancer les [témoins mémoire Opus/Vorbis/FLAC](integration.md#-audio-xiph-statique-hdr) D/R : Ogg Opus 3528 échantillons après lookahead, Vorbis 3840, tags/seek et énergie non nulle ; FLAC natif/Ogg 3840 PCM exacts et FLAC++ verify, code 0 attendu. Noter profil, version et résultat. Aucun réseau ni média utilisateur.
 - [ ] ⚪ **Mixage** — Exécuter [les 131 blocs et cas limites](../toolchain/test-audio-mix.c). Vérifier l’égalité avec la référence et mesurer séparément le coût CPU ([#251](https://github.com/Nabouna32/PS4-Kit/issues/251)).
 - [ ] ⚪ **Conversion PCM** — Lancer [le contrôle S16 et F32](../toolchain/test-pcm.c) dans les deux modes. Attendre un code nul pour 65 536 allers-retours, les demi-pas, le raccordement au mixeur et les refus sans écriture ([#254](https://github.com/Nabouna32/PS4-Kit/issues/254)).
 - [ ] ⚪ **AudioOut** — Pour chaque sortie disponible (HDMI, casque, manette), lire un signal stéréo puis multicanal si proposé. Relever canaux, fréquence et latence. Contrôler la cadence, les sous-alimentations et la reprise après changement de sortie selon le [guide audio](audio.md) ([#214](https://github.com/Nabouna32/PS4-Kit/issues/214)).
