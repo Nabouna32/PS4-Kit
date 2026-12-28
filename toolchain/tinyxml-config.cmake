@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+get_filename_component(_tiny_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." REALPATH)
+file(STRINGS "${_tiny_prefix}/share/tinyxml-profile" _tiny_mode)
+if(_tiny_mode STREQUAL "host" AND NOT CMAKE_CROSSCOMPILING)
+  set(_tiny_config RELEASE)
+elseif(_tiny_mode MATCHES "^(debug|release)$" AND CMAKE_CROSSCOMPILING)
+  string(TOLOWER "${CMAKE_BUILD_TYPE}" _tiny_build)
+  if(NOT _tiny_build STREQUAL _tiny_mode)
+    message(FATAL_ERROR "Profil TinyXML legacy différent")
+  endif()
+  string(TOUPPER "${_tiny_mode}" _tiny_config)
+else()
+  message(FATAL_ERROR "Profil TinyXML legacy incompatible")
+endif()
+if(TARGET tinyxml::tinyxml)
+  get_target_property(_tiny_location tinyxml::tinyxml IMPORTED_LOCATION_${_tiny_config})
+  if(NOT _tiny_location STREQUAL "${_tiny_prefix}/lib/libtinyxml.a")
+    message(FATAL_ERROR "Fournisseur TinyXML concurrent")
+  endif()
+else()
+  add_library(tinyxml::tinyxml STATIC IMPORTED)
+  set_target_properties(tinyxml::tinyxml PROPERTIES
+    IMPORTED_CONFIGURATIONS "${_tiny_config}"
+    IMPORTED_LOCATION_${_tiny_config} "${_tiny_prefix}/lib/libtinyxml.a"
+    INTERFACE_INCLUDE_DIRECTORIES "${_tiny_prefix}/include"
+    INTERFACE_COMPILE_FEATURES cxx_std_17)
+endif()
+set(${CMAKE_FIND_PACKAGE_NAME}_FOUND TRUE)
+set(tinyxml_VERSION "2.6.2")
+set(tinyxml_ARCHIVE_VERSION "2.6.2_2")
