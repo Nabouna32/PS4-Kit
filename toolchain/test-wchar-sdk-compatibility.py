@@ -7,9 +7,9 @@ import subprocess
 import sys
 
 toolchain = Path(__file__).resolve().parent
-if len(sys.argv) != 5:
-    raise SystemExit("Usage: test-wchar-sdk-compatibility.py OLD_SDK NEW_SDK PACKAGES_ROOT CREATE_FSELF")
-old, sdk, root, fself = (Path(arg).resolve(strict=True) for arg in sys.argv[1:])
+if len(sys.argv) not in (5,6) or (len(sys.argv)==6 and sys.argv[5] != "--archives-only"):
+    raise SystemExit("Usage: test-wchar-sdk-compatibility.py OLD_SDK NEW_SDK PACKAGES_ROOT CREATE_FSELF [--archives-only]")
+old, sdk, root, fself = (Path(arg).resolve(strict=True) for arg in sys.argv[1:5])
 subprocess.run([sys.executable, "-B", str(toolchain / "verify-wchar-sdk-compatibility.py"),
                 str(old), str(sdk), str(root)], check=True)
 lock = json.loads((toolchain / "wchar-sdk-compatibility.json").read_text())
@@ -32,6 +32,13 @@ for mode in ("debug", "release"):
     def p(package, subprefix=None):
         return prefix(package, mode, subprefix)
 
+    test("lz4", p("lz4"), fself)
+    archive_deps = (sdk, p("bzip2"), p("liblzma"), p("zstd"), p("expat"), p("openssl"))
+    test("libarchive", p("libarchive"), fself, *archive_deps)
+    test("libarchive", p("libarchive-lz4"), fself, *archive_deps, p("lz4"))
+    if len(sys.argv) == 6:
+        continue
+
     for name in ("bzip2", "expat", "sqlite", "openssl", "brotli", "nghttp2",
                  "zstd", "libxml2", "dav1d", "libpng", "fribidi", "libunibreak",
                  "pugixml", "libudfread", "liblzma", "libdvdread", "libplist"):
@@ -52,4 +59,5 @@ for mode in ("debug", "release"):
     test("fontconfig", fc, ft, ep, fself, hb, sdk, bz, png, br)
     test("libass", p("libass"), fself, ft, ep, hb, sdk, bz, png, br, fc, p("fribidi"), p("libunibreak"))
     test("libbluray", p("libbluray-rich"), p("libudfread"), ft, fc, ep, p("libxml2"), fself, hb, bz, png, br)
-print("Fournisseurs intacts : reliaisons Debug et Release PASS")
+print("Archives intactes : reliaisons Debug et Release PASS" if len(sys.argv) == 6
+      else "Fournisseurs intacts : reliaisons Debug et Release PASS")
