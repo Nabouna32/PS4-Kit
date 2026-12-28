@@ -21,7 +21,7 @@ done
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 case "$mode" in
- host) unset PS4_KIT_MODE; cc=clang-22; cxx=clang++-22; args=(-DCMAKE_C_COMPILER=clang-22 -DCMAKE_CXX_COMPILER=clang++-22);;
+ host) unset PS4_KIT_MODE; cc=clang-22; cxx=clang++-22; args=(-DCMAKE_C_COMPILER=clang-22);;
  debug|release) export PS4_KIT_MODE="$mode"; cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}");;
  *) exit 2;;
 esac
