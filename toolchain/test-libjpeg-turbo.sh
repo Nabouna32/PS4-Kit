@@ -22,22 +22,38 @@ case "$mode" in
  *) exit 2;;
 esac
 check() {
-    local trace=$1 exe=$2 name selected
-    for name in jpeg turbojpeg; do
+    local trace=$1 exe=$2 profile=${3:-both} name selected
+    local names=(jpeg turbojpeg)
+    case "$profile" in
+      jpeg) names=(jpeg);;
+      turbo) names=(turbojpeg);;
+    esac
+    for name in "${names[@]}"; do
         selected=$(grep -m1 -E "/lib$name[.]a(\\(|$)" "$trace" | sed 's/(.*$//')
         test "$(realpath "$selected")" = "$prefix/lib/lib$name.a"
     done
+    if [ "$profile" = jpeg ]; then
+        if grep -Eq '/lib(z|turbojpeg)[.]a(\(|$)' "$trace"; then
+            echo "Dépendance JPEG inattendue" >&2; return 1
+        fi
+    else
     selected=$(grep -m1 -E '/libz[.]a(\(|$)' "$trace" | sed 's/(.*$//')
     test "$(realpath "$selected")" = "$zlib/lib/libz.a"
+    fi
+    if [ "$profile" = turbo ] && grep -Eq '/libjpeg[.]a(\(|$)' "$trace"; then
+        echo "Archive JPEG externe inutile au profil TurboJPEG" >&2; return 1
+    fi
     if [ "$mode" = host ]; then
         local path="$tmp/$(basename "$exe")"
         unset JSIMD_FORCESSE2 JSIMD_FORCESSE JSIMD_FORCEMMX JSIMD_FORCE3DNOW JSIMD_FORCENONE
         "$exe" "$path-default.png"
         JSIMD_FORCENONE=1 "$exe" "$path-scalar.png"
         JSIMD_FORCESSE2=1 "$exe" "$path-sse2.png"
+        if [ "$profile" != jpeg ]; then
         cmp "$path-default.png" "$path-scalar.png"
         cmp "$path-default.png" "$path-sse2.png"
         printf '%s  %s\n' c88c71db597432bb86efb1f02b64f25fd3a920b545c8b3b1b0b353c5eabb530d "$path-default.png" | sha256sum -c -
+        fi
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$exe" -out="$exe.oelf" --eboot "$exe.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$exe.oelf" -P "$sdk/cmake/check-oelf.cmake"
@@ -50,6 +66,16 @@ read -r -a libs <<< "$(pkg-config --static --libs libjpeg libturbojpeg)"
 check "$tmp/c.trace" "$tmp/c"
 "$cxx" -std=c++17 -Wall -Wextra -Werror "${cflags[@]}" -x c++ "$toolchain/test-libjpeg-turbo.c" -Wl,-t "${libs[@]}" -o "$tmp/cxx" >"$tmp/cxx.trace" 2>&1 || { cat "$tmp/cxx.trace"; exit 1; }
 check "$tmp/cxx.trace" "$tmp/cxx"
+for profile in jpeg turbo; do
+    case "$profile" in
+      jpeg) package=libjpeg; define=PS4KIT_JPEG_ONLY;;
+      turbo) package=libturbojpeg; define=PS4KIT_TURBO_ONLY;;
+    esac
+    read -r -a cflags <<< "$(pkg-config --static --cflags "$package")"
+    read -r -a libs <<< "$(pkg-config --static --libs "$package")"
+    "$cc" -std=c17 -Wall -Wextra -Werror "-D$define" "${cflags[@]}" "$toolchain/test-libjpeg-turbo.c" -Wl,-t "${libs[@]}" -o "$tmp/$profile" >"$tmp/$profile.trace" 2>&1 || { cat "$tmp/$profile.trace"; exit 1; }
+    check "$tmp/$profile.trace" "$tmp/$profile" "$profile"
+done
 mkdir "$tmp/consumer"
 cp "$toolchain/test-libjpeg-turbo.c" "$tmp/consumer/"
 cat >"$tmp/consumer/CMakeLists.txt" <<'CMAKE'

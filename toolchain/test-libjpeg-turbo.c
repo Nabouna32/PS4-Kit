@@ -9,6 +9,7 @@
 #define WIDTH 24
 #define HEIGHT 16
 #define N (WIDTH * HEIGHT)
+#if !defined(PS4KIT_TURBO_ONLY)
 static int classic(int arithmetic)
 {
     struct jpeg_compress_struct c;
@@ -50,6 +51,8 @@ static int classic(int arithmetic)
     for (unsigned i = 0; i < N; ++i) CHECK(abs((int)source[i] - (int)restored[i]) <= 2);
     return 0;
 }
+#endif
+#if !defined(PS4KIT_JPEG_ONLY)
 static int lossless(int precision)
 {
     unsigned char source8[N], out8[N], *encoded = NULL;
@@ -88,6 +91,29 @@ static int lossless(int precision)
     printf("TurboJPEG sans perte %d bits : %lu octets, pixels exacts\n", precision, (unsigned long)bytes);
     return 0;
 }
+static int lossy_color(void)
+{
+    unsigned char source[N * 3], restored[N * 3], *encoded = NULL;
+    for (unsigned i = 0; i < N; ++i) {
+        source[3 * i] = (unsigned char)(35 + i % WIDTH * 7);
+        source[3 * i + 1] = (unsigned char)(42 + i / WIDTH * 9);
+        source[3 * i + 2] = (unsigned char)(60 + i % WIDTH * 3);
+    }
+    tjhandle c = tj3Init(TJINIT_COMPRESS), d = tj3Init(TJINIT_DECOMPRESS);
+    CHECK(c && d);
+    CHECK(tj3Set(c, TJPARAM_QUALITY, 100) == 0);
+    CHECK(tj3Set(c, TJPARAM_SUBSAMP, TJSAMP_444) == 0);
+    size_t bytes = 0;
+    CHECK(tj3Compress8(c, source, WIDTH, 0, HEIGHT, TJPF_RGB, &encoded, &bytes) == 0);
+    CHECK(tj3DecompressHeader(d, encoded, bytes) == 0);
+    CHECK(tj3Get(d, TJPARAM_JPEGWIDTH) == WIDTH && tj3Get(d, TJPARAM_JPEGHEIGHT) == HEIGHT);
+    CHECK(tj3Get(d, TJPARAM_PRECISION) == 8 && tj3Get(d, TJPARAM_LOSSLESS) == 0);
+    CHECK(tj3Decompress8(d, encoded, bytes, restored, 0, TJPF_RGB) == 0);
+    for (unsigned i = 0; i < N * 3; ++i) CHECK(abs((int)source[i] - (int)restored[i]) <= 5);
+    tj3Free(encoded);
+    tj3Destroy(c); tj3Destroy(d);
+    return 0;
+}
 static int png(const char *path)
 {
     unsigned char source[N * 3];
@@ -107,14 +133,21 @@ static int png(const char *path)
     tj3Destroy(write); tj3Destroy(read);
     return 0;
 }
+#endif
 int main(int argc, char **argv)
 {
     CHECK(argc == 2);
+    (void)argv;
     CHECK(JPEG_LIB_VERSION == 62);
     CHECK(TURBOJPEG_VERSION_NUMBER == 3002000 && LIBJPEG_TURBO_VERSION_NUMBER == 3002002);
+#if !defined(PS4KIT_TURBO_ONLY)
     CHECK(classic(0) == 0 && classic(1) == 0);
+#endif
+#if !defined(PS4KIT_JPEG_ONLY)
+    CHECK(lossy_color() == 0);
     CHECK(lossless(8) == 0 && lossless(12) == 0 && lossless(16) == 0);
     CHECK(png(argv[1]) == 0);
-    puts("JPEG v6b Huffman/arithmetic, TurboJPEG 8/12/16 lossless et PNG RGB : PASS");
+#endif
+    puts("Profil JPEG/TurboJPEG : PASS");
     return 0;
 }
