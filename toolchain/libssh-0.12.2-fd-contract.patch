@@ -1,0 +1,150 @@
+--- a/src/socket.c
++++ b/src/socket.c
+@@ -38,6 +38,15 @@
+ };
+ #endif
+ #else /* _WIN32 */
++/* Le helper Kit est en C99 ; limiter la règle de style C90 à libssh. */
++#if defined(__GNUC__)
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wdeclaration-after-statement"
++#endif
++#include <ps4-kit/fd.h>
++#if defined(__GNUC__)
++#pragma GCC diagnostic pop
++#endif
+ #include <fcntl.h>
+ #include <sys/types.h>
+ #include <sys/wait.h>
+@@ -504,6 +513,9 @@
+     struct sockaddr_un sunaddr;
+     char err_msg[SSH_ERRNO_MSG_MAX] = {0};
+     socket_t fd;
++#ifndef _WIN32
++    int close_error = 0;
++#endif
+     sunaddr.sun_family = AF_UNIX;
+     snprintf(sunaddr.sun_path, sizeof(sunaddr.sun_path), "%s", path);
+ 
+@@ -516,11 +528,10 @@
+     }
+ 
+ #ifndef _WIN32
+-    if (fcntl(fd, F_SETFD, 1) == -1) {
++    if (ps4_kit_fd_prepare_new(fd, -1, &close_error) < 0) {
+         ssh_set_error(s->session, SSH_FATAL,
+-                      "Error from fcntl(fd, F_SETFD, 1): %s",
+-                      ssh_strerror(errno, err_msg, SSH_ERRNO_MSG_MAX));
+-        CLOSE_SOCKET(fd);
++                      "Cannot prove Unix socket non-inheritance: %s (close=%d)",
++                      ssh_strerror(errno, err_msg, SSH_ERRNO_MSG_MAX), close_error);
+         return SSH_ERROR;
+     }
+ #endif
+@@ -1084,30 +1095,14 @@
+ }
+ 
+ #else /* _WIN32 */
+-static int ssh_socket_set_block_mode(socket_t fd, bool nonblocking)
+-{
+-    int flags = fcntl(fd, F_GETFL);
+-    int actual;
+-    if (flags < 0) return -1;
+-    flags = nonblocking ? flags | O_NONBLOCK : flags & ~O_NONBLOCK;
+-    if (fcntl(fd, F_SETFL, flags) < 0) return -1;
+-    actual = fcntl(fd, F_GETFL);
+-    if (actual < 0) return -1;
+-    if (!!(actual & O_NONBLOCK) != nonblocking) {
+-        errno = EIO;
+-        return -1;
+-    }
+-    return 0;
+-}
+-
+ int ssh_socket_set_nonblocking(socket_t fd)
+ {
+-    return ssh_socket_set_block_mode(fd, true);
++    return ps4_kit_fd_set_nonblocking(fd, 1);
+ }
+ 
+ int ssh_socket_set_blocking(socket_t fd)
+ {
+-    return ssh_socket_set_block_mode(fd, false);
++    return ps4_kit_fd_set_nonblocking(fd, 0);
+ }
+ #endif /* _WIN32 */
+ 
+--- a/src/connect.c
++++ b/src/connect.c
+@@ -69,6 +69,15 @@
+ 
+ #else /* _WIN32 */
+ 
++/* Le helper Kit est en C99 ; limiter la règle de style C90 à libssh. */
++#if defined(__GNUC__)
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wdeclaration-after-statement"
++#endif
++#include <ps4-kit/fd.h>
++#if defined(__GNUC__)
++#pragma GCC diagnostic pop
++#endif
+ #include <netdb.h>
+ #include <sys/socket.h>
+ #include <sys/select.h>
+@@ -205,6 +214,9 @@
+ 
+     for (itr = ai; itr != NULL; itr = itr->ai_next) {
+         char err_msg[SSH_ERRNO_MSG_MAX] = {0};
++#ifndef _WIN32
++        int close_error = 0;
++#endif
+         /* create socket */
+         s = socket(itr->ai_family, itr->ai_socktype, itr->ai_protocol);
+         if (s < 0) {
+@@ -214,6 +226,16 @@
+             continue;
+         }
+ 
++#ifndef _WIN32
++        if (ps4_kit_fd_prepare_new(s, 1, &close_error) < 0) {
++            ssh_set_error(session, SSH_FATAL,
++                          "Cannot prove new TCP socket flags: %s (close=%d)",
++                          ssh_strerror(errno, err_msg, SSH_ERRNO_MSG_MAX), close_error);
++            s = -1;
++            continue;
++        }
++#endif
++
+         if (bind_addr) {
+             struct addrinfo *bind_ai = NULL;
+             struct addrinfo *bind_itr = NULL;
+@@ -260,6 +282,7 @@
+             }
+         }
+ 
++#ifdef _WIN32
+         rc = ssh_socket_set_nonblocking(s);
+         if (rc < 0) {
+             ssh_set_error(session, SSH_FATAL,
+@@ -269,6 +292,7 @@
+             s = -1;
+             continue;
+         }
++#endif
+ 
+         if (session->opts.nodelay) {
+             /* For winsock, socket options are only effective before connect */
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -109,6 +109,10 @@
+ add_subdirectory(doc)
+ add_subdirectory(include)
+ add_subdirectory(src)
++if(NOT IS_DIRECTORY "${PS4_KIT_RUNTIME_INCLUDE}")
++  message(FATAL_ERROR "PS4-Kit FD contract source required")
++endif()
++target_include_directories(ssh PRIVATE "${PS4_KIT_RUNTIME_INCLUDE}")
+ if(LIBSSH_ORBIS)
+   target_link_libraries(ssh PRIVATE SceNet)
+ endif()

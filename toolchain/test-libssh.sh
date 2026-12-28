@@ -5,6 +5,7 @@ set -Eeuo pipefail
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") ssl=$(realpath -e "$4") zlib=$(realpath -e "$5") fself=$6
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/libssh-profile"
+cmp "$toolchain/../runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
 (cd "$prefix"; sha256sum --quiet -c share/libssh-artifacts.sha256)
 (cd "$ssl"; sha256sum --quiet -c share/openssl-artifacts.sha256)
 test "$(sha256sum "$ssl/share/openssl-artifacts.sha256"|cut -d' ' -f1)" = "$(cat "$prefix/share/libssh-openssl.sha256")"
@@ -43,7 +44,7 @@ check() {
 for lang in c cpp; do
     driver=$cc; std=c17; xlang=c
     if [ "$lang" = cpp ]; then driver=$cxx; std=c++20; xlang=c++; fi
-    "$driver" -std="$std" -Wall -Wextra -Werror -x "$xlang" "${cflags[@]}" -c "$toolchain/test-libssh.c" -o "$tmp/$lang.o"
+    "$driver" -std="$std" -Wall -Wextra -Werror -x "$xlang" -I"$prefix/share" "${cflags[@]}" -c "$toolchain/test-libssh.c" -o "$tmp/$lang.o"
     "$driver" "$tmp/$lang.o" -Wl,-t "${libs[@]}" -o "$tmp/$lang" > "$tmp/$lang.trace" 2>&1 || { cat "$tmp/$lang.trace"; exit 1; }
     check "$tmp/$lang.trace" "$tmp/$lang"
 done
@@ -55,6 +56,7 @@ project(libssh_consumer C)
 find_package(libssh 0.12.2 EXACT CONFIG REQUIRED PATHS "${LIBSSH_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
 add_executable(probe probe.c)
 target_link_libraries(probe PRIVATE ssh::ssh)
+target_include_directories(probe PRIVATE "${LIBSSH_PREFIX}/share")
 target_link_options(probe PRIVATE -Wl,-t)
 CMAKE
 cmake -G Ninja -S "$tmp/consumer" -B "$tmp/build" "${args[@]}" "-DLIBSSH_PREFIX=$prefix" "-DLIBSSH_OPENSSL_ROOT=$ssl" "-DLIBSSH_ZLIB_ROOT=$zlib"
