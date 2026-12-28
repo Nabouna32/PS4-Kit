@@ -1,6 +1,6 @@
 # 💾 Volumes visibles et capacité disponible
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-27 12:00 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-28 18:52 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -31,6 +31,17 @@ La sonde utilise deux descripteurs successifs et ne consulte jamais la capacité
 3. Ne publier le nouveau relevé que sur succès. Un chemin absent ou non répertoire est ignoré. Une mesure incomplète renvoie un errno positif et un compteur nul. Garder la liste précédente comme historique périmé. Ne jamais en déduire une éjection, un changement confirmé ou une capacité actuelle.
 4. Utiliser available_bytes, calculé avec f_bavail et f_frsize après vérification des bornes. Zéro octet est distinct d’une erreur. Comparer à la taille prévue. La capacité ne réserve aucun octet et ne donne aucun droit d’écriture.
 5. Sur erreur de lecture en cours, interrompre le lecteur et fermer son descripteur une fois. Refaire un relevé complet avant toute réouverture. Une reconnexion au même chemin peut correspondre à un autre support. Ne pas reprendre automatiquement un ancien décalage.
+
+## 🔒 Ouverture relative et confinement
+
+> [!WARNING]
+> La couche de compatibilité `*at` du Kit ne constitue pas un mécanisme de confinement. Une application qui exige que chaque ouverture reste attachée atomiquement à un répertoire autorisé doit refuser l'opération tant qu'une primitive Orbis appropriée et sa sémantique ne sont pas attestées.
+
+Le [runtime fichiers](../runtime/ps4_fileat.cpp) implémente `openat` et `fstatat` via les wrappers de [ps4_kit_app](../toolchain/application.cmake). La table associe le descripteur au nom du répertoire lors de son ouverture ; les composants sont normalisés lexicalement, puis un chemin absolu est transmis à `open`, `stat` ou `lstat`. `AT_SYMLINK_NOFOLLOW` sélectionne `lstat` sur ce chemin, et non une primitive native attachée à ce descripteur. Un changement de nom ou du chemin après ouverture du répertoire n'est pas protégé par ce contrat. Les opérations `realpath` et `readlink` sont elles aussi des adaptations : leur présence ne certifie pas une résolution physique complète.
+
+Audit hors console le 28 décembre 2026 (export c9cef58, manifeste `3c7613403c28191cb3048b694ef16b672512e534385aa51474cf69486c1eeac9`) : le code documente les limites ENOSYS de la libc ; les exports dynamiques vérifiés de libkernel, libScePosix et libSceLibcInternal ne montrent pas `openat`, `fstatat` ni un équivalent `sceKernelOpenAt`. Libkernel expose notamment `lstat`, `sceKernelOpen` et `sceKernelFstat` ; libc.a possède des symboles `openat` et `fstatat` sans garantie native. Les constantes `O_NOFOLLOW`, `O_DIRECTORY` et `AT_SYMLINK_NOFOLLOW` présentes dans les en-têtes ne prouvent pas leur sémantique sur le matériel. L'hypothèse historique d'absence de liens ne suffit pas à garantir l'accès au répertoire initial, notamment pour une couche virtuelle ou un volume changeant.
+
+Ne pas substituer une normalisation de chaîne, une séquence de stat/lstat, ou la vérification du fichier final à cette garantie. Les chemins physiques choisis et contrôlés par l'application sont un contrat différent de la résolution de noms non fiables fournis par un document/index externe. SQLite refuse déjà l'option explicite `SQLITE_OPEN_NOFOLLOW` de son VFS Orbis lorsque les parents ne peuvent pas être attestés ; voir [son contrat](sdk-llvm22.md). Aucun test réel, aucune API nouvelle et aucun contournement des permissions. La future qualification nécessite d'abord une primitive autorisée dont le contrat garantit une résolution relative confinée.
 
 ## 🧪 Validation #215
 

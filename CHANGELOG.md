@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.104 | Dernière mise à jour : 2026-12-28 18:49 (Europe/Paris)
+> Version : 1.105 | Dernière mise à jour : 2026-12-28 18:52 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [Contrat des ouvertures relatives](docs/volumes.md#-ouverture-relative-et-confinement) : wrappers `*at` de compatibilité non assimilables à un confinement natif, capacité à laisser désactivée sans primitive attestée.
 - [libavif 1.4.2](docs/sdk-llvm22.md#-libavif-statique-142--image-av1) : AVIF statique, profils full et decode sans AOM, mires YUV444 8/10/12 alpha/Exif/XMP et YUV420 originales, H/D/R relocalisés et contraintes exactes ; aucun test console.
 - [Compatibilité historique AVC](docs/sdk-llvm22.md#-extension-des-reliaisons-historiques-545) : 166 manifestes intègres, 37 groupes D/R relinkés (236 contrôles OELF), JSON en-têtes et témoins historiques exacts, aucun retag ni promotion.
 - [FFmpeg 9.1 riche LGPL3](docs/video-codecs.md#-profil-riche-lgpl3) : fournisseurs statiques explicites, AV1/VP8/VP9/Opus/Vorbis et SoXR hôte sur témoins synthétiques, filtres ASS déclarés, H/D/R relocalisés ; aucun test console.

@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.22 | Dernière mise à jour : 2026-12-28 18:15 (Europe/Paris)
+> Version : 1.23 | Dernière mise à jour : 2026-12-28 18:52 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -127,6 +127,8 @@ add_executable(app main.cpp)
 ps4_kit_link_mesa(app)
 ps4_kit_app(app)
 ```
+
+Les wrappers fichiers `*at` ne garantissent pas le [confinement relatif à un descripteur](volumes.md#-ouverture-relative-et-confinement).
 
 Le runtime de base et le démarrage sont automatiques. Utiliser `ps4_kit_add_eboot(app)` seul pour une conversion minimale. `ps4_kit_app` ajoute les extensions de fichiers, réseau et diagnostics puis demande cette conversion. Pour les partages, définir PS4_KIT_NETFS=ON et PS4_KIT_NETFS_PREFIX sur le préfixe Orbis contenant les en-têtes et archives de libsmb2 et libnfs. Sans ce choix, les partages sont désactivés.
 
