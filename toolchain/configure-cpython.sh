@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: MIT
 # Préparer CPython statique, sans exécuter de programme Orbis.
 set -euo pipefail
-if [ "$#" != 12 ]; then
-    echo "Usage : $0 MODE SDK ARCHIVE BUILD_PYTHON OUTPUT OPENSSL EXPAT SQLITE BZIP2 LZMA ZSTD LIBFFI" >&2
+if [ "$#" != 13 ]; then
+    echo "Usage : $0 MODE SDK ARCHIVE BUILD_PYTHON OUTPUT OPENSSL EXPAT SQLITE BZIP2 LZMA ZSTD LIBFFI ZLIB_PREFIX" >&2
     exit 2
 fi
 mode=$1 sdk=$2 archive=$3 build_python=$4 out=$5
-openssl=$6 expat=$7 sqlite=$8 bzip2=$9 lzma=${10} zstd=${11} ffi=${12}
+openssl=$6 expat=$7 sqlite=$8 bzip2=$9 lzma=${10} zstd=${11} ffi=${12} zlib=${13}
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
-for path in "$sdk" "$archive" "$build_python" "$out" "$openssl" "$expat" "$sqlite" "$bzip2" "$lzma" "$zstd" "$ffi"; do
+for path in "$sdk" "$archive" "$build_python" "$out" "$openssl" "$expat" "$sqlite" "$bzip2" "$lzma" "$zstd" "$ffi" "$zlib"; do
     [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || { echo "Chemin absolu sans espace requis: $path" >&2; exit 2; }
 done
 [ ! -e "$out" ] || { echo "La sortie existe déjà" >&2; exit 2; }
@@ -49,6 +49,10 @@ verify_dep bzip2 "$bzip2" 1.0.8 bzip2
 verify_dep xz "$lzma" 5.8.5 liblzma
 verify_dep zstd "$zstd" 1.6.0 libzstd
 verify_dep libffi "$ffi" 3.8.3 libffi
+bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib" > "$out/zlib-identity"
+grep -Fx 'version 1.4' "$out/zlib-identity"
+cmp "$out/zlib-identity" "$openssl/share/openssl-zlib.identity"
+if [ "$mode" != host ]; then test "$(realpath "$zlib")" = "$(realpath "$sdk")"; fi
 grep -Fx orbis-vfs-identity-v1 "$sqlite/share/sqlite-vfs-contract"
 if [ "$mode" = host ]; then
     grep -Fx callbacks-host "$ffi/share/libffi-capability"
@@ -60,19 +64,14 @@ export py_cv_module__ctypes=n/a
 # Pas de création de processus, d'interface de terminal ou GUI sans contrat cible.
 export py_cv_module__multiprocessing=n/a py_cv_module__posixshmem=n/a py_cv_module__posixsubprocess=n/a
 export py_cv_module__curses=n/a py_cv_module__curses_panel=n/a py_cv_module__dbm=n/a py_cv_module__gdbm=n/a
-export py_cv_module_readline=n/a py_cv_module__tkinter=n/a
+export py_cv_module_readline=n/a py_cv_module__tkinter=n/a py_cv_module__uuid=n/a
 # Aucun module natif dynamique : l'ABI de chargement Orbis n'est pas qualifiée.
 export ac_cv_func_dlopen=no ac_cv_lib_dl_dlopen=no DYNLOADFILE=dynload_stub.o
 if [ "$mode" = host ]; then
     export CC=clang-22 CXX=clang++-22 AR=llvm-ar-22 RANLIB=llvm-ranlib-22
     export CFLAGS="-O2 -g"
     export CPPFLAGS="-DPS4KIT_CPYTHON_FD_CHECK -I$runtime"
-    # La zlib du SDK est une archive Orbis, non exécutable sur l'hôte.
-    host_zlib=$(pkg-config --path zlib)
-    test -f "$host_zlib"
-    mkdir "$out/host-zlib-pc"
-    cp "$host_zlib" "$out/host-zlib-pc/zlib.pc"
-    zlibpc="$out/host-zlib-pc"
+    zlibpc="$zlib/lib/pkgconfig"
 else
     export ac_cv_file__dev_ptmx=no ac_cv_file__dev_ptc=no
     export ac_cv_wchar_t_signed=no
@@ -82,7 +81,7 @@ else
     # ABI wchar_t 16 bits non signé et implémentation pthread des verrous.
     export CPPFLAGS="-DHAVE_BROKEN_POSIX_SEMAPHORES=1 -DPS4KIT_CPYTHON_FD_CHECK -I$runtime"
     export LIBS="-lSceNet"
-    zlibpc="$sdk/lib/pkgconfig"
+    zlibpc="$zlib/lib/pkgconfig"
 fi
 # Les métadonnées des seuls paquets vérifiés sont disponibles, jamais celles de l'hôte.
 export PKG_CONFIG_LIBDIR="$openssl/lib/pkgconfig:$expat/lib/pkgconfig:$sqlite/lib/pkgconfig:$bzip2/lib/pkgconfig:$lzma/lib/pkgconfig:$zstd/lib/pkgconfig:$zlibpc"
@@ -97,11 +96,13 @@ test "$(realpath "$("$PKG_CONFIG" --path zlib)")" = "$zlibpc/zlib.pc"
 if [ "$mode" = host ]; then
     host_zlib_a="$("$PKG_CONFIG" --variable=libdir zlib)/libz.a"
     test -s "$host_zlib_a"
+    test "$(realpath "$host_zlib_a")" = "$(realpath "$zlib/lib/libz.a")"
+    test "$("$PKG_CONFIG" --modversion zlib)" = 1.4
     printf 'zlib-host %s %s\n' "$("$PKG_CONFIG" --modversion zlib)" "$(sha256sum "$host_zlib_a" | cut -d' ' -f1)" >> "$out/dependencies.txt"
 else
-    test "$("$PKG_CONFIG" --modversion zlib)" = 1.3
+    test "$("$PKG_CONFIG" --modversion zlib)" = 1.4
     test -s "$sdk/lib/libz.a"
-    printf 'zlib 1.3 %s\n' "$(sha256sum "$sdk/lib/libz.a" | cut -d' ' -f1)" >> "$out/dependencies.txt"
+    printf 'zlib 1.4 %s\n' "$(sha256sum "$sdk/lib/libz.a" | cut -d' ' -f1)" >> "$out/dependencies.txt"
     printf 'sdk %s\n' "$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)" >> "$out/dependencies.txt"
 fi
 for spec in "openssl:$openssl" "expat:$expat" "sqlite3:$sqlite" "bzip2:$bzip2" "liblzma:$lzma" "libzstd:$zstd"; do
