@@ -11,7 +11,7 @@ if [ "$mode" = host ]; then
     shift
     fixture_args=("$fixture/tiny.tiff" "$fixture/tiny.png" "$fixture/tiny.jxl")
 fi
-ep_args=(); ep_archives=(); ep_pc=
+ep_args=(); ep_archives=(); ep_pc=; asf_flags=(); asf_cmake=OFF
 if [ "$#" != 0 ]; then
     test "$1" = rich
     ep=$(realpath -e "$2")
@@ -23,6 +23,10 @@ if [ "$#" != 0 ]; then
     ep_args=("-DEXIV2_FEATURE_PROFILE=rich" "-DEXIV2_EXPAT_ROOT=$ep")
     ep_archives=("$ep/lib/libexpat.a")
     ep_pc=:"$ep/lib/pkgconfig"
+    if [ -f "$prefix/share/exiv2-0.28.9-asf-metadata.patch" ]; then
+        asf_flags=(-DEXIV2_TEST_ASF_METADATA=1)
+        asf_cmake=ON
+    fi
     if [ "$mode" = host ]; then
         test "$#" = 1
         xmp_source=$(realpath -e "$1")
@@ -32,6 +36,10 @@ if [ "$#" != 0 ]; then
             printf '%s  %s\n' "$sha" "$fixture/$name" | sha256sum -c -
             fixture_args+=("$fixture/$name")
         done
+        if [ "$asf_cmake" = ON ]; then
+            printf '%s  %s\n' 65c86f6f7320578d95b23136cda8aeb4ab0772384dc6377106a16acf395a579f "$fixture/wmv2-wmav2.asf" | sha256sum -c -
+            fixture_args+=("$fixture/wmv2-wmav2.asf")
+        fi
     fi
 elif [ -e "$prefix/share/exiv2-feature-profile" ]; then
     grep -Fx base "$prefix/share/exiv2-feature-profile"
@@ -78,7 +86,7 @@ check() {
     fi
 }
 for std in c++17 c++20; do
-    "$cxx" -std="$std" -Wall -Wextra -Werror "${cflags[@]}" "$toolchain/test-exiv2.cpp" -Wl,-t "${libs[@]}" -o "$tmp/$std" > "$tmp/$std.trace" 2>&1 || { cat "$tmp/$std.trace"; exit 1; }
+    "$cxx" -std="$std" -Wall -Wextra -Werror "${asf_flags[@]}" "${cflags[@]}" "$toolchain/test-exiv2.cpp" -Wl,-t "${libs[@]}" -o "$tmp/$std" > "$tmp/$std.trace" 2>&1 || { cat "$tmp/$std.trace"; exit 1; }
     check "$tmp/$std.trace" "$tmp/$std"
 done
 mkdir "$tmp/consumer"
@@ -91,8 +99,11 @@ add_executable(probe probe.cpp)
 target_compile_features(probe PRIVATE cxx_std_17)
 target_link_libraries(probe PRIVATE Exiv2::exiv2lib)
 target_link_options(probe PRIVATE -Wl,-t)
+if(EXIV2_TEST_ASF_METADATA)
+  target_compile_definitions(probe PRIVATE EXIV2_TEST_ASF_METADATA=1)
+endif()
 CMAKE
-cmake -G Ninja -S "$tmp/consumer" -B "$tmp/build" "${args[@]}" "-DEXIV2_PREFIX=$prefix" "-DEXIV2_ZLIB_ROOT=$zlib" "-DEXIV2_BROTLI_ROOT=$br" "${ep_args[@]}"
+cmake -G Ninja -S "$tmp/consumer" -B "$tmp/build" "${args[@]}" "-DEXIV2_PREFIX=$prefix" "-DEXIV2_ZLIB_ROOT=$zlib" "-DEXIV2_BROTLI_ROOT=$br" "-DEXIV2_TEST_ASF_METADATA=$asf_cmake" "${ep_args[@]}"
 cmake --build "$tmp/build" > "$tmp/cmake.trace" 2>&1 || { cat "$tmp/cmake.trace"; exit 1; }
 check "$tmp/cmake.trace" "$tmp/build/probe"
 if [ "$mode" = host ] && [ -n "$ep_pc" ]; then

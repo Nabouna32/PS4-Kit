@@ -59,6 +59,15 @@ static bool video(const char* file,const char* mime,const char* duration,long ex
         const auto h=x.findKey(Exiv2::XmpKey("Xmp.video.Height"));
         if(w==x.end() || h==x.end() || w->toInt64()!=64 || h->toInt64()!=48) return false;
     }
+#ifdef EXIV2_TEST_ASF_METADATA
+    if(std::string(mime)=="video/asf"){
+        const auto vc=x.findKey(Exiv2::XmpKey("Xmp.video.CodecName"));
+        const auto vi=x.findKey(Exiv2::XmpKey("Xmp.video.CodecInfo"));
+        const auto ac=x.findKey(Exiv2::XmpKey("Xmp.audio.CodecName"));
+        if(vc==x.end() || vc->toString()!="wmv2" || vi==x.end() || vi->toString()!="WMV2") return false;
+        if(expected==10000000 ? ac!=x.end() : ac==x.end() || ac->toString()!="Windows Media Audio V8") return false;
+    }
+#endif
     std::printf("Exiv2 %s : durée %ld, %s\n",mime,expected,dimensions?"64x48":"dimensions non qualifiées");
     return true;
 }
@@ -66,7 +75,11 @@ static bool video(const char* file,const char* mime,const char* duration,long ex
 int main(int argc,char **argv)
 {
 #ifdef EXV_HAVE_XMP_TOOLKIT
+#ifdef EXIV2_TEST_ASF_METADATA
+    if(argc!=9) return 1;
+#else
     if(argc!=8) return 1;
+#endif
     if(!Exiv2::XmpParser::initialize()) return 1;
 #else
     if(argc!=4) return 1;
@@ -81,8 +94,14 @@ int main(int argc,char **argv)
         if(!xmpRoundTrip() ||
            !video(argv[4],"video/quicktime","Xmp.video.Duration",1000,true) ||
            !video(argv[5],"video/matroska","Xmp.video.Duration",1000,true) ||
-           !video(argv[6],"video/riff","Xmp.video.Duration",999,true) ||
-           !video(argv[7],"video/asf","Xmp.video.SendDuration",10000000,false)) return 5;
+           !video(argv[6],"video/riff","Xmp.video.Duration",999,true)
+#ifdef EXIV2_TEST_ASF_METADATA
+           || !video(argv[7],"video/asf","Xmp.video.SendDuration",10000000,true)
+           || !video(argv[8],"video/asf","Xmp.video.SendDuration",10430000,true)
+#else
+           || !video(argv[7],"video/asf","Xmp.video.SendDuration",10000000,false)
+#endif
+           ) return 5;
         Exiv2::XmpParser::terminate();
 #endif
     } catch(const Exiv2::Error &error) {
