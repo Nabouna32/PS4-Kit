@@ -39,3 +39,8 @@
  // Helper RAII over unix udp client socket.
  // Will throw on construction if the socket creation failed.
  
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -202 +202 @@
+-set_target_properties(spdlog PROPERTIES DEBUG_POSTFIX ${SPDLOG_DEBUG_POSTFIX})
++set_target_properties(spdlog PROPERTIES DEBUG_POSTFIX "${SPDLOG_DEBUG_POSTFIX}")
