@@ -1,0 +1,8 @@
+{
+  "version": "0.12.2",
+  "url": "https://www.libssh.org/files/0.12/libssh-0.12.2.tar.xz",
+  "sha256": "49560f677d96e3706a904ac2de1116e25f3680937d51e5c92198fcba4a1c1e9f",
+  "signature_fingerprint": "88A228D89B07C2C77D0C780903D5DF8CFDD3E8E7",
+  "signature_sha256": "f9f3708372d86771bd0b1db96d0e3adfb2b51075cd14b849e3747f3ac406c713",
+  "license_sha256": "1656186e951db1c010a8485481fa94587f7e53a26d24976bef97945ad0c4df5a"
+}

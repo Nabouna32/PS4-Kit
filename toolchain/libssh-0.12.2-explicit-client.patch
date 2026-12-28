@@ -1,0 +1,485 @@
+--- a/src/session.c
++++ b/src/session.c
+@@ -65,8 +65,6 @@
+ ssh_session ssh_new(void)
+ {
+     ssh_session session = NULL;
+-    char *id = NULL;
+-    int rc;
+ 
+     session = calloc(1, sizeof (struct ssh_session_struct));
+     if (session == NULL) {
+@@ -121,7 +119,8 @@
+     session->opts.fd = -1;
+     session->opts.compressionlevel = 7;
+     session->opts.nodelay = 0;
+-    session->opts.identities_only = false;
++    session->opts.identities_only = true;
++    session->opts.config_processed = true;
+     session->opts.control_master = SSH_CONTROL_MASTER_NO;
+ 
+     session->opts.flags = SSH_OPT_FLAG_PASSWORD_AUTH |
+@@ -169,59 +168,7 @@
+     }
+ #endif /* WITH_GSSAPI */
+ 
+-    id = strdup("%d/.ssh/id_ed25519");
+-    if (id == NULL) {
+-        goto err;
+-    }
+-
+-    rc = ssh_list_append(session->opts.identity_non_exp, id);
+-    if (rc == SSH_ERROR) {
+-        goto err;
+-    }
+-
+-#ifdef HAVE_ECC
+-    id = strdup("%d/.ssh/id_ecdsa");
+-    if (id == NULL) {
+-        goto err;
+-    }
+-    rc = ssh_list_append(session->opts.identity_non_exp, id);
+-    if (rc == SSH_ERROR) {
+-        goto err;
+-    }
+-#endif
+-
+-    id = strdup("%d/.ssh/id_rsa");
+-    if (id == NULL) {
+-        goto err;
+-    }
+-    rc = ssh_list_append(session->opts.identity_non_exp, id);
+-    if (rc == SSH_ERROR) {
+-        goto err;
+-    }
+-
+-#ifdef WITH_FIDO2
+-    /* Add security key identities */
+-    id = strdup("%d/.ssh/id_ed25519_sk");
+-    if (id == NULL) {
+-        goto err;
+-    }
+-    rc = ssh_list_append(session->opts.identity_non_exp, id);
+-    if (rc == SSH_ERROR) {
+-        goto err;
+-    }
+-
+-#ifdef HAVE_ECC
+-    id = strdup("%d/.ssh/id_ecdsa_sk");
+-    if (id == NULL) {
+-        goto err;
+-    }
+-    rc = ssh_list_append(session->opts.identity_non_exp, id);
+-    if (rc == SSH_ERROR) {
+-        goto err;
+-    }
+-#endif /* HAVE_ECC */
+-#endif /* WITH_FIDO2 */
+-
++    /* Profil Kit : aucun fichier d’identité ou config implicite. */
+     /* Explicitly initialize states */
+     session->session_state = SSH_SESSION_STATE_NONE;
+     session->pending_call_state = SSH_PENDING_CALL_NONE;
+@@ -235,7 +182,6 @@
+     return session;
+ 
+ err:
+-    free(id);
+     ssh_free(session);
+     return NULL;
+ }
+--- a/src/options.c
++++ b/src/options.c
+@@ -847,6 +847,15 @@
+         return -1;
+     }
+ 
++    /* Les chemins et le compte sont choisis par le consommateur. */
++    if ((type == SSH_OPTIONS_USER && value == NULL) ||
++        ((type == SSH_OPTIONS_SSH_DIR || type == SSH_OPTIONS_KNOWNHOSTS ||
++          type == SSH_OPTIONS_GLOBAL_KNOWNHOSTS) &&
++         (value == NULL || ((const char *)value)[0] != '/' || strchr(value, '%') != NULL))) {
++        ssh_set_error(session, SSH_FATAL, "Explicit user and absolute SSH paths required");
++        return SSH_ERROR;
++    }
++
+     switch (type) {
+         case SSH_OPTIONS_HOST:
+             v = value;
+@@ -942,48 +951,27 @@
+             break;
+         case SSH_OPTIONS_USER:
+             v = value;
+-            SAFE_FREE(session->opts.username);
+-            if (v == NULL) {
+-                q = ssh_get_local_username();
+-                if (q == NULL) {
+-                    ssh_set_error_oom(session);
+-                    return -1;
+-                }
+-                session->opts.username = q;
+-            } else if (v[0] == '\0') {
++            if (v == NULL || v[0] == '\0' ||
++                ssh_check_username_syntax(v) != SSH_OK) {
+                 ssh_set_error_invalid(session);
+-                return -1;
+-            } else { /* username provided */
+-                session->opts.username = strdup(value);
+-                if (session->opts.username == NULL) {
+-                    ssh_set_error_oom(session);
+-                    return -1;
+-                }
+-                rc = ssh_check_username_syntax(session->opts.username);
+-                if (rc != SSH_OK) {
+-                    ssh_set_error_invalid(session);
+-                    return -1;
+-                }
++                return SSH_ERROR;
++            }
++            q = strdup(v);
++            if (q == NULL) {
++                ssh_set_error_oom(session);
++                return SSH_ERROR;
+             }
++            SAFE_FREE(session->opts.username);
++            session->opts.username = q;
+             break;
+         case SSH_OPTIONS_SSH_DIR:
+-            v = value;
+-            SAFE_FREE(session->opts.sshdir);
+-            if (v == NULL) {
+-                session->opts.sshdir = ssh_path_expand_tilde("~/.ssh");
+-                if (session->opts.sshdir == NULL) {
+-                    return -1;
+-                }
+-            } else if (v[0] == '\0') {
+-                ssh_set_error_invalid(session);
+-                return -1;
+-            } else {
+-                session->opts.sshdir = ssh_path_expand_tilde(v);
+-                if (session->opts.sshdir == NULL) {
+-                    ssh_set_error_oom(session);
+-                    return -1;
+-                }
++            q = strdup(value);
++            if (q == NULL) {
++                ssh_set_error_oom(session);
++                return SSH_ERROR;
+             }
++            SAFE_FREE(session->opts.sshdir);
++            session->opts.sshdir = q;
+             break;
+         case SSH_OPTIONS_IDENTITY:
+         case SSH_OPTIONS_ADD_IDENTITY:
+@@ -1023,43 +1011,24 @@
+             }
+             break;
+         case SSH_OPTIONS_KNOWNHOSTS:
+-            v = value;
+-            SAFE_FREE(session->opts.knownhosts);
+-            if (v == NULL) {
+-                /* The default value will be set by the ssh_options_apply() */
+-            } else if (v[0] == '\0') {
+-                ssh_set_error_invalid(session);
+-                return -1;
+-            } else {
+-                session->opts.knownhosts = strdup(v);
+-                if (session->opts.knownhosts == NULL) {
+-                    ssh_set_error_oom(session);
+-                    return -1;
+-                }
+-                session->opts.exp_flags &= ~SSH_OPT_EXP_FLAG_KNOWNHOSTS;
++            q = strdup(value);
++            if (q == NULL) {
++                ssh_set_error_oom(session);
++                return SSH_ERROR;
+             }
++            SAFE_FREE(session->opts.knownhosts);
++            session->opts.knownhosts = q;
++            session->opts.exp_flags &= ~SSH_OPT_EXP_FLAG_KNOWNHOSTS;
+             break;
+         case SSH_OPTIONS_GLOBAL_KNOWNHOSTS:
+-            v = value;
+-            SAFE_FREE(session->opts.global_knownhosts);
+-            if (v == NULL) {
+-                session->opts.global_knownhosts =
+-                    strdup(GLOBAL_CONF_DIR "/ssh_known_hosts");
+-                if (session->opts.global_knownhosts == NULL) {
+-                    ssh_set_error_oom(session);
+-                    return -1;
+-                }
+-            } else if (v[0] == '\0') {
+-                ssh_set_error_invalid(session);
+-                return -1;
+-            } else {
+-                session->opts.global_knownhosts = strdup(v);
+-                if (session->opts.global_knownhosts == NULL) {
+-                    ssh_set_error_oom(session);
+-                    return -1;
+-                }
+-                session->opts.exp_flags &= ~SSH_OPT_EXP_FLAG_GLOBAL_KNOWNHOSTS;
++            q = strdup(value);
++            if (q == NULL) {
++                ssh_set_error_oom(session);
++                return SSH_ERROR;
+             }
++            SAFE_FREE(session->opts.global_knownhosts);
++            session->opts.global_knownhosts = q;
++            session->opts.exp_flags &= ~SSH_OPT_EXP_FLAG_GLOBAL_KNOWNHOSTS;
+             break;
+         case SSH_OPTIONS_TIMEOUT:
+             if (value == NULL) {
+@@ -2125,68 +2094,24 @@
+  */
+ int ssh_options_parse_config(ssh_session session, const char *filename)
+ {
+-    char *expanded_filename = NULL;
+-    int r;
+-    FILE *fp = NULL;
+-
+-    if (session == NULL) {
+-        return -1;
+-    }
+-    if (session->opts.host == NULL) {
+-        ssh_set_error_invalid(session);
+-        return -1;
+-    }
+-
+-    if (session->opts.sshdir == NULL) {
+-        r = ssh_options_set(session, SSH_OPTIONS_SSH_DIR, NULL);
+-        if (r < 0) {
+-            ssh_set_error_oom(session);
+-            return -1;
+-        }
+-    }
++    FILE *fp;
++    int rc;
+ 
+-    /* set default filename */
+-    if (filename == NULL) {
+-        expanded_filename = ssh_path_expand_escape(session, "%d/.ssh/config");
+-    } else {
+-        expanded_filename = ssh_path_expand_escape(session, filename);
+-    }
+-    if (expanded_filename == NULL) {
+-        return -1;
++    if (session == NULL) return SSH_ERROR;
++    if (filename == NULL || filename[0] != '/' ||
++        session->opts.host == NULL || session->opts.sshdir == NULL) {
++        ssh_set_error(session, SSH_FATAL, "Explicit absolute SSH config and directory required");
++        return SSH_ERROR;
+     }
+-
+-    r = ssh_config_parse_file(session, expanded_filename);
+-    if (r < 0) {
+-        goto out;
+-    }
+-    if (filename == NULL) {
+-        fp = ssh_strict_fopen(GLOBAL_CLIENT_CONFIG, SSH_MAX_CONFIG_FILE_SIZE);
+-        if (fp != NULL) {
+-            filename = GLOBAL_CLIENT_CONFIG;
+-#ifdef USR_GLOBAL_CLIENT_CONFIG
+-        } else {
+-            fp = ssh_strict_fopen(USR_GLOBAL_CLIENT_CONFIG,
+-                                  SSH_MAX_CONFIG_FILE_SIZE);
+-            if (fp != NULL) {
+-                filename = USR_GLOBAL_CLIENT_CONFIG;
+-            }
+-#endif
+-        }
+-
+-        if (fp) {
+-            SSH_LOG(SSH_LOG_PACKET,
+-                    "Reading configuration data from %s",
+-                    filename);
+-            r = ssh_config_parse(session, fp, true);
+-            fclose(fp);
+-        }
++    fp = ssh_strict_fopen(filename, SSH_MAX_CONFIG_FILE_SIZE);
++    if (fp == NULL) {
++        ssh_set_error(session, SSH_FATAL, "Cannot read explicit SSH config");
++        return SSH_ERROR;
+     }
+-
+-    /* Do not process the default configuration as part of connection again */
+-    session->opts.config_processed = true;
+-out:
+-    free(expanded_filename);
+-    return r;
++    rc = ssh_config_parse(session, fp, false);
++    fclose(fp);
++    if (rc == SSH_OK) session->opts.config_processed = true;
++    return rc;
+ }
+ 
+ int ssh_options_apply(ssh_session session)
+@@ -2194,49 +2119,14 @@
+     char *tmp = NULL;
+     int rc;
+ 
+-    if (session->opts.sshdir == NULL) {
+-        rc = ssh_options_set(session, SSH_OPTIONS_SSH_DIR, NULL);
+-        if (rc < 0) {
+-            return -1;
+-        }
+-    }
+-
+-    if (session->opts.username == NULL) {
+-        rc = ssh_options_set(session, SSH_OPTIONS_USER, NULL);
+-        if (rc < 0) {
+-            return -1;
+-        }
+-    }
+-
+-    if ((session->opts.exp_flags & SSH_OPT_EXP_FLAG_KNOWNHOSTS) == 0) {
+-        if (session->opts.knownhosts == NULL) {
+-            tmp = ssh_path_expand_escape(session, "%d/.ssh/known_hosts");
+-        } else {
+-            tmp = ssh_path_expand_escape(session, session->opts.knownhosts);
+-        }
+-        if (tmp == NULL) {
+-            return -1;
+-        }
+-        free(session->opts.knownhosts);
+-        session->opts.knownhosts = tmp;
+-        session->opts.exp_flags |= SSH_OPT_EXP_FLAG_KNOWNHOSTS;
+-    }
+-
+-    if ((session->opts.exp_flags & SSH_OPT_EXP_FLAG_GLOBAL_KNOWNHOSTS) == 0) {
+-        if (session->opts.global_knownhosts == NULL) {
+-            tmp = strdup(GLOBAL_CONF_DIR "/ssh_known_hosts");
+-        } else {
+-            tmp = ssh_path_expand_escape(session,
+-                                         session->opts.global_knownhosts);
+-        }
+-        if (tmp == NULL) {
+-            return -1;
+-        }
+-        free(session->opts.global_knownhosts);
+-        session->opts.global_knownhosts = tmp;
+-        session->opts.exp_flags |= SSH_OPT_EXP_FLAG_GLOBAL_KNOWNHOSTS;
++    if (session->opts.sshdir == NULL || session->opts.username == NULL ||
++        session->opts.knownhosts == NULL || session->opts.global_knownhosts == NULL) {
++        ssh_set_error(session, SSH_FATAL, "Explicit user, SSH directory and host key paths required");
++        return SSH_ERROR;
+     }
+ 
++    /* Les chemins sont absolus et littéraux ; aucune découverte de domicile. */
++    session->opts.exp_flags |= SSH_OPT_EXP_FLAG_KNOWNHOSTS | SSH_OPT_EXP_FLAG_GLOBAL_KNOWNHOSTS;
+ 
+     if ((session->opts.exp_flags & SSH_OPT_EXP_FLAG_PROXYCOMMAND) == 0) {
+         if (session->opts.ProxyCommand != NULL) {
+--- a/src/agent.c
++++ b/src/agent.c
+@@ -252,8 +252,8 @@
+         return 0;
+     }
+ 
+-    auth_sock = session->opts.agent_socket ? session->opts.agent_socket
+-                                           : getenv("SSH_AUTH_SOCK");
++    /* Ne jamais découvrir implicitement un agent utilisateur. */
++    auth_sock = session->opts.agent_socket;
+ 
+     if (auth_sock && *auth_sock) {
+         if (ssh_socket_unix(session->agent->sock, auth_sock) < 0) {
+--- a/src/socket.c
++++ b/src/socket.c
+@@ -398,12 +398,21 @@
+         /* First, POLLOUT is a sign we may be connected */
+         if (s->state == SSH_SOCKET_CONNECTING) {
+             SSH_LOG(SSH_LOG_PACKET, "Received POLLOUT in connecting state");
+-            ssh_socket_set_connected(s, p);
+-
+-            rc = ssh_socket_set_blocking(ssh_socket_get_fd(s));
+-            if (rc < 0) {
++            rc = getsockopt(fd, SOL_SOCKET, SO_ERROR, (char *)&err, &errlen);
++            if (rc < 0) err = errno;
++            if (err == 0 && ssh_socket_set_blocking(ssh_socket_get_fd(s)) < 0)
++                err = errno;
++            if (err != 0) {
++                s->state = SSH_SOCKET_ERROR;
++                ssh_socket_close(s);
++                s->last_errno = err;
++                if (s->callbacks != NULL && s->callbacks->connected != NULL)
++                    s->callbacks->connected(SSH_SOCKET_CONNECTED_ERROR,
++                                            err,
++                                            s->callbacks->userdata);
+                 return -1;
+             }
++            ssh_socket_set_connected(s, p);
+ 
+             if (s->callbacks != NULL && s->callbacks->connected != NULL) {
+                 s->callbacks->connected(SSH_SOCKET_CONNECTED_OK,
+@@ -1075,14 +1084,30 @@
+ }
+ 
+ #else /* _WIN32 */
++static int ssh_socket_set_block_mode(socket_t fd, bool nonblocking)
++{
++    int flags = fcntl(fd, F_GETFL);
++    int actual;
++    if (flags < 0) return -1;
++    flags = nonblocking ? flags | O_NONBLOCK : flags & ~O_NONBLOCK;
++    if (fcntl(fd, F_SETFL, flags) < 0) return -1;
++    actual = fcntl(fd, F_GETFL);
++    if (actual < 0) return -1;
++    if (!!(actual & O_NONBLOCK) != nonblocking) {
++        errno = EIO;
++        return -1;
++    }
++    return 0;
++}
++
+ int ssh_socket_set_nonblocking(socket_t fd)
+ {
+-    return fcntl(fd, F_SETFL, O_NONBLOCK);
++    return ssh_socket_set_block_mode(fd, true);
+ }
+ 
+ int ssh_socket_set_blocking(socket_t fd)
+ {
+-    return fcntl(fd, F_SETFL, 0);
++    return ssh_socket_set_block_mode(fd, false);
+ }
+ #endif /* _WIN32 */
+ 
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -54,7 +54,9 @@
+ elseif(WITH_MBEDTLS)
+     find_package(MbedTLS REQUIRED)
+ else()
+-  find_package(OpenSSL 1.1.1 REQUIRED)
++  # Le profil Kit utilise exclusivement le fournisseur OpenSSL épinglé.
++  find_package(OpenSSL 3.5.10 EXACT CONFIG REQUIRED PATHS "${LIBSSH_OPENSSL_ROOT}"
++               NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+ endif()
+ 
+ if (UNIT_TESTING)
+@@ -107,6 +109,9 @@
+ add_subdirectory(doc)
+ add_subdirectory(include)
+ add_subdirectory(src)
++if(LIBSSH_ORBIS)
++  target_link_libraries(ssh PRIVATE SceNet)
++endif()
+ 
+ # pkg-config file
+ if (UNIX OR MINGW)
+--- a/ConfigureChecks.cmake
++++ b/ConfigureChecks.cmake
+@@ -182,7 +182,14 @@
+ else (WIN32)
+     check_function_exists(poll HAVE_POLL)
+     check_function_exists(select HAVE_SELECT)
++    if(LIBSSH_ORBIS)
++        # La résolution réseau Orbis dépend du module SceNet, y compris les sondes.
++        set(CMAKE_REQUIRED_LIBRARIES SceNet)
++    endif()
+     check_function_exists(getaddrinfo HAVE_GETADDRINFO)
++    if(LIBSSH_ORBIS)
++        unset(CMAKE_REQUIRED_LIBRARIES)
++    endif()
+ 
+     check_symbol_exists(ntohll arpa/inet.h HAVE_NTOHLL)
+     check_symbol_exists(htonll arpa/inet.h HAVE_HTONLL)
