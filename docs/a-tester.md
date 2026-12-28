@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.102 | Dernière mise à jour : 2026-12-28 17:53 (Europe/Paris)
+> Version : 1.103 | Dernière mise à jour : 2026-12-28 18:06 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -90,7 +90,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **Conversion PCM** — Lancer [le contrôle S16 et F32](../toolchain/test-pcm.c) dans les deux modes. Attendre un code nul pour 65 536 allers-retours, les demi-pas, le raccordement au mixeur et les refus sans écriture ([#254](https://github.com/Nabouna32/PS4-Kit/issues/254)).
 - [ ] ⚪ **AudioOut** — Pour chaque sortie disponible (HDMI, casque, manette), lire un signal stéréo puis multicanal si proposé. Relever canaux, fréquence et latence. Contrôler la cadence, les sous-alimentations et la reprise après changement de sortie selon le [guide audio](audio.md) ([#214](https://github.com/Nabouna32/PS4-Kit/issues/214)).
 - [ ] ⚪ **Cycle de vie** — Suivre les [trois reprises et le changement d’utilisateur](lifecycle.md). Vérifier la libération unique des ressources ([#211](https://github.com/Nabouna32/PS4-Kit/issues/211)).
-- [ ] ⚪ **AVC** — Sur le nouvel export, contrôler PTS, restitution des quatre surfaces et arrêt propre en 720p et 1080p ([#93](https://github.com/Nabouna32/PS4-Kit/issues/93)). Les sondes A10 à A14 apportent déjà des mesures. L’intégration du lecteur appartient à son mainteneur.
+- [ ] ⚪ **AVC** — Sur le [candidat session AVC](sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée), contrôler PTS, pool de quatre surfaces, alignement, entrées immuables/staging borné, restitution et arrêt propre en 720p et 1080p ; noter erreurs, cadence, mémoire et cas de saturation/drain ([#93](https://github.com/Nabouna32/PS4-Kit/issues/93)). Les sondes A10 à A14 apportent déjà des mesures. L’intégration du lecteur appartient à son mainteneur.
 - [ ] ⚪ **[VideoOut](videoout.md)** — À durée fixe, comparer copie compacte et par lignes puis confirmation synchrone et différée. Relever attente GPU, copie, soumission et confirmation par fenêtre valide. Faire trois pauses et reprises puis relancer sans écran noir. Ne pas réutiliser un tampon détenu.
 - [ ] ⚪ **[D3D9](../samples/d3d9-test/README.md) · textures** — Déplacer le damier coloré au stick puis le recentrer avec Croix. Le damier noir et blanc reste fixe.
 - [ ] ⚪ **D3D9 · découpage** — Carré coupe le motif mobile à mi-écran. Un second appui le restaure sans modifier le fond.
