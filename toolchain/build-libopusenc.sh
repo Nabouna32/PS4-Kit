@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+set -Eeuo pipefail
+[ "$#" = 5 ] || { echo "Usage : $0 MODE SDK ARCHIVE OUT OPUS" >&2; exit 2; }
+mode=$1 sdk=$2 archive=$(realpath -e "$3") out=$4 opus=$(realpath -e "$5")
+toolchain=$(cd "$(dirname "$0")" && pwd)
+for path in "$sdk" "$archive" "$out" "$opus"; do [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || exit 2; done
+test ! -e "$out"
+read -r version sha notice sdksha opussha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j["version"],j["sha256"],j["license_sha256"],j["sdk_manifest_sha256"],j["opus_manifest_sha256"][sys.argv[2]])' "$toolchain/libopusenc.lock.json" "$mode")"
+printf '%s  %s\n' "$sha" "$archive" "$opussha" "$opus/share/opus-artifacts.sha256" "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
+grep -Fx "$mode" "$opus/share/opus-profile"
+(cd "$opus"; sha256sum --quiet -c share/opus-artifacts.sha256)
+mkdir "$out"
+tar -xzf "$archive" -C "$out" --no-same-owner --no-same-permissions
+src="$out/libopusenc-$version"
+printf '%s  %s\n' "$notice" "$src/COPYING" | sha256sum -c -
+export LC_ALL=C
+unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
+export PKG_CONFIG_LIBDIR="$opus/lib/pkgconfig"
+pkg-config --exact-version=1.6.1 opus
+export DEPS_CFLAGS="-I$opus/include -I$opus/include/opus" DEPS_LIBS="$opus/lib/libopus.a -lm"
+export AR=llvm-ar-22 RANLIB=llvm-ranlib-22 NM=llvm-nm-22 STRIP=llvm-strip-22
+args=()
+case "$mode" in
+ host) unset PS4_KIT_MODE; export CC=clang-22 CFLAGS="-O2 -fPIC";;
+ debug|release) export PS4_KIT_MODE="$mode"; export CC="$sdk/bin/ps4-kit-cc"
+ args+=(--host=x86_64-unknown-freebsd12)
+ if [ "$mode" = debug ]; then export CFLAGS="-g -O2 -fPIC"; else export CFLAGS="-O2 -fPIC"; fi;;
+ *) exit 2;;
+esac
+mkdir "$out/build"
+(
+ cd "$out/build"
+ "$src/configure" "${args[@]}" --prefix=/usr --libdir=/usr/lib --disable-shared --enable-static --with-pic --disable-examples --disable-doc
+ make -j"${JOBS:-2}"
+ make install DESTDIR="$out/stage"
+)
+mv "$out/stage/usr" "$out/prefix"
+test -s "$out/prefix/lib/libopusenc.a"
+printf '%s\n' "$opussha" >"$out/opus.identity"

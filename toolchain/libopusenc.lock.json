@@ -1,0 +1,12 @@
+{
+  "version": "0.3",
+  "url": "https://downloads.xiph.org/releases/opus/libopusenc-0.3.tar.gz",
+  "sha256": "f616d3aff9b2034547894ccb8ab56c36cf1a4acb0d922c5d7119f97bbe58642c",
+  "license_sha256": "93b17ab56b8230127fea532be0dcb4e6d71e66ab5e8ce5d6ae8785d7288b164f",
+  "sdk_manifest_sha256": "b2f48b4a4f3d4b1f959f5aca2445924d5a06b8fe0ce699a944384095112b52c1",
+  "opus_manifest_sha256": {
+    "host": "9ad37e1e8b423a2758894f728158ff0994f980c6552b7f975e8e72eec26d6b30",
+    "debug": "5c23329c80ad14699d9f13a1898f257c1538800c3b4543328e1d45092345e8cf",
+    "release": "1645a3ef0b25b48b99885a6077f98896522a4349ea8489d57e740bc1bc842c0b"
+  }
+}
