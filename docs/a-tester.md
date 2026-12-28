@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.91 | Dernière mise à jour : 2026-12-28 05:02 (Europe/Paris)
+> Version : 1.92 | Dernière mise à jour : 2026-12-28 05:07 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -60,6 +60,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **TagLib** — Préparer le [témoin métadonnées C/C++](sdk-llvm22.md#-taglib-statique-232) avec trois fichiers silencieux synthétiques WAV/FLAC/MP3 dédiés, jamais une donnée utilisateur. Attendre écriture Unicode/piste, propriétés audio et PCM intacts, titre ID3v2.4 compressé exact. Noter version, profil, temps et résultat ; candidat correction outil OELF Debug #437 à qualifier dans le consommateur avant validation réelle.
 - [ ] ⚪ **Little CMS** — Lancer le [témoin ICC](sdk-llvm22.md#-little-cms-statique-220-icc) profils mémoire et six couleurs RGB/Lab/RGB, erreur ≤2 ; MLU trois langues BMP/non-BMP, sérialisation, référence partagée/suffixe et duplication ; vérifier ABI wchar16 et code 0. Aucun essai console/écran.
 - [ ] ⚪ **libplist** — Lancer le [témoin plist](sdk-llvm22.md#-libplist-statique-291) XML/binaire/JSON/OpenStep, C++ copie et sérialisation, Unicode et dictionnaire ; code 0 attendu et échec RNG visible si indisponible, noter version/résultat. Non testé sur console.
+- [ ] ⚪ **Libdeflate** — Exécuter les [témoins compression et interopération zlib](sdk-llvm22.md#-libdeflate-statique-127) D/R : 4096 octets synthétiques, raw/zlib/gzip quatre niveaux, décompression exacte, CRC32/Adler32, interopération deux sens avec zlib1.4 et code 0 attendu. Noter profil et version ; aucun fichier utilisateur ni entrée adversariale.
 - [ ] ⚪ **LZ4** — Exécuter le [témoin blocs, HC, dictionnaire et frames](sdk-llvm22.md#-lz4-statique-1120) sur D/R ; décompression des 140000 octets originaux exacte, checksums actifs, code 0 attendu. Noter version et résultat ; non testé sur console.
 - [ ] ⚪ **libarchive** — Lancer le [témoin archives](sdk-llvm22.md#-libarchive-statique-3812-archives-en-lecture) avec archives originales synthétiques aux chemins explicites, plain/gzip/bzip2/xz/zstd/ZIP/XAR et tar.lz4 si profil LZ4 explicite, octets exacts et EOF, checksum XAR, diagnostic filtre indisponible. Code 0 attendu, aucune extraction ni test périphérique ; console non testée.
 - [ ] ⚪ **nlohmann/json** — Lancer le [témoin C++17/20](sdk-llvm22.md#-nlohmannjson-3120-en-têtes-c) pour objets, tableaux, Unicode, JSON/CBOR/MessagePack, exceptions clé absente/type erroné. Code 0 attendu ; aucun essai console acquis.
