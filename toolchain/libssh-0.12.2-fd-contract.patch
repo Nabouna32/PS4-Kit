@@ -1,19 +1,36 @@
 --- a/src/socket.c
 +++ b/src/socket.c
-@@ -38,6 +38,7 @@
+@@ -38,6 +38,15 @@
  };
  #endif
  #else /* _WIN32 */
++/* Le helper Kit est en C99 ; limiter la règle de style C90 à libssh. */
++#if defined(__GNUC__)
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wdeclaration-after-statement"
++#endif
 +#include <ps4-kit/fd.h>
++#if defined(__GNUC__)
++#pragma GCC diagnostic pop
++#endif
  #include <fcntl.h>
  #include <sys/types.h>
  #include <sys/wait.h>
-@@ -516,11 +517,11 @@
+@@ -504,6 +513,9 @@
+     struct sockaddr_un sunaddr;
+     char err_msg[SSH_ERRNO_MSG_MAX] = {0};
+     socket_t fd;
++#ifndef _WIN32
++    int close_error = 0;
++#endif
+     sunaddr.sun_family = AF_UNIX;
+     snprintf(sunaddr.sun_path, sizeof(sunaddr.sun_path), "%s", path);
+ 
+@@ -516,11 +528,10 @@
      }
  
  #ifndef _WIN32
 -    if (fcntl(fd, F_SETFD, 1) == -1) {
-+    int close_error = 0;
 +    if (ps4_kit_fd_prepare_new(fd, -1, &close_error) < 0) {
          ssh_set_error(s->session, SSH_FATAL,
 -                      "Error from fcntl(fd, F_SETFD, 1): %s",
@@ -24,7 +41,7 @@
          return SSH_ERROR;
      }
  #endif
-@@ -1084,30 +1085,14 @@
+@@ -1084,30 +1095,14 @@
  }
  
  #else /* _WIN32 */
@@ -59,20 +76,37 @@
  
 --- a/src/connect.c
 +++ b/src/connect.c
-@@ -69,6 +69,7 @@
+@@ -69,6 +69,15 @@
  
  #else /* _WIN32 */
  
++/* Le helper Kit est en C99 ; limiter la règle de style C90 à libssh. */
++#if defined(__GNUC__)
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Wdeclaration-after-statement"
++#endif
 +#include <ps4-kit/fd.h>
++#if defined(__GNUC__)
++#pragma GCC diagnostic pop
++#endif
  #include <netdb.h>
  #include <sys/socket.h>
  #include <sys/select.h>
-@@ -214,6 +215,17 @@
+@@ -205,6 +214,9 @@
+ 
+     for (itr = ai; itr != NULL; itr = itr->ai_next) {
+         char err_msg[SSH_ERRNO_MSG_MAX] = {0};
++#ifndef _WIN32
++        int close_error = 0;
++#endif
+         /* create socket */
+         s = socket(itr->ai_family, itr->ai_socktype, itr->ai_protocol);
+         if (s < 0) {
+@@ -214,6 +226,16 @@
              continue;
          }
  
 +#ifndef _WIN32
-+        int close_error = 0;
 +        if (ps4_kit_fd_prepare_new(s, 1, &close_error) < 0) {
 +            ssh_set_error(session, SSH_FATAL,
 +                          "Cannot prove new TCP socket flags: %s (close=%d)",
@@ -85,7 +119,7 @@
          if (bind_addr) {
              struct addrinfo *bind_ai = NULL;
              struct addrinfo *bind_itr = NULL;
-@@ -260,6 +272,7 @@
+@@ -260,6 +282,7 @@
              }
          }
  
@@ -93,7 +127,7 @@
          rc = ssh_socket_set_nonblocking(s);
          if (rc < 0) {
              ssh_set_error(session, SSH_FATAL,
-@@ -269,6 +282,7 @@
+@@ -269,6 +292,7 @@
              s = -1;
              continue;
          }
