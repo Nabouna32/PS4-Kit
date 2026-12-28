@@ -25,6 +25,12 @@ check() {
     test "$(realpath "$selected")" = "$prefix/lib/libLerc.a"
     if [ "$mode" = host ]; then "$binary"
     else
+        local runtime
+        for runtime in libc++.a libc++abi.a; do
+            selected=$(grep -m1 -F "/$runtime" "$trace" | sed 's/(.*$//')
+            test "$(realpath "$selected")" = "$(realpath "$sdk/lib/$runtime")"
+        done
+        if grep -F 'libstdc++' "$trace"; then echo "Runtime C++ hôte en cible" >&2; return 1; fi
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
         python3 -B "$toolchain/check-oelf-dynamic.py" "$binary.oelf"
