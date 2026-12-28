@@ -11,7 +11,7 @@ grep -Fx '#define HAVE_ROCK 1' "$out/build/config.h"
 grep -Fx '#define HAVE_JOLIET 1' "$out/build/config.h"
 mkdir -p "$prefix/share/licenses/libcdio" "$prefix/lib/pkgconfig" "$prefix/lib/cmake/CDIO"
 cp "$out/libcdio-2.4.0/COPYING" "$prefix/share/licenses/libcdio/"
-cp "$toolchain/libcdio.lock.json" "$toolchain/libcdio-2.4.0-image-only.patch" "$prefix/share/"
+cp "$toolchain/libcdio.lock.json" "$toolchain/libcdio-2.4.0-image-only.patch" "$toolchain/libcdio-2.4.0-stat-ownership.patch" "$prefix/share/"
 cp "$toolchain/CDIOConfig.cmake" "$toolchain/CDIOConfigVersion.cmake" "$prefix/lib/cmake/CDIO/"
 printf '%s\n' "$mode" >"$prefix/share/libcdio-profile"
 python3 - "$out/libcdio-2.4.0" "$prefix/share/licenses/libcdio" <<'PY'
