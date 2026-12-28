@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+set -Eeuo pipefail
+[ "$#" = 7 ] || { echo "Usage : $0 MODE SDK ZLIB XZ ZSTD JPEG WEBP" >&2; exit 2; }
+mode=$1 sdk=$(realpath -e "$2") zlib=$(realpath -e "$3") xz=$(realpath -e "$4") zstd=$(realpath -e "$5") jpeg=$(realpath -e "$6") webp=$(realpath -e "$7")
+toolchain=$(cd "$(dirname "$0")" && pwd)
+case "$mode" in host|debug|release) ;; *) exit 2;; esac
+expected_sdk=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["sdk_manifest_sha256"])' "$toolchain/libtiff.lock.json")
+test "$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)" = "$expected_sdk"
+if [ "$mode" != host ]; then test "$zlib" = "$sdk"; fi
+identity=$("$toolchain/check-zlib-provider.sh" "$mode" "$zlib")
+grep -Fx 'version 1.4' <<<"$identity" >/dev/null
+test "$identity" = "$(cat "$jpeg/share/libjpeg-turbo-zlib.identity")"
+printf '%s\n' "$identity"
+python3 -B - "$toolchain/libtiff.lock.json" "$toolchain/wchar-sdk-compatibility.json" "$mode" "$xz" "$zstd" "$jpeg" "$webp" <<'PY'
+import hashlib,json,subprocess,sys
+from pathlib import Path
+lock=json.load(open(sys.argv[1])); compatibility=json.load(open(sys.argv[2])); mode=sys.argv[3]
+for name,root in zip(("xz","zstd","libjpeg-turbo","libwebp"),sys.argv[4:]):
+    p=Path(root); manifest=p/"share"/(name+"-artifacts.sha256")
+    expected=lock["providers"][name][mode]
+    if hashlib.sha256(manifest.read_bytes()).hexdigest()!=expected:
+        raise SystemExit("Manifeste TIFF différent : "+name)
+    if mode!="host" and name in ("xz","zstd") and expected not in compatibility["packages"].values():
+        raise SystemExit("Compatibilité SDK absente : "+name)
+    if (p/"share"/(name+"-profile")).read_text().strip()!=mode:
+        raise SystemExit("Profil TIFF différent : "+name)
+    subprocess.run(["sha256sum","--quiet","-c",str(manifest)],cwd=p,check=True)
+    print(name,lock["providers"][name]["version"],expected)
+PY
+export PKG_CONFIG_LIBDIR="$zlib/lib/pkgconfig:$xz/lib/pkgconfig:$zstd/lib/pkgconfig:$jpeg/lib/pkgconfig:$webp/lib/pkgconfig"
+unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
+for name in 'liblzma 5.8.5' 'libzstd 1.6.0' 'libjpeg 3.2.2' 'libwebp 1.6.0' 'libsharpyuv 1.6.0'; do
+ read -r pc version <<<"$name"; pkg-config --exact-version="$version" "$pc"
+done

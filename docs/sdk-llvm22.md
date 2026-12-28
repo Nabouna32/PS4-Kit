@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.72 | Dernière mise à jour : 2026-12-28 04:48 (Europe/Paris)
+> Version : 1.73 | Dernière mise à jour : 2026-12-28 05:02 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -931,6 +931,22 @@ H/D/R cinq sondes (C/C++/CMake mixtes, JPEG seul, TurboJPEG seul) initiales, rel
 PC libwebp, libwebpdecoder, libwebpdemux, libwebpmux, libsharpyuv exacts 1.6.0, transitive versions fermées. CMake find_package(WebP 1.6.0 EXACT CONFIG REQUIRED PATHS prefix NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH) : WebP::webp, WebP::webpdecoder (alternative decode-only, ne pas lier en plus du codec complet), WebP::webpdemux, WebP::webpmux (alias du nom upstream WebP::libwebpmux), WebP::sharpyuv. Valeur WebP_LIBRARIES = WebP::webp ; les autres capacités se choisissent explicitement, pas de liste d'archives nues. SharpYUV utilise réellement pthread_mutex_lock ; export CMake et PC corrigé pour déclarer Threads::Threads / -pthread même si glibc l'expose implicitement. Mauvais profil et fournisseur concurrent refusés.
 
 H/D/R sept sondes C/C++/CMake (codec complet, decoder et SharpYUV autonomes) initiales, relocalisées et permanentes RC0. Hôte : mire originale 2x2 WebP 62 octets SHA22d551634b18aa9c6ff2b19e2e8a586054988b622efa115fc8a7068f8d8da74c, RGBA 32×24 lossless pixels/alpha exacts et lossy écart≤10, SharpYUV gris 128±1, XMP synthétique roundtrip, animation deux frames exactes 100/250 ms, loop3 et reset/rejeu. Threads configurés dans les API ; leur activité effective sur ces petites mires et la performance ne sont pas attestées. Quatorze OELF D/R par phase (segments et section dynamique contrôlées) et fermeture archive exacte sans decoder dupliqué. Aucun test PS4 réel ni test adversarial. Préfixes immuables f099fb8 SDK1bec123, 29 fichiers chacun H ca86a5d08f17d19e4dd1caba25c0ee70f94aeed837a46f8c8ed8b2cc86916e87, D f51b47989aafe51067c791c5d7ef26aaffa6a161b641945e88e74e055560ea8d, R 0958397cf0376e5e0d3dfd6ee4fe376a8184d536ed47441aff9d19a7d999c722.
+
+## 🖼️ LibTIFF statique 4.7.2 — C/C++, codecs et BigTIFF
+
+Le [verrou](../toolchain/libtiff.lock.json) épingle la source TIFF 4.7.2 (signature Even Rouault vérifiée, SHA-256 et licence contrôlés), le SDK 1bec123 et les fournisseurs exacts zlib 1.4, XZ 5.8.5, Zstd 1.6.0, libjpeg-turbo 3.2.2 et WebP 1.6.0 (SharpYUV inclus). Les manifestes XZ/Zstd D/R historiques restent inchangés et leur compatibilité est bornée par #477. Les profils H/D/R installent libtiff.a, libtiffxx.a, en-têtes et notices ; aucune bibliothèque hôte en cible. Le codec interne, ZIP/PixarLog, JPEG 8/12 (et ancienne lecture JPEG), LZMA/Zstd/WebP sont activés. mmap cible est explicitement désactivé ; LERC/libdeflate/JBIG, outils, OpenGL et exemples ne font pas partie de ce profil.
+
+```bash
+toolchain/build-libtiff.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT" "$ZLIB" "$XZ" "$ZSTD" "$JPEG" "$WEBP"
+toolchain/package-libtiff.sh "$MODE" "$OUT" "$SDK" "$ZLIB" "$XZ" "$ZSTD" "$JPEG" "$WEBP"
+toolchain/test-libtiff.sh "$MODE" "$SDK" "$OUT/prefix" "$ZLIB" "$XZ" "$ZSTD" "$JPEG" "$WEBP" "$CREATE_FSELF"
+```
+
+CMake : fixer les cinq racines TIFF_ZLIB_ROOT, TIFF_XZ_ROOT, TIFF_ZSTD_ROOT, TIFF_JPEG_ROOT, TIFF_WEBP_ROOT et importer TIFF 4.7.2 EXACT CONFIG depuis le préfixe. Cibles TIFF::TIFF / TIFF::CXX ; PC libtiff-4 et libtiffxx-4 avec --static et répertoire de recherche fermé. Aucune découverte système ou libm absolue. La vérification contrôle les manifestes, archives et en-têtes exacts. La recette corrige la recherche WebP statique en utilisant son CONFIG exact.
+
+Hôte : 13 images synthétiques mémoire, NONE, PackBits, LZW, Deflate, LZMA, Zstd, WebP sans perte, JPEG RGB 8/gray 12 (tolérance 4), CCITT 3/4, PixarLog (tolérance 3), BigTIFF ; stream C++ Zstd exact. C/C++/CMake 5/5 par profil initial, relocalisé avec fermeture, puis permanent ; mauvais profil/fournisseur refusé, segments et dynamique des dix OELF contrôlés à chaque phase. Aucun test PS4 réel ni fichier utilisateur.
+
+Paquet permanent `ps4-kit-libtiff/dc96b6edea1780157951b825d38ee4662db416c7/{host,debug,release}`, 17 fichiers par profil ; manifestes SHA-256 H `9471d0bf89be7c1d23f570b78d85966c76e0b7731b2b483fcfa53320a44df4e6`, D `e9913513db83e1ba4a32584cddd15c0738c07095c88a89c114d63d386a913997`, R `dcd8467662307b7a2939716304fd8ca49f46cc3292fa2f6cc3719220a93f7dae`. SDK et anciens paquets non modifiés ; aucune migration implicite de consommateur.
 
 ## 🎧 TagLib statique 2.3.2
 
