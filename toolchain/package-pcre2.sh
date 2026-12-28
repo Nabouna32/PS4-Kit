@@ -17,9 +17,18 @@ for pc in "$prefix"/lib/pkgconfig/libpcre2-*.pc; do
     sed -i 's|^prefix=.*$|prefix=${pcfiledir}/../..|' "$pc"
 done
 config="$prefix/bin/pcre2-config"
-sed -i 's|^prefix=.*$|prefix=$(CDPATH= cd -- "$(dirname -- "$0")/.." \&\& pwd -P) || exit 1|' "$config"
-# Profil strictement statique : aucune recherche runtime de bibliothèque.
-sed -i '/^libR=$/,/^esac$/c\libR=' "$config"
+python3 -B - "$config" <<'PYTHON'
+import re, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+s = p.read_text()
+s, n = re.subn(r'^prefix=.*$', 'prefix=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P) || exit 1', s, count=1, flags=re.M)
+assert n == 1
+# Pas de recherche runtime de bibliothèque dans le profil statique.
+s, n = re.subn(r'^libR=\ncase .*?^esac$', 'libR=', s, count=1, flags=re.M | re.S)
+assert n == 1
+p.write_text(s)
+PYTHON
 cp "$toolchain/pcre2-profile.cmake" "$prefix/lib/cmake/pcre2/"
 sed -i '1i include("${CMAKE_CURRENT_LIST_DIR}/pcre2-profile.cmake")' "$prefix/lib/cmake/pcre2/pcre2-config.cmake"
 test -z "$(grep -rlF "$out" "$prefix/lib/pkgconfig" "$prefix/lib/cmake" "$prefix/bin" || true)"
