@@ -1,0 +1,13 @@
+{
+  "version": "10.50",
+  "commit": "0553d50c83f3862d5100518110f83ff7f7fe3e49",
+  "tag": "3ad38f96b143fb58311bd7cbf54b994a5bd23109",
+  "url": "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.50/pcre2-10.50.tar.gz",
+  "sha256": "6b82c13aec938cc8187e31d067277160ebd2262524c3ecd2dbf392511d623e4d",
+  "signature_sha256": "e175924c19d92e77f16fdebdd8acfc0f4e2e82c20e25832951ae2116c5559e56",
+  "signature_fingerprint": "BACF71F10404D5761C09D392021DE40BFB63B406",
+  "primary_fingerprint": "A95536204A3BB489715231282A98E77EB6F24CA8",
+  "license_sha256": "197d8a73ffee0d6b09adba2f9c677b5f5aede24edf89258a68e48248d010d811",
+  "cmake_license_sha256": "c666ec2313dba24523ccad88f4c04ea4b24fad6545263a35b1d4ab2b08efe50a",
+  "provenance": "Official release asset digests, archive and annotated tag detached signatures verified with identical key from Ubuntu keyserver; local key trust undefined."
+}
