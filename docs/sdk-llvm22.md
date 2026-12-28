@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.85 | Dernière mise à jour : 2026-12-28 20:26 (Europe/Paris)
+> Version : 1.86 | Dernière mise à jour : 2026-12-28 22:39 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -1252,6 +1252,30 @@ Correction de la distribution amont : archive 1.0.18 contient six tables génér
 ```
 
 CMake `find_package(fribidi 1.0.18 EXACT CONFIG REQUIRED)` depuis le préfixe exact, cible fribidi::fribidi ; PC --static dans liste fermée. Hôte 10/10 tests amont ordinaires, dont BidiTest et BidiCharacterTest Unicode18.0.0 correspondants, aucun fuzzing/stress de profondeur. C/C++/CMake 3/3 deux fois : latin/hébreu/chiffres exacts, arabe RTL, maps inverses et parenthèses. D/R six OELF puis six depuis préfixes relocalisés et SHT_DYNAMIC/PT_DYNAMIC cohérents via candidat #442. 33 fichiers/profil H 66d252306a0eba54961b8dde205695adcab60388dc8f4446e3cb8d612555f1ca, D fc932ff408877d02c4ed79be2e1242e72d0c8b194b27162ddbd16b3cc9dd143a, R 9b25b0e0485b881a19cf5d4e7dd2d6e8283bf48805bb8615e7c0217c557d7749. Aucun test PS4 réel, libass à qualifier séparément.
+
+## 🔑 CrossGUID statique 0.2.3 — UUID v4
+
+Bibliothèque C++17 générique [CrossGUID](https://github.com/graeme-hill/crossguid/tree/ca1bf4b810e2d188d04cb6286f957008ee1b7681), projet 0.2.3 au commit `ca1bf4b` (pas un tag de release). [Verrou source et notice MIT](../toolchain/crossguid.lock.json), archive miroir source exacte et notice vérifiées ; aucun binaire tiers redistribué. Une seule archive `libcrossguid.a` par préfixe isolé H/D/R, même nom en Debug et Release ; PC et CMake relocalisables. L'API est C++ (pas de wrapper C ajouté). Ce composant appartient au Kit car la génération/manipulation d'UUID est indépendante de tout moteur applicatif.
+
+Le [backend opt-in](../toolchain/crossguid-0.2.3-getentropy.patch) est compilé avec `GUID_GETENTROPY` : 16 octets via getentropy (retour 0 obligatoire), bits version 4 et variante RFC, aucune entropie faible ni valeur de repli. En erreur, `xg::newGuid()` lève `std::system_error` (errno conservé ou EIO), l'application décide du traitement ; l'API amont ne porte pas de statut et n'est pas noexcept. Aucune valeur UUID réellement tirée dans les diagnostics. Pas de libuuid cible ni de shim aléatoire applicatif requis. Hôte : même backend pour exercer la politique stricte, autres backends amont inchangés hors activation explicite.
+
+```bash
+./toolchain/build-crossguid.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
+./toolchain/test-crossguid.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+export PKG_CONFIG_PATH=
+export PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig"
+pkg-config --static --cflags --libs crossguid
+```
+
+```cmake
+find_package(crossguid 0.2.3 EXACT CONFIG REQUIRED PATHS "${CROSSGUID_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE crossguid::crossguid)
+```
+
+Le profil cible exige le manifeste SDK exact (`PS4_KIT_ROOT` du pilote CMake) ; [témoin des gardes](../toolchain/test-crossguid-guards.sh) accepte trois profils valides et refuse hôte/cible inversé, mode, SDK et en-tête différents. Usage : `test-crossguid-guards.sh "$SDK" "$HOST_PREFIX" "$DEBUG_PREFIX" "$RELEASE_PREFIX"`.
+
+Qualification H/D/R contre SDK c9cef58 : trois liens hôte C++17/C++20/CMake, chacun 1024 UUID v4 (format, variante, aller-retour, unicité observée ; pas une mesure de qualité d'entropie), erreur getentropy EIO injectée sur hôte via double qui ne produit aucun UUID. Six OELF D/R conformes (table dynamique), puis six après relocation, hôte répété. Archive référence getentropy, aucune dépendance getrandom/libuuid. H/D/R 9/9 RC0, cinq refus CMake contrôlés. Paquets immuables recette `225e0929a25b72db714a2ee1283ac05fcf5d8675`, SDK c9cef58 manifeste `3c7613403c28191cb3048b694ef16b672512e534385aa51474cf69486c1eeac9`. Manifestes H `c166d9f527ba5155bc19873adb0fc962081d9784248f3a43a365d41051c98c04` (9 fichiers), D `e45387fa4b35d847d9f5e3d658317eea56b314ab0e1c0f1fb5f96515f89528dd` et R `a7e4c160df42a80bac6439920e38628f2a0df33eb8b790ab4b178decb10f5141` (10 fichiers chacun, manifeste inclus). Pas de promotion SDK, aucun test PS4 réel : le lien ne garantit pas la disponibilité de l'entropie matérielle.
 
 ## 🔤 UtfCpp 4.2.1 header-only
 
