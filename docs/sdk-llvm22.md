@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.50 | Dernière mise à jour : 2026-12-28 00:44 (Europe/Paris)
+> Version : 1.51 | Dernière mise à jour : 2026-12-28 01:00 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -738,6 +738,20 @@ Hôte C++17/C++20/C API et CMake C/C++ 5/5 deux fois, écriture/lecture Unicode 
 
 > [!WARNING]
 > Sur les cinq témoins principaux OELF Debug (avant et après relocation), llvm-readelf avertit SHT_DYNAMIC/PT_DYNAMIC ; le témoin ID3 séparé et Release ne présentent pas cet avertissement. Il apparaît après conversion create-fself, alors que l'ELF d'entrée ne comporte pas cet avertissement et le vérificateur de segments RW renvoie 0. Anomalie outillage #437 corrigée dans un candidat séparé, D/R revalidés sans avertissement. La qualification porte sur les archives et liaisons, pas l'exécution console.
+
+## 📦 libarchive statique 3.8.12 (archives en lecture)
+
+Paquet BSD générique, sources et signature officielles, notices spécifiques compress et BLAKE2 préservées. Fournisseurs exacts : zlib1.4, bzip2 1.0.8, XZ5.8.5, Zstd1.6.0, Expat2.11.0 (XML XAR en lecture), OpenSSL3.5.10 (digests, PBKDF2), iconv libc. Aucun objet de lancement de processus ; filtre natif indisponible explicite, `archive_read_support_filter_all` enregistre des détecteurs sans garantir la décompression de tous les formats : vérifier individuellement les filtres désirés. LZ4/LZO, ACL/xattr, écriture XAR et accès matériel non qualifiés ; aucun CLI, repli externe, ni extraction utilisateur. La politique de chemins, liens, limites et extraction reste au consommateur. Les archives protégées/encryptées ne sont pas incluses dans les preuves.
+
+```bash
+./toolchain/build-libarchive.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT" "$ZLIB" "$BZIP2" "$XZ" "$ZSTD" "$EXPAT" "$OPENSSL"
+./toolchain/package-libarchive.sh "$MODE" "$OUTPUT" "$ZLIB" "$BZIP2" "$XZ" "$ZSTD" "$EXPAT" "$OPENSSL"
+./toolchain/test-libarchive.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF" "$ZLIB" "$BZIP2" "$XZ" "$ZSTD" "$EXPAT" "$OPENSSL"
+```
+
+PC statique explicite, aucune bibliothèque hôte dans la cible ; CMake `LIBARCHIVE_ZLIB_ROOT`, `LIBARCHIVE_BZIP2_ROOT`, `LIBARCHIVE_XZ_ROOT`, `LIBARCHIVE_ZSTD_ROOT`, `LIBARCHIVE_EXPAT_ROOT` et `LIBARCHIVE_OPENSSL_ROOT` exacts, `find_package(LibArchive 3.8.12 EXACT CONFIG REQUIRED PATHS "${LIBARCHIVE_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` puis `LibArchive::LibArchive`.
+
+Hôte C/C++/CMake 3/3 deux fois : tar mémoire plain/gzip/bzip2/xz/zstd, ZIP, tar.gz et XAR indépendants synthétisés, texte et EOF exacts, TOC XML et checksum SHA256 pour XAR, diagnostic LZ4 absent. H/D/R crypto/OpenSSL et Expat header réels, six OELF D/R puis six depuis préfixes relocalisés (sept archives exactes, table dynamique #442), aucun lancement de processus. Les adaptations Orbis corrigent les sondes de flags fichiers et évitent ioctl disque FreeBSD indisponible, sans simuler les capacités ni annoncer une extraction console. 64 fichiers attestés chacun, SDK 5b55519, recette bd4b102. Aucun test PS4 réel.
 
 ## 📦 nlohmann/json 3.12.0 (en-têtes C++)
 
