@@ -88,7 +88,6 @@ def metadata(name, root, deps, pins, mode, sdk_manifest):
         links = ";".join([target(d) for d in required] + system_libs(system, mode))
         config += f'_xiph_import_{name}("{target(lib)}" "{lib}" "${{_xiph_prefix}}/include{inc}" "{links}")\n'
     config += f"set({pkg}_FOUND TRUE)\n"
-    config = config.replace("\$", "$")
     (cmakedir / f"{pkg}Config.cmake").write_text(config)
     (cmakedir / f"{pkg}ConfigVersion.cmake").write_text(
         f'set(PACKAGE_VERSION "{version(pins[name])}")\n'
