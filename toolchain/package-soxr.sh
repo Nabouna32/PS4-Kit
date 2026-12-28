@@ -52,5 +52,5 @@ write_basic_package_version_file("$prefix/lib/cmake/soxr/soxr-config-version.cma
 CMAKE
 cmake -P "$out/version.cmake"
 (cd "$prefix"; test -z "$(find . -type l -print -quit)"
- test -z "$(find . -name '*.so*' -o -name '*soxr-lsr*' -print -quit)"
+ test -z "$(find . \( -name '*.so*' -o -name '*soxr-lsr*' \) -print -quit)"
  find . -type f ! -path './share/soxr-artifacts.sha256' -print0 | sort -z | xargs -0 sha256sum > share/soxr-artifacts.sha256)
