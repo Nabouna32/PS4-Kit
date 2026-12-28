@@ -10,3 +10,6 @@ gpu/mesa-orbis-native-patches/*.patch whitespace=-blank-at-eol,-blank-at-eof
 
 # Preserve unified diff context in the pinned p11-kit patch.
 toolchain/p11-kit-0.26.6-static.patch whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
+
+# Preserve exact upstream CRLF and context whitespace in the signed TinyXML2 product diff.
+toolchain/tinyxml2-11.0.0-security-review.patch -text whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab,cr-at-eol

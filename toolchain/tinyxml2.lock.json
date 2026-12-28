@@ -1,0 +1,10 @@
+{
+  "version": "11.0.0",
+  "commit": "9148bdf719e997d1f474be6bcc7943881046dba1",
+  "url": "https://codeload.github.com/leethomason/tinyxml2/tar.gz/9148bdf719e997d1f474be6bcc7943881046dba1",
+  "sha256": "d0bcc7bf4e3e8ed7d83156e681ab9cb72bd636e5b2bb61d6f7199b32c007707f",
+  "license_sha256": "9332252e9b9e46db8285d4a3f0bf25f139bf1dca6781b956d57f2302efca6432",
+  "security_review_commit": "a737ecb2cbb56860f3f5ef8436958def84667995",
+  "security_review_product_patch_sha256": "8b8d2473d8249ab86d8248d60cc4a3932f2f26d03baf479b38a9f753b979e5c7",
+  "provenance": "Official tag and commit unsigned per API. Product-only backport from upstream security review #1067, GitHub API commit verification valid."
+}
