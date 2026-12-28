@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.63 | Dernière mise à jour : 2026-12-28 03:24 (Europe/Paris)
+> Version : 1.64 | Dernière mise à jour : 2026-12-28 03:34 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -789,6 +789,20 @@ CMake `find_package(fmt 12.2.1 EXACT CONFIG REQUIRED PATHS "${FMT_PREFIX}" NO_DE
 Correctif local `fmt::file` : seulement si l'appelant demande explicitement O_CLOEXEC et/ou O_NONBLOCK, les flags sont relus avec la garde commune ps4-kit/fd.h. Échec visible, fermeture unique du fd neuf et erreur principale conservée ; aucune présomption de succès de fcntl. Les flags non demandés, les API dup/pipe et le reste de la libc ne sont pas modifiés. Ce contrôle n'établit pas l'atomicité ou la disponibilité des opérations sur console.
 
 Hôte six sondes (C++17/C++20/C binding et CMake C/C++/header-only) deux fois : conversion nombres signés 64 bits, flottants, format compilé, UTF-8 Unicode, chrono, ranges, wchar natif, fichier temporaire choisi explicitement avec relecture vraie de CLOEXEC/NONBLOCK et octets exacts, pipe local synthétique sans processus. Binding C longueur/données exactes, aucun log utilisateur. D/R six OELF par profil puis relocalisés et permanents, table dynamique #442, archives exactes et aucun fmt statique lié au témoin header-only. Le SDK cible wchar16 compile et lie le témoin ; désassemblage de wcslen libc confirme lecture d'unités 16 bits, mais aucune exécution large sur console n'est qualifiée. Nouveau paquet recette b7fe9cb, SDK1bec123, 30 fichiers H baa9dea1015de9b155f30fa158c23242c64061e971c54f923bd11945a0e457ce, D c1e96a8e517758402d7da1683ce6710be823c26ad6dd59903bd8139be79c8cb1, R 8e0807bc4d71f96bceb80fbde448229156d8456c44df5e40ba8e4de758b85dd8. Aucune PS4 réelle ni substitution consommateur avant qualification spdlog externe exact.
+
+## 🧱 spdlog statique 1.17.0 — fermeture fmt compilée
+
+Fournisseur générique C++17/PIC du [tag officiel v1.17.0](https://github.com/gabime/spdlog/releases/tag/v1.17.0), commit 79524ddd08a4ec981b7fea76afd08ee05f83755d, source codeload épinglée SHA c6dee844e35a54cc80e3ab76aae2310763e0b49c7397549dfa4d4657d9737138, notice MIT SHA d678c20826e1392578508e1c78649a1e3c31bda05ef4388d967dbd654461b140. Tag/commit unsigned selon API, pas de revendication signature. Fmt compilé 12.2.1 du Kit obligatoire et manifeste exact : aucune copie embarquée, pas de substitution std::format ni fmt header-only. Le correctif CMake cite le suffixe Debug vide, sans changer le basename libspdlog.a. Le correctif de compatibilité fmt≥12.2 utilise directement `fstring.get()` plutôt que conversion implicite dépréciée ; aucune suppression globale d'avertissement.
+
+```bash
+./toolchain/build-spdlog.sh "$MODE" "$SDK" "$ARCHIVE" "$FMT_PREFIX" "$OUTPUT"
+./toolchain/package-spdlog.sh "$MODE" "$OUTPUT" "$FMT_PREFIX"
+./toolchain/test-spdlog.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$FMT_PREFIX" "$CREATE_FSELF"
+```
+
+CMake `SPDLOG_FMT_ROOT` absolu obligatoire, `find_package(spdlog 1.17.0 EXACT CONFIG REQUIRED PATHS "${SPDLOG_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` puis `spdlog::spdlog` ; alternative spdlog_header_only avec le même fmt compilé, sans lier libspdlog.a simultanément. PC statique `spdlog` requiert fmt=12.2.1 et threads, aucun include bundled. Vérification du manifeste fmt exact, refus sans racine explicite constaté ; profils H/D/R distincts. Options conservées : logger par défaut actif, fwrite_unlocked disponible, décalage horaire, TLS et thread ID, exceptions ; PREVENT_CHILD_FD désactivé explicitement, ne garantit pas non-héritage des fichiers. Les sinks réseau TCP/UDP sur Orbis sont refusés à la compilation (contrat sockets/flags non qualifié #488 et #357). Les autres sinks optionnels non testés ne sont pas annoncés fonctionnels sur console. Aucun log utilisateur ni connexion externe.
+
+Hôte C++17/C++20/CMake compilé et header-only 4/4 deux fois : sink mémoire niveau info et filtrage debug, texte UTF8, timestamp UTC +00:00 exact ; file async locale 5 messages dans l'ordre, sink fichier temporaire choisi explicitement contenu exact et console synthétique. D/R quatre OELF par profil puis relocalisés et permanents, table dynamique #442, libspdlog + libfmt exactes pour profil compilé, libfmt seule pour header-only ; deux refus réseau par profil. Nouveau paquet recette 40b346d SDK1bec123, 103 fichiers H 4892bd7f8b3feec89e2926db647bc30c9779369bd2ac9e3b3844f94cfe37b8c6, D 30afdc9363c7027c5f0d14ec700ce55a5800e38fa96c3b09941a6f01a8eb0f20, R 121816c90bfd7e49f99d0119cd4251e73d458cc08fdc4cc7b44959fb1ac1754e. Les manifestes fmt verrouillés sont ceux du paquet b7fe9cb indiqué dans la section précédente. Aucune exécution PS4 réelle ni substitution consommateur automatique.
 
 ## 🎧 TagLib statique 2.3.2
 
