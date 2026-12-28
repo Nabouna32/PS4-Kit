@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.13 | Dernière mise à jour : 2026-12-28 05:48 (Europe/Paris)
+> Version : 1.14 | Dernière mise à jour : 2026-12-28 17:37 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -86,6 +86,26 @@ VP8/VP9 encodeurs/décodeurs, VP9 10/12 bits, post-traitements, concealment et m
 Hôte : trois trames originales 64×48 par profil codec, VP8 8 bits 298 octets et écart pixels max1 (borne12), VP9 8/10/12 bits sans perte 1422/2249/3062 octets, pixels exacts. Deux threads demandés, sortie du témoin identique en dispatch automatique et scalaire (masque restrictif 0, aucune ISA forcée). C/C++/CMake 3/3 par H/D/R relocalisé et permanent ; six OELF D/R par phase, segments et tables dynamiques, mauvais profil refusé. Aucune PS4 réelle ni substitution de FFmpeg.
 
 Paquet permanent `ps4-kit-libvpx/e68e24c48ea59098bb430062f8ab72af2b0dfbb3/{host,debug,release}`, 22 fichiers par profil ; manifestes H `46febbce86255601d3025b68f585f10a4ffccedb613cf1df098e6b403cec099a`, D `d18feeaf940b8b7825df368019ef5ca377303a28829d6a9961ecfab1b479fe78`, R `f8fb7164e0ba1164ee057d76f8734dc89c0f3118fbbee0e89823fe17aafcc85e`. SDK1bec123 et anciens fournisseurs préservés.
+
+## 🎞️ libaom statique 3.15.3 — AV1
+
+[Fournisseur générique facultatif](../toolchain/build-libaom.sh) complémentaire de dav1d : encodeur et décodeur AV1, 8/10/12 bits, PIC, threads, détection CPU à l'exécution. [Source officielle verrouillée](../toolchain/libaom.lock.json), tag v3.15.3, commit `b141d9c45db236335351c8a4b2a14b3ade27c937`, archive SHA-256 exacte, notices LICENSE/PATENTS/AUTHORS conservées. Aucun CLI, aucun remplacement de dav1d ou FFmpeg. LLVM22, NASM3.01 et SDK1bec123 exact. Cible Jaguar sans objets AVX2/AVX512 (270 membres contre 330 hôte). Debug optimisé -O2 avec symboles ; Release distinct.
+
+```bash
+toolchain/build-libaom.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT"
+toolchain/package-libaom.sh "$MODE" "$OUT"
+toolchain/test-libaom.sh "$MODE" "$SDK" "$OUT/prefix" "$CREATE_FSELF"
+```
+
+Le préfixe fournit libaom.a, en-têtes, pkg-config `aom` et CMake `AOM::aom` CONFIG EXACT avec math/threads. Utiliser un préfixe explicite par mode, `PKG_CONFIG_LIBDIR` dédié et `pkg-config --static` ; CMake refuse les archives modifiées, les fournisseurs concurrents et les profils incompatibles. Les trois profils sont séparés du SDK actif.
+
+### 🧪 Qualification
+
+Sur WSL le 28 décembre 2026 : trois trames originales 64×48 par profondeur, 8/10/12 bits, lossless exact sur tous les pixels, deux threads demandés ; encodages 15692/12658/7359 octets sur l'hôte. Décode aussi les deux mires historiques 32×24 (8/10 bits, trois trames) : 3456/6912 octets, empreintes FNV-1a 64 bits `68c3754a85f2c925`/`8600d90b4c81c385`, comparées aux références. H/D/R C/C++/CMake 9/9 puis répétition depuis les paquets relocalisés, six OELF D/R par phase contrôlés. Quatre refus de profil CMake vérifiés. Contrôle natif du Kit RC0.
+
+[Audit statique](../toolchain/check-libaom-stack.py) : réservations immédiates individuelles maximales Debug 98440 et Release 98520 octets, respect du seuil d'alerte 128 Kio ; aucun ajustement non immédiat sous la forme `sub rsp` observée. Ce n'est pas une borne de chaîne d'appels, de pile disponible ou de consommation réelle. Mesurer la pile, cadence, CPU, mémoire et choix de threads sur cible avant usage intensif. Aucun essai PS4 réel, aucune preuve d'accélération ou de temps réel.
+
+Paquets permanents `ps4-kit-libaom/4209e77d9ae2ea4cfc445f9f994314ae06a15bae/{host,debug,release}`, manifestes H `4a99a4fa00806b61b5bb72eafde20dad966812eb4c8d6b7da98abf123ca668fc`, D `9f861e51aaf5483250e8aa9c53dfe4b3e2561d16bbd8a3a032fcbcfcd7f4b172`, R `17a76759594b3a7f49c819c4d07798f3bbe0c6a30ab218630447be5bb6477822`.
 
 ## 🎬 FFmpeg statique 9.1
 
