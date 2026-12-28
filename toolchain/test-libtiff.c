@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include <tiffio.h>
 #include <stdint.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -153,6 +154,10 @@ static int roundtrip(uint16_t compression, int big, int bilevel, unsigned tolera
     CHECK(TIFFGetField(t, TIFFTAG_IMAGELENGTH, &height) && height == HEIGHT);
     CHECK(TIFFGetField(t, TIFFTAG_COMPRESSION, &codec) && codec == compression);
     CHECK(TIFFGetField(t, TIFFTAG_IMAGEDESCRIPTION, &description) && description && !strcmp(description, "PS4 Kit original synthetic"));
+    if (compression == COMPRESSION_LERC) {
+        int32_t recorded = -1;
+        CHECK(TIFFGetField(t, TIFFTAG_LERC_ADD_COMPRESSION, &recorded) && recorded == subcodec);
+    }
     if (compression == COMPRESSION_ADOBE_DEFLATE && subcodec >= 0)
         CHECK(TIFFSetField(t, TIFFTAG_DEFLATE_SUBCODEC, subcodec));
     if (compression == COMPRESSION_JPEG)
@@ -212,6 +217,48 @@ static int jpeg12(void)
     free(m.bytes);
     return 0;
 }
+#ifdef TIFF_TEST_RICH
+static int lerc_float(void)
+{
+    Memory m = {0, 0, 0, CAPACITY, 0};
+    m.bytes = (uint8_t *)calloc(1, m.capacity);
+    CHECK(m.bytes);
+    float source[WIDTH * HEIGHT], restored[WIDTH * HEIGHT];
+    for (unsigned i = 0; i < WIDTH * HEIGHT; ++i)
+        source[i] = (float)(i % WIDTH)/11.0f + (float)(i / WIDTH)/7.0f;
+    TIFF *t = open_memory(&m, "w");
+    CHECK(t);
+    CHECK(TIFFSetField(t, TIFFTAG_IMAGEWIDTH, (uint32_t)WIDTH));
+    CHECK(TIFFSetField(t, TIFFTAG_IMAGELENGTH, (uint32_t)HEIGHT));
+    CHECK(TIFFSetField(t, TIFFTAG_SAMPLESPERPIXEL, 1));
+    CHECK(TIFFSetField(t, TIFFTAG_BITSPERSAMPLE, 32));
+    CHECK(TIFFSetField(t, TIFFTAG_SAMPLEFORMAT, SAMPLEFORMAT_IEEEFP));
+    CHECK(TIFFSetField(t, TIFFTAG_PLANARCONFIG, PLANARCONFIG_CONTIG));
+    CHECK(TIFFSetField(t, TIFFTAG_PHOTOMETRIC, PHOTOMETRIC_MINISBLACK));
+    CHECK(TIFFSetField(t, TIFFTAG_ROWSPERSTRIP, (uint32_t)HEIGHT));
+    CHECK(TIFFSetField(t, TIFFTAG_COMPRESSION, COMPRESSION_LERC));
+    CHECK(TIFFSetField(t, TIFFTAG_LERC_MAXZERROR, 0.01));
+    CHECK(TIFFSetField(t, TIFFTAG_LERC_ADD_COMPRESSION, LERC_ADD_COMPRESSION_ZSTD));
+    CHECK(TIFFWriteEncodedStrip(t, 0, source, sizeof(source)) == (tmsize_t)sizeof(source));
+    TIFFClose(t);
+    t = open_memory(&m, "r");
+    CHECK(t);
+    uint16_t format = 0;
+    CHECK(TIFFGetField(t, TIFFTAG_SAMPLEFORMAT, &format) && format == SAMPLEFORMAT_IEEEFP);
+    CHECK(TIFFReadEncodedStrip(t, 0, restored, sizeof(restored)) == (tmsize_t)sizeof(restored));
+    TIFFClose(t);
+    CHECK(m.closes == 2);
+    double maxerror = 0;
+    for (unsigned i = 0; i < WIDTH * HEIGHT; ++i) {
+        double error = fabs((double)source[i] - restored[i]);
+        CHECK(error <= 0.01);
+        if (error > maxerror) maxerror = error;
+    }
+    printf("TIFF LERC flottants : %lu octets, erreur max %.6f\n", (unsigned long)m.size, maxerror);
+    free(m.bytes);
+    return 0;
+}
+#endif
 int main(void)
 {
     CHECK(TIFFLIB_MAJOR_VERSION == 4 && TIFFLIB_MINOR_VERSION == 7 && TIFFLIB_MICRO_VERSION == 2);
@@ -236,6 +283,7 @@ int main(void)
     CHECK(roundtrip(COMPRESSION_LERC, 0, 0, 0, LERC_ADD_COMPRESSION_NONE) == 0);
     CHECK(roundtrip(COMPRESSION_LERC, 0, 0, 0, LERC_ADD_COMPRESSION_DEFLATE) == 0);
     CHECK(roundtrip(COMPRESSION_LERC, 0, 0, 0, LERC_ADD_COMPRESSION_ZSTD) == 0);
+    CHECK(lerc_float() == 0);
     compress_calls = decompress_calls = 0;
     CHECK(roundtrip(COMPRESSION_ADOBE_DEFLATE, 0, 0, 0, DEFLATE_SUBCODEC_ZLIB) == 0);
     CHECK(compress_calls == 0 && decompress_calls == 0);
