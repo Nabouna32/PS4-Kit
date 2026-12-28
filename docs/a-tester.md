@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.82 | Dernière mise à jour : 2026-12-28 03:34 (Europe/Paris)
+> Version : 1.83 | Dernière mise à jour : 2026-12-28 03:42 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -40,6 +40,8 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **spdlog** — Préparer le [témoin local](sdk-llvm22.md#-spdlog-statique-1170--fermeture-fmt-compilée) D/R avec fmt exact : mémoire info/filtrage debug, texte UTF-8 et UTC +00:00, cinq messages async dans l’ordre, fichier temporaire explicite exact et console, code 0. Noter erreurs threads/horloge/fichier et temps, aucun log utilisateur ; sinks réseau cible refusés #488.
 - [ ] ⚪ **Exiv2** — Préparer le [témoin métadonnées images](sdk-llvm22.md#-exiv2-statique-0289) D/R sur trois mires originales TIFF/PNG/JXL, EXIF 2×2 orientation1, commentaire PNG zTXt, Exif JXL brob et conversion Latin1→UTF8 exacts, code 0. Noter version, temps et résultat.
 - [ ] ⚪ **Exiv2 riche** — Préparer le [témoin XMP/vidéo](sdk-llvm22.md#-profil-riche-xmp-et-métadonnées-vidéo) D/R : conserver les trois images, vérifier aller-retour trois champs XMP Unicode, MP4/WebM/AVI 64×48 et durées 1000/1000/999 ms, avec paquet #480 ASF vidéo seule 64×48, durée10000000 (100 ns), codec wmv2 sans audio ; ASF vidéo+flux silencieux 64×48, durée10430000, vidéo wmv2 et audio Windows Media Audio V8 distincts, code 0. Noter version, temps et résultat ; ancien profil #440 préservé.
+- [ ] ⚪ **TinyXML2** — Préparer le [témoin XML](sdk-llvm22.md#-tinyxml2-statique-1100) D/R, passer un fichier synthétique dans un répertoire temporaire autorisé. Attendre DOM, Unicode et références numériques valides, attribut 64 bits, sérialisation mémoire/fichier exacte et erreur syntaxique ordinaire visible ; relever code/ressources, garder le fichier de test séparé des données utilisateur. Aucun test PS4 réel ni test d'exploitation.
+
 - [ ] ⚪ **TagLib** — Préparer le [témoin métadonnées C/C++](sdk-llvm22.md#-taglib-statique-232) avec trois fichiers silencieux synthétiques WAV/FLAC/MP3 dédiés, jamais une donnée utilisateur. Attendre écriture Unicode/piste, propriétés audio et PCM intacts, titre ID3v2.4 compressé exact. Noter version, profil, temps et résultat ; candidat correction outil OELF Debug #437 à qualifier dans le consommateur avant validation réelle.
 - [ ] ⚪ **Little CMS** — Lancer le [témoin ICC](sdk-llvm22.md#-little-cms-statique-220-icc) profils mémoire et six couleurs RGB/Lab/RGB, erreur ≤2 ; MLU trois langues BMP/non-BMP, sérialisation, référence partagée/suffixe et duplication ; vérifier ABI wchar16 et code 0. Aucun essai console/écran.
 - [ ] ⚪ **libplist** — Lancer le [témoin plist](sdk-llvm22.md#-libplist-statique-291) XML/binaire/JSON/OpenStep, C++ copie et sérialisation, Unicode et dictionnaire ; code 0 attendu et échec RNG visible si indisponible, noter version/résultat. Non testé sur console.

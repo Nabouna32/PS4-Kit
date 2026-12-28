@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.64 | Dernière mise à jour : 2026-12-28 03:34 (Europe/Paris)
+> Version : 1.65 | Dernière mise à jour : 2026-12-28 03:42 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -803,6 +803,20 @@ Fournisseur générique C++17/PIC du [tag officiel v1.17.0](https://github.com/g
 CMake `SPDLOG_FMT_ROOT` absolu obligatoire, `find_package(spdlog 1.17.0 EXACT CONFIG REQUIRED PATHS "${SPDLOG_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` puis `spdlog::spdlog` ; alternative spdlog_header_only avec le même fmt compilé, sans lier libspdlog.a simultanément. PC statique `spdlog` requiert fmt=12.2.1 et threads, aucun include bundled. Vérification du manifeste fmt exact, refus sans racine explicite constaté ; profils H/D/R distincts. Options conservées : logger par défaut actif, fwrite_unlocked disponible, décalage horaire, TLS et thread ID, exceptions ; PREVENT_CHILD_FD désactivé explicitement, ne garantit pas non-héritage des fichiers. Les sinks réseau TCP/UDP sur Orbis sont refusés à la compilation (contrat sockets/flags non qualifié #488 et #357). Les autres sinks optionnels non testés ne sont pas annoncés fonctionnels sur console. Aucun log utilisateur ni connexion externe.
 
 Hôte C++17/C++20/CMake compilé et header-only 4/4 deux fois : sink mémoire niveau info et filtrage debug, texte UTF8, timestamp UTC +00:00 exact ; file async locale 5 messages dans l'ordre, sink fichier temporaire choisi explicitement contenu exact et console synthétique. D/R quatre OELF par profil puis relocalisés et permanents, table dynamique #442, libspdlog + libfmt exactes pour profil compilé, libfmt seule pour header-only ; deux refus réseau par profil. Nouveau paquet recette 40b346d SDK1bec123, 103 fichiers H 4892bd7f8b3feec89e2926db647bc30c9779369bd2ac9e3b3844f94cfe37b8c6, D 30afdc9363c7027c5f0d14ec700ce55a5800e38fa96c3b09941a6f01a8eb0f20, R 121816c90bfd7e49f99d0119cd4251e73d458cc08fdc4cc7b44959fb1ac1754e. Les manifestes fmt verrouillés sont ceux du paquet b7fe9cb indiqué dans la section précédente. Aucune exécution PS4 réelle ni substitution consommateur automatique.
+
+## 📄 TinyXML2 statique 11.0.0
+
+Fournisseur XML DOM C++17/PIC sans dépendance XML externe. [Tag officiel](https://github.com/leethomason/tinyxml2/releases/tag/11.0.0) commit 9148bdf719e997d1f474be6bcc7943881046dba1 (non signé selon API), archive/notice licence zlib verrouillées. Backport produit du [commit amont a737ecb](https://github.com/leethomason/tinyxml2/commit/a737ecb2cbb56860f3f5ef8436958def84667995) vérifié signé par API : SHA-256 du patch exact CRLF 8b8d2473d8249ab86d8248d60cc4a3932f2f26d03baf479b38a9f753b979e5c7, application sans fuzz. Version reste 11.0.0, aucune nouvelle version amont revendiquée. Aucun test de reproduction de vulnérabilité importé/exécuté ; pas d'attestation générale de sécurité.
+
+```bash
+./toolchain/build-tinyxml2.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
+./toolchain/package-tinyxml2.sh "$MODE" "$OUTPUT"
+./toolchain/test-tinyxml2.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+```
+
+CMake : importer tinyxml2 11.0.0 EXACT CONFIG depuis le seul préfixe et lier tinyxml2::tinyxml2 ; succès explicite du config et profil H/D/R contrôlé. PC tinyxml2 relocalisé, _FILE_OFFSET_BITS=64 et TINYXML2_DEBUG uniquement en Debug, mêmes définitions que CMake. Pas de chargeur de ressources réseau, lecture fichier choisie explicitement par l'appelant.
+
+H/D/R C++17/C++20/CMake 3/3 initial, relocalisé et permanent. Hôte : DOM, attribut 64 bits, texte Unicode et références numériques valides, sérialisation mémoire/fichier synthétique et erreur syntaxique ordinaire. Six OELF D/R à chaque étape, segments et section dynamique contrôlés, refus du mauvais profil ; aucune exécution cible ni donnée utilisateur. Préfixes immuables 7c0f2b57d sur SDK 1bec123, 13 fichiers chaque : manifestes H 1c2ec9bfa37e9c3010a60cea6b59d3cb3634338b91ba6801fef967edaea309e6, D 5471dfa55e145009f8ee8e778db4eabb9e55e41990ffbfb11e808a86b3f0eca7, R 9e30de5df38072ba94ef86b8fc60bef856f2291c5d21dc433153f07228e3a6cc.
 
 ## 🎧 TagLib statique 2.3.2
 
