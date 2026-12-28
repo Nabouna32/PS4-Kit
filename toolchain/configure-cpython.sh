@@ -78,6 +78,12 @@ if [ "$mode" = host ]; then
     zlibpc="$zlib/lib/pkgconfig"
 else
     export ac_cv_file__dev_ptmx=no ac_cv_file__dev_ptc=no
+    # libc Orbis déclare uname, mais son implémentation verrouillée retourne
+    # ENOSYS sans remplir utsname (#554). Ne pas exposer une API inutilisable.
+    # L'hôte conserve la détection amont ; une future primitive cible exige
+    # une qualification séparée, pas de valeur de remplacement.
+    export ac_cv_func_uname=no
+    printf 'uname-contract unavailable-orbis\n' >> "$out/dependencies.txt"
     export ac_cv_wchar_t_signed=no
     export CC="$sdk/bin/ps4-kit-cc" CXX="$sdk/bin/ps4-kit-c++" AR=llvm-ar-22 RANLIB=llvm-ranlib-22
     export CFLAGS="-O0 -g"
@@ -131,7 +137,6 @@ if [ "$mode" != host ]; then
     probe ac_cv_have_chflags '#include <sys/stat.h>\n#include <unistd.h>\nvoid f(void){ (void)&chflags; }'
     probe ac_cv_header_stropts_h '#include <sys/ioctl.h>\n#include <stropts.h>'
     probe ac_cv_func_kqueue '#include <sys/types.h>\n#include <sys/event.h>\nint flags = NOTE_PCTRLMASK | NOTE_PDATAMASK | NOTE_TRACK | NOTE_CHILD | NOTE_TRACKERR;'
-    probe ac_cv_func_uname '#include <sys/utsname.h>\nvoid f(void){ (void)&uname; }'
 fi
 tar -xf "$archive" -C "$out"
 source="$out/Python-3.14.11"
@@ -157,6 +162,9 @@ grep -Fx 'MODULE__CTYPES_STATE=n/a' Makefile
 grep -Fx 'MODULE__REMOTE_DEBUGGING_STATE=n/a' Makefile
 grep -Fx 'MODULE__UUID_STATE=n/a' Makefile
 if grep -E '^#define HAVE_PROCESS_VM_READV 1$' pyconfig.h; then exit 1; fi
+if [ "$mode" != host ]; then
+    grep -Fx '/* #undef HAVE_UNAME */' pyconfig.h
+fi
 grep -Fx 'DYNLOADFILE=\tdynload_stub.o' Makefile || grep -E '^DYNLOADFILE=[[:space:]]*dynload_stub.o$' Makefile
 grep -Fx "MODULE_PYEXPAT_LDFLAGS=$expat/lib/libexpat.a" Makefile
 printf 'Configuration CPython statique : %s\n' "$PWD"
