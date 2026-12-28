@@ -13,3 +13,6 @@ toolchain/p11-kit-0.26.6-static.patch whitespace=-blank-at-eol,-blank-at-eof,-sp
 
 # Preserve exact upstream CRLF and context whitespace in the signed TinyXML2 product diff.
 toolchain/tinyxml2-11.0.0-security-review.patch -text whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab,cr-at-eol
+
+# Preserve unified diff context in the pinned LZO patches.
+toolchain/lzo-2.10-*.patch whitespace=-blank-at-eol,-blank-at-eof
