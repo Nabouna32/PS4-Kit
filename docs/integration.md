@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.20 | Dernière mise à jour : 2026-12-28 12:19 (Europe/Paris)
+> Version : 1.21 | Dernière mise à jour : 2026-12-28 12:24 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -206,6 +206,20 @@ toolchain/test-libopusenc.sh "$MODE" "$SDK" "$OUT/prefix" "$XIPH_PREFIX" "$CREAT
 PC `libopusenc` 0.3 et `opus = 1.6.1` avec `--static`. CMake `OpusEnc::opusenc` CONFIG EXACT avec `OPUSENC_OPUS_ROOT` absolue ; vérification profil, manifeste Opus exact et archive. Le numéro de série du flux Ogg peut être choisi explicitement (non cryptographique). Hôte : callbacks float et pull PCM16 sur signal de référence 440 Hz, chacun 1839 octets, 3840 échantillons relus, série1004/1005, commentaire Unicode, seek et fermeture callback exactement une fois. H/D/R C/C++/CMake 3/3 après déplacement de fermeture Opus/Ogg/Opusfile et permanent, six OELF D/R par phase, mauvais profil et mauvais fournisseur refusés. Aucun accès utilisateur, aucune exécution PS4 réelle ni validation des parcours fichier ou multiplexage arbitraire.
 
 Paquet permanent `ps4-kit-libopusenc/df6540e339ea117116cdeec2815aa3f632ca7c7e/{host,debug,release}`, 11 fichiers par profil ; manifestes H `86ba1379b4d9184a75fb7173449601fc8e018b94503af6c04881dea013615de4`, D `9a0eb93bb1ac05c8c34a93206585e947f1c4a9e7e18e83f2bd3f856acfcd0449`, R `dbfb7aab8ef45c0aaff3108cc55fe0bb9b57fe837f1bfee89dcd24adeb8077c5`. Aucun ancien fournisseur/SDK modifié.
+
+## 🎛️ SpeexDSP statique 1.2.1
+
+Traitement audio générique : rééchantillonnage, prétraitement, annulation d'écho et jitter. Dernière version officielle Xiph (2022), [archive, empreintes et licence BSD](../toolchain/speexdsp.lock.json). Quinze commits master après release examinés (refactor/docs/NEON), pas de correctif de sécurité explicite identifié. Profil float, SSE/SSE2, FFT smallft interne et neuf objets, PIC, programmes exclus. Upstream active -O3 en mode SSE, les symboles Debug restent présents ; aucun coût CPU déclaré. SDK1bec123 et libm uniquement. Ne fournit pas le codec Speex.
+
+~~~bash
+toolchain/build-speexdsp.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT"
+toolchain/package-speexdsp.sh "$MODE" "$OUT"
+toolchain/test-speexdsp.sh "$MODE" "$SDK" "$OUT/prefix" "$CREATE_FSELF"
+~~~
+
+PC speexdsp 1.2.1 avec --static ; CMake find_package(SpeexDSP 1.2.1 EXACT CONFIG REQUIRED), cible SpeexDSP::speexdsp ; profil et archive vérifiés. Hôte C/C++/CMake 3/3 : silence float et PCM16 exact, 480→160 échantillons 48→16 kHz, impulsion isolée pic 0,30733332 (tolérance 0,0001) et 40 échantillons de latence filtre ; 20 trames silencieuses prétraitement et écho exactes ; deux paquets jitter réordonnés. D/R six OELF conformes ; relocalisation H/D/R et mauvais profil refusé. Ni efficacité acoustique d'annulation d'écho, ni réseau, ni performance matérielle ni exécution console testés.
+
+Paquet permanent ps4-kit-speexdsp/974627033cafe0849017a3699e6ba2ed84f9c301/{host,debug,release}. SHA des manifestes H : 87d7d91b49427ffc08c19b6db04367db3931d76d2e307312fd594247282fdebf, D : bc036171a2c18c09e6bd40349611cba3cfbef8dd516fb65a87840d296235049d, R : 121877d15c437094b4a584d7c8fb6b6c9513e27395eeb46603c96c3619b452eb.
 
 ## 🎚️ WavPack statique 5.9.0
 
