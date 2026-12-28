@@ -1,11 +1,12 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.76 | Dernière mise à jour : 2026-12-28 02:14 (Europe/Paris)
+> Version : 1.77 | Dernière mise à jour : 2026-12-28 02:25 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
 - [Limites wchar_t](docs/sdk-llvm22.md#-limites-du-type-wchar_t-orbis) : alignement des copies publiques sur le compilateur UTF16, archives/runtime inchangés, deux ordres d’inclusion C/C++ D/R.
+- [CPython 3.14.11 / zlib1.4](docs/sdk-llvm22.md) : fournisseur hôte Kit et SDK1bec123 exacts, fermeture OpenSSL, ZIP cinq formats incl. ZSTD et garde FD ; débogage de processus/uuid non qualifiés désactivés, #357 toujours bloquant.
 - [libcdio 2.4.0](docs/video-codecs.md#-libcdio-240--images-iso9660-et-udf-explicites) : cinq bibliothèques C/C++ ISO/UDF, profil fichier régulier explicite sans lecteur/découverte, Rock Ridge/Joliet et UDF synthétiques, fermeture D/R.
 - [libssh 0.12.2 client](docs/network-contract.md#-libssh-0122-client-statique-sshsftp) : fournisseur statique OpenSSL/zlib, configuration et confiance explicites, clés mémoire et liaison SFTP, ni serveur/commande ni transfert SSH prétendu.
 - [Little CMS : MLU Unicode](docs/sdk-llvm22.md#-little-cms-statique-220-icc) : UTF16/32 corrigés (longueurs/offsets ICC, suffixes partagés), aucune dépendance libc wcslen implicite, profils originaux multilingues hôte et wchar16 isolé, nouvelle qualification D/R.
