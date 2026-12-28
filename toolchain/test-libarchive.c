@@ -4,6 +4,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef PS4_KIT_ARCHIVE_TEST_LZ4
+#include <lz4frame.h>
+#endif
 
 #define REQUIRE(x) do { if (!(x)) { fprintf(stderr,"Échec ligne %d\n",__LINE__); return 1; } } while (0)
 static const char payload[]="Archive synthétique originale : texte Unicode café.\n";
@@ -68,6 +71,9 @@ int main(int argc, char **argv)
     const int filters[]={ARCHIVE_FILTER_NONE,ARCHIVE_FILTER_GZIP,ARCHIVE_FILTER_BZIP2,ARCHIVE_FILTER_XZ,ARCHIVE_FILTER_ZSTD};
     for(size_t i=0;i<sizeof(filters)/sizeof(filters[0]);i++) REQUIRE(roundtrip(filters[i],0)==0);
     REQUIRE(roundtrip(ARCHIVE_FILTER_NONE,1)==0);
+#ifdef PS4_KIT_ARCHIVE_TEST_LZ4
+    REQUIRE(roundtrip(ARCHIVE_FILTER_LZ4,0)==0);
+#else
     /* Filtre non disponible : diagnostic de capacité, aucune lecture ni lancement. */
     struct archive *unavailable=archive_read_new();
     REQUIRE(unavailable!=NULL);
@@ -75,7 +81,12 @@ int main(int argc, char **argv)
     REQUIRE(archive_error_string(unavailable)!=NULL &&
             strstr(archive_error_string(unavailable),"external filters disabled")!=NULL);
     REQUIRE(archive_read_free(unavailable)==ARCHIVE_OK);
+#endif
+#ifdef PS4_KIT_ARCHIVE_TEST_LZ4
+    REQUIRE(argc==5);
+#else
     REQUIRE(argc==3);
+#endif
     /* Un fichier de test original, explicitement fourni par l'appelant, lecture seule. */
     struct archive *reader=archive_read_new();
     REQUIRE(reader!=NULL);
@@ -93,5 +104,37 @@ int main(int argc, char **argv)
     REQUIRE(archive_read_open_filename(reader,argv[2],10240)==ARCHIVE_OK);
     REQUIRE(verify(reader)==0);
     puts("PASS XAR indépendante, TOC XML et SHA256, fichier explicite");
+#ifdef PS4_KIT_ARCHIVE_TEST_LZ4
+    /* TAR généré séparément ; LZ4F du fournisseur Kit produit la frame.
+       Le seul fichier écrit est le témoin temporaire explicitement désigné. */
+    FILE *in=fopen(argv[3],"rb");
+    REQUIRE(in!=NULL);
+    char tar_data[16384];
+    size_t count=fread(tar_data,1,sizeof(tar_data),in);
+    REQUIRE(count>0 && count<sizeof(tar_data) && feof(in) && !ferror(in));
+    REQUIRE(fclose(in)==0);
+    LZ4F_preferences_t prefs;
+    memset(&prefs,0,sizeof(prefs));
+    prefs.frameInfo.contentChecksumFlag=LZ4F_contentChecksumEnabled;
+    prefs.frameInfo.blockChecksumFlag=LZ4F_blockChecksumEnabled;
+    prefs.frameInfo.contentSize=count;
+    size_t bound=LZ4F_compressFrameBound(count,&prefs);
+    REQUIRE(!LZ4F_isError(bound));
+    char *frame=(char*)malloc(bound);
+    REQUIRE(frame!=NULL);
+    size_t bytes=LZ4F_compressFrame(frame,bound,tar_data,count,&prefs);
+    REQUIRE(!LZ4F_isError(bytes) && bytes>0);
+    FILE *out=fopen(argv[4],"wb");
+    REQUIRE(out!=NULL && fwrite(frame,1,bytes,out)==bytes && fclose(out)==0);
+    free(frame);
+    reader=archive_read_new();
+    REQUIRE(reader!=NULL);
+    REQUIRE(archive_read_support_format_tar(reader)==ARCHIVE_OK);
+    REQUIRE(archive_read_support_filter_lz4(reader)==ARCHIVE_OK);
+    REQUIRE(archive_read_open_filename(reader,argv[4],10240)==ARCHIVE_OK);
+    REQUIRE(archive_filter_code(reader,0)==ARCHIVE_FILTER_LZ4);
+    REQUIRE(verify(reader)==0);
+    puts("PASS TAR.LZ4 indépendant, LZ4F checksum actif et fichier explicite");
+#endif
     return 0;
 }
