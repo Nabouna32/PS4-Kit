@@ -1,0 +1,18 @@
+{
+  "upstream_version": "2.6.2",
+  "archive_version": "2.6.2_2",
+  "url": "https://mirrors.kodi.tv/build-deps/sources/tinyxml-2.6.2_2.tar.gz",
+  "sha256": "8164c9ad48b9028667768a584d62f7760cfbfb90d0dd6214ad174403058da10c",
+  "sha512": "01b5c564c29f151b076ff47211404e3b203d9d12071054c11c0eca84f2bba7c3fe90936d6580f6045ea9c204435f8b19e77e56ad5fae05241d311222b898eacf",
+  "source_lock": "https://github.com/xbmc/xbmc/blob/50b57989949caa1ce8059e44f1d003c09a4d254a/tools/depends/target/tinyxml/Makefile",
+  "files_sha256": {
+    "README": "a65b8363834ccbe31ab7b49dcba723ed204622df30326793e0121435624c1a8d",
+    "src/tinystr.cpp": "220612a57261e51016670678a1474e28c3eecb30b0544cf16efb9851ecb4cb5b",
+    "src/tinyxml.cpp": "9ee7ceb204f2f30fe6eb92294999a68437a872c70b0cbf69dc74ee1ce94b1cac",
+    "src/tinyxmlerror.cpp": "2367fc5035030390fd2d420501ed9aff5a5d32c59f3c5b1efb9a769d469ed926",
+    "src/tinyxmlparser.cpp": "1dd6068847ee18697e559b7876136bcaaf3c9eca58c28863320e8a21c8f4aeb5",
+    "include/tinystr.h": "718e05d00ae40d2eabd688c64b980fa40419ace7c12d9685c710888caf102dd5",
+    "include/tinyxml.h": "6824cb196a60ccf4656ab3ee18f31bd051dcbcee3ed414219bd1a989308c7653"
+  },
+  "provenance": "Official Kodi source repack 2.6.2_2 with STL header configuration; SHA256 from official mirror redirect and SHA512 from pinned public recipe. No detached signature established. Original TinyXML release 2.6.2 from 2011, legacy compatibility only."
+}
