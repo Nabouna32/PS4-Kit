@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.75 | Dernière mise à jour : 2026-12-28 05:12 (Europe/Paris)
+> Version : 1.76 | Dernière mise à jour : 2026-12-28 05:18 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -947,6 +947,14 @@ CMake : fixer les cinq racines TIFF_ZLIB_ROOT, TIFF_XZ_ROOT, TIFF_ZSTD_ROOT, TIF
 Hôte : 13 images synthétiques mémoire, NONE, PackBits, LZW, Deflate, LZMA, Zstd, WebP sans perte, JPEG RGB 8/gray 12 (tolérance 4), CCITT 3/4, PixarLog (tolérance 3), BigTIFF ; stream C++ Zstd exact. C/C++/CMake 5/5 par profil initial, relocalisé avec fermeture, puis permanent ; mauvais profil/fournisseur refusé, segments et dynamique des dix OELF contrôlés à chaque phase. Aucun test PS4 réel ni fichier utilisateur.
 
 Paquet permanent `ps4-kit-libtiff/dc96b6edea1780157951b825d38ee4662db416c7/{host,debug,release}`, 17 fichiers par profil ; manifestes SHA-256 H `9471d0bf89be7c1d23f570b78d85966c76e0b7731b2b483fcfa53320a44df4e6`, D `e9913513db83e1ba4a32584cddd15c0738c07095c88a89c114d63d386a913997`, R `dcd8467662307b7a2939716304fd8ca49f46cc3292fa2f6cc3719220a93f7dae`. SDK et anciens paquets non modifiés ; aucune migration implicite de consommateur.
+
+### 🗺️ Profil TIFF riche avec LERC et libdeflate
+
+#512 conserve la source et la fermeture précédente, ajoute les fournisseurs [LERC 4.3.1](#-lerc-statique-431--compression-raster-numérique) et [libdeflate 1.27](#-libdeflate-statique-127) par leurs manifestes H/D/R exacts. L'ancienne recette accepte toujours les cinq racines de base ; ajouter à la fin de chaque commande les deux racines supplémentaires `"$LERC" "$LIBDEFLATE"` sélectionne et vérifie le nouveau profil. CMake : `TIFF_FEATURE_PROFILE=rich`, `TIFF_LERC_ROOT` et `TIFF_LIBDEFLATE_ROOT` explicites ; sélection riche implicite refusée. PC libtiff-4 et libtiffxx-4 restent à 4.7.2, utiliser exclusivement le préfixe du profil voulu avec les sept fournisseurs exacts, `--static`. Fermeture C++ LERC explicitement propagée : libc++/libc++abi du SDK tracées, aucune libstdc++ en cible.
+
+Hôte : les treize scénarios de base et stream C++ restent réussis, plus trois TIFF LERC RGB exacts sans compression additionnelle / Deflate / Zstd (909/475/471 octets, paramètres relus), raster LERC flottant Zstd 378 octets et erreur max 0,009870 ≤ 0,01, Deflate explicite zlib et libdeflate. Les wrappers du témoin comptent zéro appel libdeflate avec zlib, un appel compression et un appel décompression avec libdeflate sur strip complet. L'amont peut utiliser zlib pour les opérations partielles, niveau 0 ou capacité insuffisante ; ne pas assimiler activation à accélération de toutes les opérations. Aucune mesure PS4. JBIG reste désactivé.
+
+H/D/R cinq sondes chacune depuis construction, fermeture relocalisée et permanent ; dix OELF D/R par phase, anciennes archives core revalidées 5/5 H/D/R sans mutation. Paquet riche `ps4-kit-libtiff-rich/6f3d87d3f7cf513e438b38a8a0694af14d675c16/{host,debug,release}`, 18 fichiers par profil ; manifestes H `e5af230cdebbb20e1ca3f78fa10f3c9cb1a11d095775a5936f170f08bbc37802`, D `8304b39d1cda2ef57c78d60d4bfa024ec8bd329a2c6de756a30a2617e91ec553`, R `860e48f7d9df887fcd47e16220d0c83660b3136efd700b9a1d5ec3cafe5962dd`. SDK et paquet core immuables, aucune migration consommateur automatique.
 
 ## 🎧 TagLib statique 2.3.2
 
