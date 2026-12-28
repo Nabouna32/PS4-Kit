@@ -30,7 +30,7 @@ case "$mode" in
 esac
 cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" -DCMAKE_BUILD_TYPE="$type" \
   -DCMAKE_INSTALL_PREFIX="$out/prefix" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-  -DCMAKE_FIND_PACKAGE_PREFER_CONFIG=ON "-DOpenSSL_DIR=$openssl/lib/cmake/OpenSSL" \
+  -DCMAKE_FIND_PACKAGE_PREFER_CONFIG=ON "-DLIBSSH_OPENSSL_ROOT=$openssl/lib/cmake/OpenSSL" \
   -DOPENSSL_USE_STATIC_LIBS=ON "-DZLIB_LIBRARY=$zlib/lib/libz.a" "-DZLIB_LIBRARY_RELEASE=$zlib/lib/libz.a" \
   "-DZLIB_LIBRARY_DEBUG=$zlib/lib/libz.a" "-DZLIB_INCLUDE_DIR=$zlib/include" \
   -DBUILD_SHARED_LIBS=OFF -DWITH_GSSAPI=OFF -DWITH_ZLIB=ON -DWITH_SFTP=ON -DWITH_SERVER=OFF \

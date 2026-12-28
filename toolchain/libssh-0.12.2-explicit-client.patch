@@ -98,7 +98,7 @@
 +    if ((type == SSH_OPTIONS_USER && value == NULL) ||
 +        ((type == SSH_OPTIONS_SSH_DIR || type == SSH_OPTIONS_KNOWNHOSTS ||
 +          type == SSH_OPTIONS_GLOBAL_KNOWNHOSTS) &&
-+         (value == NULL || ((const char *)value)[0] != '/'))) {
++         (value == NULL || ((const char *)value)[0] != '/' || strchr(value, '%') != NULL))) {
 +        ssh_set_error(session, SSH_FATAL, "Explicit user and absolute SSH paths required");
 +        return SSH_ERROR;
 +    }
@@ -106,7 +106,130 @@
      switch (type) {
          case SSH_OPTIONS_HOST:
              v = value;
-@@ -2125,68 +2134,24 @@
+@@ -942,48 +951,27 @@
+             break;
+         case SSH_OPTIONS_USER:
+             v = value;
+-            SAFE_FREE(session->opts.username);
+-            if (v == NULL) {
+-                q = ssh_get_local_username();
+-                if (q == NULL) {
+-                    ssh_set_error_oom(session);
+-                    return -1;
+-                }
+-                session->opts.username = q;
+-            } else if (v[0] == '\0') {
++            if (v == NULL || v[0] == '\0' ||
++                ssh_check_username_syntax(v) != SSH_OK) {
+                 ssh_set_error_invalid(session);
+-                return -1;
+-            } else { /* username provided */
+-                session->opts.username = strdup(value);
+-                if (session->opts.username == NULL) {
+-                    ssh_set_error_oom(session);
+-                    return -1;
+-                }
+-                rc = ssh_check_username_syntax(session->opts.username);
+-                if (rc != SSH_OK) {
+-                    ssh_set_error_invalid(session);
+-                    return -1;
+-                }
++                return SSH_ERROR;
++            }
++            q = strdup(v);
++            if (q == NULL) {
++                ssh_set_error_oom(session);
++                return SSH_ERROR;
+             }
++            SAFE_FREE(session->opts.username);
++            session->opts.username = q;
+             break;
+         case SSH_OPTIONS_SSH_DIR:
+-            v = value;
+-            SAFE_FREE(session->opts.sshdir);
+-            if (v == NULL) {
+-                session->opts.sshdir = ssh_path_expand_tilde("~/.ssh");
+-                if (session->opts.sshdir == NULL) {
+-                    return -1;
+-                }
+-            } else if (v[0] == '\0') {
+-                ssh_set_error_invalid(session);
+-                return -1;
+-            } else {
+-                session->opts.sshdir = ssh_path_expand_tilde(v);
+-                if (session->opts.sshdir == NULL) {
+-                    ssh_set_error_oom(session);
+-                    return -1;
+-                }
++            q = strdup(value);
++            if (q == NULL) {
++                ssh_set_error_oom(session);
++                return SSH_ERROR;
+             }
++            SAFE_FREE(session->opts.sshdir);
++            session->opts.sshdir = q;
+             break;
+         case SSH_OPTIONS_IDENTITY:
+         case SSH_OPTIONS_ADD_IDENTITY:
+@@ -1023,43 +1011,24 @@
+             }
+             break;
+         case SSH_OPTIONS_KNOWNHOSTS:
+-            v = value;
+-            SAFE_FREE(session->opts.knownhosts);
+-            if (v == NULL) {
+-                /* The default value will be set by the ssh_options_apply() */
+-            } else if (v[0] == '\0') {
+-                ssh_set_error_invalid(session);
+-                return -1;
+-            } else {
+-                session->opts.knownhosts = strdup(v);
+-                if (session->opts.knownhosts == NULL) {
+-                    ssh_set_error_oom(session);
+-                    return -1;
+-                }
+-                session->opts.exp_flags &= ~SSH_OPT_EXP_FLAG_KNOWNHOSTS;
++            q = strdup(value);
++            if (q == NULL) {
++                ssh_set_error_oom(session);
++                return SSH_ERROR;
+             }
++            SAFE_FREE(session->opts.knownhosts);
++            session->opts.knownhosts = q;
++            session->opts.exp_flags &= ~SSH_OPT_EXP_FLAG_KNOWNHOSTS;
+             break;
+         case SSH_OPTIONS_GLOBAL_KNOWNHOSTS:
+-            v = value;
+-            SAFE_FREE(session->opts.global_knownhosts);
+-            if (v == NULL) {
+-                session->opts.global_knownhosts =
+-                    strdup(GLOBAL_CONF_DIR "/ssh_known_hosts");
+-                if (session->opts.global_knownhosts == NULL) {
+-                    ssh_set_error_oom(session);
+-                    return -1;
+-                }
+-            } else if (v[0] == '\0') {
+-                ssh_set_error_invalid(session);
+-                return -1;
+-            } else {
+-                session->opts.global_knownhosts = strdup(v);
+-                if (session->opts.global_knownhosts == NULL) {
+-                    ssh_set_error_oom(session);
+-                    return -1;
+-                }
+-                session->opts.exp_flags &= ~SSH_OPT_EXP_FLAG_GLOBAL_KNOWNHOSTS;
++            q = strdup(value);
++            if (q == NULL) {
++                ssh_set_error_oom(session);
++                return SSH_ERROR;
+             }
++            SAFE_FREE(session->opts.global_knownhosts);
++            session->opts.global_knownhosts = q;
++            session->opts.exp_flags &= ~SSH_OPT_EXP_FLAG_GLOBAL_KNOWNHOSTS;
+             break;
+         case SSH_OPTIONS_TIMEOUT:
+             if (value == NULL) {
+@@ -2125,68 +2094,24 @@
   */
  int ssh_options_parse_config(ssh_session session, const char *filename)
  {
@@ -190,7 +313,7 @@
  }
  
  int ssh_options_apply(ssh_session session)
-@@ -2194,18 +2159,10 @@
+@@ -2194,49 +2119,14 @@
      char *tmp = NULL;
      int rc;
  
@@ -206,13 +329,46 @@
 -        if (rc < 0) {
 -            return -1;
 -        }
+-    }
+-
+-    if ((session->opts.exp_flags & SSH_OPT_EXP_FLAG_KNOWNHOSTS) == 0) {
+-        if (session->opts.knownhosts == NULL) {
+-            tmp = ssh_path_expand_escape(session, "%d/.ssh/known_hosts");
+-        } else {
+-            tmp = ssh_path_expand_escape(session, session->opts.knownhosts);
+-        }
+-        if (tmp == NULL) {
+-            return -1;
+-        }
+-        free(session->opts.knownhosts);
+-        session->opts.knownhosts = tmp;
+-        session->opts.exp_flags |= SSH_OPT_EXP_FLAG_KNOWNHOSTS;
+-    }
+-
+-    if ((session->opts.exp_flags & SSH_OPT_EXP_FLAG_GLOBAL_KNOWNHOSTS) == 0) {
+-        if (session->opts.global_knownhosts == NULL) {
+-            tmp = strdup(GLOBAL_CONF_DIR "/ssh_known_hosts");
+-        } else {
+-            tmp = ssh_path_expand_escape(session,
+-                                         session->opts.global_knownhosts);
+-        }
+-        if (tmp == NULL) {
+-            return -1;
+-        }
+-        free(session->opts.global_knownhosts);
+-        session->opts.global_knownhosts = tmp;
+-        session->opts.exp_flags |= SSH_OPT_EXP_FLAG_GLOBAL_KNOWNHOSTS;
 +    if (session->opts.sshdir == NULL || session->opts.username == NULL ||
 +        session->opts.knownhosts == NULL || session->opts.global_knownhosts == NULL) {
 +        ssh_set_error(session, SSH_FATAL, "Explicit user, SSH directory and host key paths required");
 +        return SSH_ERROR;
      }
  
-     if ((session->opts.exp_flags & SSH_OPT_EXP_FLAG_KNOWNHOSTS) == 0) {
++    /* Les chemins sont absolus et littéraux ; aucune découverte de domicile. */
++    session->opts.exp_flags |= SSH_OPT_EXP_FLAG_KNOWNHOSTS | SSH_OPT_EXP_FLAG_GLOBAL_KNOWNHOSTS;
+ 
+     if ((session->opts.exp_flags & SSH_OPT_EXP_FLAG_PROXYCOMMAND) == 0) {
+         if (session->opts.ProxyCommand != NULL) {
 --- a/src/agent.c
 +++ b/src/agent.c
 @@ -252,8 +252,8 @@
@@ -287,3 +443,16 @@
  }
  #endif /* _WIN32 */
  
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -54,7 +54,9 @@
+ elseif(WITH_MBEDTLS)
+     find_package(MbedTLS REQUIRED)
+ else()
+-  find_package(OpenSSL 1.1.1 REQUIRED)
++  # Le profil Kit utilise exclusivement le fournisseur OpenSSL épinglé.
++  find_package(OpenSSL 3.5.10 EXACT CONFIG REQUIRED PATHS "${LIBSSH_OPENSSL_ROOT}"
++               NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+ endif()
+ 
+ if (UNIT_TESTING)
