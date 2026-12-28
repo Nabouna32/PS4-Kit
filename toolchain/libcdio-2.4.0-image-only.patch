@@ -1,0 +1,226 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -404,6 +404,8 @@
+ esac
+ AC_SUBST(native_abs_top_srcdir)
+ 
++# Profil explicite : aucune détection de lecteur physique.
++if test "x$PS4_KIT_IMAGE_ONLY" != xyes; then
+ case $host_os in
+      aix*)
+        ## Don't use AIX driver until starts to really work
+@@ -531,6 +533,7 @@
+ 	AC_MSG_WARN([Will use generic support.])
+ 	;;
+ esac
++fi
+ 
+ AC_SUBST(LIBCDIO_CFLAGS)
+ AC_SUBST(LIBISO9660_CFLAGS)
+--- a/configure
++++ b/configure
+@@ -19356,6 +19356,8 @@
+ esac
+ 
+ 
++# Profil explicite : aucune détection de lecteur physique.
++if test "x$PS4_KIT_IMAGE_ONLY" != xyes; then
+ case $host_os in
+      aix*)
+        ## Don't use AIX driver until starts to really work
+@@ -19404,6 +19406,7 @@
+   e) have_diskarbitration_framework=no ;;
+ esac
+ fi
++fi
+ rm -f core conftest.err conftest.$ac_objext conftest.beam \
+     conftest$ac_exeext conftest.$ac_ext
+ 	 LIBS="$ac_save_LIBS"
+--- a/lib/driver/_cdio_stdio.c
++++ b/lib/driver/_cdio_stdio.c
+@@ -40,6 +40,7 @@
+ #include <errno.h>
+ #endif
+ #include <ctype.h>
++#include <fcntl.h>
+ 
+ #include <cdio/logging.h>
+ #include <cdio/util.h>
+@@ -103,13 +104,30 @@
+ {
+   _UserData *const ud = user_data;
+ 
+-  if ((ud->fd = CDIO_FOPEN (ud->pathname, "rb")))
+-    {
+-      ud->fd_buf = calloc (1, CDIO_STDIO_BUFSIZE);
+-      setvbuf (ud->fd, ud->fd_buf, _IOFBF, CDIO_STDIO_BUFSIZE);
+-    }
+-
+-  return (ud->fd == NULL);
++  struct stat actual;
++  int fd = open(ud->pathname, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
++  if (fd < 0)
++    return 1;
++  if (fstat(fd, &actual) != 0 || !S_ISREG(actual.st_mode)) {
++    close(fd);
++    return 1;
++  }
++  ud->st_size = actual.st_size;
++  ud->fd = fdopen(fd, "rb");
++  if (ud->fd == NULL) {
++    close(fd);
++    return 1;
++  }
++  ud->fd_buf = calloc(1, CDIO_STDIO_BUFSIZE);
++  if (ud->fd_buf == NULL || setvbuf(ud->fd, ud->fd_buf, _IOFBF,
++                                  CDIO_STDIO_BUFSIZE) != 0) {
++    fclose(ud->fd);
++    free(ud->fd_buf);
++    ud->fd = NULL;
++    ud->fd_buf = NULL;
++    return 1;
++  }
++  return 0;
+ }
+ 
+ static int
+@@ -256,7 +274,7 @@
+   struct CDIO_STAT_STRUCT statbuf;
+   char* pathdup;
+ 
+-  if (pathname == NULL)
++  if (pathname == NULL || *pathname == '\0')
+     return NULL;
+ 
+   /* MinGW may require a translated path */
+@@ -272,6 +290,12 @@
+       return NULL;
+     }
+ 
++  if (!S_ISREG(statbuf.st_mode)) {
++    cdio_warn("Image régulière explicite requise");
++    cdio_free(pathdup);
++    return NULL;
++  }
++
+   ud = calloc (1, sizeof (_UserData));
+   cdio_assert (ud != NULL);
+ 
+--- a/lib/driver/device.c
++++ b/lib/driver/device.c
+@@ -529,26 +529,7 @@
+ char *
+ cdio_get_default_device_driver (/*in/out*/ driver_id_t *p_driver_id)
+ {
+-  if (DRIVER_UNKNOWN == *p_driver_id || DRIVER_DEVICE == *p_driver_id) {
+-    const driver_id_t *p_driver_id_try =
+-      (DRIVER_DEVICE == *p_driver_id)?cdio_device_drivers:cdio_drivers;
+-
+-    /* Scan for driver */
+-    for ( ; *p_driver_id_try!=DRIVER_UNKNOWN; p_driver_id_try++) {
+-      if ( (*CdIo_all_drivers[*p_driver_id_try].have_driver)() &&
+-           *CdIo_all_drivers[*p_driver_id_try].get_default_device ) {
+-        *p_driver_id = *p_driver_id_try;
+-        return (*CdIo_all_drivers[*p_driver_id].get_default_device)();
+-      }
+-    }
+-    return NULL;
+-  }
+-
+-  /* The driver id was specified. Use that. */
+-  if ( (*CdIo_all_drivers[*p_driver_id].have_driver)() &&
+-       *CdIo_all_drivers[*p_driver_id].get_default_device ) {
+-    return (*CdIo_all_drivers[*p_driver_id].get_default_device)();
+-  }
++  (void)p_driver_id;
+   return NULL;
+ }
+ 
+@@ -582,30 +563,8 @@
+ char **
+ cdio_get_devices_ret (/*in/out*/ driver_id_t *p_driver_id)
+ {
+-  CdIo_t *p_cdio;
+-
+-  switch (*p_driver_id) {
+-    /* FIXME: spit out unknown to give image drivers as well.  */
+-  case DRIVER_DEVICE:
+-    p_cdio = scan_for_driver(cdio_device_drivers, NULL, NULL);
+-    *p_driver_id = cdio_get_driver_id(p_cdio);
+-    break;
+-  case DRIVER_UNKNOWN:
+-    p_cdio = scan_for_driver(cdio_drivers, NULL, NULL);
+-    *p_driver_id = cdio_get_driver_id(p_cdio);
+-    break;
+-  default:
+-    return (*CdIo_all_drivers[*p_driver_id].get_devices)();
+-  }
+-
+-  if (p_cdio == NULL) return NULL;
+-  if (p_cdio->op.get_devices) {
+-    char **devices = p_cdio->op.get_devices ();
+-    cdio_destroy(p_cdio);
+-    return devices;
+-  } else {
+-    return NULL;
+-  }
++  (void)p_driver_id;
++  return NULL;
+ }
+ 
+ /**
+@@ -965,10 +924,12 @@
+ 
+   if (CdIo_last_driver == -1) cdio_init();
+ 
+-  if (!psz_orig_source || !*psz_orig_source)
+-    psz_source = cdio_get_default_device(NULL);
+-  else
+-    psz_source = strdup(psz_orig_source);
++  if (!psz_orig_source || !*psz_orig_source ||
++      (driver_id != DRIVER_NRG && driver_id != DRIVER_BINCUE &&
++       driver_id != DRIVER_CDRDAO))
++    return NULL;
++  psz_source = strdup(psz_orig_source);
++  if (!psz_source) return NULL;
+ 
+   switch (driver_id) {
+   case DRIVER_UNKNOWN:
+@@ -1042,10 +1003,9 @@
+ CdIo_t *
+ cdio_open_am_cd (const char *psz_source, const char *psz_access_mode)
+ {
+-  if (CdIo_last_driver == -1) cdio_init();
+-
+-  /* Scan for a driver. */
+-  return scan_for_driver(cdio_device_drivers, psz_source, psz_access_mode);
++  (void)psz_source;
++  (void)psz_access_mode;
++  return NULL;
+ }
+ 
+ /**
+--- a/lib/udf/udf_fs.c
++++ b/lib/udf/udf_fs.c
+@@ -400,16 +400,11 @@
+   /* Sanity check */
+   cdio_assert(sizeof(udf_file_entry_t) == UDF_BLOCKSIZE);
+ 
+-  p_udf->cdio = cdio_open(psz_path, DRIVER_UNKNOWN);
+-  if (!p_udf->cdio) {
+-    /* Not a CD-ROM drive or CD Image. Maybe it's a UDF file not
+-       encapsulated as a CD-ROM Image (e.g. often .UDF or (sic) .ISO)
+-    */
+-    p_udf->stream = cdio_stdio_new( psz_path );
+-    if (!p_udf->stream)
+-      goto error;
+-    p_udf->b_stream = true;
+-  }
++  /* Image UDF régulière explicitement fournie ; aucun pilote de lecteur. */
++  p_udf->stream = cdio_stdio_new(psz_path);
++  if (!p_udf->stream)
++    goto error;
++  p_udf->b_stream = true;
+ 
+   /*
+    * Look for an Anchor Volume Descriptor Pointer at sector 256.
