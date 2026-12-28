@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.19 | Dernière mise à jour : 2026-12-28 12:12 (Europe/Paris)
+> Version : 1.20 | Dernière mise à jour : 2026-12-28 12:19 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -206,6 +206,20 @@ toolchain/test-libopusenc.sh "$MODE" "$SDK" "$OUT/prefix" "$XIPH_PREFIX" "$CREAT
 PC `libopusenc` 0.3 et `opus = 1.6.1` avec `--static`. CMake `OpusEnc::opusenc` CONFIG EXACT avec `OPUSENC_OPUS_ROOT` absolue ; vérification profil, manifeste Opus exact et archive. Le numéro de série du flux Ogg peut être choisi explicitement (non cryptographique). Hôte : callbacks float et pull PCM16 sur signal de référence 440 Hz, chacun 1839 octets, 3840 échantillons relus, série1004/1005, commentaire Unicode, seek et fermeture callback exactement une fois. H/D/R C/C++/CMake 3/3 après déplacement de fermeture Opus/Ogg/Opusfile et permanent, six OELF D/R par phase, mauvais profil et mauvais fournisseur refusés. Aucun accès utilisateur, aucune exécution PS4 réelle ni validation des parcours fichier ou multiplexage arbitraire.
 
 Paquet permanent `ps4-kit-libopusenc/df6540e339ea117116cdeec2815aa3f632ca7c7e/{host,debug,release}`, 11 fichiers par profil ; manifestes H `86ba1379b4d9184a75fb7173449601fc8e018b94503af6c04881dea013615de4`, D `9a0eb93bb1ac05c8c34a93206585e947f1c4a9e7e18e83f2bd3f856acfcd0449`, R `dbfb7aab8ef45c0aaff3108cc55fe0bb9b57fe837f1bfee89dcd24adeb8077c5`. Aucun ancien fournisseur/SDK modifié.
+
+## 🎚️ WavPack statique 5.9.0
+
+Codec générique lossless PCM et DSD, profil statique PIC compilé avec threads, ASM x86-64, DSD et décodage historique activés. Aucun programme ni plugin. [Archive officielle, empreinte et licence BSD 3 clauses](../toolchain/wavpack.lock.json) ; conserver COPYING/AUTHORS. La release GitHub officielle publie le SHA-256 du tar.xz (pas de signature détachée annoncée). SDK 1bec123 exact, fermeture Threads et libm ; aucune mutation du SDK partagé.
+
+~~~bash
+toolchain/build-wavpack.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT"
+toolchain/package-wavpack.sh "$MODE" "$OUT"
+toolchain/test-wavpack.sh "$MODE" "$SDK" "$OUT/prefix" "$CREATE_FSELF"
+~~~
+
+PC wavpack 5.9.0 avec --static ; CMake find_package(WavPack 5.9.0 EXACT CONFIG REQUIRED) et cible WavPack::WavPack, archive et profil vérifiés. Hôte C/C++/CMake 3/3 : mires déterministes originales stéréo, PCM24 48 kHz 8192 trames exactes sur 50 606 octets compressés ; DSD natif MSB 2,8224 MHz (352 800 octets/s/canal), 8192 trames exactes sur 16 856 octets compressés, 2 workers demandés, seek à 4096 et fermeture callback unique. Entrée vide de données significatives refusée. L'encodeur DSD modifie les paramètres de configuration, le témoin garde la fréquence attendue immuable. D/R 6 OELF conformes ; H/D/R relocalisés et profil incompatible refusé. Legacy <4.0 compilé seulement ; aucune performance SIMD/thread ni exécution PS4 revendiquée.
+
+Paquet permanent ps4-kit-wavpack/4b7b6dbf3a1eb66f8a258da1bc274277f549af45/{host,debug,release}. SHA-256 des manifestes H : 8d5b6453cf4ec024e5e214ee78e4c6e3ec4cfcd88d93310d03c07ee1375569d7, D : 8ea490d00d9410660f263f39df7355a325264d2112d7b54302f91218001be92a, R : 8373115cc214a0acd81d58ff4549ade51c2d41b83a0d50008de1d34c559d1ac7.
 
 ## 🎶 libmpg123 statique 1.34.1
 
