@@ -1,0 +1,61 @@
+--- a/src/guid.cpp
++++ b/src/guid.cpp
+@@ -25,6 +25,15 @@
+ #include <cstring>
+ #include "crossguid/guid.hpp"
+ 
++#ifdef GUID_GETENTROPY
++#include <cerrno>
++#include <system_error>
++#include <unistd.h>
++#if defined(GUID_LIBUUID) || defined(GUID_CFUUID) || defined(GUID_WINDOWS) || defined(GUID_ANDROID)
++#error "Select one CrossGUID backend"
++#endif
++#endif
++
+ #ifdef GUID_LIBUUID
+ #include <uuid/uuid.h>
+ #endif
+@@ -279,6 +288,23 @@
+ }
+ #endif
+ 
++// Strict backend for platforms providing getentropy (including Orbis).
++#ifdef GUID_GETENTROPY
++Guid newGuid()
++{
++    std::array<unsigned char, 16> data;
++    if (::getentropy(data.data(), data.size()) != 0)
++    {
++        const int error = errno;
++        throw std::system_error(error ? error : EIO, std::generic_category(),
++                                "CrossGUID entropy unavailable");
++    }
++    data[6] = static_cast<unsigned char>((data[6] & 0x0f) | 0x40);
++    data[8] = static_cast<unsigned char>((data[8] & 0x3f) | 0x80);
++    return Guid{std::move(data)};
++}
++#endif
++
+ // this is the mac and ios version
+ #ifdef GUID_CFUUID
+ Guid newGuid()
+@@ -396,7 +422,7 @@
+ namespace std
+ {
+ 	template <>
+-	void swap(xg::Guid &lhs, xg::Guid &rhs) noexcept
++	[[maybe_unused]] void swap(xg::Guid &lhs, xg::Guid &rhs) noexcept
+ 	{
+ 		lhs.swap(rhs);
+ 	}
+--- a/include/crossguid/guid.hpp
++++ b/include/crossguid/guid.hpp
+@@ -36,6 +36,7 @@
+ #include <string_view>
+ #include <utility>
+ #include <iomanip>
++#include <cstdint>
+ 
+ #define BEGIN_XG_NAMESPACE namespace xg {
+ #define END_XG_NAMESPACE }
