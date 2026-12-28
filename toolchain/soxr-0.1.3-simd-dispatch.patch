@@ -1,0 +1,28 @@
+--- a/src/soxr.c
++++ b/src/soxr.c
+@@ -262,8 +262,10 @@
+   static bool should_use_simd32(void)
+   {
+     char const * e;
+-    return ((e = getenv("SOXR_USE_SIMD"  )))? !!atoi(e) :
+-           ((e = getenv("SOXR_USE_SIMD32")))? !!atoi(e) : cpu_has_simd32();
++    /* Environment may restrict SIMD, never enable unsupported instructions. */
++    return cpu_has_simd32() &&
++           (((e = getenv("SOXR_USE_SIMD"  )))? !!atoi(e) :
++           ((e = getenv("SOXR_USE_SIMD32")))? !!atoi(e) : true);
+   }
+ #else
+   #define should_use_simd32() true
+@@ -312,8 +314,10 @@
+   static bool should_use_simd64(void)
+   {
+     char const * e;
+-    return ((e = getenv("SOXR_USE_SIMD"  )))? !!atoi(e) :
+-           ((e = getenv("SOXR_USE_SIMD64")))? !!atoi(e) : cpu_has_simd64();
++    /* Environment may restrict SIMD, never enable unsupported instructions. */
++    return cpu_has_simd64() &&
++           (((e = getenv("SOXR_USE_SIMD"  )))? !!atoi(e) :
++           ((e = getenv("SOXR_USE_SIMD64")))? !!atoi(e) : true);
+   }
+ #else
+   #define should_use_simd64() true
