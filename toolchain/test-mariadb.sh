@@ -54,4 +54,8 @@ CMAKE
 cmake -G Ninja -S "$tmp/consumer" -B "$tmp/build" "${args[@]}" "-DMDB_PREFIX=$prefix" "-DMARIADB_OPENSSL_ROOT=$ssl" "-DMARIADB_ZLIB_ROOT=$zlib" "-DMARIADB_ZSTD_ROOT=$zstd"
 cmake --build "$tmp/build" >"$tmp/cmake.trace" 2>&1 || { cat "$tmp/cmake.trace"; exit 1; }
 check "$tmp/cmake.trace" "$tmp/build/probe"
+if [ "$mode" = host ]; then
+ "$cc" -std=c17 -Wall -Wextra -Werror "${cflags[@]}" "$toolchain/test-mariadb-refused.c" -Wl,-t "${libs[@]}" -o "$tmp/refused" >"$tmp/refused.trace" 2>&1 || { cat "$tmp/refused.trace"; exit 1; }
+ check "$tmp/refused.trace" "$tmp/refused"
+fi
 echo "MariaDB $mode C/C++/CMake : PASS"
