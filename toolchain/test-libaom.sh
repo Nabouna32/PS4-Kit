@@ -36,7 +36,7 @@ check "$tmp/c.trace" "$tmp/c"
 "$cxx" -std=c++17 -Wall -Wextra -Werror "${cflags[@]}" -x c++ "$toolchain/test-libaom.c" -Wl,-t "${libs[@]}" -o "$tmp/cxx" >"$tmp/cxx.trace" 2>&1 || { cat "$tmp/cxx.trace"; exit 1; }
 check "$tmp/cxx.trace" "$tmp/cxx"
 mkdir "$tmp/consumer"
-cp "$toolchain/"test-libaom.c "$tmp/consumer/"
+cp "$toolchain/"{test-libaom.c,test-dav1d-fixtures.h} "$tmp/consumer/"
 cat >"$tmp/consumer/CMakeLists.txt" <<'CMAKE'
 cmake_minimum_required(VERSION 3.20)
 project(aom_consumer C)

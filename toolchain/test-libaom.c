@@ -6,6 +6,8 @@
 #include <aom/aomdx.h>
 #include <aom/aom_image.h>
 #include <stdint.h>
+#include <inttypes.h>
+#include "test-dav1d-fixtures.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -120,9 +122,67 @@ static int roundtrip(unsigned bits)
     return !(frames == FRAMES && bytes > 0);
 }
 
+static uint32_t le32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+        ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static int reference(const uint8_t *ivf, size_t size, unsigned bits, uint64_t expected)
+{
+    if (size < 32 || memcmp(ivf, "DKIF", 4) || memcmp(ivf + 8, "AV01", 4) ||
+        le32(ivf + 24) != FRAMES) return 1;
+    aom_codec_ctx_t decoder;
+    aom_codec_dec_cfg_t config;
+    memset(&config, 0, sizeof(config));
+    config.threads = 2;
+    if (aom_codec_dec_init(&decoder, aom_codec_av1_dx(), &config, 0)) return 2;
+    uint64_t hash = UINT64_C(14695981039346656037);
+    unsigned frames = 0;
+    size_t pos = 32, bytes = 0;
+    for (unsigned n = 0; n < FRAMES; ++n) {
+        if (size - pos < 12) return 3;
+        uint32_t len = le32(ivf + pos);
+        pos += 12;
+        if (!len || len > size - pos || aom_codec_decode(&decoder, ivf + pos, len, NULL))
+            return 4;
+        pos += len;
+        aom_codec_iter_t iter = NULL;
+        aom_image_t *img;
+        while ((img = aom_codec_get_frame(&decoder, &iter)) != NULL) {
+            if (img->d_w != 32 || img->d_h != 24 || img->bit_depth != bits ||
+                img->x_chroma_shift != 1 || img->y_chroma_shift != 1) return 5;
+            const int high = (img->fmt & AOM_IMG_FMT_HIGHBITDEPTH) != 0;
+            for (unsigned p = 0; p < 3; ++p) {
+                unsigned w = p ? 16 : 32, h = p ? 12 : 24;
+                for (unsigned y = 0; y < h; ++y) {
+                    const uint8_t *row = img->planes[p] + y * img->stride[p];
+                    for (unsigned x = 0; x < w; ++x) {
+                        unsigned v = high ? ((const uint16_t *)row)[x] : row[x];
+                        hash ^= v & 255u; hash *= UINT64_C(1099511628211);
+                        ++bytes;
+                        if (bits > 8) {
+                            hash ^= v >> 8; hash *= UINT64_C(1099511628211);
+                            ++bytes;
+                        }
+                    }
+                }
+            }
+            ++frames;
+        }
+    }
+    if (aom_codec_destroy(&decoder)) return 6;
+    printf("AV1 reference %u bits: %u frames %zu bytes hash=%016" PRIx64 "\n",
+        bits, frames, bytes, hash);
+    return !(pos == size && frames == FRAMES && hash == expected &&
+        bytes == (bits == 8 ? 3456u : 6912u));
+}
+
 int main(void)
 {
     if (strcmp(aom_codec_version_str(), "v3.15.3")) return 1;
+    if (reference(av1_ivf8, sizeof(av1_ivf8), 8, UINT64_C(0x68c3754a85f2c925)) ||
+        reference(av1_ivf10, sizeof(av1_ivf10), 10, UINT64_C(0x8600d90b4c81c385))) return 2;
     for (unsigned bits = 8; bits <= 12; bits += 2) {
         int result = roundtrip(bits);
         if (result) {
