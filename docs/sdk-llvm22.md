@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.53 | Dernière mise à jour : 2026-12-28 01:12 (Europe/Paris)
+> Version : 1.54 | Dernière mise à jour : 2026-12-28 01:18 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -738,6 +738,19 @@ Hôte C++17/C++20/C API et CMake C/C++ 5/5 deux fois, écriture/lecture Unicode 
 
 > [!WARNING]
 > Sur les cinq témoins principaux OELF Debug (avant et après relocation), llvm-readelf avertit SHT_DYNAMIC/PT_DYNAMIC ; le témoin ID3 séparé et Release ne présentent pas cet avertissement. Il apparaît après conversion create-fself, alors que l'ELF d'entrée ne comporte pas cet avertissement et le vérificateur de segments RW renvoie 0. Anomalie outillage #437 corrigée dans un candidat séparé, D/R revalidés sans avertissement. La qualification porte sur les archives et liaisons, pas l'exécution console.
+
+## 📦 libplist statique 2.9.1
+
+Fournisseur générique C/C++ LGPL (notices COPYING et COPYING.LESSER), source officielle verrouillée, tag/commit non signés et archive SHA officielle. Formats XML, binaire, JSON, OpenStep. API libplist-2.0 et libplist++-2.0, outils/liaisons Cython non exportés. Les tables de hachage exigent getentropy avec résultat vérifiable, aucun sel faible temps/adresse/compteur. Échec de ressources retourne le code API existant PLIST_ERR_NO_MEM pour la sérialisation (pas de changement ABI) ; une accélération de dictionnaire optionnelle peut rester linéaire si le cache n'est pas créé, sans sel prévisible.
+
+```bash
+./toolchain/build-libplist.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
+./toolchain/package-libplist.sh "$MODE" "$OUTPUT"
+./toolchain/test-libplist.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig" pkg-config --static --cflags --libs libplist++-2.0
+```
+
+CMake : `find_package(libplist 2.9.1 EXACT CONFIG REQUIRED PATHS "${LIBPLIST_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` puis `libplist::plist` ou `libplist::plistpp` ; garde de profil et cible exacte. Hôte C/C++/CMake 3/3 deux fois, XML/binaire/JSON/OpenStep Unicode, dictionnaire 520 entrées, C++ copie/serialization ; injection contrôlée EIO de getentropy refuse la sérialisation et sortie NULL. H/D/R RC0, six OELF D/R puis six depuis préfixes relocalisés et table dynamique #442, référence getentropy réelle, 27 fichiers attestés chacun, recette e90d2ec, SDK5b55519. Aucun test PS4 réel ni mesure de performance console.
 
 ## 📦 LZ4 statique 1.12.0
 
