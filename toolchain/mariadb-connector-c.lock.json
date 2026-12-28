@@ -1,0 +1,9 @@
+{
+  "version": "3.4.12",
+  "commit": "660ebb9518d6aad20d2aa09386909880a3d6ae06",
+  "url": "https://dlm.mariadb.com/Connectors/c/connector-c-3.4.12/source/mariadb-connector-c-3.4.12-src.tar.gz",
+  "sha256": "212f15c99175e4b167c765576bec69f893809099957f78fca29b4f1b921c09d7",
+  "license_sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+  "signature_fingerprint": "4C470FFFEFC4D3DC59778655CE1A3DD5E3C94F49",
+  "sdk_manifest_sha256": "b2f48b4a4f3d4b1f959f5aca2445924d5a06b8fe0ce699a944384095112b52c1"
+}
