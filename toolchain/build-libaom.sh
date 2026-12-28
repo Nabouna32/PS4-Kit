@@ -34,8 +34,9 @@ if [ "$mode" != host ]; then
  for feature in HAVE_AVX2 HAVE_AVX512; do grep -Fx "#define $feature 0" "$cfg"; done
 fi
 cmake --build "$out/build" --parallel "${JOBS:-3}" 2>&1 | tee "$out/make.log"
-if [ "$mode" != host ] && grep -F 'warning: stack frame size' "$out/make.log"; then echo "Pile libaom au-dessus du seuil du SDK" >&2; exit 1; fi
+if [ "$mode" != host ] && grep -F 'warning: stack frame size' "$out/make.log"; then echo "Avertissement de pile pendant compilation libaom" >&2; exit 1; fi
 cmake --install "$out/build"
 test -s "$out/prefix/lib/libaom.a"
+if [ "$mode" != host ]; then python3 -B "$toolchain/check-libaom-stack.py" "$out/prefix/lib/libaom.a" | tee "$out/stack-audit.log"; fi
 mkdir -p "$out/prefix/share/licenses/libaom"
 cp "$src/"{LICENSE,PATENTS,AUTHORS} "$out/prefix/share/licenses/libaom/"
