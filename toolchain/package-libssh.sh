@@ -26,6 +26,8 @@ fi
 mkdir -p "$prefix/share/licenses/libssh" "$prefix/lib/pkgconfig"
 cp "$src/COPYING" "$prefix/share/licenses/libssh/"
 cp "$toolchain/libssh.lock.json" "$toolchain/libssh-0.12.2-explicit-client.patch" "$prefix/share/"
+cp "$toolchain/libssh-0.12.2-fd-contract.patch" "$prefix/share/"
+cp "$toolchain/../runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
 python3 - "$src" "$out/build/build.ninja" "$prefix/share/licenses/libssh" <<'PY'
 from pathlib import Path
 import re,sys

@@ -4,6 +4,7 @@ set -Eeuo pipefail
 [ "$#" = 6 ] || { echo "Usage : $0 MODE SDK ARCHIVE OPENSSL ZLIB OUTPUT" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$(realpath -e "$3") openssl=$(realpath -e "$4") zlib=$(realpath -e "$5") out=$6
 toolchain=$(cd "$(dirname "$0")" && pwd)
+runtime=$(cd "$toolchain/../runtime" && pwd)
 for path in "$sdk" "$archive" "$openssl" "$zlib" "$out"; do [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || exit 2; done
 test ! -e "$out"
 read -r version sha notice <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j["version"],j["sha256"],j["license_sha256"])' "$toolchain/libssh.lock.json")"
@@ -17,6 +18,7 @@ tar -xf "$archive" -C "$out" --no-same-owner --no-same-permissions
 src="$out/libssh-$version"
 printf '%s  %s\n' "$notice" "$src/COPYING" | sha256sum -c -
 patch -p1 --fuzz=0 -d "$src" <"$toolchain/libssh-0.12.2-explicit-client.patch"
+patch -p1 --fuzz=0 -d "$src" <"$toolchain/libssh-0.12.2-fd-contract.patch"
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
 export LC_ALL=C
 export PKG_CONFIG_LIBDIR="$openssl/lib/pkgconfig:$zlib/lib/pkgconfig"
@@ -30,7 +32,7 @@ case "$mode" in
 esac
 cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" -DCMAKE_BUILD_TYPE="$type" \
   -DCMAKE_INSTALL_PREFIX="$out/prefix" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-  -DCMAKE_FIND_PACKAGE_PREFER_CONFIG=ON "-DLIBSSH_OPENSSL_ROOT=$openssl/lib/cmake/OpenSSL" \
+  "-DPS4_KIT_RUNTIME_INCLUDE=$runtime" -DCMAKE_FIND_PACKAGE_PREFER_CONFIG=ON "-DLIBSSH_OPENSSL_ROOT=$openssl/lib/cmake/OpenSSL" \
   -DOPENSSL_USE_STATIC_LIBS=ON "-DZLIB_LIBRARY=$zlib/lib/libz.a" "-DZLIB_LIBRARY_RELEASE=$zlib/lib/libz.a" \
   "-DZLIB_LIBRARY_DEBUG=$zlib/lib/libz.a" "-DZLIB_INCLUDE_DIR=$zlib/include" \
   -DBUILD_SHARED_LIBS=OFF -DWITH_GSSAPI=OFF -DWITH_ZLIB=ON -DWITH_SFTP=ON -DWITH_SERVER=OFF \
