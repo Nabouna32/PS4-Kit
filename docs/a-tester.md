@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.71 | Dernière mise à jour : 2026-12-28 01:26 (Europe/Paris)
+> Version : 1.72 | Dernière mise à jour : 2026-12-28 01:36 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -18,6 +18,8 @@ Chaque PR qui ajoute ou modifie une fonction actualise le journal et ce guide. C
 Avant de changer de candidat, conserver les résultats dans l’historique Git et lier la révision précédente ici. Remettre les cases à blanc. Scinder une ligne si les profils divergent. Ouvrir une issue pour un défaut reproductible.
 
 ### Contrôles de base
+
+- [ ] ⚪ **ABI wchar_t** — Compiler le témoin SDK C/C++ D/R (voir [procédure](sdk-llvm22.md#-limites-du-type-wchar_t-orbis)). Sur console vérifier l’affichage/traitement d’un texte U+00E9 et d’un caractère supplémentaire U+1F3B5 selon les fonctions du consommateur ; ne pas assimiler wchar_t à wint_t. Noter le résultat observé et la révision du SDK.
 
 Préparer un exécutable de contrôle du SDK courant avant la session. Consigner les compteurs et erreurs sans données privées. Les liens renvoient aux protocoles détaillés ou aux issues responsables.
 

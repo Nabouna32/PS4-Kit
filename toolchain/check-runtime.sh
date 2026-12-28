@@ -65,6 +65,7 @@ if (( $# )); then
     PS4_KIT_MODE=debug "$1/bin/ps4-kit-cc" -DKIT_NATIVE toolchain/test-resource-budget.c -o "$tmp/native-resources"
     python3 -B toolchain/test-compiler-selection.py "$1"
     python3 -B toolchain/test-orbis-abi.py "$1"
+    python3 -B toolchain/test-sdk-wchar-limits.py "$1"
     bash toolchain/test-unified-sdk.sh "$1"
     python3 -B toolchain/test-local-runtime.py --sdk "$1"
     bash toolchain/test-llvm22-app.sh "$1"

@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.55 | Dernière mise à jour : 2026-12-28 01:26 (Europe/Paris)
+> Version : 1.56 | Dernière mise à jour : 2026-12-28 01:36 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -15,6 +15,14 @@ Ne pas remplacer un export pendant une compilation. Une modification de fichier 
 L’export reprend les 422 bibliothèques de liaison de lib/*.so de l’archive OpenOrbis 0.5.4 verrouillée. Une collision avec une entrée du runtime exige des octets identiques. Chaque fichier est contrôlé par le manifeste. La présence d’une interface autorise la liaison, sans garantir les signatures, les droits ou la disponibilité sur console. Les archives statiques et objets de démarrage relèvent du runtime LLVM 22 et de contrôles distincts.
 
 [Compiler une application](profil-llvm22.md) · [Préparer Mesa](mesa-offscreen.md) · [VideoOut](mesa-native.md)
+
+## 🔤 Limites du type wchar_t Orbis
+
+L'ABI LLVM 22 conserve `-fshort-wchar` (16 bits non signé). Les deux en-têtes OpenOrbis 0.5.4 verrouillés `stdint.h` et `wchar.h` sont adaptés dans les copies publiques `include/` et `libc-overlay/`, selon les limites du compilateur : WCHAR_MAX=65535 et WCHAR_MIN=0. L'ancien SDK 5b55519 annonçait 4294967295. `wint_t`, WINT_MAX et WEOF restent distincts et inchangés. Aucun changement de type, d'archive ni de recette du runtime qualifié.
+
+Le [témoin](../toolchain/test-sdk-wchar-limits.py) via `python3 -B toolchain/test-sdk-wchar-limits.py "$SDK"` vérifie les ordres d'inclusion et chemins publics, C/C++ Debug/Release, numérique et largeur UTF16. L'audit runtime libc++/libc++abi/libunwind et Mesa n'identifie aucun usage fonctionnel des macros ; les sources verrouillées de préparation restent identiques. Les anciens exports sont conservés sans retag. Les consommateurs doivent requalifier le nouvel export, notamment les branches de préprocesseur Unicode. Aucun test console.
+
+Candidat qualifié : 16 compilations réussies, 2 926 fichiers vérifiés et 19 archives Mesa. Comparaison exhaustive avec 5b55519 : seuls les deux en-têtes publics sont différents et deux overlays sont nouveaux ; toutes les archives et autres entrées du manifeste sont strictement identiques. Contrôle complet natif et export RC0.
 
 ## 📡 Multicast IPv4
 
@@ -743,7 +751,7 @@ Hôte C++17/C++20/C API et CMake C/C++ 5/5 deux fois, écriture/lecture Unicode 
 
 Fournisseur générique MIT, stable officielle verrouillée (digest officiel, commit non signé). Core statique avec threads exigés et SSE2 selon sonde du compilateur, outils et plugins GPL non exportés. Profils ICC générables en mémoire ; aucune configuration écran/application ni décision HDR dans le Kit.
 
-La sérialisation des unités wchar choisit la largeur effective du type, plutôt que WCHAR_MAX provenant de la libc ; Orbis wchar_t 16-bit unsigned, hôte Linux wchar_t 32-bit signé. En cible le SDK 5b55519 a une incohérence d'en-tête (WCHAR_MAX=4294967295, compilateur=65535) suivie séparément #463. La conversion UTF8→UTF16 corrige le calcul de l'unité haute surrogate ; témoin isolé wchar16 en mémoire (pas d'API wide libc) validé. **Limite amont #464** : un caractère non-BMP MLU sérialisé par un hôte wchar32 peut devenir « ? » (U+1F3B5 reproduit) ; offsets du pool nécessitent correction distincte. Ne pas annoncer ce scénario validé. BMP ICC et Unicode direct en mémoire sont testés.
+La sérialisation des unités wchar choisit la largeur effective du type, plutôt que WCHAR_MAX provenant de la libc ; Orbis wchar_t 16-bit unsigned, hôte Linux wchar_t 32-bit signé. Le SDK historique 5b55519 avait une incohérence d'en-tête (WCHAR_MAX=4294967295, compilateur=65535) corrigée dans le nouvel export #463. La conversion UTF8→UTF16 corrige le calcul de l'unité haute surrogate ; témoin isolé wchar16 en mémoire (pas d'API wide libc) validé. **Limite amont #464** : un caractère non-BMP MLU sérialisé par un hôte wchar32 peut devenir « ? » (U+1F3B5 reproduit) ; offsets du pool nécessitent correction distincte. Ne pas annoncer ce scénario validé. BMP ICC et Unicode direct en mémoire sont testés.
 
 ```bash
 ./toolchain/build-lcms2.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
