@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.17 | Dernière mise à jour : 2026-12-28 05:34 (Europe/Paris)
+> Version : 1.18 | Dernière mise à jour : 2026-12-28 05:55 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -192,6 +192,20 @@ Export immuable `ps4-kit-xiph/497fd748f4c8b6dfb1feda637c366ade3f2d1750/{host,deb
 | flac | `66b3238478fffceb427c494a4b2186181b3395f5e200e536b5c3a55dbef5191e` | `315d0e56b6d712b0c63c00a0cf672225a850b103248bbced7aa734365714e10c` | `47ff40dc517f2c8eebdba5defe0961c83653e366d48a16a40f0fc43cf5652a4e` |
 
 Les SHA-256 identifient les manifestes propres à chaque fournisseur, à épingler par profil. Le verrou de fermeture des composants consommateurs reste distinct. Aucune migration implicite.
+
+## 🎙️ libopusenc statique 0.3
+
+Encodeur haut niveau Ogg Opus : dernière version officielle publiée par Xiph (section développement, 3 janvier 2026), [source et notice verrouillées](../toolchain/libopusenc.lock.json), dépendance Opus 1.6.1 [exacte](#-audio-xiph-statique-hdr) H/D/R. Aucun codec Opus dupliqué. Le paquet conserve les six seuls objets ELF de l'encodeur ; libtool imbriquait à tort une archive libopus.a avec le chemin absolu dans DEPS_LIBS, corrigé en utilisant la racine -L exacte et -lopus, PC/CMake ferment ensuite la liaison. Assertions conservées avec chemins source remappés, aucun chemin de build H/Release. Les exemples et docs générées ne sont pas compilés. Opusfile local sert uniquement de témoin indépendant en lecture.
+
+```bash
+toolchain/build-libopusenc.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT" "$OPUS_PREFIX"
+toolchain/package-libopusenc.sh "$MODE" "$OUT"
+toolchain/test-libopusenc.sh "$MODE" "$SDK" "$OUT/prefix" "$XIPH_PREFIX" "$CREATE_FSELF"
+```
+
+PC `libopusenc` 0.3 et `opus = 1.6.1` avec `--static`. CMake `OpusEnc::opusenc` CONFIG EXACT avec `OPUSENC_OPUS_ROOT` absolue ; vérification profil, manifeste Opus exact et archive. Le numéro de série du flux Ogg peut être choisi explicitement (non cryptographique). Hôte : callbacks float et pull PCM16 sur signal de référence 440 Hz, chacun 1839 octets, 3840 échantillons relus, série1004/1005, commentaire Unicode, seek et fermeture callback exactement une fois. H/D/R C/C++/CMake 3/3 après déplacement de fermeture Opus/Ogg/Opusfile et permanent, six OELF D/R par phase, mauvais profil et mauvais fournisseur refusés. Aucun accès utilisateur, aucune exécution PS4 réelle ni validation des parcours fichier ou multiplexage arbitraire.
+
+Paquet permanent `ps4-kit-libopusenc/df6540e339ea117116cdeec2815aa3f632ca7c7e/{host,debug,release}`, 11 fichiers par profil ; manifestes H `86ba1379b4d9184a75fb7173449601fc8e018b94503af6c04881dea013615de4`, D `9a0eb93bb1ac05c8c34a93206585e947f1c4a9e7e18e83f2bd3f856acfcd0449`, R `dbfb7aab8ef45c0aaff3108cc55fe0bb9b57fe837f1bfee89dcd24adeb8077c5`. Aucun ancien fournisseur/SDK modifié.
 
 ## 🎵 SDL2_mixer 2.8.2
 
