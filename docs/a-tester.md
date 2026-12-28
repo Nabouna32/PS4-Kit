@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.95 | Dernière mise à jour : 2026-12-28 05:34 (Europe/Paris)
+> Version : 1.96 | Dernière mise à jour : 2026-12-28 05:48 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -115,6 +115,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **Stockage** — Sur deux volumes autorisés, comparer chemins Unicode et capacités si accessibles. Lire une vidéo, effectuer un saut, fermer avant retrait puis reconnecter sans doublon. Distinguer détection et lecture ([#215](https://github.com/Nabouna32/PS4-Kit/issues/215)). Aucun transfert USB ni écriture de sauvegarde sans protocole dédié ([#216](https://github.com/Nabouna32/PS4-Kit/issues/216), [#219](https://github.com/Nabouna32/PS4-Kit/issues/219)).
 - [ ] ⚪ **Écran** — Sur écran compatible et autorisé, distinguer SDR 10 bits et HDR confirmé par l’écran puis comparer les niveaux de sortie et le retour SDR ([#222](https://github.com/Nabouna32/PS4-Kit/issues/222)). La simulation ne prouve pas le HDR.
 
+- [ ] ⚪ **libvpx VP8/VP9** — Exécuter le [témoin trames synthétiques](video-codecs.md#-libvpx-statique-1170--vp8vp9) D/R : 3 trames 64×48 par profil VP8 8 bits (écart ≤12), VP9 8/10/12 exact, code 0 attendu. Mesurer ensuite cadence, CPU, mémoire et pile sur mires originales et threads choisis ; comparer profils sans présumer la performance ou ISA réellement utilisée sur PS4.
 - [ ] ⚪ **dav1d AV1 logiciel** — Préparer le [témoin vidéo](video-codecs.md) en Debug/Release ; attendre trois images 32×24, plans 8/10 bits identiques pour chacun des masques restrictifs CPU, code 0. Mesurer ensuite des mires synthétiques plus représentatives (720p puis 1080p), avec nombres de threads explicitement choisis selon ressources autorisées, relever cadence/CPU/mémoire/erreurs et comparaison avec référence, sans présumer accélération matérielle.
 
 - [ ] ⚪ **FFmpeg 9.1** — Préparer une application issue du [témoin multimédia](video-codecs.md#-ffmpeg-statique-91) pour chaque licence/mode choisi, fournir les sept mires par leurs chemins locaux autorisés (H264 MP4, VP9 WebM, WAV PCM, AAC, AV1 8/10 et SRT). Consigner codes, dimensions, hashes YUV/PCM, fréquence/amplitude AAC, durée/PTS SRT ; attendre code 0 et les résultats de référence. Mesurer ensuite les flux synthétiques plus représentatifs 720p/1080p, débit réel, CPU/mémoire, pertes/PTS, A/V et performances. Évaluer HEVC, PGS/ASS/WebVTT, conversion couleur et rendu séparément ; aucune validation matérielle acquise. Contrôler FD/socket et réseau réel seulement dans la campagne autorisée (#357, protocole local), conserver les erreurs et ne pas assimiler protocole déclaré à connexion fonctionnelle.

@@ -1,0 +1,30 @@
+--- a/configure
++++ b/configure
+@@ -177,6 +177,7 @@
+ all_platforms="${all_platforms} x86_64-iphonesimulator-gcc"
+ all_platforms="${all_platforms} x86_64-linux-gcc"
+ all_platforms="${all_platforms} x86_64-linux-icc"
++all_platforms="${all_platforms} x86_64-orbis-gcc"
+ all_platforms="${all_platforms} x86_64-solaris-gcc"
+ all_platforms="${all_platforms} x86_64-win64-gcc"
+ all_platforms="${all_platforms} x86_64-win64-vs14"
+--- a/build/make/configure.sh
++++ b/build/make/configure.sh
+@@ -1500,7 +1500,7 @@
+           enabled debug && add_asflags -g cv8
+           EXE_SFX=.exe
+           ;;
+-        linux*|solaris*|android*)
++        linux*|solaris*|android*|orbis)
+           add_asflags -f elf${bits}
+           enabled debug && [ "${AS}" = yasm ] && add_asflags -g dwarf2
+           enabled debug && [ "${AS}" = nasm ] && add_asflags -g
+@@ -1634,7 +1634,7 @@
+ int main(void) { return pthread_create(NULL, NULL, NULL, NULL); }
+ EOF
+ 
+-        enabled pthread_h && check_lib -lpthread <<EOF && enable_feature pthread_setname_np
++        enabled pthread_h && [ "${tgt_os}" != orbis ] && check_lib -lpthread <<EOF && enable_feature pthread_setname_np
+ #ifndef _GNU_SOURCE
+ #define _GNU_SOURCE
+ #endif
