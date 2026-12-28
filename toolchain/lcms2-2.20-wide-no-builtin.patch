@@ -1,0 +1,15 @@
+--- a/cmake/Lcms2Library.cmake
++++ b/cmake/Lcms2Library.cmake
+@@ -34,6 +34,12 @@
+ endfunction()
+ 
+ function(_lcms2_apply_common_settings tgt)
++  # Conserver les boucles wide internes et l'ABI wchar_t du compilateur.
++  # LLVM peut reconstituer un appel libc wcslen à partir de mywcslen.
++  if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
++    target_compile_options(${tgt} PRIVATE "-fno-builtin-wcslen")
++  endif()
++
+   target_include_directories(${tgt}
+     PUBLIC
+       $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>

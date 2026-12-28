@@ -14,6 +14,8 @@ src="$out/lcms2-$version"
 printf '%s  %s\n' "$notice" "$src/LICENSE" | sha256sum -c -
 patch --fuzz=0 -p1 -d "$src" < "$toolchain/lcms2-2.20-portable.patch"
 patch --fuzz=0 -p1 -d "$src" < "$toolchain/lcms2-2.20-utf16-decode.patch"
+patch --fuzz=0 -p1 -d "$src" < "$toolchain/lcms2-2.20-mlu-utf32.patch"
+patch --fuzz=0 -p1 -d "$src" < "$toolchain/lcms2-2.20-wide-no-builtin.patch"
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
 args=()
@@ -30,3 +32,9 @@ grep -F -- '-DHasTHREADS=1' "$out/build/build.ninja" >/dev/null
 cmake --build "$out/build" --target lcms2 --parallel "${JOBS:-2}"
 cmake --install "$out/build"
 test -s "$out/prefix/lib/liblcms2.a"
+# Les fonctions wide internes ne doivent pas dépendre de la libc native.
+undefined=$(llvm-nm-22 -u "$out/prefix/lib/liblcms2.a")
+if grep -E "[[:space:]]wcslen$" <<< "$undefined" >/dev/null; then
+    echo "Référence libc wcslen inattendue" >&2
+    exit 1
+fi

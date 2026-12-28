@@ -1,0 +1,172 @@
+--- a/src/cmstypes.c
++++ b/src/cmstypes.c
+@@ -1697,6 +1697,98 @@
+ //   taken from the size of tag if this tag is embedded as part of bigger structures (profileSequenceDescTag, for instance)
+ //
+ 
++// Le pool ICC est indexé en unités UTF16. Sur wchar32, une paire de
++// surrogates occupe une seule unité native : mapper les limites une seule
++// fois préserve aussi les références partagées entre entrées MLU.
++static
++cmsBool ReadMLU32(cmsMLU* mlu, cmsIOHANDLER* io, cmsUInt32Number units)
++{
++    const cmsUInt32Number invalid = 0xffffffffu;
++    cmsUInt32Number i = 0, used = 0, j;
++    cmsUInt32Number* boundaries;
++    wchar_t* block;
++
++    if (units > (invalid / sizeof(wchar_t)) ||
++        units >= (invalid / sizeof(cmsUInt32Number))) return FALSE;
++    boundaries = (cmsUInt32Number*) _cmsCalloc(mlu->ContextID, units + 1,
++                                               sizeof(cmsUInt32Number));
++    if (boundaries == NULL) return FALSE;
++    block = (wchar_t*) _cmsCalloc(mlu->ContextID, units, sizeof(wchar_t));
++    if (block == NULL) goto Error;
++
++    while (i < units) {
++        cmsUInt16Number high, low;
++        boundaries[i] = used * sizeof(wchar_t);
++        if (!_cmsReadUInt16Number(io, &high)) goto Error;
++        i++;
++        if (is_high_surrogate(high)) {
++            if (i == units || !_cmsReadUInt16Number(io, &low) ||
++                !is_low_surrogate(low)) goto Error;
++            boundaries[i++] = invalid;
++            block[used++] = (wchar_t)surrogate_to_utf32(high, low);
++        } else {
++            if (is_low_surrogate(high)) goto Error;
++            block[used++] = (wchar_t)high;
++        }
++    }
++    boundaries[units] = used * sizeof(wchar_t);
++
++    for (j = 0; j < mlu->UsedEntries; j++) {
++        cmsUInt32Number start = mlu->Entries[j].StrW / 2;
++        cmsUInt32Number end = start + mlu->Entries[j].Len / 2;
++        if (end > units || boundaries[start] == invalid ||
++            boundaries[end] == invalid) goto Error;
++        mlu->Entries[j].StrW = boundaries[start];
++        mlu->Entries[j].Len = boundaries[end] - boundaries[start];
++    }
++    mlu->MemPool = block;
++    mlu->PoolSize = units * sizeof(wchar_t);
++    mlu->PoolUsed = used * sizeof(wchar_t);
++    _cmsFree(mlu->ContextID, boundaries);
++    return TRUE;
++
++Error:
++    if (block != NULL) _cmsFree(mlu->ContextID, block);
++    _cmsFree(mlu->ContextID, boundaries);
++    return FALSE;
++}
++
++// Écrire chaque entrée UTF32 en UTF16, avec des longueurs ICC calculées
++// en octets réels. Ne pas modifier le codec historique des autres tags.
++static
++cmsBool MLU32Entry(const cmsMLU* mlu, cmsUInt32Number index,
++                   cmsIOHANDLER* io, cmsUInt32Number* length)
++{
++    cmsUInt32Number len = mlu->Entries[index].Len;
++    cmsUInt32Number start = mlu->Entries[index].StrW;
++    cmsUInt32Number units = 0, j;
++    const wchar_t* wide;
++
++    if (start > mlu->PoolUsed || len > mlu->PoolUsed - start ||
++        start % sizeof(wchar_t) || len % sizeof(wchar_t)) return FALSE;
++    if (len == 0) { *length = 0; return TRUE; }
++    if (mlu->MemPool == NULL) return FALSE;
++    wide = (const wchar_t*)((const cmsUInt8Number*) mlu->MemPool + start);
++    for (j = 0; j < len / sizeof(wchar_t); j++) {
++        cmsUInt32Number scalar = (cmsUInt32Number)wide[j];
++        if (scalar > 0x10ffffu || is_surrogate(scalar)) return FALSE;
++        if (scalar <= 0xffffu) {
++            if (io != NULL && !_cmsWriteUInt16Number(io, (cmsUInt16Number)scalar)) return FALSE;
++            units++;
++        } else {
++            scalar -= 0x10000u;
++            if (io != NULL &&
++                (!_cmsWriteUInt16Number(io, (cmsUInt16Number)(0xd800u + (scalar >> 10))) ||
++                 !_cmsWriteUInt16Number(io, (cmsUInt16Number)(0xdc00u + (scalar & 0x3ffu)))))
++                return FALSE;
++            units += 2;
++        }
++    }
++    if (units > 0xffffffffu / 2) return FALSE;
++    *length = units * 2;
++    return TRUE;
++}
++
+ static
+ void *Type_MLU_Read(struct _cms_typehandler_struct* self, cmsIOHANDLER* io, cmsUInt32Number* nItems, cmsUInt32Number SizeOfTag)
+ {
+@@ -1718,6 +1810,8 @@
+         return NULL;
+     }
+ 
++    if (Count > (0xffffffffu - 16u) / 12u || SizeOfTag > 0xffffffffu - 8u) return NULL;
++
+     mlu = cmsMLUalloc(self ->ContextID, Count);
+     if (mlu == NULL) return NULL;
+ 
+@@ -1739,7 +1833,7 @@
+         // Tricky profiles that uses odd positions will not work anyway
+         // because the whole utf16 block is previously converted to wchar_t 
+         // and sizeof this type may be of 4 bytes. On Linux systems, for example.
+-        if (Offset & 1) goto Error;
++        if ((Offset | Len) & 1) goto Error;
+ 
+         // Check for overflow
+         if (Offset < (SizeOfHeader + 8)) goto Error;        
+@@ -1748,9 +1842,9 @@
+         // True begin of the string
+         BeginOfThisString = Offset - SizeOfHeader - 8;
+ 
+-        // Adjust to wchar_t elements
+-        mlu ->Entries[i].Len = (Len * sizeof(wchar_t)) / sizeof(cmsUInt16Number);
+-        mlu ->Entries[i].StrW = (BeginOfThisString * sizeof(wchar_t)) / sizeof(cmsUInt16Number);
++        // Conserver les offsets UTF16 avant conversion du pool.
++        mlu ->Entries[i].Len = Len;
++        mlu ->Entries[i].StrW = BeginOfThisString;
+ 
+         // To guess maximum size, add offset + len
+         EndOfThisString = BeginOfThisString + Len;
+@@ -1759,7 +1853,12 @@
+     }
+ 
+     // Now read the remaining of tag and fill all strings. Subtract the directory
+-    SizeOfTag   = (LargestPosition * sizeof(wchar_t)) / sizeof(cmsUInt16Number);
++    if (sizeof(wchar_t) > 2 && LargestPosition != 0) {
++        if (!ReadMLU32(mlu, io, LargestPosition / 2)) goto Error;
++        *nItems = 1;
++        return mlu;
++    }
++    SizeOfTag = LargestPosition;
+     if (SizeOfTag == 0)
+     {
+         Block = NULL;
+@@ -1810,8 +1909,25 @@
+     if (!_cmsWriteUInt32Number(io, mlu ->UsedEntries)) return FALSE;
+     if (!_cmsWriteUInt32Number(io, 12)) return FALSE;
+ 
++    if (mlu->UsedEntries > (0xffffffffu - 16u) / 12u) return FALSE;
+     HeaderSize = 12 * mlu ->UsedEntries + sizeof(_cmsTagBase);
+ 
++    if (sizeof(wchar_t) > 2) {
++        Offset = HeaderSize + 8;
++        for (i = 0; i < mlu->UsedEntries; i++) {
++            if (!MLU32Entry(mlu, i, NULL, &Len) || Len > 0xffffffffu - Offset)
++                return FALSE;
++            if (!_cmsWriteUInt16Number(io, mlu->Entries[i].Language) ||
++                !_cmsWriteUInt16Number(io, mlu->Entries[i].Country) ||
++                !_cmsWriteUInt32Number(io, Len) ||
++                !_cmsWriteUInt32Number(io, Offset)) return FALSE;
++            Offset += Len;
++        }
++        for (i = 0; i < mlu->UsedEntries; i++)
++            if (!MLU32Entry(mlu, i, io, &Len)) return FALSE;
++        return TRUE;
++    }
++
+     for (i=0; i < mlu ->UsedEntries; i++) {
+ 
+         Len    =  mlu ->Entries[i].Len;
