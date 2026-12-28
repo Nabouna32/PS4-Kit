@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.56 | Dernière mise à jour : 2026-12-28 01:36 (Europe/Paris)
+> Version : 1.57 | Dernière mise à jour : 2026-12-28 01:46 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -751,7 +751,9 @@ Hôte C++17/C++20/C API et CMake C/C++ 5/5 deux fois, écriture/lecture Unicode 
 
 Fournisseur générique MIT, stable officielle verrouillée (digest officiel, commit non signé). Core statique avec threads exigés et SSE2 selon sonde du compilateur, outils et plugins GPL non exportés. Profils ICC générables en mémoire ; aucune configuration écran/application ni décision HDR dans le Kit.
 
-La sérialisation des unités wchar choisit la largeur effective du type, plutôt que WCHAR_MAX provenant de la libc ; Orbis wchar_t 16-bit unsigned, hôte Linux wchar_t 32-bit signé. Le SDK historique 5b55519 avait une incohérence d'en-tête (WCHAR_MAX=4294967295, compilateur=65535) corrigée dans le nouvel export #463. La conversion UTF8→UTF16 corrige le calcul de l'unité haute surrogate ; témoin isolé wchar16 en mémoire (pas d'API wide libc) validé. **Limite amont #464** : un caractère non-BMP MLU sérialisé par un hôte wchar32 peut devenir « ? » (U+1F3B5 reproduit) ; offsets du pool nécessitent correction distincte. Ne pas annoncer ce scénario validé. BMP ICC et Unicode direct en mémoire sont testés.
+La sérialisation des unités wchar choisit la largeur effective du type, plutôt que WCHAR_MAX provenant de la libc ; Orbis wchar_t 16-bit unsigned, hôte Linux wchar_t 32-bit signé. Le SDK historique 5b55519 avait une incohérence d'en-tête (WCHAR_MAX=4294967295, compilateur=65535) corrigée dans le nouvel export #463. La conversion UTF8→UTF16 corrige le calcul de l'unité haute surrogate. #464 corrige la sérialisation MLU wchar32 : les longueurs et offsets ICC correspondent aux unités UTF16 réelles, avec une table de correspondance des limites du pool à la lecture qui préserve les références partagées et suffixes. Le chemin wchar16 natif et les autres types ICC ne sont pas modifiés par cette correction. [Problème amont](https://github.com/mm2/Little-CMS/issues/180) encore ouvert ; aucun correctif publié upstream.
+
+LLVM22 optimisait également mywcslen en appel libc wcslen sur Release ; le témoin hôte short-wchar a démontré une troncature de moitié (libc native wchar32). LCMS seul désactive ce builtin pour conserver ses boucles internes ; aucune modification d'ABI ou libc globale, aucune référence wcslen dans les archives H/D/R et wchar16 isolé. Ancien paquet #462 immutable, non retagé.
 
 ```bash
 ./toolchain/build-lcms2.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
@@ -760,7 +762,7 @@ La sérialisation des unités wchar choisit la largeur effective du type, plutô
 PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig" pkg-config --static --cflags --libs lcms2
 ```
 
-CMake : `find_package(lcms2 2.20 EXACT CONFIG REQUIRED PATHS "${LCMS2_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` et `lcms2::lcms2`, garde de profil et libm symbolique/Threads. Hôte C/C++/CMake 3/3 deux fois : profil ICC original 660 octets créé/sérialisé/relu, MLU BMP UTF8/wide et six couleurs RGB-Lab-RGB erreur ≤2 ; UTF8 nonBMP en mémoire exact. Témoin wchar16 hôte isolé : U+1F3B5 → D83C DFB5 et retour UTF8 exact. H/D/R RC0, six OELF D/R puis six depuis préfixes relocalisés et table dynamique #442, 14 fichiers attestés chacun, SDK5b55519, recette23f67cf. Aucun test PS4 réel ni résultat écran/calibration/HDR.
+CMake : `find_package(lcms2 2.20 EXACT CONFIG REQUIRED PATHS "${LCMS2_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` et `lcms2::lcms2`, garde de profil et libm symbolique/Threads. Hôte C/C++/CMake 3/3 deux fois : profil ICC original 732 octets créé/sérialisé/relu, trois traductions BMP/non-BMP UTF8/wide et six couleurs RGB-Lab-RGB erreur ≤2. Profil original MLU indépendant avec références partagées/suffixe UTF16, duplication et nouvelle sérialisation exactes. Rejouer le même témoin en wchar16 isolé via le script test-lcms2-short-wchar.sh BUILD_HOST OUTPUT_NEUF, sans libc wide native ; U+1F3B5 reste exact sur les deux largeurs. H/D/R RC0, six OELF D/R puis six depuis préfixes relocalisés et table dynamique #442, 16 fichiers attestés chacun, SDK1bec123, recette a4df7d8. Aucun test PS4 réel ni résultat écran/calibration/HDR. Ce lot ne qualifie pas tous les autres types ICC potentiellement concernés par wchar32.
 
 ## 📦 libplist statique 2.9.1
 

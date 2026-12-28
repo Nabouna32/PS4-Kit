@@ -1,12 +1,13 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.73 | Dernière mise à jour : 2026-12-28 01:36 (Europe/Paris)
+> Version : 1.74 | Dernière mise à jour : 2026-12-28 01:46 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
 - [Limites wchar_t](docs/sdk-llvm22.md#-limites-du-type-wchar_t-orbis) : alignement des copies publiques sur le compilateur UTF16, archives/runtime inchangés, deux ordres d’inclusion C/C++ D/R.
-- [Little CMS 2.20](docs/sdk-llvm22.md#-little-cms-statique-220-icc) : ICC mémoire et transformations colorimétriques, ABI wchar16 et surrogate corrigés ; limite MLU nonBMP wchar32 suivie.
+- [Little CMS : MLU Unicode](docs/sdk-llvm22.md#-little-cms-statique-220-icc) : UTF16/32 corrigés (longueurs/offsets ICC, suffixes partagés), aucune dépendance libc wcslen implicite, profils originaux multilingues hôte et wchar16 isolé, nouvelle qualification D/R.
+- [Little CMS 2.20](docs/sdk-llvm22.md#-little-cms-statique-220-icc) : ICC mémoire et transformations colorimétriques, ABI wchar16 et surrogate corrigés ; limite MLU nonBMP wchar32 résolue dans le lot suivant.
 - [libplist 2.9.1](docs/sdk-llvm22.md#-libplist-statique-291) : fournisseur C/C++ de formats plist, Unicode et entropie explicite, fermeture D/R qualifiée.
 - [libarchive avec LZ4](docs/sdk-llvm22.md#-profil-libarchive-avec-lz4-1120) : profil natif supplémentaire, tar.lz4 mémoire et fichier indépendant, historique core préservé.
 - [LZ4 1.12.0](docs/sdk-llvm22.md#-lz4-statique-1120) : compression statique blocs/HC/dictionnaire/frames, API et fermeture D/R qualifiées.
