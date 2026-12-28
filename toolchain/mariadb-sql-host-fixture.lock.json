@@ -1,0 +1,26 @@
+{
+  "distribution": "Ubuntu 26.04 amd64, dépôts resolute et resolute-updates signés",
+  "server_version": "11.8.6-MariaDB-5ubuntu0.1",
+  "packages": {
+    "mariadb-server-core": {
+      "version": "1:11.8.6-5ubuntu0.1",
+      "sha256": "377fecead5a53d10d5bbfcb924813d3545afe74a85229a37331dd8eec467a759"
+    },
+    "mariadb-server": {
+      "version": "1:11.8.6-5ubuntu0.1",
+      "sha256": "e7914656ed89e6718b52921c30ad11c178a19c5502dce59e5015001b273a11ee"
+    },
+    "mariadb-common": {
+      "version": "1:11.8.6-5ubuntu0.1",
+      "sha256": "c4d8b7016d8ef9d6b559a9d8f352c91159a86bde67ebffa3c9da1cd542a0973d"
+    },
+    "libaio1t64": {
+      "version": "0.3.113-8build1",
+      "sha256": "b8e32a2b871e65a85b3dd882b096a0a3020006bea74233479b0b08543b6808df"
+    },
+    "liburing2": {
+      "version": "2.14-1",
+      "sha256": "c0f1ed55d2eaa6e5d1224513b787c71348c6ab983e9c4178a417a7ffac3a8a00"
+    }
+  }
+}
