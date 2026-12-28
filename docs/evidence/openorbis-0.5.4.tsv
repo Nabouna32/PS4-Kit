@@ -2063,7 +2063,7 @@ identique	include/stdarg.h	include/stdarg.h
 identique	include/stdbool.h	include/stdbool.h
 identique	include/stdc-predef.h	include/stdc-predef.h
 identique	include/stddef.h	include/stddef.h
-identique	include/stdint.h	include/stdint.h
+différent	include/stdint.h	include/stdint.h
 identique	include/stdio.h	include/stdio.h
 identique	include/stdio_ext.h	include/stdio_ext.h
 identique	include/stdlib.h	include/stdlib.h
@@ -2155,7 +2155,7 @@ identique	include/utmp.h	include/utmp.h
 identique	include/utmpx.h	include/utmpx.h
 identique	include/values.h	include/values.h
 identique	include/wait.h	include/wait.h
-identique	include/wchar.h	include/wchar.h
+différent	include/wchar.h	include/wchar.h
 identique	include/wctype.h	include/wctype.h
 identique	include/wordexp.h	include/wordexp.h
 identique	lib/MicrosoftCSharp.so	lib/MicrosoftCSharp.so
