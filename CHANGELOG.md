@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.90 | Dernière mise à jour : 2026-12-28 05:18 (Europe/Paris)
+> Version : 1.91 | Dernière mise à jour : 2026-12-28 05:34 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [Audio Xiph H/D/R](docs/integration.md#-audio-xiph-statique-hdr) : recette historique généralisée, cinq fournisseurs immuables PC/CMake, FLAC++ ajouté, Opus/Vorbis/Ogg/FLAC mémoire et fermeture historique SDL2_mixer vérifiées ; Opusfile local sans HTTP.
 - [LibTIFF riche](docs/sdk-llvm22.md#-profil-tiff-riche-avec-lerc-et-libdeflate) : LERC sans perte et flottants à erreur bornée, compression supplémentaire Deflate/Zstd, chemin libdeflate démontré en strip complet et coexistence zlib, ancien profil préservé.
 - [LERC 4.3.1](docs/sdk-llvm22.md#-lerc-statique-431--compression-raster-numérique) : compression raster numérique statique, C API avec fermeture C++ ABI explicite, masque et erreur bornée sur mires originales, H/D/R relocalisés.
 - [Libdeflate 1.27](docs/sdk-llvm22.md#-libdeflate-statique-127) : compression/décompression raw/zlib/gzip statique PIC, dispatch SIMD amont, coexistence zlib1.4 vérifiée et H/D/R relocalisés.

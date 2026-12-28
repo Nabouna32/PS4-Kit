@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.16 | Dernière mise à jour : 2026-12-27 22:05 (Europe/Paris)
+> Version : 1.17 | Dernière mise à jour : 2026-12-28 05:34 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -152,29 +152,46 @@ Le test D3D12 valide la liaison et la conversion. Il ne dessine aucune image.
 
 [Produire le SDK](sdk-llvm22.md) · [Compiler une application](profil-llvm22.md)
 
-## 🎧 Audio Xiph en Debug
+## 🎧 Audio Xiph statique H/D/R
 
-Télécharger les cinq archives du [verrou](../toolchain/xiph.lock.json) depuis [Xiph](https://downloads.xiph.org/releases/) en conservant leurs noms dans un dossier commun. Chaque chemin du verrou est relatif à cette racine. Définir SDK, ARCHIVES et PORTS avec des chemins absolus distincts.
+La recette unique [Xiph](../toolchain/install-xiph.py) conserve les cinq sources stables [verrouillées](../toolchain/xiph.lock.json) : Ogg 1.3.6, Vorbis 1.3.7, Opus 1.6.1, Opusfile 0.12 et FLAC 1.5.0. SHA-256 publiés par Xiph et Opus et notices exactes contrôlés. Opusfile a uniquement le parcours local/mémoire (symboles de client URL absents dans les trois profils). FLAC C et C++ avec Ogg, Opus encode/décode float et dispatch SIMD amont ; DRED/OSCE/Deep PLC non qualifiés désactivés explicitement. Les programmes amont sont exclus. Télécharger les cinq archives depuis [Xiph](https://downloads.xiph.org/releases/) en conservant leur nom dans un dossier commun.
 
 ```bash
-./ps4-kit port xiph --sdk "$SDK" --archives "$ARCHIVES" --output "$PORTS"
-bash toolchain/test-xiph.sh "$SDK" "$ARCHIVES" "$PORTS"
+./ps4-kit port xiph --mode "$MODE" --sdk "$SDK" --archives "$ARCHIVES" --output "$PORTS"
+python3 -B toolchain/package-xiph.py --mode "$MODE" --sdk "$SDK" --archives "$ARCHIVES" --cache "$PORTS" --output "$PREFIX"
+toolchain/test-xiph-export.sh "$MODE" "$SDK" "$PREFIX" "$CREATE_FSELF"
 ```
 
-La commande vérifie les SHA-256 et affiche les cinq préfixes. La [sonde](../samples/xiph/main.c) utilise les sept archives statiques. Le script de test montre les options de liaison et nécessite create-fself dans le PATH. Il contrôle le cache, la conversion Orbis et deux refus. Aucun décodage sur console n’est qualifié.
+MODE vaut host/debug/release. Le défaut historique reste Debug. Le cache vérifie les sources, notices, identité SDK/profil, dépendances et contenu de chaque produit ; l'export appelle le même préparateur, ne recompile pas les produits intègres et produit cinq sous-préfixes avec PC/CMake, notices et manifestes, sans dépendance de chemin au cache. Le préfixe et le SDK doivent rester distincts. Aucune mutation d'un paquet exporté.
 
-Le cache distingue les sources et dépendances de chaque composant. Conserver les notices COPYING et COPYING.Xiph de chaque préfixe lors de la redistribution. Opusfile est limité aux fichiers locaux, FLAC à la bibliothèque C. Les programmes amont sont exclus.
+### 🧩 Cibles CMake et PC
 
-### 🧩 Cibles CMake
+Depuis un export préparé, sélectionner les cinq racines XIPH_OGG_ROOT, XIPH_VORBIS_ROOT, XIPH_OPUS_ROOT, XIPH_OPUSFILE_ROOT, XIPH_FLAC_ROOT et importer les configurations EXACT depuis les préfixes voulus, sans recherche hôte. Cibles Ogg::ogg, Vorbis::vorbis/vorbisenc/vorbisfile, Opus::opus, OpusFile::opusfile, FLAC::FLAC/FLAC++. PC ogg, vorbis, vorbisenc, vorbisfile, opus, opusfile, flac et flac++ avec --static et répertoire de recherche fermé. Profil/manifestes de dépendances contrôlés par les configs ; runtime C++ de l'ABI correspondant propagé pour FLAC++.
 
-Utiliser le [module Xiph](../toolchain/PS4KitXiph.cmake) après `project()` avec la chaîne du Kit. Définir `KIT_SOURCE` sur la racine du dépôt, `XIPH_ARCHIVES` sur le dossier des sources et `XIPH_PORTS` sur le cache dédié. Utiliser des chemins absolus.
+Le [module historique](../toolchain/PS4KitXiph.cmake) reste compatible, désormais Debug et Release ; définir KIT_SOURCE, XIPH_ARCHIVES et XIPH_PORTS avec chemins absolus, après project() et la chaîne Kit.
 
 ```cmake
 include("${KIT_SOURCE}/toolchain/PS4KitXiph.cmake")
 target_link_libraries(mon_application PRIVATE PS4Kit::opusfile PS4Kit::vorbisfile PS4Kit::FLAC)
 ```
 
-Le module prépare les cinq composants en Debug. Chaque cible propage ses en-têtes et bibliothèques nécessaires. Les autres cibles disponibles sont `PS4Kit::ogg`, `PS4Kit::opus`, `PS4Kit::vorbis` et `PS4Kit::vorbisenc`. La [sonde CMake](../samples/xiph/CMakeLists.txt) vérifie la liaison. Reconfigurer pour contrôler tout le cache avant une livraison.
+Autres cibles PS4Kit::ogg, PS4Kit::opus, PS4Kit::vorbis, PS4Kit::vorbisenc et PS4Kit::FLAC++. Le module appelle le même préparateur : reconfigurer contrôle le cache. Le [témoin](../toolchain/test-xiph-audio.c) utilise huit archives réparties dans les cinq composants et le [témoin FLAC++](../toolchain/test-xiph-flacxx.cpp) la fermeture C++.
+
+### 🧪 Qualification et identités
+
+Hôte : signal de référence 440 Hz, aucun contenu tiers. Opus/Ogg 985 octets, 3528 échantillons, lookahead312, tags/seek exacts ; Vorbis/Ogg 4139 octets, 3840 échantillons, tags et seek ; FLAC natif/Ogg 1502/1600 octets, PCM 3840 échantillons bit à bit ; FLAC++ mémoire 132 octets, verify encodeur actif. C/C++/CMake 5/5 par profil initial et export permanent reproduit, manifestes identiques à deux emplacements ; dix OELF D/R par phase. Mauvais profil refusé. Cache historique Debug, module Release et SDL2_mixer Debug vérifiés (liaison/segments, notices et refus, pas de rendu audio). Aucun test réel PS4 ni accès fichier utilisateur.
+
+Export immuable `ps4-kit-xiph/497fd748f4c8b6dfb1feda637c366ade3f2d1750/{host,debug,release}/{ogg,vorbis,opus,opusfile,flac}`, SDK1bec123 :
+
+| Composant | Hôte | Debug | Release |
+|---|---|---|---|
+| ogg | `2723ee4900149fa2509fb68fec8e151e880cd5ddcb63e5aca6906643d84e1210` | `a2f8657596a51a6aab5418ad4adc6be854efc61d321427087878520aa9316885` | `a6b78e7ad74947dfc1240475c7c50fc33497bbf29f522a2c1a7aac6cdea8f78b` |
+| vorbis | `1a411a3868b24f33861bab3e4c4f847312edd4c3bc0c47c52f88334f85545a1d` | `3ffba00a03d8b1aae6161c4d9f9c026d2c598611c1176e7a4cfabc44b83df932` | `553c595f42fa4c3961e97759ca5f000e601fa71df39313171edf681c5a1b794d` |
+| opus | `9ad37e1e8b423a2758894f728158ff0994f980c6552b7f975e8e72eec26d6b30` | `5c23329c80ad14699d9f13a1898f257c1538800c3b4543328e1d45092345e8cf` | `1645a3ef0b25b48b99885a6077f98896522a4349ea8489d57e740bc1bc842c0b` |
+| opusfile | `7ae101fa5340f272955bddf36c570ff884da1170bb3969e4f186cd5026806812` | `d19d8955ccbd09216a0a29ed308f3f9770021012d7a0a52419bb853257b86a6b` | `3d807866f6bdef4d41a7c71c4a2840a909f4958ee7dc3d0b752ead568bd60d07` |
+| flac | `66b3238478fffceb427c494a4b2186181b3395f5e200e536b5c3a55dbef5191e` | `315d0e56b6d712b0c63c00a0cf672225a850b103248bbced7aa734365714e10c` | `47ff40dc517f2c8eebdba5defe0961c83653e366d48a16a40f0fc43cf5652a4e` |
+
+Les SHA-256 identifient les manifestes propres à chaque fournisseur, à épingler par profil. Le verrou de fermeture des composants consommateurs reste distinct. Aucune migration implicite.
 
 ## 🎵 SDL2_mixer 2.8.2
 
