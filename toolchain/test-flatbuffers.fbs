@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MIT
+namespace KitProof;
+
+enum Kind : byte { Unknown = 0, Sample = 1 }
+struct Point { x:float; y:float; }
+table Item {
+  id:ulong;
+  label:string;
+  values:[int];
+  kind:Kind = Unknown;
+  point:Point;
+}
+root_type Item;
+file_identifier "KTPF";
