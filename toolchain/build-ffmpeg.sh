@@ -67,6 +67,12 @@ if [ -n "$rich_spec" ]; then
     zlibinc="${rich_root[zlib]}/include"
     zlibversion=1.4
     "$toolchain/check-zlib-provider.sh" "$mode" "${rich_root[zlib]}" | cmp - "$openssl/share/openssl-zlib.identity"
+    source "$toolchain/fontconfig-closure.sh"
+    source "$toolchain/libass-closure.sh"
+    libass_closure "$mode" "${rich_root[freetype]}" "${rich_root[expat]}" "${rich_root[harfbuzz]}" "${rich_root[zlib]}" "${rich_root[bzip2]}" "${rich_root[libpng]}" "${rich_root[brotli]}" "${rich_root[fontconfig]}" "${rich_root[fribidi]}" "${rich_root[libunibreak]}"
+    libass_manifest | cmp - "${rich_root[libass]}/share/libass-dependencies.sha256"
+    # configure checks SoXR via -lsoxr, not its static pkg-config closure.
+    if [ "$mode" = host ]; then args+=(--extra-libs=-lm); fi
     for name in aom libvpx soxr ogg opus vorbis libass fontconfig freetype harfbuzz fribidi libunibreak expat libpng brotli; do
         root=${rich_root[$name]}
         rich_pc+=":$root/lib/pkgconfig"
