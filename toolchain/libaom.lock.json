@@ -1,0 +1,10 @@
+{
+  "version": "3.15.3",
+  "commit": "b141d9c45db236335351c8a4b2a14b3ade27c937",
+  "url": "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+  "sha256": "12c01dc731ed7b5a999e28120b45bf58a002ba3435a4ba2cfbc1e084a27c9c04",
+  "license_sha256": "4764a286d8b2faeaf42f4418e7d7a28d58fc8fd4d00a3d0a7f44b0a4099de7f2",
+  "patents_sha256": "661fb8e504744e95587b556b94a58343448300606a41bea8c7a9b97125696e61",
+  "authors_sha256": "c31b80ca48fde06ca03aef2f3dec15413fe0c2661fe6b56e86ccd69dbc6f9a1d",
+  "sdk_manifest_sha256": "b2f48b4a4f3d4b1f959f5aca2445924d5a06b8fe0ce699a944384095112b52c1"
+}
