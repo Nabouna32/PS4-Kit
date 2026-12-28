@@ -1,0 +1,49 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -290,6 +290,10 @@
+ 
+ if (FMT_OS)
+   target_sources(fmt PRIVATE src/os.cc)
++  if (FMT_PS4_KIT_FD_ROOT)
++    target_include_directories(fmt PRIVATE "${FMT_PS4_KIT_FD_ROOT}")
++    target_compile_definitions(fmt PRIVATE FMT_PS4_KIT_FD_GUARD=1)
++  endif ()
+ else ()
+   target_compile_definitions(fmt PRIVATE FMT_OS=0)
+ endif ()
+--- a/src/os.cc
++++ b/src/os.cc
+@@ -12,6 +12,10 @@
+ 
+ #include "fmt/os.h"
+ 
++#if defined(FMT_PS4_KIT_FD_GUARD)
++#  include "ps4-kit/fd.h"
++#endif
++
+ #ifndef FMT_MODULE
+ 
+ #  if FMT_USE_FCNTL
+@@ -223,6 +227,22 @@
+   if (fd_ == -1)
+     FMT_THROW(
+         system_error(errno, FMT_STRING("cannot open file {}"), path.c_str()));
++#    if defined(FMT_PS4_KIT_FD_GUARD)
++  // Les flags demandés restent un contrat, même si open() retourne un fd.
++  bool verified = true;
++  if (oflag & O_CLOEXEC)
++    verified = ps4_kit_fd_set_inheritable(fd_, 0) == 0;
++  if (verified && (oflag & O_NONBLOCK))
++    verified = ps4_kit_fd_set_nonblocking(fd_, 1) == 0;
++  if (!verified) {
++    const int error = errno ? errno : EIO;
++    const int fd = fd_;
++    fd_ = -1;
++    if (FMT_POSIX_CALL(close(fd)) != 0)
++      report_system_error(errno ? errno : EIO, "cannot close file");
++    FMT_THROW(system_error(error, FMT_STRING("cannot verify file flags {}"), path.c_str()));
++  }
++#    endif
+ #  endif
+ }
+ 

@@ -12,6 +12,7 @@ mkdir "$out"
 unzip -q "$archive" -d "$out"
 src="$out/fmt-$version"
 printf '%s  %s\n' "$notice" "$src/LICENSE" | sha256sum -c -
+patch --fuzz=0 -p1 -d "$src" < "$toolchain/fmt-12.2.1-fd.patch"
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
 case "$mode" in
@@ -21,7 +22,7 @@ case "$mode" in
 esac
 cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" \
     -DBUILD_SHARED_LIBS=OFF -DFMT_DOC=OFF -DFMT_TEST=OFF -DFMT_FUZZ=OFF -DFMT_CUDA_TEST=OFF \
-    -DFMT_OS=ON -DFMT_MODULE=OFF -DFMT_INSTALL=ON -DFMT_DEBUG_POSTFIX= -DCMAKE_CXX_STANDARD=17 \
+    -DFMT_OS=ON "-DFMT_PS4_KIT_FD_ROOT=$toolchain/../runtime" -DFMT_MODULE=OFF -DFMT_INSTALL=ON -DFMT_DEBUG_POSTFIX= -DCMAKE_CXX_STANDARD=17 \
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_INCLUDEDIR=include "-DCMAKE_INSTALL_PREFIX=$out/prefix"
 cmake --build "$out/build" --parallel "${JOBS:-2}"
 cmake --install "$out/build"
