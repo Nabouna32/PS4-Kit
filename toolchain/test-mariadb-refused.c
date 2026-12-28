@@ -27,7 +27,7 @@ int main(void)
         !mysql_options(db, MYSQL_OPT_SSL_ENFORCE, &tls) &&
         !mysql_real_connect(db, "127.0.0.1", "fixture", "fixture", NULL,
                             ntohs(local.sin_port), NULL, 0) &&
-        mysql_errno(db) == CR_CONN_HOST_ERROR &&
+        mysql_errno(db) == CR_CONNECTION_ERROR &&
         mysql_error(db)[0])
     {
         puts("MariaDB host reserved loopback port refused: PASS");
