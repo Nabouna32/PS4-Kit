@@ -42,7 +42,7 @@ printf '%s\n' "$mode" > "$prefix/share/exiv2-profile"
 printf '%s\n' "$feature" > "$prefix/share/exiv2-feature-profile"
 if [ "$feature" = rich ]; then
     cp "$source/doc/COPYING-XMPSDK" "$prefix/share/licenses/exiv2/"
-    cp "$toolchain/exiv2-0.28.9-rich.patch" "$prefix/share/"
+    cp "$toolchain/exiv2-0.28.9-rich.patch" "$toolchain/exiv2-0.28.9-asf-metadata.patch" "$prefix/share/"
     cp "$out/expat-manifest" "$prefix/share/exiv2-expat-manifest.sha256"
     printf '%s\n' 'Static C++17; PNG, BMFF/JXL Brotli, iconv libc, lens data, XMP (bundled SDK, Expat 2.11.0, BanAllEntityUsage), video metadata. Web, filesystem, NLS, inih and tools disabled.' > "$prefix/share/exiv2-build-contract"
 else

@@ -1,0 +1,135 @@
+--- a/include/exiv2/asfvideo.hpp
++++ b/include/exiv2/asfvideo.hpp
+@@ -129 +129 @@
+-  void streamProperties();
++  void streamProperties(uint64_t remaining);
+@@ -134 +134 @@
+-  void codecList();
++  void codecList(uint64_t remaining);
+--- a/src/asfvideo.cpp
++++ b/src/asfvideo.cpp
+@@ -265 +265 @@
+-      streamProperties();
++      streamProperties(objectHeader.getRemainingSize());
+@@ -269 +269 @@
+-      codecList();
++      codecList(objectHeader.getRemainingSize());
+@@ -360 +360,6 @@
+-void AsfVideo::streamProperties() {
++void AsfVideo::streamProperties(uint64_t remaining) {
++  const size_t start = io_->tell();
++  constexpr size_t fixed = 2 * GUID + QWORD + 3 * DWORD + WORD;
++  Internal::enforce(remaining >= fixed && remaining <= io_->size() - start,
++                    ErrorCode::kerCorruptedMetadata);
++  const size_t end = start + remaining;
+@@ -362 +367 @@
+-  io_->readOrThrow(streamTypedBuf.data(), streamTypedBuf.size(), Exiv2::ErrorCode::kerCorruptedMetadata);
++  io_->readOrThrow(streamTypedBuf.data(), streamTypedBuf.size(), ErrorCode::kerCorruptedMetadata);
+@@ -364,23 +369,23 @@
+-  enum class streamTypeInfo { Audio = 1, Video = 2 };
+-  auto stream = static_cast<streamTypeInfo>(0);
+-
+-  auto tag_stream_type = GUIDReferenceTags.find(GUIDTag(streamTypedBuf.data()));
+-  if (tag_stream_type != GUIDReferenceTags.end()) {
+-    if (tag_stream_type->second == "Audio_Media")
+-      stream = streamTypeInfo::Audio;
+-    else if (tag_stream_type->second == "Video_Media")
+-      stream = streamTypeInfo::Video;
+-
+-    io_->seek(io_->tell() + GUID, BasicIo::beg);  // ignore Error Correction Type
+-
+-    uint64_t time_offset = readQWORDTag(io_);
+-    if (stream == streamTypeInfo::Video)
+-      xmpData()["Xmp.video.TimeOffset"] = time_offset;
+-    else if (stream == streamTypeInfo::Audio)
+-      xmpData()["Xmp.audio.TimeOffset"] = time_offset;
+-
+-    auto specific_data_length = readDWORDTag(io_);
+-    auto correction_data_length = readDWORDTag(io_);
+-
+-    io_->seek(io_->tell() + WORD /*Flags*/ + DWORD /*Reserved*/ + specific_data_length + correction_data_length,
+-              BasicIo::beg);
++  auto stream_type = GUIDReferenceTags.find(GUIDTag(streamTypedBuf.data()));
++  const bool video = stream_type != GUIDReferenceTags.end() && stream_type->second == "Video_Media";
++  const bool audio = stream_type != GUIDReferenceTags.end() && stream_type->second == "Audio_Media";
++
++  io_->seekOrThrow(io_->tell() + GUID, BasicIo::beg, ErrorCode::kerFailedToReadImageData);
++  const uint64_t time_offset = readQWORDTag(io_);
++  const auto specific_data_length = readDWORDTag(io_);
++  const auto correction_data_length = readDWORDTag(io_);
++  io_->seekOrThrow(io_->tell() + WORD + DWORD, BasicIo::beg, ErrorCode::kerFailedToReadImageData);
++  Internal::enforce(specific_data_length <= end - io_->tell() &&
++                        correction_data_length <= end - io_->tell() - specific_data_length,
++                    ErrorCode::kerCorruptedMetadata);
++  if (video) {
++    // Champs dimensionnels du type vidéo, sans lire les données du codec.
++    Internal::enforce(specific_data_length >= 2 * DWORD + BYTE + WORD,
++                      ErrorCode::kerCorruptedMetadata);
++    width_ = readDWORDTag(io_);
++    height_ = readDWORDTag(io_);
++    xmpData()["Xmp.video.Width"] = width_;
++    xmpData()["Xmp.video.Height"] = height_;
++    xmpData()["Xmp.video.TimeOffset"] = time_offset;
++  } else if (audio) {
++    xmpData()["Xmp.audio.TimeOffset"] = time_offset;
+@@ -387,0 +393,2 @@
++  io_->seekOrThrow(end, BasicIo::beg, ErrorCode::kerFailedToReadImageData);
++}
+@@ -389,5 +396,11 @@
+-}  // AsfVideo::streamProperties
+-
+-void AsfVideo::codecList() {
+-  io_->seek(io_->tell() + GUID /*reserved*/, BasicIo::beg);
+-  auto entries_count = readDWORDTag(io_);
++void AsfVideo::codecList(uint64_t remaining) {
++  const size_t start = io_->tell();
++  Internal::enforce(remaining >= GUID + DWORD && remaining <= io_->size() - start,
++                    ErrorCode::kerCorruptedMetadata);
++  const size_t end = start + remaining;
++  io_->seekOrThrow(io_->tell() + GUID, BasicIo::beg, ErrorCode::kerFailedToReadImageData);
++  const auto entries_count = readDWORDTag(io_);
++  auto require = [&](size_t bytes) {
++    Internal::enforce(io_->tell() <= end && bytes <= end - io_->tell(),
++                      ErrorCode::kerCorruptedMetadata);
++  };
+@@ -395,13 +408,23 @@
+-    uint16_t codec_type = readWORDTag(io_) * 2;
+-    std::string codec = (codec_type == 1) ? "Xmp.video" : "Xmp.audio";
+-
+-    if (uint16_t codec_name_length = readWORDTag(io_) * 2)
+-      xmpData()[codec + std::string(".CodecName")] = readStringWcharTag(io_, codec_name_length);
+-
+-    if (uint16_t codec_desc_length = readWORDTag(io_))
+-      xmpData()[codec + std::string(".CodecDescription")] = readStringWcharTag(io_, codec_desc_length);
+-
+-    uint16_t codec_info_length = readWORDTag(io_);
+-    Internal::enforce(codec_info_length && codec_info_length < io_->size() - io_->tell(),
+-                      Exiv2::ErrorCode::kerCorruptedMetadata);
+-    xmpData()[codec + std::string(".CodecInfo")] = readStringTag(io_, codec_info_length);
++    require(2 * WORD);
++    const uint16_t codec_type = readWORDTag(io_);
++    const std::string codec = codec_type == 1 ? "Xmp.video" : codec_type == 2 ? "Xmp.audio" : "";
++    const size_t name_bytes = static_cast<size_t>(readWORDTag(io_)) * 2;
++    require(name_bytes);
++    if (name_bytes) {
++      auto name = readStringWcharTag(io_, name_bytes);
++      if (!codec.empty()) xmpData()[codec + ".CodecName"] = name;
++    }
++    require(WORD);
++    const size_t desc_bytes = static_cast<size_t>(readWORDTag(io_)) * 2;
++    require(desc_bytes);
++    if (desc_bytes) {
++      auto desc = readStringWcharTag(io_, desc_bytes);
++      if (!codec.empty()) xmpData()[codec + ".CodecDescription"] = desc;
++    }
++    require(WORD);
++    const auto info_bytes = readWORDTag(io_);
++    require(info_bytes);
++    if (info_bytes) {
++      auto info = readStringTag(io_, info_bytes);
++      if (!codec.empty()) xmpData()[codec + ".CodecInfo"] = info;
++    }
+@@ -409 +432,2 @@
+-}  // AsfVideo::codecList
++  io_->seekOrThrow(end, BasicIo::beg, ErrorCode::kerFailedToReadImageData);
++}
