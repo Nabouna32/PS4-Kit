@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.82 | Dernière mise à jour : 2026-12-28 04:02 (Europe/Paris)
+> Version : 1.83 | Dernière mise à jour : 2026-12-28 04:11 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [FlatBuffers 26.12.11](docs/sdk-llvm22.md#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) : flatc source et parser statique hôte, runtime en-têtes cible assorti, génération CMake sans fallback, schémas synthétiques et H/D/R relocalisés.
 - [fstrcmp 0.7.D001](docs/sdk-llvm22.md#-fstrcmp-statique-07d001) : comparaison statique réentrante, scores vides et allocation corrigés, PC/CMake exacts, archive pure et H/D/R relocalisés ; locale Orbis non testée.
 - [LZO 2.10](docs/sdk-llvm22.md#-lzo-statique-210) : statique PIC, correctif produit officiel, LZO1X-1/999 et LZO1F-1 ordinaires, PC/CMake et H/D/R relocalisés ; GPL2+ et aucun binaire publié.
 - [PCRE2 10.50](docs/sdk-llvm22.md#-pcre2-statique-1050--unicode-sans-jit) : interprète Unicode trois largeurs/POSIX statique, signatures source/tag vérifiées, JIT explicitement absent, H/D/R relocalisés.
