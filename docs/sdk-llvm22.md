@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.80 | Dernière mise à jour : 2026-12-28 18:38 (Europe/Paris)
+> Version : 1.81 | Dernière mise à jour : 2026-12-28 18:49 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -71,7 +71,7 @@ Le [témoin historique commun](../toolchain/historical_sdk_providers.py) conserv
 L'attestation additive établit l'identité des interfaces et archives antérieures, **pas** la qualification d'un paquet non listé ni l'autorisation de passer outre un verrou de recette.
 
 - **Reliaisons acceptées** : les 17 groupes de la première suite et les 37 groupes historiques (LCMS2 commun) ont réellement passé leurs témoins canoniques sur c9cef58 ; les paquets conservent leurs identités d'origine. Le consommateur doit encore reconfigurer, recompiler et vérifier son produit complet sur le nouvel export.
-- **Verrou SDK de test** : TIFF core/riche refuse le nouveau manifeste et n'a pas été relinké. CPython, Xiph, libopusenc (fermeture Xiph), libaom, WavPack, mpg123, SpeexDSP et le profil FFmpeg riche exigent également le manifeste 1bec123 dans leurs tests/identités. Ils restent intacts et non requalifiés pour c9cef58. Actualiser le contrat par un lot dédié, attestant explicitement la nouvelle combinaison ou reconstruisant un paquet distinct ; ne pas modifier les paquets ni contourner leur refus.
+- **Verrou SDK de test** : TIFF core/riche refuse le nouveau manifeste et n'a pas été relinké. CPython, Xiph, libopusenc (fermeture Xiph), libaom, WavPack, mpg123, SpeexDSP, libavif et le profil FFmpeg riche exigent également le manifeste 1bec123 dans leurs tests/identités. Ils restent intacts et non requalifiés pour c9cef58. Actualiser le contrat par un lot dédié, attestant explicitement la nouvelle combinaison ou reconstruisant un paquet distinct ; ne pas modifier les paquets ni contourner leur refus.
 - **Verrou SDK de construction** : les recettes LERC, libdeflate, libvpx et MariaDB ont encore une source de construction liée à 1bec123 bien que leurs archives existantes aient été relinkées avec succès. Une nouvelle construction sur c9cef58 exige une requalification de son verrou. Les autres paquets dont seuls les manifestes ont été contrôlés nécessitent les tests pertinents des consommateurs.
 - Les restrictions #357 (FD Orbis) et [essais AVC](videodec2.md) restent indépendantes de cette preuve. Aucun SDK consommateur n'est promu par ce lot.
 
@@ -285,7 +285,7 @@ Ces 844 contrôles ne valident ni chaque fonction, ni les permissions ou modules
 Le Kit conserve SDL2 2.0.9 dans son export. SDL2_image 2.8.12 déclare SDL 2.0.9 comme version minimale ; cette révision peut donc être construite à côté du Kit sans remplacer son SDL ni modifier le sysroot. L’archive officielle et l’empreinte de sa licence sont verrouillées dans [`toolchain/image.lock.json`](../toolchain/image.lock.json).
 
 
-La cible statique facultative `PS4Kit::SDL2_image` est préparée à partir de l’archive vérifiée. Elle active BMP, GIF, JPEG, LBM, PCX, PNG, PNM, QOI, SVG, TGA, XCF, XPM et XV. JPEG et PNG utilisent le backend stb fourni dans la source. Le WebP est facultatif. AVIF, JPEG XL et TIFF restent désactivés : leurs dépendances externes ne sont pas intégrées. Les unités sources de ces backends restent présentes uniquement pour fournir les fonctions de repli requises par SDL_image.
+La cible statique facultative `PS4Kit::SDL2_image` est préparée à partir de l’archive vérifiée. Elle active BMP, GIF, JPEG, LBM, PCX, PNG, PNM, QOI, SVG, TGA, XCF, XPM et XV. JPEG et PNG utilisent le backend stb fourni dans la source. Le WebP est facultatif. AVIF, JPEG XL et TIFF restent désactivés dans cette recette : leurs dépendances externes ne sont pas intégrées. Le [fournisseur AVIF autonome](#-libavif-statique-142--image-av1) est qualifié ; son raccord à SDL2_image reste distinct. Les unités sources de ces backends restent présentes uniquement pour fournir les fonctions de repli requises par SDL_image.
 
 Exemple CMake :
 
@@ -1050,6 +1050,53 @@ PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig" pkg-config --static --cflags --
 ```
 
 CMake : `find_package(libplist 2.9.1 EXACT CONFIG REQUIRED PATHS "${LIBPLIST_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` puis `libplist::plist` ou `libplist::plistpp` ; garde de profil et cible exacte. Hôte C/C++/CMake 3/3 deux fois, XML/binaire/JSON/OpenStep Unicode, dictionnaire 520 entrées, C++ copie/serialization ; injection contrôlée EIO de getentropy refuse la sérialisation et sortie NULL. H/D/R RC0, six OELF D/R puis six depuis préfixes relocalisés et table dynamique #442, référence getentropy réelle, 27 fichiers attestés chacun, recette e90d2ec, SDK5b55519. Aucun test PS4 réel ni mesure de performance console.
+
+## 🖼️ libavif statique 1.4.2 — image AV1
+
+[Fournisseur générique](../toolchain/build-libavif.sh), source [officielle AOMedia](https://github.com/AOMediaCodec/libavif/releases/tag/v1.4.2), tag annoté non signé bd32fb4 vers c5240fc, archive SHA-256 `2b645287340ba5a631d268b551dc2d72bd73ac33335962dd36dcdb6d8366921d`. [Verrou](../toolchain/libavif.lock.json) exact (source, licence BSD et notices tierces, profils et SDK1bec123). Deux variantes PIC sans outil, bibliothèque partagée, ni dépendance téléchargée :
+
+| Profil | Encodeur | Décodeur | Usage |
+|---|---|---|---|
+| full | libaom 3.15.3 | dav1d 1.5.5 | Création et lecture |
+| decode | aucun | dav1d 1.5.5 | Lecteur d'images, sans liaison AOM |
+
+La recette utilise l'interface d'encodage AOM uniquement, pas son décodeur ; aucune archive de codec n'est amalgamée dans libavif, fermeture explicite. Conversion interne et sous-ensemble C de mise à l'échelle libyuv fourni par l'amont (notice et auteurs conservés), **pas** de libyuv externe, pas de SharpYUV accéléré, codecs alternatifs et expérimentaux off. Ne pas mélanger ce sous-ensemble avec une autre intégration libyuv sans qualifier la fermeture. Aucune présomption de vitesse sur Jaguar.
+
+```bash
+./toolchain/build-libavif.sh "$MODE" full "$SDK" "$AVIF_ARCHIVE" "$AOM_PREFIX" "$DAV1D_PREFIX" "$OUTPUT"
+# Ou remplacer full par decode et AOM_PREFIX par -.
+./toolchain/make-test-libavif-fixtures.sh "$SDK" "$AVIF_FULL_HOST" "$AOM_HOST" "$DAV1D_HOST" "$FIXTURES"
+./toolchain/test-libavif.sh "$MODE" full "$SDK" "$OUTPUT/prefix" "$AOM_PREFIX" "$DAV1D_PREFIX" "$CREATE_FSELF" "$FIXTURES"
+# Repaqueter une compilation intègre sans rebuild dans un autre préfixe neuf :
+./toolchain/package-libavif.sh "$MODE" full "$SDK" "$AVIF_ARCHIVE" "$AOM_PREFIX" "$DAV1D_PREFIX" "$OUTPUT" "$PREFIX_NEUF"
+```
+
+Utiliser le préfixe de même mode et profil, `pkg-config --static --cflags --libs libavif` avec `PKG_CONFIG_LIBDIR` explicitement limité à ces fournisseurs, sans `PKG_CONFIG_PATH`. Pour CMake :
+
+```cmake
+set(AVIF_FEATURE_PROFILE decode) # ou full ; ajouter AVIF_AOM_ROOT seulement pour full
+set(AVIF_DAV1D_ROOT "${DAV1D_PREFIX}")
+find_package(libavif 1.4.2 EXACT CONFIG REQUIRED PATHS "${AVIF_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE avif)
+```
+
+Consommer un seul des deux profils qui exportent le même nom. CMake refuse un profil absent/incompatible, un manifeste différent ou une cible importée concurrente (même si le cache contient déjà un chemin) ; la recette vérifie en plus tout fichier de chaque fournisseur. Les obligations de licences AOM/dav1d/libavif sont conservées, aucune distribution binaire.
+
+### 🧪 Qualification
+
+WSL le 28 décembre 2026 : six builds H/D/R des deux profils, 18/18 consommations C/C++/CMake et 18/18 depuis les préfixes relocalisés, 12 OELF D/R par phase (segments, section dynamique, trace exacte des archives). Premiers builds full RC0 ; decode a refusé un chemin vide de fournisseur avant création du build, correction du chemin et RC0. Archives finales identiques octet pour octet après repack séparé (métadonnées CMake renforcées), contrôle natif Kit RC0. Refus CMake de profil manquant, incompatible, manifeste altéré et cache concurrent testés.
+
+Quatre [mires originales](../toolchain/make-test-libavif-fixtures.sh) 32×24 : YUV444 avec alpha à 8/10/12 bits, échantillons exacts et conversions RGBA↔YUV exactes, Exif/XMP originaux intacts (2838/1866/1869 octets) ; YUV420 8 bits (525 octets), plans exacts, conversion RGB écart≤1. Génération répétée et bytes identiques, lecture dans le profil decode réussie, tentative d'encodage renvoie NO_CODEC_AVAILABLE. En-tête invalide refusé. Pas d'animation, ICC, gain map, grande image ou mesure de performances qualifiés ici ; aucun test sur console. Pour SDL2_image, le fournisseur existe désormais mais n'est pas encore intégré à sa recette ou à une application.
+
+Paquets permanents `ps4-kit-libavif/228fd0aefd15fb50a59882279dd06e9ddb09a3d8/{full,decode}/{host,debug,release}`, 13 fichiers recensés chacun ; manifestes SHA-256 :
+
+| Profil | Hôte | Debug | Release |
+|---|---|---|---|
+| full | `189e788a4aff306de1f2f114756951298695868a9098e45855ddec1f1fa5c618` | `f9dbd6ebe793e5e86045319b89b8451f83fb84a48f6f4bb479033f5a9a5f21ce` | `61ae4c04d0c7e62e9a0fb7b8d5a0cef914bc697941ebf7d2d70d3079cf824ceb` |
+| decode | `7a9d74ab55e5db05e7c92a66499f43eaa4eca0e4c368071e02569dcf5afd4137` | `b00ae57498f0f0b97e7bbde5b0fea2a373c80ca1fbfae9f2de72d0803e9d8916` | `31371f9efa531931a9ade3136a4b3228c7b05629b6f7e36edf5c1dc57b004c39` |
+
+Les archives libavif Release hors fermeture sont 408 Kio full et 392 Kio decode ; le profil decode supprime surtout le coût de liaison AOM. SDK actif intact, aucun nouveau manifeste SDK promu. Le verrou SDK est 1bec123, donc c9cef58 exige une qualification explicite de la nouvelle combinaison.
 
 ## 🗺️ LERC statique 4.3.1 — compression raster numérique
 
