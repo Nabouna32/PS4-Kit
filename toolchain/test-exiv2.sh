@@ -1,15 +1,48 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
-[ "$#" = 6 ] || [ "$#" = 7 ] || { echo "Usage : $0 MODE SDK PREFIX BROTLI ZLIB CREATE_FSELF [FIXTURE_DIR]" >&2; exit 2; }
+{ [ "$#" = 6 ] || [ "$#" = 7 ] || [ "$#" = 8 ] || [ "$#" = 10 ]; } || { echo "Usage : $0 MODE SDK PREFIX BROTLI ZLIB CREATE_FSELF [FIXTURE_DIR] [rich EXPAT [XMP_SOURCE]]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") br=$(realpath -e "$4") zlib=$(realpath -e "$5") fself=$6
 toolchain=$(cd "$(dirname "$0")" && pwd)
+shift 6
+fixture_args=()
+if [ "$mode" = host ]; then
+    fixture=$(realpath -e "$1")
+    shift
+    fixture_args=("$fixture/tiny.tiff" "$fixture/tiny.png" "$fixture/tiny.jxl")
+fi
+ep_args=(); ep_archives=(); ep_pc=
+if [ "$#" != 0 ]; then
+    test "$1" = rich
+    ep=$(realpath -e "$2")
+    shift 2
+    grep -Fx "$mode" "$ep/share/expat-profile"
+    (cd "$ep"; sha256sum --quiet -c share/expat-artifacts.sha256)
+    sha256sum "$ep/share/expat-artifacts.sha256" | cut -d' ' -f1 | cmp - "$prefix/share/exiv2-expat-manifest.sha256"
+    grep -Fx rich "$prefix/share/exiv2-feature-profile"
+    ep_args=("-DEXIV2_FEATURE_PROFILE=rich" "-DEXIV2_EXPAT_ROOT=$ep")
+    ep_archives=("$ep/lib/libexpat.a")
+    ep_pc=:"$ep/lib/pkgconfig"
+    if [ "$mode" = host ]; then
+        test "$#" = 1
+        xmp_source=$(realpath -e "$1")
+        shift
+        for record in '52ed8bad0b86af836d80a22719a677493e5e24f396ffec0336d904dab9edcbe8 h264.mp4' 'b345b9db429967a86362b17f902470f5f4195a332900ce60ce55af079173f09b vp9.webm' '48bb36beff38de3fc684c0285490532ada3815b7ca6074f393e4fe7ca763cd0d mpeg4.avi' '2e3229a3aa7fe82413ffeba0a606006a6974992236e47f830aa7da41e8e8b44b wmv2.asf'; do
+            read -r sha name <<< "$record"
+            printf '%s  %s\n' "$sha" "$fixture/$name" | sha256sum -c -
+            fixture_args+=("$fixture/$name")
+        done
+    fi
+elif [ -e "$prefix/share/exiv2-feature-profile" ]; then
+    grep -Fx base "$prefix/share/exiv2-feature-profile"
+fi
+test "$#" = 0
 grep -Fx "$mode" "$prefix/share/exiv2-profile"
 (cd "$prefix"; sha256sum --quiet -c share/exiv2-artifacts.sha256)
 (cd "$br"; sha256sum --quiet -c share/brotli-artifacts.sha256)
 sha256sum "$br/share/brotli-artifacts.sha256" | cut -d' ' -f1 | cmp - "$prefix/share/exiv2-brotli-manifest.sha256"
 bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib" | cmp - "$prefix/share/exiv2-zlib.identity"
-export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$zlib/lib/pkgconfig:$br/lib/pkgconfig"
+export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$zlib/lib/pkgconfig:$br/lib/pkgconfig$ep_pc"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 pkg-config --exact-version=0.28.9 exiv2
 test "$(realpath "$(pkg-config --path exiv2)")" = "$prefix/lib/pkgconfig/exiv2.pc"
@@ -20,14 +53,11 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 case "$mode" in
  host)
-   [ "$#" = 7 ] || exit 2
    unset PS4_KIT_MODE
    cxx=clang++-22; args=(-DCMAKE_CXX_COMPILER=clang++-22)
-   fixture=$(realpath -e "$7")
    printf '%s  %s\n' b8958627fa830985ea6ff6e68d6d7ef06e06ea37340c50764df6449658068d5f "$fixture/tiny.tiff" b5d1a82782b2bb5cf58b7c5266ec375e20740fbdfbcdd64013d53a71003ce5d4 "$fixture/tiny.png" b4e541c3b41e3d0b9f581be6f04506d54dda0c78762d61afd61dd412a6ceb6ac "$fixture/tiny.jxl" | sha256sum -c -
    ;;
  debug|release)
-   [ "$#" = 6 ] || exit 2
    export PS4_KIT_MODE="$mode"
    cxx="$sdk/bin/ps4-kit-c++"; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
    ;;
@@ -35,12 +65,12 @@ case "$mode" in
 esac
 check() {
     local trace=$1 binary=$2 archive selected
-    for archive in "$prefix/lib/libexiv2.a" "$zlib/lib/libz.a" "$br/lib/libbrotlidec.a" "$br/lib/libbrotlicommon.a"; do
+    for archive in "$prefix/lib/libexiv2.a" "$zlib/lib/libz.a" "$br/lib/libbrotlidec.a" "$br/lib/libbrotlicommon.a" "${ep_archives[@]}"; do
         selected=$(grep -m1 -E "/${archive##*/}(\\(|$)" "$trace" | sed 's/(.*$//')
         test "$(realpath "$selected")" = "$archive"
     done
     if grep -E '/lib(iconv|procstat)[.](a|so)' "$trace"; then exit 1; fi
-    if [ "$mode" = host ]; then "$binary" "$fixture/tiny.tiff" "$fixture/tiny.png" "$fixture/tiny.jxl"
+    if [ "$mode" = host ]; then "$binary" "${fixture_args[@]}"
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
@@ -61,7 +91,11 @@ target_compile_features(probe PRIVATE cxx_std_17)
 target_link_libraries(probe PRIVATE Exiv2::exiv2lib)
 target_link_options(probe PRIVATE -Wl,-t)
 CMAKE
-cmake -G Ninja -S "$tmp/consumer" -B "$tmp/build" "${args[@]}" "-DEXIV2_PREFIX=$prefix" "-DEXIV2_ZLIB_ROOT=$zlib" "-DEXIV2_BROTLI_ROOT=$br"
+cmake -G Ninja -S "$tmp/consumer" -B "$tmp/build" "${args[@]}" "-DEXIV2_PREFIX=$prefix" "-DEXIV2_ZLIB_ROOT=$zlib" "-DEXIV2_BROTLI_ROOT=$br" "${ep_args[@]}"
 cmake --build "$tmp/build" > "$tmp/cmake.trace" 2>&1 || { cat "$tmp/cmake.trace"; exit 1; }
 check "$tmp/cmake.trace" "$tmp/build/probe"
+if [ "$mode" = host ] && [ -n "$ep_pc" ]; then
+    "$cxx" -std=c++17 "${cflags[@]}" -isystem "$xmp_source/xmpsdk/include" "$toolchain/test-exiv2-xmp-sdk.cpp" "${libs[@]}" -o "$tmp/xmp-sdk"
+    "$tmp/xmp-sdk"
+fi
 echo "Exiv2 $mode C++17/C++20/CMake : PASS"
