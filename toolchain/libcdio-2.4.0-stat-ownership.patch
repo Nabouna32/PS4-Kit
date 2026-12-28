@@ -1,0 +1,133 @@
+--- a/include/cdio/iso9660.h
++++ b/include/cdio/iso9660.h
+@@ -978,0 +979,5 @@
++/** Copie indépendante d'un stat ISO 9660, y compris nom et lien Rock Ridge.
++    Le résultat appartient à l'appelant, qui le libère via iso9660_stat_free.
++    NULL indique une erreur (errno), sans modifier la source. */
++iso9660_stat_t *iso9660_stat_clone(const iso9660_stat_t *source);
++
+--- a/lib/iso9660/iso9660_fs.c
++++ b/lib/iso9660/iso9660_fs.c
+@@ -1141,9 +1141 @@
+-      unsigned int len=sizeof(iso9660_stat_t) + strlen(_root->filename)+1;
+-      p_stat = calloc(1, len);
+-      cdio_assert (p_stat != NULL);
+-      memcpy(p_stat, _root, len);
+-      p_stat->rr.psz_symlink = calloc(1, p_stat->rr.i_symlink_max);
+-      cdio_assert (p_stat->rr.psz_symlink != NULL);
+-      memcpy(p_stat->rr.psz_symlink, _root->rr.psz_symlink,
+-	     p_stat->rr.i_symlink_max);
+-      return p_stat;
++      return iso9660_stat_clone(_root);
+@@ -1251,9 +1243 @@
+-      unsigned int len=sizeof(iso9660_stat_t) + strlen(_root->filename)+1;
+-      p_stat = calloc(1, len);
+-      cdio_assert (p_stat != NULL);
+-      memcpy(p_stat, _root, len);
+-      p_stat->rr.psz_symlink = calloc(1, p_stat->rr.i_symlink_max);
+-      cdio_assert (p_stat->rr.psz_symlink != NULL);
+-      memcpy(p_stat->rr.psz_symlink, _root->rr.psz_symlink,
+-	     p_stat->rr.i_symlink_max);
+-      return p_stat;
++      return iso9660_stat_clone(_root);
+@@ -1955,0 +1940,43 @@
++}
++
++iso9660_stat_t *
++iso9660_stat_clone(const iso9660_stat_t *source)
++{
++  iso9660_stat_t *copy;
++  size_t filename_len;
++  if (!source) {
++    errno = EINVAL;
++    return NULL;
++  }
++  filename_len = strlen(source->filename);
++  if (filename_len > SIZE_MAX - sizeof(*copy) - 1) {
++    errno = EOVERFLOW;
++    return NULL;
++  }
++  if (source->rr.i_symlink < 0 ||
++      (source->rr.psz_symlink &&
++       (source->rr.i_symlink_max <= source->rr.i_symlink)) ||
++      (!source->rr.psz_symlink && source->rr.i_symlink != 0)) {
++    errno = EINVAL;
++    return NULL;
++  }
++  copy = calloc(1, sizeof(*copy) + filename_len + 1);
++  if (!copy) {
++    errno = ENOMEM;
++    return NULL;
++  }
++  memcpy(copy, source, sizeof(*copy));
++  copy->rr.psz_symlink = NULL;
++  memcpy(copy->filename, source->filename, filename_len + 1);
++  if (source->rr.psz_symlink) {
++    copy->rr.psz_symlink = calloc(1, source->rr.i_symlink_max);
++    if (!copy->rr.psz_symlink) {
++      iso9660_stat_free(copy);
++      errno = ENOMEM;
++      return NULL;
++    }
++    memcpy(copy->rr.psz_symlink, source->rr.psz_symlink, source->rr.i_symlink);
++  } else {
++    copy->rr.i_symlink_max = 0;
++  }
++  return copy;
+--- a/lib/iso9660/libiso9660.sym
++++ b/lib/iso9660/libiso9660.sym
+@@ -86,0 +87 @@
++iso9660_stat_clone
+--- a/include/cdio++/iso9660.hpp
++++ b/include/cdio++/iso9660.hpp
+@@ -32,0 +33,3 @@
++#include <cerrno>
++#include <new>
++#include <stdexcept>
+@@ -125 +128,3 @@
+-    Stat(const Stat& copy_in)
++    Stat(const Stat& copy_in) : p_stat(clone(copy_in.p_stat)) {}
++
++    Stat& operator=(const Stat& right)
+@@ -127,5 +132,6 @@
+-      iso9660_stat_free(p_stat);
+-      p_stat = (iso9660_stat_t *)
+-        calloc( 1, sizeof(iso9660_stat_t)
+-                + strlen(copy_in.p_stat->filename)+1 );
+-      p_stat = copy_in.p_stat;
++      if (this != &right) {
++        iso9660_stat_t *replacement = clone(right.p_stat);
++        iso9660_stat_free(p_stat);
++        p_stat = replacement;
++      }
++      return *this;
+@@ -134 +140 @@
+-    const Stat& operator= (const Stat& right)
++    Stat(Stat&& right) noexcept : p_stat(right.p_stat)
+@@ -136,3 +142,11 @@
+-      iso9660_stat_free(p_stat);
+-      this->p_stat = right.p_stat;
+-      return right;
++      right.p_stat = NULL;
++    }
++
++    Stat& operator=(Stat&& right) noexcept
++    {
++      if (this != &right) {
++        iso9660_stat_free(p_stat);
++        p_stat = right.p_stat;
++        right.p_stat = NULL;
++      }
++      return *this;
+@@ -146,0 +161,11 @@
++  private:
++    static iso9660_stat_t *clone(const iso9660_stat_t *source)
++    {
++      if (!source) return NULL;
++      iso9660_stat_t *copy = iso9660_stat_clone(source);
++      if (!copy) {
++        if (errno == ENOMEM) throw std::bad_alloc();
++        throw std::runtime_error("ISO9660 Stat : copie impossible");
++      }
++      return copy;
++    }
