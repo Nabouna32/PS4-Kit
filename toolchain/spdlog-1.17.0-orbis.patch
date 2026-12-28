@@ -44,3 +44,13 @@
 @@ -202 +202 @@
 -set_target_properties(spdlog PROPERTIES DEBUG_POSTFIX ${SPDLOG_DEBUG_POSTFIX})
 +set_target_properties(spdlog PROPERTIES DEBUG_POSTFIX "${SPDLOG_DEBUG_POSTFIX}")
+--- a/include/spdlog/common.h
++++ b/include/spdlog/common.h
+@@ -354,0 +355,7 @@
++#if !defined(SPDLOG_USE_STD_FORMAT) && defined(FMT_VERSION) && FMT_VERSION >= 120200
++template <typename... Args>
++inline spdlog::string_view_t to_string_view(const fmt::fstring<Args...>& str) SPDLOG_NOEXCEPT {
++    return str.get();
++}
++#endif
++
