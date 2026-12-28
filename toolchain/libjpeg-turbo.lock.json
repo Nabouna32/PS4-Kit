@@ -1,0 +1,16 @@
+{
+  "version": "3.2.2",
+  "url": "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.2/libjpeg-turbo-3.2.2.tar.gz",
+  "sha256": "6d47c2b56790451c118a7a5d6a905c7a0f0ca51ba7adeaf5321f576d95ed385a",
+  "signature_sha256": "5a2d8fc08104889786100f59d3e985c8f0ab5ace48da0447d988fdcb33f73efd",
+  "signature_fingerprint": "0338C8D8D9FDA62CF9C421BD7EC2DBB6F4DBF434",
+  "notice_sha256": {
+    "LICENSE.md": "ba6bceebcba0fdd35488477c2cca8c4632ce82c74dbfbc87d886ce6fc4433579",
+    "README.ijg": "357a81da5557c265bee5306722ca22836ce79b1e0a6486c58023873fa6ce7233",
+    "src/spng/LICENSE": "0622b0794d0fecde47d743f1bb70a03e6fdf082be8e71f39de672ed995d96ff9",
+    "src/spng/libpng-LICENSE.txt": "4f52a606ef0eb8a1bedee6088364f483df777611c0d554b090bf9b0f7cd3e798"
+  },
+  "nasm": "3.01",
+  "build": "20261217",
+  "provenance": "Official release archive and signature digests match; GPG verified with official libjpeg-turbo project key published on DigitalSignatures page."
+}
