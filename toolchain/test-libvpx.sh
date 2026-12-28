@@ -23,7 +23,12 @@ check() {
     local trace=$1 binary=$2 selected
     selected=$(grep -m1 -E '/libvpx.a(\(|$)' "$trace" | sed 's/(.*$//')
     test "$(realpath "$selected")" = "$prefix/lib/libvpx.a"
-    if [ "$mode" = host ]; then "$binary"
+    if [ "$mode" = host ]; then
+        env -u VPX_SIMD_CAPS -u VPX_SIMD_CAPS_MASK "$binary" >"$binary.auto.log"
+        env -u VPX_SIMD_CAPS VPX_SIMD_CAPS_MASK=0 "$binary" >"$binary.scalar.log"
+        cmp "$binary.auto.log" "$binary.scalar.log"
+        cat "$binary.auto.log"
+        echo "Dispatch automatique / scalaire : mêmes résultats du témoin"
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
