@@ -136,6 +136,51 @@ static int roundtrip(uint16_t compression, int big, int bilevel, unsigned tolera
     free(m.bytes);
     return 0;
 }
+static int jpeg12(void)
+{
+    Memory m = {0, 0, 0, CAPACITY, 0};
+    m.bytes = (uint8_t *)calloc(1, m.capacity);
+    CHECK(m.bytes);
+    uint8_t packed[WIDTH * HEIGHT * 3 / 2], restored[WIDTH * HEIGHT * 3 / 2];
+    uint16_t source[WIDTH * HEIGHT];
+    for (unsigned i = 0; i < WIDTH * HEIGHT; ++i)
+        source[i] = (uint16_t)(400 + i % WIDTH * 50 + i / WIDTH * 10);
+    for (size_t i = 0; i < WIDTH * HEIGHT / 2; ++i) {
+        packed[i*3] = (uint8_t)(source[i*2] >> 4);
+        packed[i*3+1] = (uint8_t)((source[i*2] << 4) | (source[i*2+1] >> 8));
+        packed[i*3+2] = (uint8_t)source[i*2+1];
+    }
+    TIFF *t = open_memory(&m, "w");
+    CHECK(t);
+    CHECK(TIFFSetField(t, TIFFTAG_IMAGEWIDTH, (uint32_t)WIDTH));
+    CHECK(TIFFSetField(t, TIFFTAG_IMAGELENGTH, (uint32_t)HEIGHT));
+    CHECK(TIFFSetField(t, TIFFTAG_SAMPLESPERPIXEL, 1));
+    CHECK(TIFFSetField(t, TIFFTAG_BITSPERSAMPLE, 12));
+    CHECK(TIFFSetField(t, TIFFTAG_PLANARCONFIG, PLANARCONFIG_CONTIG));
+    CHECK(TIFFSetField(t, TIFFTAG_PHOTOMETRIC, PHOTOMETRIC_MINISBLACK));
+    CHECK(TIFFSetField(t, TIFFTAG_ROWSPERSTRIP, (uint32_t)HEIGHT));
+    CHECK(TIFFSetField(t, TIFFTAG_COMPRESSION, COMPRESSION_JPEG));
+    CHECK(TIFFSetField(t, TIFFTAG_JPEGQUALITY, 100));
+    CHECK(TIFFScanlineSize(t) == WIDTH * 3 / 2);
+    CHECK(TIFFWriteEncodedStrip(t, 0, packed, sizeof(packed)) == (tmsize_t)sizeof(packed));
+    TIFFClose(t);
+    t = open_memory(&m, "r");
+    CHECK(t);
+    uint16_t bits = 0;
+    CHECK(TIFFGetField(t, TIFFTAG_BITSPERSAMPLE, &bits) && bits == 12);
+    CHECK(TIFFReadEncodedStrip(t, 0, restored, sizeof(restored)) == (tmsize_t)sizeof(restored));
+    TIFFClose(t);
+    CHECK(m.closes == 2);
+    for (size_t i = 0; i < WIDTH * HEIGHT / 2; ++i) {
+        unsigned a = ((unsigned)restored[i*3] << 4) | (restored[i*3+1] >> 4);
+        unsigned b = ((unsigned)(restored[i*3+1] & 15) << 8) | restored[i*3+2];
+        CHECK(abs((int)a - (int)source[i*2]) <= 4);
+        CHECK(abs((int)b - (int)source[i*2+1]) <= 4);
+    }
+    printf("TIFF JPEG 12 bits : %lu octets, tolérance 4\n", (unsigned long)m.size);
+    free(m.bytes);
+    return 0;
+}
 int main(void)
 {
     CHECK(TIFFLIB_MAJOR_VERSION == 4 && TIFFLIB_MINOR_VERSION == 7 && TIFFLIB_MICRO_VERSION == 2);
@@ -146,6 +191,7 @@ int main(void)
     CHECK(!TIFFIsCODECConfigured(COMPRESSION_LERC) && !TIFFIsCODECConfigured(COMPRESSION_JBIG));
     for (unsigned i = 0; i < 7; ++i) CHECK(roundtrip(codecs[i], 0, 0, 0) == 0);
     CHECK(roundtrip(COMPRESSION_JPEG, 0, 0, 4) == 0);
+    CHECK(jpeg12() == 0);
     CHECK(roundtrip(COMPRESSION_CCITTFAX3, 0, 1, 0) == 0);
     CHECK(roundtrip(COMPRESSION_CCITTFAX4, 0, 1, 0) == 0);
     CHECK(roundtrip(COMPRESSION_PIXARLOG, 0, 0, 3) == 0);
