@@ -23,7 +23,7 @@ case "$mode" in
  *) exit 2;;
 esac
 test "$(autoconf --version | sed -n '1s/.* //p')" = 2.72
-test "$(libtoolize --version | sed -n '1s/.* //p')" = 2.5.4
+libtoolize --version | sed -n '1p' | grep -Eq 'GNU libtool[^)]*\) 2[.]5[.]4([[:space:]]|$)'
 (cd "$src"
  autoreconf -vif
  ./configure --build="$build" --host="$host" --prefix="$out/prefix" --libdir="$out/prefix/lib" --disable-shared --enable-static
