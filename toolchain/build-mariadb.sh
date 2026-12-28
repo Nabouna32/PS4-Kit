@@ -23,7 +23,7 @@ patch -d "$src" -p1 --fuzz=0 < "$toolchain/mariadb-3.4.12-static-fd.patch"
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
 export LC_ALL=C PKG_CONFIG_LIBDIR="$openssl/lib/pkgconfig:$zlib/lib/pkgconfig:$zstd/lib/pkgconfig"
 pkg-config --exact-version=3.5.10 openssl
-pkg-config --exact-version=1.5.7 libzstd
+pkg-config --exact-version=1.6.0 libzstd
 case "$mode" in
  host) unset PS4_KIT_MODE; type=Release; args=(-DCMAKE_C_COMPILER=clang-22 -DCMAKE_CXX_COMPILER=clang++-22);;
  debug|release) export PS4_KIT_MODE="$mode"; type=${mode^}; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake");;
