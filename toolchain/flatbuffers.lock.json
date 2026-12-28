@@ -1,0 +1,9 @@
+{
+  "version": "26.12.11",
+  "commit": "2dd7856f43061de02fae4f41470149fe108dd1b8",
+  "tag": "3e3c9f77c0faa1116c93b87c7083d68c014b0c8c",
+  "url": "https://codeload.github.com/google/flatbuffers/tar.gz/2dd7856f43061de02fae4f41470149fe108dd1b8",
+  "sha256": "ae125a4cb59906cedcae581d6f52ed6ca9dea8f4becbc9ba139fe90c2af57184",
+  "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "provenance": "Official v26.12.11 tag unsigned per API; peeled commit signature valid per GitHub API. Codeload SHA256 recorded; host compiler built from source."
+}

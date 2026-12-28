@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.68 | Dernière mise à jour : 2026-12-28 04:02 (Europe/Paris)
+> Version : 1.69 | Dernière mise à jour : 2026-12-28 04:11 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -861,6 +861,30 @@ Patch produit local : les quatre moteurs de comparaison n'utilisent plus le buff
 Archive exactement 17 unités amont (pas d'objet SDK/startup), .la non relocalisable non exporté, PC fstrcmp 0.7.D001, CMake find_package(fstrcmp 0.7 EXACT CONFIG REQUIRED PATHS prefix NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH) et fstrcmp::fstrcmp ; vérifier fstrcmp_UPSTREAM_VERSION=0.7.D001 (CMake version numérique). Mauvais profil et fournisseur concurrent refusés.
 
 H/D/R C/C++/CMake 3/3 initial, relocalisé et permanent. Hôte : scores identique/partiel/vides, octets avec NUL, casse ASCII, wchar BMP/supplémentaire, locale C fixe et quatre threads x200 comparaisons ordinaires ; C.UTF-8 explicitement choisi puis comparaison é/été, aucune mutation concurrente de locale. Les archives ne contiennent plus les anciens symboles buffer/bufmax ; six OELF D/R par étape (segments et section dynamique contrôlées), aucun test console. Préfixes immuables f01e86e, SDK1bec123, 11 fichiers chacun : manifestes H 0cd04a1f405511aa27996979ebdd62fd64fe8c9cf6d58e0179807c68c43de920, D 88d84b2ec89e238d53da4c261687568f4c1e88abd58054946ae957b10f2cb83e, R f34a48525e103169f9012ff5e7c91b88fcd66177818a41b19cc96e102ed2a7d0.
+
+## 🧱 FlatBuffers 26.12.11 — flatc hôte et runtime C++ assortis
+
+[Release officielle v26.12.11](https://github.com/google/flatbuffers/releases/tag/v26.12.11), tag annoté non signé 3e3c9f77c0faa1116c93b87c7083d68c014b0c8c, commit 2dd7856f43061de02fae4f41470149fe108dd1b8 signature API valide. Codeload SHA256 ae125a4cb59906cedcae581d6f52ed6ca9dea8f4becbc9ba139fe90c2af57184, licence Apache-2.0 conservée. flatc construit hôte depuis source LLVM22 C++17, sans téléchargement/emploi de binaire de release. Hôte : flatc et parser IDL/JSON statique, locale indépendante vérifiée à la compilation. Cible : 32 en-têtes identiques à hôte, runtime binaire en-têtes uniquement, pas de parser IDL/JSON ni outil cible. Le parser cible nécessite une qualification distincte des primitives locale/FS ; ne pas assimiler disponibilité de l'en-tête idl.h à liaison d'un parser.
+
+```bash
+./toolchain/build-flatbuffers.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
+./toolchain/package-flatbuffers.sh "$MODE" "$OUTPUT"
+./toolchain/test-flatbuffers.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$HOST_PREFIX" "$CREATE_FSELF"
+```
+
+PC flatbuffers et flatbuffers-headers exacts 26.12.11 ; hôte flatbuffers lie parser statique, cible sans Libs, headers explicites dans tous les cas. CMake runtime : find_package(flatbuffers 26.12.11 EXACT CONFIG REQUIRED PATHS prefix NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH) et flatbuffers::flatbuffers (statique hôte, interface cible) ou flatbuffers::flatbuffers_header_only. Aucune découverte de flatc par PATH. Pour générer sur cible depuis hôte, définir racine absolue et SHA du manifeste exact :
+
+```cmake
+set(FLATBUFFERS_HOST_ROOT "/chemin/flatbuffers/host")
+set(FLATBUFFERS_HOST_MANIFEST_SHA256 "666fb2ce552de6b3679f27627e5303c421850795a42c0e1f256660b8f60c5bbd")
+find_package(flatbuffers 26.12.11 EXACT CONFIG REQUIRED PATHS "${FLATBUFFERS_TARGET_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+# flatbuffers::flatc et helpers amont disponibles si hôte exact.
+```
+
+L'import vérifie profil, manifeste, hash de flatc et --version ; sans hôte explicite, runtime seulement. Toute migration depuis une version historique doit régénérer les schémas avec le même flatc et les en-têtes exacts (static_assert généré) sans remplacer silencieusement le format consommateur. ABI/format produit à requalifier par application.
+
+H/D/R C++17/C++20/CMake 3/3 initial, relocalisé et permanent. Deux générations identiques header et binary synthétique 88 octets SHA 83b5c3408894a0b997b3446584a508995d82bad140e811156bda134108366d22 ; troisième génération par CMake identique. Hôte : entier64 >2^53, texte UTF8, valeurs exactes, objet et FlexBuffers, parser JSON→binaire→JSON→binaire et vérification des données. D/R six OELF par phase, aucun parser hôte lié ; runtime sans générateur accepté, mauvais profil/manifeste refusé. Aucun test console ni test adversarial. Préfixes immuables 25f5297, SDK1bec123 : H 47 fichiers manifeste 666fb2ce552de6b3679f27627e5303c421850795a42c0e1f256660b8f60c5bbd, flatc SHA e553ee35a97f8b9954a6b85f02ea07aab0a1fb6d8ef7264575681c611d5219c4 ; D/R 41 fichiers, D 1c09d696d1d02f1f73b314818d58ac3469748b24b6ff179b90d1564afe8438de, R 76439a131a2a6b8385b84a838f870a2a6e12456242ded7b2e43c8281b6de789e.
 
 ## 🎧 TagLib statique 2.3.2
 
