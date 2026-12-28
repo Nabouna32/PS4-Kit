@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.79 | Dernière mise à jour : 2026-12-28 18:15 (Europe/Paris)
+> Version : 1.80 | Dernière mise à jour : 2026-12-28 18:38 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -49,12 +49,29 @@ Qualification WSL 28 décembre 2026 : export/verify et contrôle natif Kit RC0, 
 
 Extension #540 : trois manifestes H/D/R SoXR 0.1.3 ajoutés au verrou AVC (96 additionnels, total 165), six OELF relinkés avec le candidat c9cef58 sans mutation. Voir le [fournisseur SoXR](integration.md#-soxr-statique-013--conversion-pcm) ; la construction reste épinglée à 1bec123. Suite de reliaisons désormais 17 groupes par profil.
 
+### 🔁 Extension des reliaisons historiques (#545)
+
+Le même verrou AVC inclut maintenant le manifeste header-only nlohmann/json 3.12.0 (révision a691d9b, SHA-256 `bcac8c038e83080b30dd23701dd062591b89f7ef1ea7b204d67eb9d59e83576c`), soit 69 hérités + 97 additionnels = 166. La [nouvelle suite](../toolchain/test-avc-historical-compatibility.py) vérifie explicitement le delta 1bec123 → c9cef58 et tous les fichiers attestés avant d'appeler les mêmes témoins que l'ancienne qualification wchar. Les verrous historiques restent inchangés ; aucune nouvelle identité n'est attribuée aux paquets existants.
+
+```bash
+# Chaque mode est indépendant ; genisoimage explicite (1.1.11 utilisé).
+python3 -B toolchain/test-avc-historical-compatibility.py "$OLD_SDK" "$NEW_SDK" "$PACKAGES_ROOT" "$CREATE_FSELF" debug "$GENISOIMAGE"
+python3 -B toolchain/test-avc-historical-compatibility.py "$OLD_SDK" "$NEW_SDK" "$PACKAGES_ROOT" "$CREATE_FSELF" release "$GENISOIMAGE"
+```
+
+WSL le 28 décembre 2026 : **37 groupes D/R, 118 contrôles de segments OELF par profil (236 au total), tous réussis**. Sélection explicite des archives et en-têtes et témoins canoniques, notamment :
+- Compression/archives : LZ4 et libarchive core/riche-LZ4, bzip2, XZ, Zstd, Brotli.
+- Données et réseau : Expat, SQLite, OpenSSL, nghttp2, libxml2/XSLT, plist, pugixml, TLS (huit archives) et MHD, SMB2, RTMP.
+- Image/texte/disques : dav1d, PNG, FriBidi/unibreak, FreeType/HarfBuzz, Fontconfig, libass, UtfCpp, TagLib, UDF, DVDRead/Nav, Blu-ray riche, Little CMS, Exiv2 core/riche, libcdio stat-copy (image ISO synthétique), JSON C++17/C++20/CMake.
+
+Le [témoin historique commun](../toolchain/historical_sdk_providers.py) conserve les essais exacts ; l'ancienne qualification wchar (LZ4 et variantes libarchive) réussit encore sur 1bec123, refuse c9cef58 par son propre verrou. Le verrou AVC refuse aussi le sens inverse. Contrôle natif du Kit sur c9cef58 RC0. Le groupe LCMS2 recoupe la première suite : ne pas additionner ces résultats comme des fonctionnalités distinctes. Les archives/manifestes n'ont pas changé ; aucune reconstruction, aucun retag, aucune mutation du précédent SDK, aucune exécution sur PS4, aucun essai réseau ni lecture physique. Les consommateurs doivent encore recompiler et valider leur fermeture réelle.
+
 ### 🚧 Verrous à respecter avant nouvelle consommation
 
 L'attestation additive établit l'identité des interfaces et archives antérieures, **pas** la qualification d'un paquet non listé ni l'autorisation de passer outre un verrou de recette.
 
-- **Reliaisons acceptées** : les 16 groupes ci-dessus ont réellement passé les témoins canoniques sur c9cef58 ; les paquets conservent leurs identités d'origine. Le consommateur doit encore reconfigurer, recompiler et vérifier son produit complet sur le nouvel export.
-- **Verrou SDK de test** : TIFF core/riche refuse le nouveau manifeste et n'a pas été relinké. CPython, Xiph, libopusenc (fermeture Xiph), libaom, WavPack, mpg123 et SpeexDSP exigent également le manifeste 1bec123 dans leurs tests/identités. Ils restent intacts et non requalifiés pour c9cef58. Actualiser le contrat par un lot dédié, attestant explicitement la nouvelle combinaison ou reconstruisant un paquet distinct ; ne pas modifier les paquets ni contourner leur refus.
+- **Reliaisons acceptées** : les 17 groupes de la première suite et les 37 groupes historiques (LCMS2 commun) ont réellement passé leurs témoins canoniques sur c9cef58 ; les paquets conservent leurs identités d'origine. Le consommateur doit encore reconfigurer, recompiler et vérifier son produit complet sur le nouvel export.
+- **Verrou SDK de test** : TIFF core/riche refuse le nouveau manifeste et n'a pas été relinké. CPython, Xiph, libopusenc (fermeture Xiph), libaom, WavPack, mpg123, SpeexDSP et le profil FFmpeg riche exigent également le manifeste 1bec123 dans leurs tests/identités. Ils restent intacts et non requalifiés pour c9cef58. Actualiser le contrat par un lot dédié, attestant explicitement la nouvelle combinaison ou reconstruisant un paquet distinct ; ne pas modifier les paquets ni contourner leur refus.
 - **Verrou SDK de construction** : les recettes LERC, libdeflate, libvpx et MariaDB ont encore une source de construction liée à 1bec123 bien que leurs archives existantes aient été relinkées avec succès. Une nouvelle construction sur c9cef58 exige une requalification de son verrou. Les autres paquets dont seuls les manifestes ont été contrôlés nécessitent les tests pertinents des consommateurs.
 - Les restrictions #357 (FD Orbis) et [essais AVC](videodec2.md) restent indépendantes de cette preuve. Aucun SDK consommateur n'est promu par ce lot.
 
