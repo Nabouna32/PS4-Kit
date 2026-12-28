@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.78 | Dernière mise à jour : 2026-12-28 02:31 (Europe/Paris)
+> Version : 1.79 | Dernière mise à jour : 2026-12-28 03:42 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [TinyXML2 11.0.0](docs/sdk-llvm22.md#-tinyxml2-statique-1100) : DOM statique C++17, backport produit officiel épinglé, PC/CMake exacts, Unicode mémoire/fichier et H/D/R relocalisés ; aucun test console.
 - [Limites wchar_t](docs/sdk-llvm22.md#-limites-du-type-wchar_t-orbis) : alignement des copies publiques sur le compilateur UTF16, archives/runtime inchangés, deux ordres d’inclusion C/C++ D/R.
 - [libssh : contrat FD](docs/network-contract.md#-libssh-0122-client-statique-sshsftp) : helper partagé arg3 fcntl, flags et non-héritage vérifiés des sockets neufs, fermeture unique en échec. Ancien paquet c45d54f non promu, nouveau fournisseur qualifié hors console.
 - [CPython 3.14.11 / zlib1.4](docs/sdk-llvm22.md) : fournisseur hôte Kit et SDK1bec123 exacts, fermeture OpenSSL, ZIP cinq formats incl. ZSTD et garde FD ; débogage de processus/uuid non qualifiés désactivés, #357 toujours bloquant.
