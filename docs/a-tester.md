@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.106 | Dernière mise à jour : 2026-12-28 18:49 (Europe/Paris)
+> Version : 1.107 | Dernière mise à jour : 2026-12-28 18:52 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -31,6 +31,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **FreeType** — Inclure une police autorisée contenant « é » sous `/app0/test.ttf`. Lancer les [sondes C et C++](../samples/freetype/) en Debug et Release. Attendre 0 pour les quatre essais. Dans un paquet distinct sans police, attendre 2. Voir les [codes de retour](sdk-llvm22.md).
 - [ ] ⚪ **WebP** — Avec `WEBP_ARCHIVE`, lancer les [sondes image](../samples/image/) C et C++ en Debug et Release. Attendre 0 pour les quatre essais. Le témoin sans perte doit restituer un pixel rouge et un vert opaques. Voir les [codes de retour](sdk-llvm22.md).
 - [ ] ⚪ **libpng 1.6.59** — Préparer le [témoin RGBA](images.md#-libpng-1659-statique) en D/R avec zlib 1.4 exacte. Attendre code 0 : image originale 17×11, PNG en mémoire puis pixels/alpha identiques, CRC b160dc92 ; noter durée et erreurs. Aucun fichier utilisateur.
+- [ ] ⚪ **Ouverture relative confinée** — Bloquée : consulter le [contrat des chemins](volumes.md#-ouverture-relative-et-confinement). Attendre une primitive Orbis autorisée et attestée avant de préparer un témoin sur un répertoire temporaire synthétique ; vérifier le maintien de la racine ouverte et les refus explicites, sans accès à des données utilisateur. Aucun test PS4 réel ni garantie actuelle.
 - [ ] ⚪ **SDL2_image** — Lancer les [sondes C et C++](../samples/image/) en Debug et Release. Attendre 0 pour les quatre essais. Les sondes vérifient la version, l’initialisation PNG et JPEG, deux pixels PNG, un pixel JPEG avec tolérance et le refus d’un PNG tronqué. Voir les [codes de retour](sdk-llvm22.md).
 - [ ] ⚪ **Décodage SDL2_image** — Dans une application de contrôle, charger un PNG transparent et un JPEG avec IMG_Load. Vérifier dimensions, couleurs et transparence du PNG. Libérer les surfaces puis vérifier le refus d’un fichier vide.
 - [ ] ⚪ **zlib 1.4** — Construire le [témoin](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk) C/C++ Debug/Release, passer un chemin de fichier temporaire autorisé et attendre code 0 : version 1.4, roundtrip classique et API _z, CRC f4c00210, gzip seek (16 octets) et relecture identique. Noter profil, durée, taille et erreur ; aucun fichier utilisateur ni test de console déjà effectué.
