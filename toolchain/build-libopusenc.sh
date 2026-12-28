@@ -18,7 +18,7 @@ export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
 export PKG_CONFIG_LIBDIR="$opus/lib/pkgconfig"
 pkg-config --exact-version=1.6.1 opus
-export DEPS_CFLAGS="-I$opus/include -I$opus/include/opus" DEPS_LIBS="$opus/lib/libopus.a -lm"
+export DEPS_CFLAGS="-I$opus/include -I$opus/include/opus" DEPS_LIBS="-L$opus/lib -lopus -lm"
 export AR=llvm-ar-22 RANLIB=llvm-ranlib-22 NM=llvm-nm-22 STRIP=llvm-strip-22
 args=()
 case "$mode" in
@@ -39,4 +39,9 @@ mkdir "$out/build"
 )
 mv "$out/stage/usr" "$out/prefix"
 test -s "$out/prefix/lib/libopusenc.a"
+llvm-ar-22 t "$out/prefix/lib/libopusenc.a" >"$out/members.txt"
+if grep -Ev '^[a-zA-Z0-9_]+[.]o$' "$out/members.txt"; then
+ echo "Membre autre qu'un objet compilé dans libopusenc" >&2; exit 1
+fi
+test "$(wc -l <"$out/members.txt")" = 6
 printf '%s\n' "$opussha" >"$out/opus.identity"

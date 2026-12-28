@@ -7,6 +7,9 @@ toolchain=$(cd "$(dirname "$0")" && pwd)
 read -r version notice expected <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j["version"],j["license_sha256"],j["opus_manifest_sha256"][sys.argv[2]])' "$toolchain/libopusenc.lock.json" "$mode")"
 grep -Fx "$expected" "$out/opus.identity"
 test -s "$prefix/lib/libopusenc.a"
+llvm-ar-22 t "$prefix/lib/libopusenc.a" >"$out/package-members.txt"
+if grep -Ev '^[a-zA-Z0-9_]+[.]o$' "$out/package-members.txt"; then exit 1; fi
+test "$(wc -l <"$out/package-members.txt")" = 6
 printf '%s  %s\n' "$notice" "$prefix/share/doc/libopusenc/COPYING" | sha256sum -c -
 mkdir -p "$prefix/share/licenses/libopusenc" "$prefix/lib/cmake/OpusEnc"
 mv "$prefix/share/doc/libopusenc/COPYING" "$prefix/share/doc/libopusenc/AUTHORS" "$prefix/share/licenses/libopusenc/"
