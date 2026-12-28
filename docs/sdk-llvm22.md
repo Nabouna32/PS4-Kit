@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.69 | Dernière mise à jour : 2026-12-28 04:11 (Europe/Paris)
+> Version : 1.70 | Dernière mise à jour : 2026-12-28 04:21 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -885,6 +885,24 @@ find_package(flatbuffers 26.12.11 EXACT CONFIG REQUIRED PATHS "${FLATBUFFERS_TAR
 L'import vérifie profil, manifeste, hash de flatc et --version ; sans hôte explicite, runtime seulement. Toute migration depuis une version historique doit régénérer les schémas avec le même flatc et les en-têtes exacts (static_assert généré) sans remplacer silencieusement le format consommateur. ABI/format produit à requalifier par application.
 
 H/D/R C++17/C++20/CMake 3/3 initial, relocalisé et permanent. Deux générations identiques header et binary synthétique 88 octets SHA 83b5c3408894a0b997b3446584a508995d82bad140e811156bda134108366d22 ; troisième génération par CMake identique. Hôte : entier64 >2^53, texte UTF8, valeurs exactes, objet et FlexBuffers, parser JSON→binaire→JSON→binaire et vérification des données. D/R six OELF par phase, aucun parser hôte lié ; runtime sans générateur accepté, mauvais profil/manifeste refusé. Aucun test console ni test adversarial. Préfixes immuables 25f5297, SDK1bec123 : H 47 fichiers manifeste 666fb2ce552de6b3679f27627e5303c421850795a42c0e1f256660b8f60c5bbd, flatc SHA e553ee35a97f8b9954a6b85f02ea07aab0a1fb6d8ef7264575681c611d5219c4 ; D/R 41 fichiers, D 1c09d696d1d02f1f73b314818d58ac3469748b24b6ff179b90d1564afe8438de, R 76439a131a2a6b8385b84a838f870a2a6e12456242ded7b2e43c8281b6de789e.
+
+## 🖼️ libjpeg-turbo statique 3.2.2 — JPEG et TurboJPEG SIMD
+
+[Source officielle 3.2.2](https://github.com/libjpeg-turbo/libjpeg-turbo/releases/tag/3.2.2), archive/digest/signature exacts, GPG VALIDSIG 0338C8D8D9FDA62CF9C421BD7EC2DBB6F4DBF434 (clé officielle projet). Notices IJG, BSD-3-Clause et composants internes conservées. Profil PIC, libjpeg API/ABI v6b (JPEG_LIB_VERSION=62), TurboJPEG API 3.2 (macro 3002000 distincte de la version release 3002002), arithmetic enc/dec, 8/12/16 échantillons, NASM3.01 ELF64 x86_64 SIMD dispatch runtime (ne présume pas support AVX2 Jaguar), build string déterministe 20261217. Aucun CLI/test upstream/fuzz cible.
+
+TurboJPEG conserve son libspng0.7.4 privé adapté et préfixé ljt_spng_* : le mode system SPNG amont est expérimental et ne garantit pas les mêmes correctifs ; aucun symbole spng_* générique exporté ni archive PNG autonome dupliquée. En revanche zlib1.4 vient obligatoirement du Kit, aucune implémentation zlib intégrée dans les deux archives ; dépendance exacte attestée (archive et deux headers). JPEG seul ne lie ni zlib ni TurboJPEG ; TurboJPEG contient le moteur JPEG selon architecture amont et ne requiert pas une seconde archive libjpeg. Les deux API peuvent aussi être liées ensemble dans l'ordre testé, ne pas appliquer --whole-archive aux deux.
+
+```bash
+zlib_args=()
+if [ "$MODE" = host ]; then zlib_args+=("$ZLIB_PREFIX"); fi
+./toolchain/build-libjpeg-turbo.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT" "${zlib_args[@]}"
+./toolchain/package-libjpeg-turbo.sh "$MODE" "$OUTPUT" "$ZLIB_PREFIX"
+./toolchain/test-libjpeg-turbo.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$ZLIB_PREFIX" "$CREATE_FSELF"
+```
+
+Cible ZLIB_PREFIX=$SDK, hôte fournisseur zlib1.4 exact (manifeste 12b4f40f8f69d10a7918c72d42a4e028ecb4332d43d3ad20eb9c6033052b482b, six fichiers, copie permanente identique #402). PC libjpeg et libturbojpeg exacts 3.2.2 ; seulement libturbojpeg Requires.private zlib=1.4. CMake : LIBJPEG_TURBO_ZLIB_LIBRARY et LIBJPEG_TURBO_ZLIB_HEADER_DIR absolus ; find_package(libjpeg-turbo 3.2.2 EXACT CONFIG REQUIRED PATHS prefix NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH), cibles libjpeg-turbo::jpeg-static et libjpeg-turbo::turbojpeg-static. Mauvais profil/dépendance et fournisseur concurrent refusés.
+
+H/D/R cinq sondes (C/C++/CMake mixtes, JPEG seul, TurboJPEG seul) initiales, relocalisées et permanentes RC0. Hôte dispatch par défaut, scalaire et SSE2 restrictif : JPEG Huffman/arithmetic gris écart≤2 et TurboJPEG RGB 4:4:4 écart≤5, lossless 8/12/16 330/421/514 octets de JPEG et pixels exacts, PNG RGB original fichier temporaire choisi explicitement SHA c88c71db597432bb86efb1f02b64f25fd3a920b545c8b3b1b0b353c5eabb530d identique. Hôte fermeture relocalisée zlib + JPEG et depuis deux préfixes permanents ; dix OELF D/R par étape (segments et section dynamique contrôlées), archives réellement choisies, absence de zlib dupliqué. Aucun test PS4 réel ni test d'exploitation. Préfixes immuables 7613fef SDK1bec123, 32 fichiers chaque : H 522d296bf0476bde9cca3da1fd694debefefc1224bd352f1cf7ac6001a36a4ba, D 9b1e25a090cdfa7b778e32acb762dcaef521a597165212f6f7f281c771de3e51, R e96e2848d50e56d2c4f07266f47ff03d81d87b7c45c883e653d1c2d93de5935f.
 
 ## 🎧 TagLib statique 2.3.2
 

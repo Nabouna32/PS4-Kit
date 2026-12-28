@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.83 | Dernière mise à jour : 2026-12-28 04:11 (Europe/Paris)
+> Version : 1.84 | Dernière mise à jour : 2026-12-28 04:21 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [libjpeg-turbo 3.2.2](docs/sdk-llvm22.md#-libjpeg-turbo-statique-322--jpeg-et-turbojpeg-simd) : JPEG v6b/TurboJPEG SIMD statiques, zlib1.4 exact sans duplication, 8/12/16 lossless et PNG RGB synthétiques, H/D/R relocalisés.
 - [FlatBuffers 26.12.11](docs/sdk-llvm22.md#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) : flatc source et parser statique hôte, runtime en-têtes cible assorti, génération CMake sans fallback, schémas synthétiques et H/D/R relocalisés.
 - [fstrcmp 0.7.D001](docs/sdk-llvm22.md#-fstrcmp-statique-07d001) : comparaison statique réentrante, scores vides et allocation corrigés, PC/CMake exacts, archive pure et H/D/R relocalisés ; locale Orbis non testée.
 - [LZO 2.10](docs/sdk-llvm22.md#-lzo-statique-210) : statique PIC, correctif produit officiel, LZO1X-1/999 et LZO1F-1 ordinaires, PC/CMake et H/D/R relocalisés ; GPL2+ et aucun binaire publié.
