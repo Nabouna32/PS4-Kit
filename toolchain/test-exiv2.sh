@@ -27,7 +27,7 @@ if [ "$#" != 0 ]; then
         test "$#" = 1
         xmp_source=$(realpath -e "$1")
         shift
-        for record in '52ed8bad0b86af836d80a22719a677493e5e24f396ffec0336d904dab9edcbe8 h264.mp4' 'b345b9db429967a86362b17f902470f5f4195a332900ce60ce55af079173f09b vp9.webm' '48bb36beff38de3fc684c0285490532ada3815b7ca6074f393e4fe7ca763cd0d mpeg4.avi' '2e3229a3aa7fe82413ffeba0a606006a6974992236e47f830aa7da41e8e8b44b wmv2.asf'; do
+        for record in '44764c1ff6bf6e31faee5f8afd4f87c1f674784ee51e1e307cae58287918324e h264.mp4' '0bbde3111d707feb185ac489277cae9c614d4ae0ac70f862de870202866fd0fa vp9.webm' '48bb36beff38de3fc684c0285490532ada3815b7ca6074f393e4fe7ca763cd0d mpeg4.avi' '2e3229a3aa7fe82413ffeba0a606006a6974992236e47f830aa7da41e8e8b44b wmv2.asf'; do
             read -r sha name <<< "$record"
             printf '%s  %s\n' "$sha" "$fixture/$name" | sha256sum -c -
             fixture_args+=("$fixture/$name")
@@ -74,6 +74,7 @@ check() {
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
+        python3 -B "$toolchain/check-oelf-dynamic.py" "$binary.oelf"
     fi
 }
 for std in c++17 c++20; do
