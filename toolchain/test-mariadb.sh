@@ -24,9 +24,11 @@ case "$mode" in
  *) exit 2;;
 esac
 check() {
- local trace=$1 exe=$2 name
+ local trace=$1 exe=$2 name selected archive
  for name in "$prefix/lib/libmariadb.a" "$ssl/lib/libssl.a" "$ssl/lib/libcrypto.a" "$zlib/lib/libz.a" "$zstd/lib/libzstd.a"; do
-  grep -F "$name" "$trace" >/dev/null
+  archive=$(basename "$name")
+  selected=$(grep -m1 -E "/$archive(\(|$)" "$trace" | sed 's/(.*$//')
+  test "$(realpath "$selected")" = "$name"
  done
  if [ "$mode" = host ]; then "$exe"
  else
