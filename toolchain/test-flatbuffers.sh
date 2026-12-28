@@ -42,10 +42,10 @@ esac
 check() {
     local trace=$1 exe=$2 parser=$3 selected
     if [ "$parser" = yes ]; then
-        selected=$(grep -m1 -E '/libflatbuffers[.]a(\\(|$)' "$trace" | sed 's/(.*$//')
+        selected=$(grep -m1 -E '/libflatbuffers[.]a(\(|$)' "$trace" | sed 's/(.*$//')
         test "$(realpath "$selected")" = "$prefix/lib/libflatbuffers.a"
     else
-        ! grep -Eq '/libflatbuffers[.]a(\\(|$)' "$trace"
+        ! grep -Eq '/libflatbuffers[.]a(\(|$)' "$trace"
     fi
     if [ "$mode" = host ]; then "$exe" "$schema" "$json" "$binary"
     else
