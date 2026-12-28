@@ -174,9 +174,16 @@ check_binary "$tmp/build/probe"
 other=gpl3
 if [ "$license" = gpl3 ]; then other=lgpl3; fi
 if cmake -S "$tmp/consumer" -B "$tmp/reject-license" -G Ninja "${args[@]}" \
-    "-DFFMPEG_PREFIX=$prefix" "-DFFMPEG_LICENSE_PROFILE=$other" > "$tmp/reject-license.log" 2>&1; then
+    "-DFFMPEG_PREFIX=$prefix" "-DFFMPEG_LICENSE_PROFILE=$other" "${rich_args[@]}" > "$tmp/reject-license.log" 2>&1; then
     echo "Profil de licence incorrect accepté" >&2
     exit 1
 fi
 grep -F 'Profil de licence FFmpeg explicite requis' "$tmp/reject-license.log"
+if [ -n "$rich_spec" ]; then
+    if cmake -S "$tmp/consumer" -B "$tmp/reject-feature" -G Ninja "${args[@]}" \
+        "-DFFMPEG_PREFIX=$prefix" "-DFFMPEG_LICENSE_PROFILE=$license" "-DFFMPEG_FEATURE_PROFILE=core" >"$tmp/reject-feature.log" 2>&1; then
+        echo "Profil fonctionnel incorrect accepté" >&2; exit 1
+    fi
+    grep -F 'Profil fonctionnel FFmpeg explicite requis' "$tmp/reject-feature.log"
+fi
 echo "FFmpeg $mode $license : consommation ordinaire ; aucun test console"
