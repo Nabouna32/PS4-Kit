@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 9 ] || { echo "Usage : $0 MODE LICENSE_PROFILE SDK ARCHIVE OPENSSL DAV1D BZIP2 XZ OUTPUT" >&2; exit 2; }
+{ [ "$#" = 9 ] || [ "$#" = 10 ]; } || { echo "Usage : $0 MODE LICENSE_PROFILE SDK ARCHIVE OPENSSL DAV1D BZIP2 XZ OUTPUT [RICH_SPEC]" >&2; exit 2; }
 mode=$1 license=$2 sdk=$3 archive=$4 openssl=$5 dav1d=$6 bzip2=$7 xz=$8 out=$9
+rich_spec=${10:-}
 source="$out/ffmpeg-9.1"
 prefix="$out/prefix"
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -10,6 +11,15 @@ if [ "$mode" = host ]; then
     zliblib=/usr/lib/x86_64-linux-gnu/libz.a; zlibinc=/usr/include
 else
     zliblib="$sdk/lib/libz.a"; zlibinc="$sdk/include"
+fi
+if [ -n "$rich_spec" ]; then
+    resolved=$(python3 -B "$toolchain/resolve-ffmpeg-rich.py" "$mode" "$sdk" "$rich_spec")
+    declare -A rich_root=()
+    while read -r name root; do rich_root[$name]=$root; done <<<"$resolved"
+    for pair in "openssl:$openssl" "dav1d:$dav1d" "bzip2:$bzip2" "xz:$xz"; do
+        name=${pair%%:*}; root=${pair#*:}; test "$(realpath "$root")" = "${rich_root[$name]}"
+    done
+    zliblib="${rich_root[zlib]}/lib/libz.a"; zlibinc="${rich_root[zlib]}/include"
 fi
 for module in libavcodec libavformat libavfilter libavutil libswscale libswresample; do
     test -s "$prefix/lib/$module.a"
@@ -25,6 +35,16 @@ for pair in "openssl:$openssl" "dav1d:$dav1d" "bzip2:$bzip2" "xz:$xz"; do
     name=${pair%%:*}; root=${pair#*:}
     printf '%s  %s\n' "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)" "$name-artifacts.sha256"
 done > "$prefix/share/ffmpeg-dependencies.sha256"
+if [ -n "$rich_spec" ]; then
+    printf '%s\n' rich > "$prefix/share/ffmpeg-feature-profile"
+    cp "$toolchain/ffmpeg-rich.lock.json" "$prefix/share/"
+    for name in aom libvpx soxr ogg opus vorbis libass fontconfig freetype harfbuzz fribidi libunibreak expat libpng brotli; do
+        root=${rich_root[$name]}
+        printf '%s  %s\n' "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)" "$name-artifacts.sha256"
+    done >> "$prefix/share/ffmpeg-dependencies.sha256"
+    "$toolchain/check-zlib-provider.sh" "$mode" "${rich_root[zlib]}" >"$prefix/share/ffmpeg-zlib.identity"
+    cmp "$prefix/share/ffmpeg-zlib.identity" "$openssl/share/openssl-zlib.identity"
+fi
 sha256sum "$zliblib" "$zlibinc/zlib.h" | sed -E 's|  .*/|  |' > "$prefix/share/ffmpeg-zlib.sha256"
 cat > "$prefix/share/ffmpeg-source.sha256" <<'EOF'
 # https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz

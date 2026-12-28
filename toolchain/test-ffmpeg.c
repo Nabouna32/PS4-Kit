@@ -10,6 +10,7 @@ extern "C" {
 #include <libavutil/channel_layout.h>
 #include <libavutil/pixdesc.h>
 #include <libavutil/sha.h>
+#include <libavutil/opt.h>
 #include <libswresample/swresample.h>
 #include <libswscale/swscale.h>
 #ifdef __cplusplus
@@ -225,6 +226,99 @@ end:
     return status;
 }
 
+#ifdef PS4KIT_FFMPEG_RICH
+static int rich_encode(const char *name, int audio, enum AVSampleFormat sample_fmt)
+{
+    const AVCodec *codec=avcodec_find_encoder_by_name(name);
+    AVCodecContext *ctx=codec?avcodec_alloc_context3(codec):NULL;
+    AVFrame *f=av_frame_alloc();
+    AVPacket *pkt=av_packet_alloc();
+    int status=1, packets=0, rc;
+    if (!ctx || !f || !pkt) goto end;
+    ctx->thread_count=1;
+    ctx->bit_rate=audio?64000:100000;
+    if (audio) {
+        ctx->sample_rate=48000;
+        ctx->sample_fmt=sample_fmt;
+        av_channel_layout_default(&ctx->ch_layout,1);
+        ctx->time_base.num=1; ctx->time_base.den=48000;
+    } else {
+        ctx->width=64; ctx->height=48; ctx->pix_fmt=AV_PIX_FMT_YUV420P;
+        ctx->time_base.num=1; ctx->time_base.den=25;
+        ctx->framerate.num=25; ctx->framerate.den=1;
+        ctx->gop_size=1; ctx->max_b_frames=0;
+    }
+    if (avcodec_open2(ctx,codec,NULL)<0) goto end;
+    if (audio) {
+        f->format=ctx->sample_fmt; f->sample_rate=ctx->sample_rate;
+        f->nb_samples=ctx->frame_size;
+        if (f->nb_samples<=0 || av_channel_layout_copy(&f->ch_layout,&ctx->ch_layout)<0) goto end;
+    } else {
+        f->format=ctx->pix_fmt; f->width=ctx->width; f->height=ctx->height;
+    }
+    if (av_frame_get_buffer(f,32)<0) goto end;
+    for (int i=0;i<3;++i) {
+        if(av_frame_make_writable(f)<0) goto end;
+        if (audio) {
+            memset(f->data[0],0,(size_t)f->nb_samples*sizeof(float));
+            f->pts=(int64_t)i*f->nb_samples;
+        } else {
+            for(int plane=0;plane<3;++plane)
+                for(int y=0;y<(plane?24:48);++y)
+                    memset(f->data[plane]+y*f->linesize[plane],32+plane*64+i*16,(size_t)(plane?32:64));
+            f->pts=i;
+        }
+        if(avcodec_send_frame(ctx,f)<0) goto end;
+        while((rc=avcodec_receive_packet(ctx,pkt))>=0) {
+            if(pkt->size<=0) goto end;
+            ++packets; av_packet_unref(pkt);
+        }
+        if(rc!=AVERROR(EAGAIN)) goto end;
+    }
+    if(avcodec_send_frame(ctx,NULL)<0) goto end;
+    while((rc=avcodec_receive_packet(ctx,pkt))>=0) {
+        if(pkt->size<=0) goto end;
+        ++packets; av_packet_unref(pkt);
+    }
+    if(rc!=AVERROR_EOF || packets<=0) goto end;
+    printf("FFmpeg rich %s: %d packets\n",name,packets);
+    status=0;
+end:
+    av_packet_free(&pkt); av_frame_free(&f); avcodec_free_context(&ctx);
+    return status;
+}
+static int rich_profile(void)
+{
+    struct SwrContext *swr=NULL;
+    AVChannelLayout mono=AV_CHANNEL_LAYOUT_MONO;
+    int16_t input[4410]={0}, output[4832]={0};
+    const uint8_t *in[]={(const uint8_t *)input};
+    uint8_t *out[]={(uint8_t *)output};
+    int status=1, first, last;
+    if (!avfilter_get_by_name("ass") || !avfilter_get_by_name("subtitles") ||
+        !avcodec_find_decoder_by_name("libdav1d") ||
+        avcodec_find_decoder_by_name("libaom-av1")) goto end;
+    if (swr_alloc_set_opts2(&swr,&mono,AV_SAMPLE_FMT_S16,48000,&mono,AV_SAMPLE_FMT_S16,44100,0,NULL)<0 ||
+        av_opt_set(swr,"resampler","soxr",0)<0 || swr_init(swr)<0) goto end;
+    first=swr_convert(swr,out,4832,in,4410);
+    if(first<0 || first>4800) goto end;
+    out[0]=(uint8_t *)(output+first);
+    last=swr_convert(swr,out,4832-first,NULL,0);
+    if(last<0 || first+last!=4800) goto end;
+    for(int i=0;i<4800;++i) if(output[i]) goto end;
+    puts("FFmpeg rich SoXR: 4410->4800 silence exact");
+    if(rich_encode("libaom-av1",0,AV_SAMPLE_FMT_NONE) ||
+       rich_encode("libvpx",0,AV_SAMPLE_FMT_NONE) ||
+       rich_encode("libvpx-vp9",0,AV_SAMPLE_FMT_NONE) ||
+       rich_encode("libopus",1,AV_SAMPLE_FMT_FLT) ||
+       rich_encode("libvorbis",1,AV_SAMPLE_FMT_FLTP)) goto end;
+    status=0;
+end:
+    swr_free(&swr);
+    return status;
+}
+#endif
+
 int main(int argc, char **argv)
 {
     /* Les six archives doivent intervenir dans la liaison. */
@@ -233,6 +327,9 @@ int main(int argc, char **argv)
         AV_PIX_FMT_YUV420P, SWS_BILINEAR, NULL, NULL, NULL);
     if (!graph || !scale) return 1;
     avfilter_graph_free(&graph); sws_freeContext(scale);
+#ifdef PS4KIT_FFMPEG_RICH
+    if (rich_profile()) return 1;
+#endif
     if (argc != 8) return 2;
     if (protocols() || socket_flags() || subtitle(argv[7])) return 1;
     printf("%s\n%s\n", av_version_info(), avcodec_license());

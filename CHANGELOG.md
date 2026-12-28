@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.101 | Dernière mise à jour : 2026-12-28 18:15 (Europe/Paris)
+> Version : 1.102 | Dernière mise à jour : 2026-12-28 18:30 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [FFmpeg 9.1 riche LGPL3](docs/video-codecs.md#-profil-riche-lgpl3) : fournisseurs statiques explicites, AV1/VP8/VP9/Opus/Vorbis et SoXR hôte sur témoins synthétiques, filtres ASS déclarés, H/D/R relocalisés ; aucun test console.
 - [SoXR 0.1.3](docs/integration.md#-soxr-statique-013--conversion-pcm) : conversion PCM statique scalaire/SIMD, flux, flush, silence, impulsion et ratio variable, H/D/R relocalisés et candidat AVC relinké ; aucun test console.
 - [Export session AVC](docs/sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) : candidat c9cef58 additif, 2926 fichiers inchangés, 162 manifestes intègres, H/D/R session et 16 groupes relink D/R ; aucun SDK consommateur promu.
 - [MariaDB Connector/C 3.4.12](docs/network-contract.md#-mariadb-connectorc-statique-3412--client-sql) : client SQL statique OpenSSL/zlib/Zstd exacts, plugins statiques et garde FD, API locale et H/D/R relocalisés ; aucune connexion SQL réussie ni test console.

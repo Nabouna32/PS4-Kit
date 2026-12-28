@@ -20,6 +20,25 @@ expected = {
     "libavfilter": {"zlib"}, "libavutil": {"openssl", "zlib"},
     "libswscale": set(), "libswresample": set(),
 }
+feature_file = prefix / "share/ffmpeg-feature-profile"
+rich = feature_file.is_file() and feature_file.read_text().strip() == "rich"
+if rich:
+    deps["-lz"] = "zlib = 1.4"
+    deps.update({
+        "-laom": "aom = 3.15.3", "-lvpx": "vpx = 1.17.0",
+        "-lopus": "opus = 1.6.1", "-lvorbis": "vorbis = 1.3.7",
+        "-lvorbisenc": "vorbisenc = 1.3.7", "-logg": "ogg = 1.3.6",
+        "-lsoxr": "soxr = 0.1.3", "-lass": "libass = 0.17.5",
+        "-lfontconfig": "fontconfig = 2.18.2", "-lexpat": "expat = 2.11.0",
+        "-lfreetype": "freetype2 = 26.7.20", "-lharfbuzz": "harfbuzz = 15.2.0",
+        "-lfribidi": "fribidi = 1.0.18", "-lunibreak": "libunibreak = 8.0.1",
+        "-lpng16": "libpng = 1.6.59", "-lbrotlidec": "libbrotlidec = 1.2.1",
+        "-lbrotlicommon": "libbrotlicommon = 1.2.1",
+    })
+    expected["libavcodec"] |= {"aom", "vpx", "opus", "vorbis", "vorbisenc", "ogg"}
+    expected["libavfilter"] |= {"libass", "fontconfig", "expat", "freetype2", "harfbuzz",
+        "fribidi", "libunibreak", "bzip2", "libpng", "libbrotlidec", "libbrotlicommon"}
+    expected["libswresample"] |= {"soxr"}
 for module, wanted in expected.items():
     pc = prefix / "lib/pkgconfig" / (module + ".pc")
     lines = pc.read_text().splitlines()
@@ -29,6 +48,8 @@ for module, wanted in expected.items():
     for line in lines:
         if line.startswith("Libs: "):
             for flag in line[6:].split():
+                if rich and flag == "-lpthread":
+                    flag = "-pthread"
                 if flag in deps:
                     if deps[flag] not in requires:
                         requires.append(deps[flag])
@@ -56,6 +77,10 @@ for module, wanted in expected.items():
     found = {req.split(" ", 1)[0] for req in requires}
     if found != wanted:
         raise SystemExit(f"{module}: dépendances {found}, attendu {wanted}")
+    # Raw libass transitive flags have all been verified above. Keep its
+    # canonical .pc as the unique authority for the typographic closure.
+    if rich and module == "libavfilter":
+        requires = [r for r in requires if r.split(" ", 1)[0] in {"zlib", "libass"}]
     if mode == "host" and "-lSceNet" in libs:
         raise SystemExit("SceNet dans le profil hôte")
     if mode != "host" and set(libs) & {"-latomic", "-ldl"}:
