@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.84 | Dernière mise à jour : 2026-12-28 20:13 (Europe/Paris)
+> Version : 1.85 | Dernière mise à jour : 2026-12-28 20:26 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -1113,6 +1113,30 @@ Paquets permanents `ps4-kit-libavif/228fd0aefd15fb50a59882279dd06e9ddb09a3d8/{fu
 | decode | `7a9d74ab55e5db05e7c92a66499f43eaa4eca0e4c368071e02569dcf5afd4137` | `b00ae57498f0f0b97e7bbde5b0fea2a373c80ca1fbfae9f2de72d0803e9d8916` | `31371f9efa531931a9ade3136a4b3228c7b05629b6f7e36edf5c1dc57b004c39` |
 
 Les archives libavif Release hors fermeture sont 408 Kio full et 392 Kio decode ; le profil decode supprime surtout le coût de liaison AOM. SDK actif intact, aucun nouveau manifeste SDK promu. Le verrou SDK est 1bec123, donc c9cef58 exige une qualification explicite de la nouvelle combinaison.
+
+## 📷 LibRaw statique 0.22.3 — photos RAW/DNG
+
+[Fournisseur générique](../toolchain/build-libraw.sh), [source officielle 0.22.3](https://github.com/LibRaw/LibRaw/releases/tag/0.22.3) et archive libraw.org verrouillées dans [libraw.lock.json](../toolchain/libraw.lock.json), tag annoté non signé 75d1532 → cf02d66, archive SHA-256 789f3c33466210a1a0907f747a97c715d21bbf4af712f257fcbbd90111b227e4. Double licence LGPL-2.1 / CDDL-1.0, notices et composants incorporés décrits dans COPYRIGHT ; conserver ces notices et vérifier les obligations de source/reliaison avant redistribution statique. Aucun binaire publié par ce lot.
+
+La recette Autotools amont construit **uniquement libraw_r.a**, profil thread-safe sans OpenMP, exemples ni dépendances externes RawSpeed/DNGSDK, avec JPEG 3.2.2, LCMS2 2.20 et zlib 1.4 exacts. Le configure doit exposer USE_JPEG, USE_JPEG8, USE_ZLIB et USE_LCMS2, les références aux trois bibliothèques restent externes ; aucun amalgame de ces archives. Les deux noms pkg-config libraw/libraw_r désignent le même fichier, pas de deuxième bibliothèque. Le paquet LibRaw ne définit aucun chemin de ressources ou adaptateur applicatif.
+
+```bash
+./toolchain/build-libraw.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT" "$JPEG" "$LCMS2" "$ZLIB"
+python3 -B ./toolchain/make-test-libraw-dng.py "$DNG" # chemin neuf
+./toolchain/test-libraw.sh "$MODE" "$SDK" "$OUT/prefix" "$JPEG" "$LCMS2" "$ZLIB" "$CREATE_FSELF" "$DNG"
+```
+
+Utiliser le profil et les manifestes exacts ; pkg-config statique avec PKG_CONFIG_PATH vide et PKG_CONFIG_LIBDIR limité à LibRaw/JPEG/LCMS2/zlib. Pour CMake, définir RAW_JPEG_ROOT, RAW_LCMS2_ROOT, RAW_ZLIB_ROOT et RAW_SDK (cible), puis :
+
+```cmake
+find_package(libraw 0.22.3 EXACT CONFIG REQUIRED PATHS "${LIBRAW_PREFIX}"
+             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE libraw::libraw)
+```
+
+CMake refuse profil, identité de manifestes, zlib ou SDK différent et cible concurrente. Le témoin contrôle les manifestes de tous les fichiers et les archives réellement liées.
+
+Qualification WSL 28 décembre 2026 : recette 63b05668242830b4b4a9c3b745c905ef5684bc8e, SDK c9cef58, H/D/R puis relocation et tests finaux RC0. Le [générateur](../toolchain/make-test-libraw-dng.py) crée une mire DNG originale 64×64 CFA Bayer sans entrée externe (SHA e27463930e4593ad699b476357ead99b0fa129f4015dc1ecb020cca7581b7283) ; ouverture mémoire, dimensions et deux échantillons exacts, développement RGB 8 bits 12288 octets (somme hôte 1717806), métadonnées synthétiques, libération, C/C++/CMake et deux contextes simultanés hôte PASS. Témoin positif hôte ASan/UBSan (appelant instrumenté ; archive LibRaw non instrumentée), aucune prétention de couverture exhaustive. Trois OELF par cible et phase, aucune exécution Orbis. Manifestes SHA-256 : Hôte f41e3687e53d3c6b95618627b23d140370aab01aae6c9f7007fa611c73df7106, Debug f2c1b26719e0a8893eb90ab21c4868a3877ec4bdc5a48415c95651e99db863f1, Release 8a459d422ab53aed99825b0b4a462d957c6f039b8671647d239104d8ad4746ad ; 21 fichiers chacun. Contrôle natif complet RC0. Les autres modèles, formats compressés DNG, gros volumes mémoire et performances restent non qualifiés ; aucun changement SDK actif ni promotion applicative.
 
 ## 🗺️ LERC statique 4.3.1 — compression raster numérique
 
