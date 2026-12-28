@@ -24,3 +24,53 @@
      elseif (EXIV2_ENABLE_EXTERNAL_XMP)
          find_package(XmpSdk REQUIRED)
      endif ()
+--- a/xmpsdk/src/XMPUtils.cpp
++++ b/xmpsdk/src/XMPUtils.cpp
+@@ -971 +971 @@
+-	snprintf ( const_cast<char*>(sConvertedValue->c_str()), sConvertedValue->size(), format, binValue );
++	snprintf ( const_cast<char*>(sConvertedValue->c_str()), sConvertedValue->size(), format, static_cast<long long>(binValue) );
+@@ -1216,4 +1216,2 @@
+-	int count;
+-	char nextCh;
+-	XMP_Int64 result;
+-
++	char* end = nullptr;
++	errno = 0;
+@@ -1221,3 +1219,5 @@
+-		count = sscanf ( strValue, "%lld%c", &result, &nextCh );
+-	} else {
+-		count = sscanf ( strValue, "%llx%c", &result, &nextCh );
++		const long long value = std::strtoll(strValue, &end, 10);
++		if (errno == ERANGE || end == strValue || *end != 0 ||
++		    value < std::numeric_limits<XMP_Int64>::min() || value > std::numeric_limits<XMP_Int64>::max())
++			XMP_Throw ( "Invalid integer string", kXMPErr_BadParam );
++		return static_cast<XMP_Int64>(value);
+@@ -1225,4 +1225,7 @@
+-
+-	if ( count != 1 ) XMP_Throw ( "Invalid integer string", kXMPErr_BadParam );
+-
+-	return result;
++	const unsigned long long value = std::strtoull(strValue, &end, 16);
++	if (errno == ERANGE || end <= strValue + 2 || *end != 0 || value > std::numeric_limits<XMP_Uns64>::max())
++		XMP_Throw ( "Invalid integer string", kXMPErr_BadParam );
++	// Conserver la représentation hexadécimale signée sans conversion hors domaine.
++	if (value > static_cast<XMP_Uns64>(std::numeric_limits<XMP_Int64>::max()))
++		return -1 - static_cast<XMP_Int64>(std::numeric_limits<XMP_Uns64>::max() - value);
++	return static_cast<XMP_Int64>(value);
+--- a/xmpsdk/src/XMPMeta.cpp
++++ b/xmpsdk/src/XMPMeta.cpp
+@@ -90 +90 @@
+-#define OutProcHexInt(num)	{ snprintf ( buffer, sizeof(buffer), "%lX", (num) ); /* AUDIT: Using sizeof for snprintf length is safe */	\
++#define OutProcHexInt(num)	{ snprintf ( buffer, sizeof(buffer), "%lX", static_cast<unsigned long>(num) ); /* AUDIT: Using sizeof for snprintf length is safe */	\
+--- a/src/xmp.cpp
++++ b/src/xmp.cpp
+@@ -49,2 +49,2 @@
+-  XML_Size errlinenum_ = 0;
+-  XML_Size errcolnum_ = 0;
++  uint64_t errlinenum_ = 0;
++  uint64_t errcolnum_ = 0;
+@@ -83,2 +83,2 @@
+-    const XML_Size errlinenum = XML_GetCurrentLineNumber(parser_);
+-    const XML_Size errcolnum = XML_GetCurrentColumnNumber(parser_);
++    const uint64_t errlinenum = XML_GetCurrentLineNumber64(parser_);
++    const uint64_t errcolnum = XML_GetCurrentColumnNumber64(parser_);
