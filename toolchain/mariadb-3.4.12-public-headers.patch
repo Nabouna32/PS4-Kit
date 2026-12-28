@@ -1,0 +1,130 @@
+--- a/ma_compress.h
++++ b/ma_compress.h
+@@ -18,8 +18,10 @@
+ 
+ *************************************************************************************/
+ #ifndef __ma_compress_h__
++#define __ma_compress_h__
+ 
+-#include <ma_sys.h>
++#include <mysql.h>
++#include <limits.h>
+ 
+ #define COMPRESSION_LEVEL_DEFAULT INT_MAX
+ 
+--- a/mariadb_dyncol.h
++++ b/mariadb_dyncol.h
+@@ -133,43 +133,43 @@
+ #ifdef MADYNCOL_DEPRECATED
+ enum enum_dyncol_func_result
+ dynamic_column_create(DYNAMIC_COLUMN *str,
+-                      uint column_nr, DYNAMIC_COLUMN_VALUE *value);
++                      unsigned int column_nr, DYNAMIC_COLUMN_VALUE *value);
+ 
+ enum enum_dyncol_func_result
+ dynamic_column_create_many(DYNAMIC_COLUMN *str,
+-                           uint column_count,
+-                           uint *column_numbers,
++                           unsigned int column_count,
++                           unsigned int *column_numbers,
+                            DYNAMIC_COLUMN_VALUE *values);
+ enum enum_dyncol_func_result
+-dynamic_column_update(DYNAMIC_COLUMN *org, uint column_nr,
++dynamic_column_update(DYNAMIC_COLUMN *org, unsigned int column_nr,
+                       DYNAMIC_COLUMN_VALUE *value);
+ enum enum_dyncol_func_result
+ dynamic_column_update_many(DYNAMIC_COLUMN *str,
+-                           uint add_column_count,
+-                           uint *column_numbers,
++                           unsigned int add_column_count,
++                           unsigned int *column_numbers,
+                            DYNAMIC_COLUMN_VALUE *values);
+ 
+ enum enum_dyncol_func_result
+-dynamic_column_exists(DYNAMIC_COLUMN *org, uint column_nr);
++dynamic_column_exists(DYNAMIC_COLUMN *org, unsigned int column_nr);
+ 
+ enum enum_dyncol_func_result
+ dynamic_column_list(DYNAMIC_COLUMN *org, DYNAMIC_ARRAY *array_of_uint);
+ 
+ enum enum_dyncol_func_result
+-dynamic_column_get(DYNAMIC_COLUMN *org, uint column_nr,
++dynamic_column_get(DYNAMIC_COLUMN *org, unsigned int column_nr,
+                    DYNAMIC_COLUMN_VALUE *store_it_here);
+ #endif
+ 
+ /* new functions */
+ enum enum_dyncol_func_result
+ mariadb_dyncol_create_many_num(DYNAMIC_COLUMN *str,
+-                               uint column_count,
+-                               uint *column_numbers,
++                               unsigned int column_count,
++                               unsigned int *column_numbers,
+                                DYNAMIC_COLUMN_VALUE *values,
+                                my_bool new_string);
+ enum enum_dyncol_func_result
+ mariadb_dyncol_create_many_named(DYNAMIC_COLUMN *str,
+-                                 uint column_count,
++                                 unsigned int column_count,
+                                  MYSQL_LEX_STRING *column_keys,
+                                  DYNAMIC_COLUMN_VALUE *values,
+                                  my_bool new_string);
+@@ -177,33 +177,33 @@
+ 
+ enum enum_dyncol_func_result
+ mariadb_dyncol_update_many_num(DYNAMIC_COLUMN *str,
+-                               uint add_column_count,
+-                               uint *column_keys,
++                               unsigned int add_column_count,
++                               unsigned int *column_keys,
+                                DYNAMIC_COLUMN_VALUE *values);
+ enum enum_dyncol_func_result
+ mariadb_dyncol_update_many_named(DYNAMIC_COLUMN *str,
+-                                 uint add_column_count,
++                                 unsigned int add_column_count,
+                                  MYSQL_LEX_STRING *column_keys,
+                                  DYNAMIC_COLUMN_VALUE *values);
+ 
+ 
+ enum enum_dyncol_func_result
+-mariadb_dyncol_exists_num(DYNAMIC_COLUMN *org, uint column_nr);
++mariadb_dyncol_exists_num(DYNAMIC_COLUMN *org, unsigned int column_nr);
+ enum enum_dyncol_func_result
+ mariadb_dyncol_exists_named(DYNAMIC_COLUMN *str, MYSQL_LEX_STRING *name);
+ 
+ /* List of not NULL columns */
+ enum enum_dyncol_func_result
+-mariadb_dyncol_list_num(DYNAMIC_COLUMN *str, uint *count, uint **nums);
+-enum enum_dyncol_func_result
+-mariadb_dyncol_list_named(DYNAMIC_COLUMN *str, uint *count,
++mariadb_dyncol_list_num(DYNAMIC_COLUMN *str, unsigned int *count, unsigned int **nums);
++enum enum_dyncol_func_result
++mariadb_dyncol_list_named(DYNAMIC_COLUMN *str, unsigned int *count,
+                           MYSQL_LEX_STRING **names);
+ 
+ /*
+    if the column do not exists it is NULL
+ */
+ enum enum_dyncol_func_result
+-mariadb_dyncol_get_num(DYNAMIC_COLUMN *org, uint column_nr,
++mariadb_dyncol_get_num(DYNAMIC_COLUMN *org, unsigned int column_nr,
+                        DYNAMIC_COLUMN_VALUE *store_it_here);
+ enum enum_dyncol_func_result
+ mariadb_dyncol_get_named(DYNAMIC_COLUMN *str, MYSQL_LEX_STRING *name,
+@@ -234,14 +234,14 @@
+ 
+ enum enum_dyncol_func_result
+ mariadb_dyncol_unpack(DYNAMIC_COLUMN *str,
+-                      uint *count,
++                      unsigned int *count,
+                       MYSQL_LEX_STRING **names, DYNAMIC_COLUMN_VALUE **vals);
+ 
+ int mariadb_dyncol_column_cmp_named(const MYSQL_LEX_STRING *s1,
+                                     const MYSQL_LEX_STRING *s2);
+ 
+ enum enum_dyncol_func_result
+-mariadb_dyncol_column_count(DYNAMIC_COLUMN *str, uint *column_count);
++mariadb_dyncol_column_count(DYNAMIC_COLUMN *str, unsigned int *column_count);
+ 
+ #define mariadb_dyncol_value_init(V) \
+ do {\

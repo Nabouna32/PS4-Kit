@@ -1,0 +1,297 @@
+--- a/plugins/pvio/pvio_socket.c
++++ b/plugins/pvio/pvio_socket.c
+@@ -46,6 +46,7 @@
+ #endif
+ #ifdef HAVE_FCNTL_H
+ #include <fcntl.h>
++#include <ps4-kit/fd.h>
+ #endif
+ #include <netinet/in_systm.h>
+ #include <netinet/in.h>
+@@ -163,9 +164,15 @@
+   }
+ #else
+   {
+-    int flags= fcntl(fd, F_GETFL, 0);
+-    if (flags == -1 || fcntl(fd, F_SETFL, flags | O_NONBLOCK) == -1)
+-      goto error;
++    int close_error= 0;
++    if (ps4_kit_fd_prepare_new(fd, 1, &close_error) < 0)
++    {
++      int saved_error= errno;
++      if (close_error)
++        fprintf(stderr, "MariaDB: socket cleanup failed (%d)\n", close_error);
++      errno= saved_error;
++      return INVALID_SOCKET;
++    }
+   }
+ #endif
+   return fd;
+--- a/libmariadb/ma_client_plugin.c.in
++++ b/libmariadb/ma_client_plugin.c.in
+@@ -42,9 +42,6 @@
+ #include "errmsg.h"
+ #include <mysql/client_plugin.h>
+ 
+-#ifndef WIN32
+-#include <dlfcn.h>
+-#endif
+ 
+ const char *disabled_plugins= "@PLUGINS_DISABLED@";
+ 
+@@ -216,8 +213,6 @@
+ err1:
+   my_set_error(mysql, CR_AUTH_PLUGIN_CANNOT_LOAD, SQLSTATE_UNKNOWN,
+                ER(CR_AUTH_PLUGIN_CANNOT_LOAD), plugin->name, errmsg);
+-  if (dlhandle)
+-    (void)dlclose(dlhandle);
+   return NULL;
+ }
+ 
+@@ -240,28 +235,10 @@
+ 
+ static void load_env_plugins(MYSQL *mysql)
+ {
+-  char *plugs, *free_env, *s= getenv("LIBMYSQL_PLUGINS");
+-
+-  if (ma_check_env_str(s))
+-    return;
+-
+-  free_env= strdup(s); // @infer-ignore NULLPTR_DEREFERENCE
+-  plugs= s= free_env;
+-
+-  if (!free_env)
+-  {
+-    SET_CLIENT_ERROR(mysql, CR_OUT_OF_MEMORY, SQLSTATE_UNKNOWN, 0);
+-    return;
+-  }
+-
+-  do {
+-    if ((s= strchr(plugs, ';')))
+-      *s= '\0';
+-    mysql_load_plugin(mysql, plugs, -1, 0);
+-    plugs= s + 1;
+-  } while (s);
+-
+-  free(free_env);
++  const char *requested= getenv("LIBMYSQL_PLUGINS");
++  (void)mysql;
++  if (requested && *requested)
++    fprintf(stderr, "MariaDB: dynamic plugins unsupported in static Kit profile\n");
+ }
+ 
+ /********** extern functions to be used by libmariadb *********************/
+@@ -325,8 +302,6 @@
+     {
+       if (p->plugin->deinit)
+         p->plugin->deinit();
+-      if (p->dlhandle)
+-        (void)dlclose(p->dlhandle);
+     }
+ 
+   memset(&plugin_list, 0, sizeof(plugin_list));
+@@ -365,114 +340,13 @@
+ mysql_load_plugin_v(MYSQL *mysql, const char *name, int type,
+                     int argc, va_list args)
+ {
+-  const char *errmsg;
+-#ifdef _WIN32
+-  char errbuf[1024];
+-#endif
+-  char dlpath[FN_REFLEN+1];
+-  void *sym, *dlhandle = NULL;
+-  struct st_mysql_client_plugin *plugin;
+-  char *env_plugin_dir= getenv("MARIADB_PLUGIN_DIR");
+-
++  (void)type;
++  (void)argc;
++  (void)args;
+   CLEAR_CLIENT_ERROR(mysql);
+-  if (is_not_initialized(mysql, name))
+-    return NULL;
+-
+-  pthread_mutex_lock(&LOCK_load_client_plugin);
+-
+-  /* make sure the plugin wasn't loaded meanwhile */
+-  if (type >= 0 && find_plugin(name, type))
+-  {
+-    errmsg= "it is already loaded";
+-    goto err;
+-  }
+-
+-  /* Compile dll path */
+-#ifndef WIN32
+-  snprintf(dlpath, sizeof(dlpath) - 1, "%s/%s%s",
+-           mysql->options.extension && mysql->options.extension->plugin_dir ?
+-           mysql->options.extension->plugin_dir : (env_plugin_dir) ? env_plugin_dir :
+-           MARIADB_PLUGINDIR, name, SO_EXT);
+-#else
+-  {
+-    char *p= (mysql->options.extension && mysql->options.extension->plugin_dir) ?
+-             mysql->options.extension->plugin_dir : env_plugin_dir;
+-    snprintf(dlpath, sizeof(dlpath), "%s%s%s%s", p ? p : "", p ? "\\" : "", name, SO_EXT);
+-  }
+-#endif
+-
+-  if (strpbrk(name, "()[]!@#$%^&/*;.,'?\\"))
+-  {
+-    errmsg= "invalid plugin name";
+-    goto err;
+-  }
+-
+-
+-  /* Open new dll handle */
+-  if (!(dlhandle= dlopen((const char *)dlpath, RTLD_NOW)))
+-  {
+-#ifdef _WIN32
+-   char winmsg[255];
+-   size_t len;
+-   winmsg[0] = 0;
+-   FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM,
+-                 NULL,
+-                 GetLastError(),
+-                 MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+-                 winmsg, 255, NULL);
+-   len= strlen(winmsg);
+-   while (len > 0 && (winmsg[len - 1] == '\n' || winmsg[len - 1] == '\r'))
+-     len--;
+-   if (len)
+-     winmsg[len] = 0;
+-   snprintf(errbuf, sizeof(errbuf), "%s Library path is '%s'", winmsg, dlpath);
+-   errmsg= errbuf;
+-#else
+-    errmsg= dlerror();
+-#endif
+-    goto err;
+-  }
+-
+-
+-  if (!(sym= dlsym(dlhandle, plugin_declarations_sym)))
+-  {
+-    errmsg= "not a plugin";
+-    (void)dlclose(dlhandle);
+-    goto err;
+-  }
+-
+-  plugin= (struct st_mysql_client_plugin*)sym;
+-
+-  if (type >=0 && type != plugin->type)
+-  {
+-    errmsg= "type mismatch";
+-    goto err;
+-  }
+-
+-  if (strcmp(name, plugin->name))
+-  {
+-    errmsg= "name mismatch";
+-    goto err;
+-  }
+-
+-  if (type < 0 && find_plugin(name, plugin->type))
+-  {
+-    errmsg= "it is already loaded";
+-    goto err;
+-  }
+-
+-  plugin= add_plugin(mysql, plugin, dlhandle, argc, args);
+-
+-  pthread_mutex_unlock(&LOCK_load_client_plugin);
+-
+-  return plugin;
+-
+-err:
+-  if (dlhandle)
+-    dlclose(dlhandle);
+-  pthread_mutex_unlock(&LOCK_load_client_plugin);
+   my_set_error(mysql, CR_AUTH_PLUGIN_CANNOT_LOAD, SQLSTATE_UNKNOWN,
+-               ER(CR_AUTH_PLUGIN_CANNOT_LOAD), name, errmsg);
++               ER(CR_AUTH_PLUGIN_CANNOT_LOAD), name,
++               "dynamic client plugins unsupported in static Kit profile");
+   return NULL;
+ }
+ 
+--- a/libmariadb/CMakeLists.txt
++++ b/libmariadb/CMakeLists.txt
+@@ -424,78 +424,7 @@
+ ADD_LIBRARY(mariadbclient STATIC  ${MARIADB_OBJECTS} ${EMPTY_FILE})
+ TARGET_LINK_LIBRARIES(mariadbclient ${SYSTEM_LIBS} ${CRYPT_LIBS})
+ 
+-IF(UNIX)
+-  ADD_LIBRARY(libmariadb SHARED ${libmariadb_RC} ${MARIADB_OBJECTS} ${EMPTY_FILE})
+-  SET_TARGET_PROPERTIES(libmariadb PROPERTIES COMPILE_FLAGS "${CMAKE_SHARED_LIBRARY_C_FLAGS}")
+-ELSE()
+-  ADD_LIBRARY(libmariadb SHARED ${libmariadb_RC} ${MARIADB_OBJECTS} mariadbclient.def)
+-  SET_TARGET_PROPERTIES(libmariadb PROPERTIES LINKER_LANGUAGE C)
+-ENDIF()
+-
+-TARGET_LINK_LIBRARIES(libmariadb LINK_PRIVATE ${SYSTEM_LIBS} ${CRYPT_LIBS})
+-
+-SIGN_TARGET(libmariadb)
+-
+-IF(CMAKE_SYSTEM_NAME MATCHES "Linux" OR
+-   CMAKE_SYSTEM_NAME MATCHES "kFreeBSD" OR
+-   CMAKE_SYSTEM_NAME MATCHES "GNU")
+-  IF (NOT WITH_ASAN AND NOT WITH_TSAN AND NOT WITH_UBSAN AND NOT WITH_MSAN)
+-    TARGET_LINK_LIBRARIES (libmariadb LINK_PRIVATE "-Wl,--no-undefined")
+-  ENDIF()
+-  SET_TARGET_PROPERTIES(libmariadb PROPERTIES LINK_FLAGS "${CC_BINARY_DIR}/libmariadb/mariadbclient.def")
+-ENDIF()
+-
+-SET_TARGET_PROPERTIES(mariadbclient PROPERTIES IMPORTED_INTERFACE_LINK_LIBRARIES "${SYSTEM_LIBS}")
+-SET_TARGET_PROPERTIES(libmariadb PROPERTIES IMPORTED_INTERFACE_LINK_LIBRARIES "${SYSTEM_LIBS}")
+-
+-SET_TARGET_PROPERTIES(libmariadb PROPERTIES PREFIX "")
+-
+-#
+-# Installation
+-#
+-INCLUDE(${CC_SOURCE_DIR}/cmake/symlink.cmake)
+-
+-# There are still several projects which don't make use
+-# of the config program. To make sure these programs can
+-# use mariadb client library we provide libmysql symlinks
+-
+-IF(WITH_MYSQLCOMPAT)
+-  create_symlink(libmysqlclient${CMAKE_SHARED_LIBRARY_SUFFIX} libmariadb ${INSTALL_LIBDIR})
+-  create_symlink(libmysqlclient_r${CMAKE_SHARED_LIBRARY_SUFFIX} libmariadb ${INSTALL_LIBDIR})
+-  IF(NOT CMAKE_SYSTEM_NAME MATCHES AIX)
+-    create_symlink(libmysqlclient${CMAKE_STATIC_LIBRARY_SUFFIX} mariadbclient ${INSTALL_LIBDIR})
+-    create_symlink(libmysqlclient_r${CMAKE_STATIC_LIBRARY_SUFFIX} mariadbclient ${INSTALL_LIBDIR})
+-  ENDIF()
+-ENDIF()
+-
+-# In DEB layout, mariadbclient is already named libmariadb.a — skip the symlink.
+-IF(NOT INSTALL_LAYOUT STREQUAL "DEB")
+-  create_symlink(libmariadb${CMAKE_STATIC_LIBRARY_SUFFIX} mariadbclient ${INSTALL_LIBDIR})
+-ENDIF()
+-
+-SET_TARGET_PROPERTIES(libmariadb PROPERTIES VERSION
+- ${CPACK_PACKAGE_VERSION_MAJOR}
+- SOVERSION ${CPACK_PACKAGE_VERSION_MAJOR})
+-
+-IF(NOT WIN32)
+-  SET_TARGET_PROPERTIES(mariadbclient PROPERTIES OUTPUT_NAME "${LIBMARIADB_STATIC_NAME}")
+-ENDIF()
+-
+-INSTALL(TARGETS mariadbclient
+-          COMPONENT Development
+-          DESTINATION ${INSTALL_LIBDIR})
+-IF(WIN32)
+-INSTALL(TARGETS libmariadb
+-        COMPONENT SharedLibraries
+-        DESTINATION ${INSTALL_LIBDIR})
+-ELSE()
+-INSTALL(TARGETS libmariadb LIBRARY DESTINATION ${INSTALL_LIBDIR}
+-        COMPONENT SharedLibraries NAMELINK_COMPONENT Development)
+-ENDIF()
+-
+-IF(MSVC)
+-   # On Windows, install PDB
+-   INSTALL(FILES $<TARGET_PDB_FILE:libmariadb> DESTINATION "${INSTALL_LIBDIR}"
+-           CONFIGURATIONS Debug RelWithDebInfo
+-           COMPONENT Development)
+-ENDIF()
++# Static-only Kit profile: no shared target or compatibility symlink.
++SET_TARGET_PROPERTIES(mariadbclient PROPERTIES IMPORTED_INTERFACE_LINK_LIBRARIES "${SYSTEM_LIBS}"
++                     OUTPUT_NAME mariadb)
++INSTALL(TARGETS mariadbclient COMPONENT Development DESTINATION ${INSTALL_LIBDIR})
