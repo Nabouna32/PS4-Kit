@@ -4,6 +4,7 @@ set -Eeuo pipefail
 [ "$#" = 9 ] || [ "$#" = 12 ] || { echo "Usage : $0 MODE SDK PREFIX ZLIB BZIP2 PNG BROTLI CREATE_FSELF FEATURE [TTF WOFF2 COLOR_TTF]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") zlib=$(realpath -e "$4") bzip2=$(realpath -e "$5") png=$(realpath -e "$6") brotli=$(realpath -e "$7") fself=$8 feature=$9
 toolchain=$(cd "$(dirname "$0")" && pwd)
+[ "$feature" = rich-bootstrap ] || { echo "Profil final : utiliser test-freetype-pair.sh avec la fermeture HarfBuzz exacte." >&2; exit 2; }
 grep -Fx "$mode" "$prefix/share/freetype-profile"
 grep -Fx "$feature" "$prefix/share/freetype-feature-profile"
 (cd "$prefix"; sha256sum --quiet -c share/freetype-artifacts.sha256)
