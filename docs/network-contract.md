@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.22 | Dernière mise à jour : 2026-12-28 19:24 (Europe/Paris)
+> Version : 1.23 | Dernière mise à jour : 2026-12-28 21:22 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -352,6 +352,18 @@ Le [témoin SQL hôte](../toolchain/test-mariadb-sql-host.sh) utilise les cinq p
 ```
 
 Le script refuse l'exécution privilégiée, vérifie les empreintes des paquets et la fermeture du client, initialise un datadir synthétique neuf sans réseau, crée un compte limité à sa seule base, génère une CA et un certificat éphémères, puis lance le serveur sur loopback à un port éphémère. Vérifie que le listener appartient au processus créé avant connexion, fixe des délais, arrête les deux démarrages successifs et retire le répertoire temporaire (clés et base synthétique). Les journaux restent privés dans la sortie.
+
+Un projet consommateur peut substituer son propre **témoin C++ de confiance**, en gardant exactement le même serveur, les contrôles de fermeture et le nettoyage :
+
+```bash
+./toolchain/test-mariadb-sql-host.sh "$MARIADB_HOST" "$OPENSSL_HOST" "$ZLIB_HOST" "$ZSTD_HOST" "$DEB_DIR" "$OUTPUT_NEUF" \
+  --probe-cxx "$PROBE_CPP" --include-dir "$PROBE_INCLUDE"
+```
+
+Sans les deux options, le témoin C de référence reste inchangé. Le compilateur est fixé à `clang++-22`/C++20 pour le témoin externe, et les en-têtes et archives MariaDB sélectionnés restent vérifiés. Les options ne sont pas un bac à sable : employer uniquement du code de test maintenu et relu, sans réseau externe ni accès aux données du poste. Le source et le répertoire d'en-têtes sont explicites ; aucun argument libre de compilation ou binaire n'est accepté. L'empreinte SHA-256 du source compilé est conservée dans `probe-source.sha256`, et les chemins de compilation dans le journal privé de lien.
+
+Le programme reçoit exactement quatre arguments : port TCP loopback, fichier CA éphémère, CA étrangère éphémère, puis mode `tls` ou `no-tls`. Il utilise uniquement le compte fictif et la base synthétique `kit_fixture` du témoin de référence ; ne pas y mettre de données/identifiants réels. Il doit rendre un code non nul à toute erreur, ne pas attendre une interaction, et vérifier explicitement les comportements attendus dans les deux modes. Distinguer les résultats du témoin consommateur de ceux du témoin C historique ; ils ne prouvent ni le produit entier ni une exécution Orbis.
+
 
 Résultat hôte reproduit deux fois RC0 : connexion TLS avec CA et nom vérifiés, UTF-8/UTF-8mb4, résultats SQL et types/NULL exacts, transactions rollback/commit, statement paramétré (40+2=42), reconnexion et compression négociée ON (zlib via CLIENT_COMPRESS). Refus CA étrangère et mauvais nom 2026, mauvais mot de passe 1045, serveur sans TLS 2026. Deux essais initiaux de bootstrap isolé ont échoué sur syntaxe puis privilèges avant la correction dans un répertoire neuf ; aucun serveur utilisateur ni accès réseau externe.
 
