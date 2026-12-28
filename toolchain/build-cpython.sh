@@ -46,7 +46,7 @@ llvm-nm-22 --defined-only --extern-only "$prefix/lib/libpython3.14.a" > "$out/py
 for symbol in Py_InitializeFromConfig Py_FinalizeEx PyInit__sqlite3 PyInit__ssl PyInit__hashlib PyInit_pyexpat PyInit__elementtree PyInit__bz2 PyInit__lzma PyInit__zstd PyInit_zlib; do
     grep -E " [Tt] $symbol$" "$out/python-symbols.txt"
 done
-if grep -E ' [Tt] (PyInit__ctypes|SSL_CTX_new|sqlite3_open|XML_ParserCreate_MM|BZ2_bzCompress|lzma_easy_buffer_encode|ZSTD_compress|deflate)$' "$out/python-symbols.txt"; then
+if grep -E ' [Tt] (PyInit__ctypes|PyInit__remote_debugging|PyInit__uuid|SSL_CTX_new|sqlite3_open|XML_ParserCreate_MM|BZ2_bzCompress|lzma_easy_buffer_encode|ZSTD_compress|deflate)$' "$out/python-symbols.txt"; then
     echo "Symbole externe incorporé ou module non qualifié" >&2; exit 1
 fi
 make DESTDIR="$prefix" inclinstall
@@ -75,6 +75,7 @@ for name, root in (("HACL", source/"Modules/_hacl"), ("mpdecimal", source/"Modul
     (dest/f"{name}-notices.txt").write_text("\n\n".join(sorted(notices)) + "\n")
 PY
 cp "$out/dependencies.txt" "$prefix/share/cpython-dependencies.txt"
+cp "$out/zlib-identity" "$prefix/share/cpython-zlib.identity"
 cp "$runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
 cp "$toolchain/cpython-3.14.11-fd-check.patch" "$prefix/share/"
 printf '%s\n' "$mode" > "$prefix/share/cpython-profile"
@@ -98,12 +99,9 @@ Libs: -L${libdir} -lpython3.14
 Cflags: -I${includedir}
 EOF
 if [ "$mode" = host ]; then
-    printf '%s\n' 'Requires.private: sqlite3 = 3.55.0, openssl = 3.5.10, expat = 2.11.0, bzip2 = 1.0.8, liblzma = 5.8.5, libzstd = 1.6.0, zlib' 'Libs.private: -pthread -lm -ldl' >> "$prefix/lib/pkgconfig/ps4kit-python.pc"
-    if grep -Fxq 'MODULE__UUID_STATE=yes' Makefile; then
-        sed -i 's/^Libs.private: .*/& -luuid/' "$prefix/lib/pkgconfig/ps4kit-python.pc"
-    fi
+    printf '%s\n' 'Requires.private: sqlite3 = 3.55.0, openssl = 3.5.10, expat = 2.11.0, bzip2 = 1.0.8, liblzma = 5.8.5, libzstd = 1.6.0, zlib = 1.4' 'Libs.private: -pthread -lm -ldl' >> "$prefix/lib/pkgconfig/ps4kit-python.pc"
 else
-    printf '%s\n' 'Requires.private: sqlite3 = 3.55.0, openssl = 3.5.10, expat = 2.11.0, bzip2 = 1.0.8, liblzma = 5.8.5, libzstd = 1.6.0, zlib = 1.3' 'Libs.private: -pthread -lm -lSceNet' >> "$prefix/lib/pkgconfig/ps4kit-python.pc"
+    printf '%s\n' 'Requires.private: sqlite3 = 3.55.0, openssl = 3.5.10, expat = 2.11.0, bzip2 = 1.0.8, liblzma = 5.8.5, libzstd = 1.6.0, zlib = 1.4' 'Libs.private: -pthread -lm -lSceNet' >> "$prefix/lib/pkgconfig/ps4kit-python.pc"
 fi
 cp "$toolchain/PS4KitPythonConfig.cmake" "$prefix/lib/cmake/PS4KitPython/"
 cat > "$out/cpython-version.cmake" <<EOF
