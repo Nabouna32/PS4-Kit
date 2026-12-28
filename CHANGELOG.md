@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.87 | Dernière mise à jour : 2026-12-28 05:02 (Europe/Paris)
+> Version : 1.88 | Dernière mise à jour : 2026-12-28 05:07 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [Libdeflate 1.27](docs/sdk-llvm22.md#-libdeflate-statique-127) : compression/décompression raw/zlib/gzip statique PIC, dispatch SIMD amont, coexistence zlib1.4 vérifiée et H/D/R relocalisés.
 - [LibTIFF 4.7.2](docs/sdk-llvm22.md#-libtiff-statique-472--cc-codecs-et-bigtiff) : C/C++ statique, fermeture zlib/XZ/Zstd/JPEG8/12/WebP exacte, codecs TIFF et BigTIFF synthétiques, profils H/D/R relocalisés ; mmap cible et codecs non qualifiés désactivés.
 - [TinyXML legacy 2.6.2](docs/sdk-llvm22.md#-tinyxml-legacy-statique-262) : variante STL repack 2.6.2_2 exacte, quatre sources non modifiées et coexistence TinyXML2, DOM Unicode H/D/R relocalisés ; compatibilité historique seulement.
 - [WebP 1.6.0](docs/sdk-llvm22.md#-webp-statique-160--image-animation-et-sharpyuv) : codec/animation/mux/demux statiques SIMD, SharpYUV séparé avec dépendance threads exacte, témoins image originaux et H/D/R relocalisés.
