@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.81 | Dernière mise à jour : 2026-12-28 18:49 (Europe/Paris)
+> Version : 1.82 | Dernière mise à jour : 2026-12-28 19:54 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -723,6 +723,12 @@ target_link_libraries(application PRIVATE PS4KitPython::Python)
 ```
 
 L'application définit elle-même le chemin de python314.zip avec PyConfig.module_search_paths_set et PyWideStringList_Append, conserve la politique de permissions et traite les erreurs PyStatus/Py_FinalizeEx. Voir le [témoin C/C++](../toolchain/test-cpython.c). Ne pas intégrer un deuxième runtime, ne pas ajouter de recettes universelles dupliquées et ne pas supposer que le préfixe hôte correspond au chemin d'exécution cible.
+
+### 🔧 Chemins PyConfig explicites (#552)
+
+Le [patch de calcul des chemins](../toolchain/cpython-3.14.11-explicit-path.patch) ne recherche pas de pyvenv.cfg facultatif lorsqu’une configuration isolée, sans environnement, indique explicitement home, module_search_paths_set et les six sorties non vides executable/base_executable, prefix/exec_prefix et base_prefix/base_exec_prefix. Les configurations normales et partielles conservent la découverte amont. Cette correction ne traduit aucune erreur et ne modifie ni permissions ni accès ZIP/FileIO. Un ZIP standard manquant doit toujours échouer.
+
+Le configure exécute les [mocks du calcul](../toolchain/test-cpython-path-config.py), verrouille l’empreinte du patch, et le build atteste aussi l’en-tête gelé getpath.h utilisé par le runtime. Pour ce nouveau paquet, ajouter l’argument final explicite `explicit-paths` à test-cpython.sh (les anciens paquets restent identifiables et immuables). Le [témoin C](../toolchain/test-cpython-path-runtime.c) compare les six sorties et le ZIP demandé, avec une sentinelle venv synthétique ; en hôte il couvre les chemins complets, la découverte partielle conservée et l’échec du ZIP absent. En cible il est lié sans exécution matérielle.
 
 ### 🧪 Qualification et capacités
 
