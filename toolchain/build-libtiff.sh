@@ -39,5 +39,6 @@ cmake --install "$out/build"
 test -s "$out/prefix/lib/libtiff.a"
 test -s "$out/prefix/lib/libtiffxx.a"
 for feature in ZIP JPEG LZMA ZSTD WEBP PIXARLOG; do
- grep -Eq "^#define ${feature}_SUPPORT 1" "$out/build/libtiff/tif_config.h"
+ grep -Eq "^#define ${feature}_SUPPORT 1" "$out/build/libtiff/tif_config.h" "$out/build/libtiff/tiffconf.h"
 done
+grep -Fx "#define HAVE_JPEGTURBO_DUAL_MODE_8_12 1" "$out/build/libtiff/tif_config.h"
