@@ -23,7 +23,7 @@ case "$mode" in
  debug|release) export PS4_KIT_MODE="$mode"; export CC="$sdk/bin/ps4-kit-cc" CXX="$sdk/bin/ps4-kit-c++" LD="$sdk/bin/ps4-kit-cc"
  test "$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)" = "$sdksha"
  args+=(--target=x86_64-orbis-gcc --disable-avx2 --disable-avx512)
- if [ "$mode" = debug ]; then args+=(--enable-debug --disable-optimizations); fi;;
+ if [ "$mode" = debug ]; then args+=(--enable-debug --enable-optimizations --extra-cflags=-O2); fi;;
  *) exit 2;;
 esac
 mkdir "$out/build"
@@ -34,7 +34,10 @@ mkdir "$out/build"
   --enable-postproc --enable-vp9-postproc --enable-error-concealment \
   --disable-examples --disable-tools --disable-docs --disable-unit-tests --disable-webm-io --disable-libyuv \
   --disable-install-srcs --disable-install-bins --disable-install-docs --disable-debug-libs
- make -j"${JOBS:-2}"
+ make -j"${JOBS:-2}" 2>&1 | tee "$out/make.log"
+ if [ "$mode" != host ] && grep -F 'warning: stack frame size' "$out/make.log"; then
+   echo "Pile libvpx cible supérieure au contrôle SDK" >&2; exit 1
+ fi
  make install DESTDIR="$out/stage"
 )
 mv "$out/stage/usr" "$out/prefix"
