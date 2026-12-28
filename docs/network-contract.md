@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.20 | Dernière mise à jour : 2026-12-28 17:53 (Europe/Paris)
+> Version : 1.21 | Dernière mise à jour : 2026-12-28 18:38 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -95,6 +95,8 @@ Les deux exports exacts b72030c et 5b55519 sont attestés par le [verrou de comp
 ```
 
 D/R RC0 : 12 OELF C/C++ (TLS relocalisé + MHD préfixe initial et relocalisé), trace de la fermeture des neuf archives exactes après déplacement, aucune sélection d'archive SDK modifiée. Les SHA des manifestes TLS/MHD restent strictement ceux du verrou ; preuve de requalification du nouveau SDK, pas une reconstruction ni une validation réelle. Essais hôtes antérieurs sur les mêmes bytes restent attribués à ces paquets, pas de nouveau test réseau. Les consommateurs doivent verrouiller le nouvel export et conserver les manifests de paquets existants exacts, puis revalider leur intégration. Contrat transport Orbis inchangé, aucun test PS4 réel.
+
+Pour l’export additif c9cef58, la [qualification historique AVC](sdk-llvm22.md#-extension-des-reliaisons-historiques-545) relie de nouveau les mêmes fournisseurs TLS/MHD avec le delta SDK exact. Le verrou #430 garde son périmètre b72030c → 5b55519 ; ne pas le modifier ni assimiler la reliaison à un essai réseau.
 
 La [recette libmicrohttpd](../toolchain/build-microhttpd.sh) fournit **GNU libmicrohttpd 1.0.11** statique avec GnuTLS 3.8.14 issu du préfixe TLS précédent, sans le reconstruire ni le dupliquer. L'[archive officielle](https://ftp.gnu.org/gnu/libmicrohttpd/libmicrohttpd-1.0.11.tar.gz) est verrouillée par SHA-256 dans la recette ; signature OpenPGP GNU vérifiée (empreinte D8423BCB326C7907033929C7939E6BE1E29FC3CC). Fonctionnalités : HTTP, HTTPS, Basic et Digest SHA-256, POSIX threads, poll et socketpair sur Orbis, sans epoll. Le lien statique avec HTTPS relève de la LGPL 2.1 ; conserver la notice, le code source correspondant et les obligations de reliaison avant une éventuelle redistribution.
 

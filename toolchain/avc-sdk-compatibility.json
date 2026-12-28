@@ -60,6 +60,7 @@
     "ps4-kit-mpg123/adb7e8d2d02c1ecfafaa6fc71063cf34f554a44f/debug/share/mpg123-artifacts.sha256": "e85615d4fe8a10d597de2a6c3a4b44f0fe1c23bba5ca80c1dd8bd8bfa6fd603c",
     "ps4-kit-mpg123/adb7e8d2d02c1ecfafaa6fc71063cf34f554a44f/host/share/mpg123-artifacts.sha256": "82edd7042dfe643eddaa80d44efe23a015822a62379ebbef03cc4833ff91afc1",
     "ps4-kit-mpg123/adb7e8d2d02c1ecfafaa6fc71063cf34f554a44f/release/share/mpg123-artifacts.sha256": "df9ad759eed623e3bb55fce9dae24e19cc3b41a2ca9878a2f5d3762404dbb03d",
+    "ps4-kit-nlohmann-json/a691d9b19bba195b518436a7124d3c76253d1594/share/nlohmann-json-artifacts.sha256": "bcac8c038e83080b30dd23701dd062591b89f7ef1ea7b204d67eb9d59e83576c",
     "ps4-kit-pcre2/0a31024c564a2cd150b4e42b935199f2abc2d889/debug/share/pcre2-artifacts.sha256": "d1548c1687546f67bfbb6458e02791e63c104fa771bc360e588fe4a2ed15c59f",
     "ps4-kit-pcre2/0a31024c564a2cd150b4e42b935199f2abc2d889/host/share/pcre2-artifacts.sha256": "8c415ad2fbfe076cc46731320418af46185b65222af1c9c1bcbcb2749b8f14cb",
     "ps4-kit-pcre2/0a31024c564a2cd150b4e42b935199f2abc2d889/release/share/pcre2-artifacts.sha256": "27b89e96a9e0f1e8da6a80a129bcbfbf089a0ba4af7c40190714ccb1b97f315a",
