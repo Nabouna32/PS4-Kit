@@ -6,7 +6,8 @@ mode=$1 profile=$2 sdk=$(realpath -e "$3") archive=$(realpath -e "$4") aom=$5 da
 toolchain=$(cd "$(dirname "$0")" && pwd)
 source "$toolchain/libavif-closure.sh"
 avif_closure "$mode" "$profile" "$sdk" "$aom" "$dav"
-test ! -e "$prefix"
+[[ "$prefix" =~ ^/[a-zA-Z0-9._/-]+$ ]]
+test ! -e "$prefix" && test ! -L "$prefix"
 read -r version sha notice <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","sha256","license_sha256")))' "$toolchain/libavif.lock.json")"
 src="$out/libavif-$version"
 printf '%s  %s\n' "$sha" "$archive" "$notice" "$src/LICENSE" | sha256sum -c -
@@ -15,6 +16,9 @@ build_type="${mode^}"
 [ "$mode" != host ] || build_type=Release
 grep -Fx "CMAKE_BUILD_TYPE:STRING=$build_type" "$cache"
 grep -Fx 'AVIF_CODEC_DAV1D:STRING=SYSTEM' "$cache"
+grep -Fx "AVIF_DAV1D_ROOT:UNINITIALIZED=$avif_dav" "$cache"
+grep -Fx "AVIF_AOM_ROOT:UNINITIALIZED=$avif_aom" "$cache"
+if [ "$mode" != host ]; then grep -Fx "CMAKE_TOOLCHAIN_FILE:FILEPATH=$sdk/cmake/ps4-kit.cmake" "$cache"; fi
 grep -F 'Codec enabled: dav1d (decode)' "$out/configure.log"
 if [ "$profile" = full ]; then
     grep -Fx 'AVIF_CODEC_AOM:STRING=SYSTEM' "$cache"

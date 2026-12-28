@@ -84,4 +84,16 @@ grep -F 'Profil fonctionnel libavif explicite requis' "$tmp/reject.log"
 if [ "$profile" = full ]; then wrong=decode; else wrong=full; fi
 if cmake -G Ninja -S "$tmp/consumer" -B "$tmp/wrong-profile" "${args[@]}" "${common[@]}" "-DAVIF_FEATURE_PROFILE=$wrong" >"$tmp/reject.log" 2>&1; then cat "$tmp/reject.log"; exit 1; fi
 grep -F 'Profil fonctionnel libavif explicite requis' "$tmp/reject.log"
+mkdir -p "$tmp/fake-dav/share" "$tmp/fake-cmake"
+cp "$avif_dav/share/dav1d-artifacts.sha256" "$tmp/fake-dav/share/"
+printf '\n' >>"$tmp/fake-dav/share/dav1d-artifacts.sha256"
+if cmake -G Ninja -S "$tmp/consumer" -B "$tmp/wrong-manifest" "${args[@]}" "${common[@]}" "-DAVIF_FEATURE_PROFILE=$profile" "-DAVIF_DAV1D_ROOT=$tmp/fake-dav" >"$tmp/reject.log" 2>&1; then cat "$tmp/reject.log"; exit 1; fi
+grep -F 'Manifeste fournisseur libavif différent : dav1d' "$tmp/reject.log"
+cp "$avif_dav/lib/cmake/dav1d/dav1dConfigVersion.cmake" "$tmp/fake-cmake/"
+cat >"$tmp/fake-cmake/dav1dConfig.cmake" <<'CMAKE'
+add_library(dav1d::dav1d STATIC IMPORTED)
+set_target_properties(dav1d::dav1d PROPERTIES IMPORTED_LOCATION "${AVIF_PREFIX}/lib/libavif.a")
+CMAKE
+if cmake -G Ninja -S "$tmp/consumer" -B "$tmp/wrong-cache" "${args[@]}" "${common[@]}" "-DAVIF_FEATURE_PROFILE=$profile" "-Ddav1d_DIR=$tmp/fake-cmake" >"$tmp/reject.log" 2>&1; then cat "$tmp/reject.log"; exit 1; fi
+grep -F 'Fournisseur libavif concurrent : dav1d' "$tmp/reject.log"
 echo "libavif $mode $profile C/C++/CMake : PASS"
