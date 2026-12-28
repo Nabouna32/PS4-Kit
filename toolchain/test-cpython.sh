@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 11 ] || { echo "Usage : $0 MODE SDK PREFIX CREATE_FSELF OPENSSL EXPAT SQLITE BZIP2 XZ ZSTD HOST_ZLIB_OR_SDK_ZLIB" >&2; exit 2; }
-mode=$1 sdk=$2 prefix=$(realpath -e "$3") fself=$4 openssl=$5 expat=$6 sqlite=$7 bzip2=$8 xz=$9 zstd=${10} zlib=${11}
+[ "$#" = 11 ] || { echo "Usage : $0 MODE SDK PREFIX CREATE_FSELF OPENSSL EXPAT SQLITE BZIP2 XZ ZSTD ZLIB_PREFIX" >&2; exit 2; }
+mode=$1 sdk=$2 prefix=$(realpath -e "$3") fself=$4 openssl=$5 expat=$6 sqlite=$7 bzip2=$8 xz=$9 zstd=${10} zlib_root=$(realpath -e "${11}"); zlib="$zlib_root/lib/libz.a"
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/cpython-profile"
 grep -Fx static-gil-no-dynamic-extensions "$prefix/share/cpython-capability"
@@ -28,11 +28,9 @@ if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
     cc=clang-22
     cxx=clang++-22
-    mkdir "$tmp/zlib"
-    cp "$(pkg-config --path zlib)" "$tmp/zlib/zlib.pc"
-    pcroot="$tmp/zlib"
-    grep -E "^zlib-host [^ ]+ $(sha256sum "$zlib" | cut -d' ' -f1)$" "$prefix/share/cpython-dependencies.txt"
-    args=(-DCMAKE_C_COMPILER=clang-22 "-DPS4KitPython_HOST_ZLIB=$zlib")
+    pcroot="$zlib_root/lib/pkgconfig"
+    grep -Fx "zlib-host 1.4 $(sha256sum "$zlib" | cut -d' ' -f1)" "$prefix/share/cpython-dependencies.txt"
+    args=(-DCMAKE_C_COMPILER=clang-22 "-DPS4KitPython_HOST_ZLIB_ROOT=$zlib_root")
     openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
         -addext subjectAltName=DNS:localhost -keyout "$tmp/tls.key" -out "$tmp/tls.crt" > "$tmp/tls-generate.log" 2>&1
 else
@@ -40,8 +38,11 @@ else
     export PS4_KIT_MODE="$mode"
     test "$(realpath "$zlib")" = "$sdk/lib/libz.a"
     grep -Fx "sdk $(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)" "$prefix/share/cpython-dependencies.txt"
-    grep -Fx "zlib 1.3 $(sha256sum "$zlib" | cut -d' ' -f1)" "$prefix/share/cpython-dependencies.txt"
+    grep -Fx "zlib 1.4 $(sha256sum "$zlib" | cut -d' ' -f1)" "$prefix/share/cpython-dependencies.txt"
 fi
+bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib_root" > "$tmp/zlib.identity"
+cmp "$tmp/zlib.identity" "$prefix/share/cpython-zlib.identity"
+cmp "$tmp/zlib.identity" "$openssl/share/openssl-zlib.identity"
 declare -A providers=( [openssl]="$openssl" [expat]="$expat" [sqlite]="$sqlite" [bzip2]="$bzip2" [xz]="$xz" [zstd]="$zstd" )
 for name in openssl expat sqlite bzip2 xz zstd; do
     root=${providers[$name]}
@@ -76,6 +77,7 @@ check_binary() {
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
+        python3 -B "$toolchain/check-oelf-dynamic.py" "$binary.oelf"
         sha256sum "$binary.oelf"
     fi
 }
