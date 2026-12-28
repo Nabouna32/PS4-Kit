@@ -72,6 +72,7 @@ static int test_codec(int vp9,unsigned depth)
     CHECK(vpx_codec_enc_init(&enc,encoder,&cfg,high?VPX_CODEC_USE_HIGHBITDEPTH:0)==VPX_CODEC_OK);
     if(vp9) CHECK(vpx_codec_control(&enc,VP9E_SET_LOSSLESS,1)==VPX_CODEC_OK);
     CHECK(vpx_codec_control(&enc,VP8E_SET_CPUUSED,4)==VPX_CODEC_OK);
+    CHECK(vpx_codec_control(&enc,VP8E_SET_CQ_LEVEL,vp9?0:4)==VPX_CODEC_OK);
     vpx_codec_dec_cfg_t dc; memset(&dc,0,sizeof(dc)); dc.threads=2;
     CHECK(vpx_codec_dec_init(&dec,decoder,&dc,0)==VPX_CODEC_OK);
     vpx_image_t *img=vpx_img_alloc(NULL,high?VPX_IMG_FMT_I42016:VPX_IMG_FMT_I420,WIDTH,HEIGHT,32);
@@ -79,7 +80,10 @@ static int test_codec(int vp9,unsigned depth)
     unsigned frames=0; size_t bytes=0;
     for(unsigned f=0;f<FRAMES;++f){
         fill(img,f,depth);
-        CHECK(vpx_codec_encode(&enc,img,f,1,0,VPX_DL_GOOD_QUALITY)==VPX_CODEC_OK);
+        vpx_codec_err_t result=vpx_codec_encode(&enc,img,f,1,0,VPX_DL_GOOD_QUALITY);
+        if(result!=VPX_CODEC_OK) fprintf(stderr,"encode VP%d : %s ; %s\n",vp9?9:8,
+                                      vpx_codec_error(&enc),vpx_codec_error_detail(&enc)?vpx_codec_error_detail(&enc):"");
+        CHECK(result==VPX_CODEC_OK);
         vpx_codec_iter_t it=NULL;
         const vpx_codec_cx_pkt_t *pkt;
         while((pkt=vpx_codec_get_cx_data(&enc,&it))!=NULL){
