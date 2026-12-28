@@ -20,7 +20,7 @@ case "$mode" in
  *) exit 2;;
 esac
 cmake -S "$src/ports/cmake" -B "$out/build" -G Ninja "${args[@]}" \
- -DBUILD_SHARED_LIBS=OFF -DBUILD_LIBOUT123=OFF -DBUILD_PROGRAMS=OFF -DPORTABLE_API=ON \
+ -DBUILD_SHARED_LIBS=OFF -DBUILD_LIBOUT123=OFF -DBUILD_PROGRAMS=OFF -DPORTABLE_API=OFF \
  -DNETWORK=OFF -DNO_BUFFER=ON -DUSE_MODULES=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON
 cmake --build "$out/build" --target libmpg123 --parallel "${JOBS:-2}"
 mkdir -p "$out/prefix/lib" "$out/prefix/include" "$out/prefix/share/licenses/mpg123"
