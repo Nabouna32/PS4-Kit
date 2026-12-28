@@ -1,0 +1,7 @@
+{
+  "version": "1.2.1",
+  "url": "https://downloads.xiph.org/releases/speex/speexdsp-1.2.1.tar.gz",
+  "sha256": "8c777343e4a6399569c72abc38a95b24db56882c83dbdb6c6424a5f4aeb54d3d",
+  "license_sha256": "2654a4264b2bfe298dedc508748d140111840c315cc8eb646a3a68c13fa75b01",
+  "sdk_manifest_sha256": "b2f48b4a4f3d4b1f959f5aca2445924d5a06b8fe0ce699a944384095112b52c1"
+}
