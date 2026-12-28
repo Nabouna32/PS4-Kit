@@ -21,6 +21,9 @@ verifier_spec = importlib.util.spec_from_file_location("verify_sdk", HERE / "ver
 verifier = importlib.util.module_from_spec(verifier_spec)
 verifier_spec.loader.exec_module(verifier)
 inventory, verify = verifier.inventory, verifier.verify
+wchar_spec = importlib.util.spec_from_file_location("wchar_limits", HERE / "wchar-limits.py")
+wchar_limits = importlib.util.module_from_spec(wchar_spec)
+wchar_spec.loader.exec_module(wchar_limits)
 REQUIRED_STUBS = ("libSceUsbStorage.so", "libSceUsbStorageAux.so", "libSceKeyboard.so", "libSceVideodec2.so", "libSceNet.so", "libSceNetCtl.so", "libSceAudioOut.so", "libScePad.so",
          "libSceUserService.so", "libSceSysmodule.so", "libSceGnmDriver.so", "libSceVideoOut.so")
 
@@ -373,6 +376,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
                     "SDL2", "freetype", "ft2build.h", "stb"))
     copy_tree(runtime / "sysroot/include/c++", output / "include/c++")
     copy_libc_headers(runtime, output)
+    wchar_limits.export_headers(output)
     export_ipv4_multicast(output)
     adapt_orbis_headers(output)
     # OpenOrbis 0.5.4 fournit ici des prototypes sans contrat de paramètres.

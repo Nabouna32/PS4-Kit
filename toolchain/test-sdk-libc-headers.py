@@ -59,3 +59,29 @@ with tempfile.TemporaryDirectory() as tmp:
             else:
                 raise AssertionError("Une entrée modifiée doit être refusée")
 print("Multicast IPv4 : deux chemins et refus des entrées inattendues vérifiés")
+
+wchar = runpy.run_path(str(here / "wchar-limits.py"))
+original = b"before\n" + wchar["OLD"] + b"\nafter\n"
+corrected = wchar["rewrite_limits"](original)
+assert corrected == b"before\n" + wchar["NEW"] + b"\nafter\n"
+assert b"__WCHAR_MAX__" in corrected and b"__WCHAR_UNSIGNED__" in corrected
+for unexpected in (b"", original + original):
+    try:
+        wchar["rewrite_limits"](unexpected)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Une déclaration inattendue doit être refusée")
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    headers = {"wchar.h": corrected, "stdint.h": corrected}
+    wchar["write_overlay"](headers, root)
+    wchar["write_overlay"](headers, root)
+    (root / "stdint.h").write_bytes(original)
+    try:
+        wchar["write_overlay"](headers, root)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Un overlay incompatible doit être refusé")
+print("Limites wchar_t : remplacement ciblé, overlay idempotent et conflits refusés")
