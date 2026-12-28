@@ -31,6 +31,7 @@ done
 # Le SharpYUV compilé avec threads utilise réellement pthread_mutex_lock ;
 # l'export upstream ne les déclare pas quand glibc les fournit implicitement.
 config="$prefix/share/WebP/cmake/WebPConfig.cmake"
+cp "$out/build/WebPConfig.cmake" "$config"
 sed -i '1i include("${CMAKE_CURRENT_LIST_DIR}/WebPProfile.cmake")' "$config"
 cat >>"$config" <<'CMAKE'
 
@@ -43,12 +44,19 @@ foreach(_webp_target sharpyuv webp webpdecoder)
     set_property(TARGET WebP::${_webp_target} APPEND PROPERTY INTERFACE_LINK_LIBRARIES m)
   endif()
 endforeach()
-if(NOT TARGET WebP::webpmux)
+if(TARGET WebP::webpmux)
+  get_target_property(_webp_mux_alias WebP::webpmux ALIASED_TARGET)
+  if(NOT _webp_mux_alias STREQUAL "WebP::libwebpmux")
+    message(FATAL_ERROR "Fournisseur mux concurrent")
+  endif()
+else()
   add_library(WebP::webpmux ALIAS WebP::libwebpmux)
 endif()
 set(WebP_LIBRARIES WebP::webp)
 set(WEBP_LIBRARIES WebP::webp)
-set(WebP_FOUND TRUE)
+if(NOT DEFINED WebP_FOUND)
+  set(WebP_FOUND TRUE)
+endif()
 CMAKE
 test -z "$(grep -rlF "$out" "$prefix/lib/pkgconfig" "$prefix/share/WebP/cmake" || true)"
 (cd "$prefix"; test -z "$(find . -type l -print -quit)"
