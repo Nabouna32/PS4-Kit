@@ -50,6 +50,14 @@ done
 if grep -E ' [Tt] (PyInit__ctypes|PyInit__remote_debugging|PyInit__uuid|SSL_CTX_new|sqlite3_open|XML_ParserCreate_MM|BZ2_bzCompress|lzma_easy_buffer_encode|ZSTD_compress|deflate)$' "$out/python-symbols.txt"; then
     echo "Symbole externe incorporé ou module non qualifié" >&2; exit 1
 fi
+if [ "$mode" != host ]; then
+    grep -Fx 'uname-contract unavailable-orbis' "$out/dependencies.txt"
+    grep -Fx '/* #undef HAVE_UNAME */' pyconfig.h
+    llvm-nm-22 --undefined-only "$prefix/lib/libpython3.14.a" > "$out/python-undefined.txt"
+    if grep -E ' U uname$' "$out/python-undefined.txt"; then
+        echo "Primitive uname Orbis non qualifiée encore référencée" >&2; exit 1
+    fi
+fi
 make DESTDIR="$prefix" inclinstall
 test -s "$prefix/include/python3.14/Python.h"
 test -s "$prefix/include/python3.14/pyconfig.h"

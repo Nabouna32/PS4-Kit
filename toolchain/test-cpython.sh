@@ -27,6 +27,12 @@ fi
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 unset PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
+if grep -Fx 'uname-contract unavailable-orbis' "$prefix/share/cpython-dependencies.txt"; then
+    [ "$mode" != host ]
+    grep -Fx '/* #undef HAVE_UNAME */' "$prefix/include/python3.14/pyconfig.h"
+    llvm-nm-22 --undefined-only "$prefix/lib/libpython3.14.a" > "$tmp/python-undefined.txt"
+    if grep -E ' U uname$' "$tmp/python-undefined.txt"; then exit 1; fi
+fi
 pcroot="$sdk/lib/pkgconfig"
 cc="$sdk/bin/ps4-kit-cc"
 cxx="$sdk/bin/ps4-kit-c++"
