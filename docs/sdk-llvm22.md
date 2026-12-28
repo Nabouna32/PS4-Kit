@@ -18,9 +18,11 @@ L’export reprend les 422 bibliothèques de liaison de lib/*.so de l’archive 
 
 ## 🔤 Limites du type wchar_t Orbis
 
-L'ABI LLVM 22 conserve \`-fshort-wchar\` (16 bits non signé). Les deux en-têtes OpenOrbis 0.5.4 verrouillés \`stdint.h\` et \`wchar.h\` sont adaptés dans les copies publiques \`include/\` et \`libc-overlay/\`, selon les limites du compilateur : WCHAR_MAX=65535 et WCHAR_MIN=0. L'ancien SDK 5b55519 annonçait 4294967295. \`wint_t\`, WINT_MAX et WEOF restent distincts et inchangés. Aucun changement de type, d'archive ni de recette du runtime qualifié.
+L'ABI LLVM 22 conserve `-fshort-wchar` (16 bits non signé). Les deux en-têtes OpenOrbis 0.5.4 verrouillés `stdint.h` et `wchar.h` sont adaptés dans les copies publiques `include/` et `libc-overlay/`, selon les limites du compilateur : WCHAR_MAX=65535 et WCHAR_MIN=0. L'ancien SDK 5b55519 annonçait 4294967295. `wint_t`, WINT_MAX et WEOF restent distincts et inchangés. Aucun changement de type, d'archive ni de recette du runtime qualifié.
 
-Le [témoin](../toolchain/test-sdk-wchar-limits.py) via \`python3 -B toolchain/test-sdk-wchar-limits.py "$SDK"\` vérifie les ordres d'inclusion et chemins publics, C/C++ Debug/Release, numérique et largeur UTF16. L'audit runtime libc++/libc++abi/libunwind et Mesa n'identifie aucun usage fonctionnel des macros ; les sources verrouillées de préparation restent identiques. Les anciens exports sont conservés sans retag. Les consommateurs doivent requalifier le nouvel export, notamment les branches de préprocesseur Unicode. Aucun test console.
+Le [témoin](../toolchain/test-sdk-wchar-limits.py) via `python3 -B toolchain/test-sdk-wchar-limits.py "$SDK"` vérifie les ordres d'inclusion et chemins publics, C/C++ Debug/Release, numérique et largeur UTF16. L'audit runtime libc++/libc++abi/libunwind et Mesa n'identifie aucun usage fonctionnel des macros ; les sources verrouillées de préparation restent identiques. Les anciens exports sont conservés sans retag. Les consommateurs doivent requalifier le nouvel export, notamment les branches de préprocesseur Unicode. Aucun test console.
+
+Candidat qualifié : 16 compilations réussies, 2 926 fichiers vérifiés et 19 archives Mesa. Comparaison exhaustive avec 5b55519 : seuls les deux en-têtes publics sont différents et deux overlays sont nouveaux ; toutes les archives et autres entrées du manifeste sont strictement identiques. Contrôle complet natif et export RC0.
 
 ## 📡 Multicast IPv4
 

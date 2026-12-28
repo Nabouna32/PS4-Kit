@@ -58,4 +58,3 @@ def export_headers(output):
     write_overlay(headers, output / "libc-overlay")
     for name, data in headers.items():
         (output / "include" / name).write_bytes(data)
-
