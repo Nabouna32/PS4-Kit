@@ -126,6 +126,81 @@ static void test_depth(const char *dir, unsigned depth)
     avifImageDestroy(decoded);
     avifDecoderDestroy(decoder);
 }
+static uint8_t gray(unsigned x, unsigned y)
+{
+    return (uint8_t)(16 + (x * 5 + y * 3) % 220);
+}
+static void test_420(const char *dir)
+{
+    char path[2048];
+    const int length = snprintf(path, sizeof(path), "%s/original-420.avif", dir);
+    CHECK(length > 0 && (size_t)length < sizeof(path));
+    avifDecoder *decoder = avifDecoderCreate();
+    avifImage *decoded = avifImageCreateEmpty();
+    CHECK(decoder && decoded);
+    decoder->codecChoice = AVIF_CODEC_CHOICE_DAV1D;
+    decoder->maxThreads = 2;
+#ifndef PS4KIT_AVIF_DECODE
+    avifImage *input = avifImageCreate(WIDTH, HEIGHT, 8, AVIF_PIXEL_FORMAT_YUV420);
+    avifEncoder *encoder = avifEncoderCreate();
+    avifRWData encoded = AVIF_DATA_EMPTY;
+    CHECK(input && encoder);
+    input->matrixCoefficients = AVIF_MATRIX_COEFFICIENTS_BT601;
+    input->yuvRange = AVIF_RANGE_FULL;
+    CHECK(avifImageAllocatePlanes(input, AVIF_PLANES_YUV) == AVIF_RESULT_OK);
+    for (unsigned y = 0; y < HEIGHT; ++y)
+        for (unsigned x = 0; x < WIDTH; ++x)
+            input->yuvPlanes[0][y * input->yuvRowBytes[0] + x] = gray(x, y);
+    for (unsigned p = 1; p < 3; ++p)
+        for (unsigned y = 0; y < HEIGHT / 2; ++y)
+            memset(input->yuvPlanes[p] + y * input->yuvRowBytes[p], 128, WIDTH / 2);
+    encoder->codecChoice = AVIF_CODEC_CHOICE_AOM;
+    encoder->maxThreads = 2;
+    encoder->speed = 8;
+    encoder->quality = AVIF_QUALITY_LOSSLESS;
+    CHECK(avifEncoderWrite(encoder, input, &encoded) == AVIF_RESULT_OK);
+    CHECK(avifDecoderReadMemory(decoder, decoded, encoded.data, encoded.size) == AVIF_RESULT_OK);
+    FILE *file = fopen(path, "wb");
+    CHECK(file && fwrite(encoded.data, 1, encoded.size, file) == encoded.size && fclose(file) == 0);
+    printf("AVIF YUV420 : %zu octets originaux\n", encoded.size);
+    avifRWDataFree(&encoded);
+    avifEncoderDestroy(encoder);
+    avifImageDestroy(input);
+#else
+    CHECK(avifDecoderReadFile(decoder, decoded, path) == AVIF_RESULT_OK);
+    avifEncoder *encoder = avifEncoderCreate();
+    avifRWData denied = AVIF_DATA_EMPTY;
+    CHECK(encoder);
+    encoder->codecChoice = AVIF_CODEC_CHOICE_AUTO;
+    CHECK(avifEncoderWrite(encoder, decoded, &denied) == AVIF_RESULT_NO_CODEC_AVAILABLE);
+    CHECK(denied.size == 0);
+    avifRWDataFree(&denied);
+    avifEncoderDestroy(encoder);
+#endif
+    CHECK(decoded->width == WIDTH && decoded->height == HEIGHT && decoded->depth == 8);
+    CHECK(decoded->yuvFormat == AVIF_PIXEL_FORMAT_YUV420 && !decoded->alphaPlane);
+    for (unsigned y = 0; y < HEIGHT; ++y)
+        for (unsigned x = 0; x < WIDTH; ++x)
+            CHECK(decoded->yuvPlanes[0][y * decoded->yuvRowBytes[0] + x] == gray(x, y));
+    for (unsigned p = 1; p < 3; ++p)
+        for (unsigned y = 0; y < HEIGHT / 2; ++y)
+            for (unsigned x = 0; x < WIDTH / 2; ++x)
+                CHECK(decoded->yuvPlanes[p][y * decoded->yuvRowBytes[p] + x] == 128);
+    avifRGBImage rgb;
+    avifRGBImageSetDefaults(&rgb, decoded);
+    rgb.format = AVIF_RGB_FORMAT_RGB;
+    rgb.avoidLibYUV = AVIF_TRUE;
+    CHECK(avifRGBImageAllocatePixels(&rgb) == AVIF_RESULT_OK);
+    CHECK(avifImageYUVToRGB(decoded, &rgb) == AVIF_RESULT_OK);
+    for (unsigned y = 0; y < HEIGHT; ++y)
+        for (unsigned x = 0; x < WIDTH; ++x)
+            for (unsigned c = 0; c < 3; ++c)
+                CHECK(abs((int)rgb.pixels[y * rgb.rowBytes + 3 * x + c] - gray(x, y)) <= 1);
+    avifRGBImageFreePixels(&rgb);
+    avifImageDestroy(decoded);
+    avifDecoderDestroy(decoder);
+    puts("AVIF YUV420 : plans exacts, conversion RGB écart <= 1");
+}
 int main(int argc, char **argv)
 {
     CHECK(argc == 2 && strcmp(avifVersion(), "1.4.2") == 0);
@@ -137,6 +212,7 @@ int main(int argc, char **argv)
     CHECK(avifCodecName(AVIF_CODEC_CHOICE_AOM, AVIF_CODEC_FLAG_CAN_ENCODE));
 #endif
     for (unsigned depth = 8; depth <= 12; depth += 2) test_depth(argv[1], depth);
+    test_420(argv[1]);
     /* Un en-tête ordinaire invalide doit échouer sans produire d'image. */
     const uint8_t invalid[] = { 0, 0, 0, 8, 'n', 'o', 'p', 'e' };
     avifDecoder *decoder = avifDecoderCreate();

@@ -48,7 +48,7 @@ check() {
         if [ "$profile" = full ]; then dest="$exe-fixtures"; mkdir "$dest"; fi
         "$exe" "$dest"
         if [ "$profile" = full ]; then
-            for depth in 8 10 12; do cmp "$dest/original-$depth.avif" "$fixture/original-$depth.avif"; done
+            for depth in 8 10 12 420; do cmp "$dest/original-$depth.avif" "$fixture/original-$depth.avif"; done
         fi
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$exe" -out="$exe.oelf" --eboot "$exe.eboot" --paid 0x3800000000000055 >/dev/null
