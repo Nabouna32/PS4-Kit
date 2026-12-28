@@ -33,7 +33,8 @@ cmake --build "$out/build" --target lcms2 --parallel "${JOBS:-2}"
 cmake --install "$out/build"
 test -s "$out/prefix/lib/liblcms2.a"
 # Les fonctions wide internes ne doivent pas dépendre de la libc native.
-if llvm-nm-22 -u "$out/prefix/lib/liblcms2.a" | grep -Eq "[[:space:]]wcslen$"; then
+undefined=$(llvm-nm-22 -u "$out/prefix/lib/liblcms2.a")
+if grep -E "[[:space:]]wcslen$" <<< "$undefined" >/dev/null; then
     echo "Référence libc wcslen inattendue" >&2
     exit 1
 fi
