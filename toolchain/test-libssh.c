@@ -56,6 +56,7 @@ static int check_fd_contract(void)
     mock_ignore=1;
     REQUIRE(ps4_kit_fd_prepare_new_with(73,1,&close_error,control,close_mock)<0);
     REQUIRE(errno==EIO && mock_closes==1 && close_error==0 && mock_flags==O_APPEND);
+    puts("PASS contrat FD : arg3=0, flags préservés, EIO et fermeture unique");
     return 0;
 }
 #endif
