@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.74 | Dernière mise à jour : 2026-12-28 05:07 (Europe/Paris)
+> Version : 1.75 | Dernière mise à jour : 2026-12-28 05:12 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -996,6 +996,20 @@ PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig" pkg-config --static --cflags --
 ```
 
 CMake : `find_package(libplist 2.9.1 EXACT CONFIG REQUIRED PATHS "${LIBPLIST_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` puis `libplist::plist` ou `libplist::plistpp` ; garde de profil et cible exacte. Hôte C/C++/CMake 3/3 deux fois, XML/binaire/JSON/OpenStep Unicode, dictionnaire 520 entrées, C++ copie/serialization ; injection contrôlée EIO de getentropy refuse la sérialisation et sortie NULL. H/D/R RC0, six OELF D/R puis six depuis préfixes relocalisés et table dynamique #442, référence getentropy réelle, 27 fichiers attestés chacun, recette e90d2ec, SDK5b55519. Aucun test PS4 réel ni mesure de performance console.
+
+## 🗺️ LERC statique 4.3.1 — compression raster numérique
+
+Source [officielle](../toolchain/lerc.lock.json) fixée au commit du tag v4.3.1 (signature du commit vérifiée API et SHA-256 de l'archive), Apache-2.0 LICENSE et NOTICE conservés. API C, implémentation C++17 statique PIC, sans autre bibliothèque codec. SDK1bec123 en cible.
+
+```bash
+toolchain/build-lerc.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT"
+toolchain/package-lerc.sh "$MODE" "$OUT"
+toolchain/test-lerc.sh "$MODE" "$SDK" "$OUT/prefix" "$CREATE_FSELF"
+```
+
+PC `Lerc` 4.3.1, CMake `Lerc::Lerc` CONFIG EXACT avec contrôle de profil, y compris un projet C seul. La fermeture expose explicitement le runtime C++ de l'ABI correspondante : libstdc++ hôte, libc++/libc++abi du SDK en cible (traces exactes vérifiées et aucune libstdc++ cible), plus math. Aucun substitut hôte. Hôte : raster U16 RGB 32×24 avec masque, valeurs valides et masque bit à bit (1054 octets) ; deux bandes flottantes, bornes par bande et erreur max 0,009872 ≤ 0,01 (1712 octets). C/C++/CMake 3/3 par profil, puis relocalisé et permanent ; six OELF D/R par phase, segments et section dynamique contrôlés, mauvais profil refusé. Pas d'exécution cible ni promesse de performance.
+
+Paquet permanent `ps4-kit-lerc/14b75368dc81e7b2ac66567fc6783bde186ce640/{host,debug,release}`, 10 fichiers par profil ; manifestes H `da310c8f6f5894395d770b91ba5d0b778ca9033657ee3222aa4e2bebe7a731dc`, D `bb9d89bd4f8902f69c2d0e7976f2a24b43bbf51fde5a56cc093daf5e5f4ed430`, R `5111cf56c17420b2d086840ea07fed691aadf227678958499358193d8a3b31c1`. Aucun ancien paquet modifié ; intégration dans un profil TIFF enrichi séparée.
 
 ## 📦 Libdeflate statique 1.27
 
