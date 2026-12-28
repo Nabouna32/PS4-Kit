@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.62 | Dernière mise à jour : 2026-12-28 03:15 (Europe/Paris)
+> Version : 1.63 | Dernière mise à jour : 2026-12-28 03:24 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -773,6 +773,22 @@ D/R C++17/C++20/CMake, trois OELF par profil puis depuis préfixes relocalisés 
 Mire ASF originale sans audio : 64×48, SendDuration=10000000 (100 ns), CodecName `wmv2`, CodecInfo `WMV2`, aucune propriété audio codec. Seconde mire originale 64×48 avec flux audio silencieux WMAV2 (pas de contenu audio tiers), fichier SHA 65c86f6f7320578d95b23136cda8aeb4ab0772384dc6377106a16acf395a579f reproduit bit à bit, SendDuration=10430000 (durée de l'en-tête, pas une mesure de lecture), vidéo `wmv2` et audio `Windows Media Audio V8` distincts. Les deux sont générées avec le même script vidéo. Le témoin découvre la présence du correctif dans le manifeste : l'ancien paquet conserve ses quatre mires et résultats.
 
 Hôte C++17/C++20/CMake 3/3 deux fois, XMP Unicode/LP64 et les cinq mires vidéo, trois mires images. D/R trois OELF par profil puis relocalisés et permanents, sections dynamiques vérifiées ; cinq archives exactes. Ancien profil riche revalidé 3/3 hôte sans mutation. Nouveau paquet recette 991ffa2, SDK1bec123, 68 fichiers/profil H 9aef032511fba57efd4ac6a3894ff78d5d0605a2ab9ad927aab3e4df37f2c065, D 7512ef42541403474c6407486bf15e2f01c37f3f43bdcf4d11316d2c22bc4c50, R 3874bfa49943561156cedb21751cdec7f163c0ffa7be7908d293c32498f31e3d. Aucune exécution PS4 réelle. L'image et les noms codecs sont des métadonnées ; aucune validation de décodage, de l'ensemble des descripteurs ASF, des pistes multiples arbitraires ou du codec audio binaire.
+
+## 🧱 fmt statique 12.2.1
+
+Fournisseur générique C++17/PIC et binding C de la [release officielle 12.2.1](https://github.com/fmtlib/fmt/releases/tag/12.2.1), commit 208219daff58f2a7438f6931cc2ddc358acf33ef et SHA publié de l'archive zip 870a49acec5bcdab236aeea834ebd7f0b8548a7d8cea33c996b6873a37f2d50c. Notice MIT conservée (SHA a65fcc5a1095fc33cc37e4fff69366e49d7e92f613558a2b95ed1b70e33758b4). Commit unsigned selon API ; bundle intoto SHA officiel et sujet digest exacts, vérification cryptographique non établie (outils disponibles incompatibles avec ancien format/issuer). Ne pas prétendre une attestation signée vérifiée. Bibliothèques statiques `libfmt.a` et `libfmt-c.a`, même basename Debug/Release, C++17, PIC, API OS explicite, module/docs/fuzz non construits.
+
+```bash
+./toolchain/build-fmt.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
+./toolchain/package-fmt.sh "$MODE" "$OUTPUT"
+./toolchain/test-fmt.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+```
+
+CMake `find_package(fmt 12.2.1 EXACT CONFIG REQUIRED PATHS "${FMT_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` et `fmt::fmt`, `fmt::fmt-c` (projet C/C++, liaison C++), ou `fmt::fmt-header-only` à sélectionner comme alternative sans dupliquer l'implémentation statique. PC statique `fmt` et `fmt-c` (Requires privé fmt exact ; compiler le C en C et lier avec le pilote C++). Garde profil et fournisseur importé, refus du profil cible sur hôte constaté. Aucun chemin temporaire compilateur dans métadonnées.
+
+Correctif local `fmt::file` : seulement si l'appelant demande explicitement O_CLOEXEC et/ou O_NONBLOCK, les flags sont relus avec la garde commune ps4-kit/fd.h. Échec visible, fermeture unique du fd neuf et erreur principale conservée ; aucune présomption de succès de fcntl. Les flags non demandés, les API dup/pipe et le reste de la libc ne sont pas modifiés. Ce contrôle n'établit pas l'atomicité ou la disponibilité des opérations sur console.
+
+Hôte six sondes (C++17/C++20/C binding et CMake C/C++/header-only) deux fois : conversion nombres signés 64 bits, flottants, format compilé, UTF-8 Unicode, chrono, ranges, wchar natif, fichier temporaire choisi explicitement avec relecture vraie de CLOEXEC/NONBLOCK et octets exacts, pipe local synthétique sans processus. Binding C longueur/données exactes, aucun log utilisateur. D/R six OELF par profil puis relocalisés et permanents, table dynamique #442, archives exactes et aucun fmt statique lié au témoin header-only. Le SDK cible wchar16 compile et lie le témoin ; désassemblage de wcslen libc confirme lecture d'unités 16 bits, mais aucune exécution large sur console n'est qualifiée. Nouveau paquet recette b7fe9cb, SDK1bec123, 30 fichiers H baa9dea1015de9b155f30fa158c23242c64061e971c54f923bd11945a0e457ce, D c1e96a8e517758402d7da1683ce6710be823c26ad6dd59903bd8139be79c8cb1, R 8e0807bc4d71f96bceb80fbde448229156d8456c44df5e40ba8e4de758b85dd8. Aucune PS4 réelle ni substitution consommateur avant qualification spdlog externe exact.
 
 ## 🎧 TagLib statique 2.3.2
 

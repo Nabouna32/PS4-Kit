@@ -1,0 +1,9 @@
+{
+  "version": "12.2.1",
+  "commit": "208219daff58f2a7438f6931cc2ddc358acf33ef",
+  "url": "https://github.com/fmtlib/fmt/releases/download/12.2.1/fmt-12.2.1.zip",
+  "sha256": "870a49acec5bcdab236aeea834ebd7f0b8548a7d8cea33c996b6873a37f2d50c",
+  "license_sha256": "a65fcc5a1095fc33cc37e4fff69366e49d7e92f613558a2b95ed1b70e33758b4",
+  "intoto_sha256": "86010a88095de62f0592338ba9d6f7fd90a632c3ac1a7c49065641560d48f7f5",
+  "provenance": "Official release digest verified; commit unsigned; in-toto bundle subject digest verified but cryptographic verification not established."
+}
