@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.12 | Dernière mise à jour : 2026-12-28 03:08 (Europe/Paris)
+> Version : 1.13 | Dernière mise à jour : 2026-12-28 05:48 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -70,6 +70,22 @@ Le préfixe fournit libdav1d.a, en-têtes/version (API 7.0.0), configuration CMa
 Sur WSL le 27 décembre 2026 : hôte/Debug/Release construits avec SDK b72030c (LLVM 22.1.2) et ASM contrôlée. [Adaptation Orbis](../toolchain/dav1d-1.5.5-orbis-affinity.patch) : le triplet FreeBSD ne remplace pas le typedef cpu_set_t de la libc Kit par cpuset_t. Audit du SDK b72030c : libc.a(affinity.lo), pthread_getaffinity_np retourne -1, errno ENOSYS, pas de masque d'affinité valide. L'amont contrôle le code de retour avant CPU_COUNT et journalise l'impossibilité ; mode par défaut un thread (n_threads=0). Pour profiter du multithreading en cible, le consommateur doit choisir explicitement n_threads selon les ressources CPU autorisées et mesurer réellement. Aucun nombre magique ni affinité simulée.
 
 Le [témoin](../toolchain/test-dav1d.c) décode deux [mires AV1 synthétiques](../toolchain/test-dav1d-fixtures.h), 3 images de 32×24, 8/10 bits, générées avec FFmpeg 7.0.2 testsrc2/libaom-av1. Références libaom et libdav1d hôte préexistant identiques ; codes de retour et dimensions contrôlés, plans visibles sans padding, 2 threads explicites et trois masques CPU (C pur, SSE2/SSSE3/SSE4.1 seulement, détection native). Trois exécutions C/C++/CMake du candidat hôte : 18 sorties YUV et SHA-256 exacts (8 bits 86b9d9a3c2e079dc8aba5e7f163dcf2ade0a1293769ceb4778bf5e4c063cb1a9, 3456 octets ; 10 bits 5ded9121b7885caa2e13e9d44b1cfdbc566eba5cb6410573cb43b254701ca7bf, 6912 octets). Environ 10 ms pour un témoin 6 décodages minuscules sur hôte (avec sorties); pas un benchmark ni une mesure Jaguar. Six OELF C/C++/CMake Debug/Release, puis six depuis préfixes relocalisés : conformes. Aucun test PS4 réel, débit 720p/1080p/4K et performance/thermique Jaguar inconnus ; voir [grille permanente](a-tester.md), #188 et intégration FFmpeg #367.
+
+## 🎞️ libvpx statique 1.17.0 — VP8/VP9
+
+Source [officielle](../toolchain/libvpx.lock.json) fixée au tag v1.17.0 et commit identique sur Google et miroir WebM ; signature GPG du tag vérifiée (clé publique WebM via keyserver, confiance locale non certifiée), archive SHA-256 exacte, LICENSE/PATENTS/AUTHORS conservés. Une plateforme Orbis explicite sélectionne objets ELF64 NASM3.01 avec LLVM22, PIC, threads, dispatch SIMD amont ; AVX2/AVX512 désactivés en cible (Jaguar), nomination optionnelle des threads non qualifiée désactivée sans modifier la synchronisation. Ne pas attribuer une preuve de performance ou d'exécution cible.
+
+```bash
+toolchain/build-libvpx.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT"
+toolchain/package-libvpx.sh "$MODE" "$OUT"
+toolchain/test-libvpx.sh "$MODE" "$SDK" "$OUT/prefix" "$CREATE_FSELF"
+```
+
+VP8/VP9 encodeurs/décodeurs, VP9 10/12 bits, post-traitements, concealment et multithreading compilés ; seuls parcours ordinaires encodage/décodage ci-dessous qualifiés, pas de tests d'entrée malformée. Aucun CLI, WebM I/O ou outil tiers installé. PC vpx 1.17.0 `--static`, CMake vpx::vpx CONFIG EXACT, fermeture math/pthread et contrôle profil. En cible Debug garde DWARF et assertions avec -O2 : première compilation sans optimisation produisait deux warnings de pile 76936/78216 > contrôle SDK 52000 ; candidat optimisé et Release sans ce warning (526 sections debug_info en Debug, aucune en Release), aucune mesure de pile réelle. RC initial Release2 dû à fin de script interrompue après installation terminée, stage/flags vérifiés puis déplacement et contrôle final RC0 sans recompilation ; résultat d'origine conservé.
+
+Hôte : trois trames originales 64×48 par profil codec, VP8 8 bits 298 octets et écart pixels max1 (borne12), VP9 8/10/12 bits sans perte 1422/2249/3062 octets, pixels exacts. Deux threads demandés, sortie du témoin identique en dispatch automatique et scalaire (masque restrictif 0, aucune ISA forcée). C/C++/CMake 3/3 par H/D/R relocalisé et permanent ; six OELF D/R par phase, segments et tables dynamiques, mauvais profil refusé. Aucune PS4 réelle ni substitution de FFmpeg.
+
+Paquet permanent `ps4-kit-libvpx/e68e24c48ea59098bb430062f8ab72af2b0dfbb3/{host,debug,release}`, 22 fichiers par profil ; manifestes H `46febbce86255601d3025b68f585f10a4ffccedb613cf1df098e6b403cec099a`, D `d18feeaf940b8b7825df368019ef5ca377303a28829d6a9961ecfab1b479fe78`, R `f8fb7164e0ba1164ee057d76f8734dc89c0f3118fbbee0e89823fe17aafcc85e`. SDK1bec123 et anciens fournisseurs préservés.
 
 ## 🎬 FFmpeg statique 9.1
 
