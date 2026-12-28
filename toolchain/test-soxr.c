@@ -92,7 +92,7 @@ int main(void)
         CHECK(made<OUT && !soxr_process(s,NULL,0,NULL,output+made,OUT-made,&n));
         made+=n;
     } while(n);
-    CHECK(made>=2800 && made<=3300 && *soxr_num_clips(s)==0);
+    CHECK(made==2984 && *soxr_num_clips(s)==0);
     for(size_t i=0;i<made;++i) {
         CHECK(isfinite(output[i]));
         if(i>256 && i+256<made) CHECK(fabs(output[i]-0.25)<0.002);
