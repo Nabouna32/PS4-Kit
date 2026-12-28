@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.25 | Dernière mise à jour : 2026-12-29 00:05 (Europe/Paris)
+> Version : 1.26 | Dernière mise à jour : 2026-12-29 00:15 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -36,7 +36,7 @@ Le résultat est un ELF Orbis. Son édition de liens ne vérifie ni le rendu ni 
 ## 🧩 Fonctionnalités
 
 - **Chaîne de compilation** : Clang 22 et libc++ 22 sur le runtime C OpenOrbis (musl), avec `-march=btver2` pour le processeur AMD Jaguar. Fichier CMake de toolchain et couche de compatibilité des en-têtes libc.
-- **Runtime** : tas dlmalloc avec verrous, arènes par thread et tas de débordement ; E/S standard thread-safe ; couche fichiers avec appels `*at`, répertoire courant et normalisation des chemins ; DNS, partages SMB/NFS sous `/net` ; piles de threads à allocation différée ; priorités par nom, ordonnancement round-robin et protection contre la famine.
+- **Runtime** : tas dlmalloc avec verrous, arènes par thread et tas de débordement ; E/S standard thread-safe ; couche fichiers avec appels `*at`, répertoire courant et normalisation des chemins ; DNS, interface facultative de partages SMB/NFS sous `/net` (non active par défaut ; le fournisseur NFS reste non promu) ; piles de threads à allocation différée ; priorités par nom, ordonnancement round-robin et protection contre la famine.
 - **Diagnostics** : journal de crash, profileur par échantillonnage, profileur des fonctions chaudes, dumps de threads et état noyau des threads. Chaque diagnostic peut être désactivé.
 - **Vulkan** : Mesa 26.0.8 avec RADV pour le GPU PS4 (GCN 1.1, Liverpool), patches PS4 et swapchain Vulkan sur VideoOut.
 - **Direct3D** : Direct3D 12 via vkd3d avec swapchain DXGI sur VideoOut ; `D3DCompile` alimenté par du bytecode Microsoft ; sous-ensemble expérimental Direct3D 9.
@@ -160,7 +160,7 @@ ps4_kit_app(app)
 
 Les wrappers fichiers `*at` ne garantissent pas le [confinement relatif à un descripteur](volumes.md#-ouverture-relative-et-confinement).
 
-Le runtime de base et le démarrage sont automatiques. Utiliser `ps4_kit_add_eboot(app)` seul pour une conversion minimale. `ps4_kit_app` ajoute les extensions de fichiers, réseau et diagnostics puis demande cette conversion. Pour les partages, définir PS4_KIT_NETFS=ON et PS4_KIT_NETFS_PREFIX sur le préfixe Orbis contenant les en-têtes et archives de libsmb2 et libnfs. Sans ce choix, les partages sont désactivés.
+Le runtime de base et le démarrage sont automatiques. Utiliser `ps4_kit_add_eboot(app)` seul pour une conversion minimale. `ps4_kit_app` ajoute les extensions de fichiers, réseau et diagnostics puis demande cette conversion. Pour les partages, définir PS4_KIT_NETFS=ON et PS4_KIT_NETFS_PREFIX sur le préfixe Orbis contenant les en-têtes et archives de libsmb2 et libnfs. Sans ce choix, les partages sont désactivés. Le fournisseur SMB2 est qualifié hors console ; le fournisseur NFS et l’option NETFS combinée restent à qualifier ([#301](https://github.com/Nabouna32/PS4-Kit/issues/301)). Ne pas confondre présence de l’interface et fonctionnement matériel.
 
 Omettre la ligne Mesa pour un rendu CPU. Pour D3D9 ou D3D12, la remplacer par `ps4_kit_link_d3d9(app)` ou `ps4_kit_link_vkd3d(app)`. Ces fonctions utilisent la Mesa du Kit. La construction de modules dynamiques avec crtlib.o reste hors du contrat des exécutables.
 

@@ -1,14 +1,16 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-21 09:47 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-29 00:15 (Europe/Paris)
 
 ## 📌 Résumé
 
-Sur [92ad830](https://github.com/Nabouna32/PS4-Kit/tree/92ad830), le kit exporte 12 interfaces dynamiques de liaison. Onze témoins applicatifs se lient dans les deux langages et les deux modes. Le [suivi #207](https://github.com/Nabouna32/PS4-Kit/issues/207) regroupe les décisions à prendre pour les utilisateurs du SDK.
+Le [dernier export local qualifié c9cef58](sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) contient 422 fichiers de liaison `.so` à la racine de `lib/` (inventaire en lecture seule du 29 décembre 2026). Le manifeste de capacités v1 indique toujours `unknown` pour la disponibilité réelle AVC, réseau et sortie audio. La présence d'un fichier ou d'un symbole n'est pas une preuve d'exécution ou de droit d'accès.
+
+L'audit initial de [92ad830](https://github.com/Nabouna32/PS4-Kit/tree/92ad830) portait sur 12 interfaces exportées et onze témoins applicatifs liés dans les deux langages et modes. Il reste une preuve historique. L'export 9bb7939 a ensuite fait l'objet de [844 contrôles de liaison/conversion](sdk-llvm22.md#-vérifier-chaque-bibliothèque-de-liaison), un symbole par bibliothèque et mode. Ne pas attribuer automatiquement ces essais à une autre révision ; c9cef58 est un delta additif attesté de 1bec123, pas un nouvel essai console. Le [suivi #207](https://github.com/Nabouna32/PS4-Kit/issues/207) conserve les décisions initiales, [#282](https://github.com/Nabouna32/PS4-Kit/issues/282) la couverture restante ; les essais réels sont exclusivement dans la [grille permanente](a-tester.md).
 
 ## 🔬 Périmètre et preuves
 
-Inventaire statique du candidat LLVM 22.1.2 sous WSL et de l’archive [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain) 0.5.4 verrouillée. La [preuve JSON](evidence/orbis-capabilities.json) donne la révision, le manifeste, les noms de fichiers, les diagnostics et les résultats par import. Aucun binaire distribué ici.
+Inventaire statique **historique de 92ad830**, LLVM 22.1.2 sous WSL et de l’archive [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain) 0.5.4 verrouillée. La [preuve JSON](evidence/orbis-capabilities.json) donne la révision, le manifeste, les noms de fichiers, les diagnostics et les résultats par import. Aucun binaire distribué ici.
 
 | Contrôle | Résultat | Interprétation |
 |---|---|---|
@@ -22,12 +24,14 @@ Les onze témoins couvrent libkernel, Sysmodule, SystemService, UserService, Net
 
 ## ⚠️ Deux défauts à traiter avant d’élargir l’export
 
-- **Videodec2**. En C++, inclure `<orbis/Videodec2.h>` puis `<ps4-kit/videodec2.h>` provoque un conflit sur `sceVideodec2QueryComputeMemoryInfo`. Utiliser uniquement [le contrat du kit](videodec2.md). Une déclaration sans paramètres et sans retour exploitable ne documente pas le contrat natif. [#208](https://github.com/Nabouna32/PS4-Kit/issues/208)
-- **Dépendances d’inclusion**. `Net.h` seul échoue sur `size_t`. Le témoin se lie avec `<stddef.h>` avant cet en-tête. Les cas incluent aussi bool, des types non déclarés, des fichiers absents (Font, Usbd) et des conflits avec les primitives du compilateur. Un échec isolé peut signaler un prérequis à documenter. [#209](https://github.com/Nabouna32/PS4-Kit/issues/209)
+**Titre et diagnostic historiques : ces deux défauts ont depuis été corrigés.**
+
+- **Videodec2 (historique)**. En C++, inclure `<orbis/Videodec2.h>` puis `<ps4-kit/videodec2.h>` provoque un conflit sur `sceVideodec2QueryComputeMemoryInfo`. Utiliser uniquement [le contrat du kit](videodec2.md). Une déclaration sans paramètres et sans retour exploitable ne documente pas le contrat natif. [#208](https://github.com/Nabouna32/PS4-Kit/issues/208) a été résolue par #230 : huit inclusions croisées et neuf imports en C/C++ Debug/Release, sans déduire les signatures HEVC/Reset ni prétendre une exécution réelle.
+- **Dépendances d’inclusion (historique)**. `Net.h` seul échoue sur `size_t`. Le témoin se lie avec `<stddef.h>` avant cet en-tête. Les cas incluent aussi bool, des types non déclarés, des fichiers absents (Font, Usbd) et des conflits avec les primitives du compilateur. Un échec isolé peut signaler un prérequis à documenter. [#209](https://github.com/Nabouna32/PS4-Kit/issues/209) a été résolue par #231 : les échecs isolés ont été réduits de 22 à 15 en C et de 18 à 13 en C++, avec 44 liaisons identiques. Les [adaptations d’en-têtes](sdk-llvm22.md#-en-têtes-orbis-autonomes) versionnent les inclusions nécessaires ; Usbd/libusb et Font restent à qualifier séparément (#216/#225). Ces résultats sont ceux des révisions vérifiées, pas de nouveaux décomptes sur c9cef58.
 
 ## 🧩 Matrice de décision
 
-P0 protège les consommateurs existants. P1 couvre les contrats partagés et les besoins immédiats. P2 compare les voies techniques. P3 exige une justification d’usage ou du matériel particulier. Les priorités sont des recommandations. Les issues portent les critères et l’état courant.
+P0 protège les consommateurs existants. P1 couvre les contrats partagés et les besoins immédiats. P2 compare les voies techniques. P3 exige une justification d’usage ou du matériel particulier. Les priorités et les références ci-dessous proviennent de l’audit initial : une issue liée peut être historique ou clôturée. Les issues ouvertes portent les critères techniques restants ; la [grille permanente](a-tester.md) porte les essais matériels à venir, indépendamment de la clôture des issues.
 
 | Domaine | Preuve et limite | Suite |
 |---|---|---|
@@ -61,7 +65,7 @@ La [RFC 6762 §5.1](https://www.rfc-editor.org/rfc/rfc6762#section-5.1) permet u
 1. Préférer les interfaces applicatives documentées et portables. Vérifier provenance, licence et besoin avant tout ajout.
 2. Isoler les dépendances facultatives, à l’image de Videodec2. Tester présence et absence du module, C/C++, Debug/Release, erreur et nettoyage. Ne charger aucun service pour inventorier un poste.
 3. Établir la propriété des ressources et le comportement en cas de perte. Comparer les coûts au témoin portable. Une voie indisponible doit être signalée explicitement.
-4. Qualifier chaque scénario autorisé par modèle et version de système avant d’annoncer un support matériel. Exclure les services privés du shell, les comptes et transactions PSN, les fonctions protégées, les interfaces de maintenance et les modules réservés. Aucun accès ne se déduit d’un nom de fichier.
+4. Qualifier chaque scénario autorisé par modèle et version de système avant d’annoncer un support matériel. Exclure les services privés du shell, les comptes et transactions PSN, les interfaces de maintenance et les modules réservés. Une fonction protégée ne peut être étudiée que via un contrat officiel accessible et autorisé ([#335](https://github.com/Nabouna32/PS4-Kit/issues/335)), sans contournement de protection. Aucun accès ne se déduit d’un nom de fichier.
 
 ## 🔁 Reproduire sur un export local de confiance
 
