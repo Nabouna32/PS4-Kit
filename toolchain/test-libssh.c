@@ -7,6 +7,7 @@
 #include <fcntl.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include "ps4-kit-fd.h"
 /* Internes au fournisseur statique : témoin local sans réseau. */
 #ifdef __cplusplus
 extern "C" {
@@ -18,6 +19,46 @@ int ssh_socket_set_blocking(int fd);
 #endif
 #endif
 #define REQUIRE(x) do { if (!(x)) { fprintf(stderr,"Échec ligne %d\n",__LINE__); return 1; } } while (0)
+
+#ifndef __ORBIS__
+static int mock_flags, mock_fdflags, mock_ignore, mock_closes;
+static int control(int fd, int command, int argument)
+{
+    if (fd != 73) { errno=EBADF; return -1; }
+    if (command==F_GETFL || command==F_GETFD) {
+        if (argument!=0) { errno=EINVAL; return -1; }
+        return command==F_GETFL ? mock_flags : mock_fdflags;
+    }
+    if (command==F_SETFL) {
+        if (!mock_ignore) mock_flags=argument;
+        return 0;
+    }
+    if (command==F_SETFD) { mock_fdflags=argument; return 0; }
+    errno=EINVAL;
+    return -1;
+}
+static int close_mock(int fd)
+{
+    if (fd!=73) { errno=EBADF; return -1; }
+    mock_closes++;
+    return 0;
+}
+static int check_fd_contract(void)
+{
+    int close_error=-1;
+    mock_flags=O_APPEND; mock_fdflags=0; mock_ignore=0; mock_closes=0;
+    REQUIRE(ps4_kit_fd_prepare_new_with(73,1,&close_error,control,close_mock)==73);
+    REQUIRE(close_error==0 && mock_closes==0 && (mock_fdflags&FD_CLOEXEC));
+    REQUIRE((mock_flags&(O_APPEND|O_NONBLOCK))==(O_APPEND|O_NONBLOCK));
+    REQUIRE(ps4_kit_fd_set_nonblocking_with(73,0,control)==0);
+    REQUIRE(mock_flags==O_APPEND);
+    // Un setter qui annonce 0 mais ne modifie pas les flags doit être refusé.
+    mock_ignore=1;
+    REQUIRE(ps4_kit_fd_prepare_new_with(73,1,&close_error,control,close_mock)<0);
+    REQUIRE(errno==EIO && mock_closes==1 && close_error==0 && mock_flags==O_APPEND);
+    return 0;
+}
+#endif
 
 int main(int argc, char **argv)
 {
@@ -77,12 +118,15 @@ int main(int argc, char **argv)
     sftp_session (*volatile sftp_entry)(ssh_session)=sftp_new;
     REQUIRE(sftp_entry!=NULL);
 #ifndef __ORBIS__
+    REQUIRE(check_fd_contract()==0);
     int pair[2];
     REQUIRE(socketpair(AF_UNIX,SOCK_STREAM,0,pair)==0);
+    REQUIRE(ps4_kit_fd_set_inheritable(pair[0],0)==0);
+    REQUIRE(fcntl(pair[0],F_GETFD,0)&FD_CLOEXEC);
     REQUIRE(ssh_socket_set_nonblocking(pair[0])==0);
-    REQUIRE(fcntl(pair[0],F_GETFL)&O_NONBLOCK);
+    REQUIRE(fcntl(pair[0],F_GETFL,0)&O_NONBLOCK);
     REQUIRE(ssh_socket_set_blocking(pair[0])==0);
-    REQUIRE((fcntl(pair[0],F_GETFL)&O_NONBLOCK)==0);
+    REQUIRE((fcntl(pair[0],F_GETFL,0)&O_NONBLOCK)==0);
     REQUIRE(close(pair[0])==0 && close(pair[1])==0);
 #endif
     ssh_free(session);
