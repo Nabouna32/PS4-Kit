@@ -22,7 +22,8 @@ class AvcSession final {
         off_t offset{-1};
         size_t bytes{};
     };
-    Block blocks[5]{};
+    Block blocks[6]{};
+    size_t cursor{};
     void* queue{};
     void* decoder{};
     size_t frame{};
@@ -124,12 +125,30 @@ public:
     AvcSession& operator=(const AvcSession&) = delete;
     ~AvcSession() { (void)close(); }
 
-    bool open(int width, int height) {
+    bool open(int width, int height, size_t inputBytes = 0) {
         if (used) return false;
         used = true;
-        if (create(width, height)) return true;
+        if (inputBytes <= 32 * mib && inputBytes % page == 0 &&
+            create(width, height) && allocate(blocks[5], inputBytes, 2)) return true;
         (void)close();
         return false;
+    }
+
+    // Aucun recyclage avant close(), même après retour de la surface associée.
+    size_t remaining() const { return handle() ? blocks[5].bytes - cursor : 0; }
+
+    [[nodiscard]] bool stage(const void* source, size_t bytes, uint64_t pts, uint64_t dts,
+                             uint64_t tag, Ps4KitVd2Input& unit) {
+        if (!source || !bytes || remaining() <= 64 || bytes > remaining() - 64)
+            return false;
+        const size_t extent = roundPage(bytes + 64);
+        auto* dst = static_cast<uint8_t*>(blocks[5].base) + cursor;
+        memmove(dst, source, bytes);
+        memset(dst + bytes, 0, extent - bytes);
+        if (!sync(dst, extent)) return false;
+        unit = {sizeof(unit), dst, bytes, pts, dts, tag};
+        cursor += extent;
+        return true;
     }
 
     // Échec irréversible : conserver les dépendances potentiellement en vol.
@@ -140,7 +159,7 @@ public:
         decoder = nullptr;
         if (queue && sceVideodec2ReleaseComputeQueue(queue)) return false;
         queue = nullptr;
-        for (int i = 4; i >= 0; --i) {
+        for (int i = 5; i >= 0; --i) {
             auto& b = blocks[i];
             if (b.base && sceKernelMunmap(b.base, b.bytes)) return false;
             if (b.offset >= 0 && sceKernelReleaseDirectMemory(b.offset, b.bytes)) return false;
