@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.78 | Dernière mise à jour : 2026-12-28 18:06 (Europe/Paris)
+> Version : 1.79 | Dernière mise à jour : 2026-12-28 18:15 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -46,6 +46,8 @@ toolchain/test-avc-sdk-compatibility.sh "$OLD_SDK" "$NEW_SDK" "$PACKAGES_ROOT" "
 ```
 
 Qualification WSL 28 décembre 2026 : export/verify et contrôle natif Kit RC0, hôte C++17 ASan/UBSan à partir des seuls en-têtes publics exportés (pas de mélange libc hôte/Orbis), deux OELF D/R avec exactement les six imports Videodec2 attendus. Refus du sens inverse de migration et de manifests manquants vérifiés. Reliaisons D/R de 16 groupes (118 OELF, sans reconstruction d'archives) : fmt, spdlog, PCRE2, TinyXML2/legacy, LZO, fstrcmp, FlatBuffers avec flatc exact, JPEG-turbo, WebP, LERC, libdeflate, LCMS2, libssh, MariaDB et libvpx. Chaque test sélectionne les archives explicites ; aucun appel matériel, aucun accès réseau SQL/SSH, aucune mesure de performances.
+
+Extension #540 : trois manifestes H/D/R SoXR 0.1.3 ajoutés au verrou AVC (96 additionnels, total 165), six OELF relinkés avec le candidat c9cef58 sans mutation. Voir le [fournisseur SoXR](integration.md#-soxr-statique-013--conversion-pcm) ; la construction reste épinglée à 1bec123. Suite de reliaisons désormais 17 groupes par profil.
 
 ### 🚧 Verrous à respecter avant nouvelle consommation
 

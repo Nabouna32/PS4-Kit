@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.21 | Dernière mise à jour : 2026-12-28 12:24 (Europe/Paris)
+> Version : 1.22 | Dernière mise à jour : 2026-12-28 18:15 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -206,6 +206,27 @@ toolchain/test-libopusenc.sh "$MODE" "$SDK" "$OUT/prefix" "$XIPH_PREFIX" "$CREAT
 PC `libopusenc` 0.3 et `opus = 1.6.1` avec `--static`. CMake `OpusEnc::opusenc` CONFIG EXACT avec `OPUSENC_OPUS_ROOT` absolue ; vérification profil, manifeste Opus exact et archive. Le numéro de série du flux Ogg peut être choisi explicitement (non cryptographique). Hôte : callbacks float et pull PCM16 sur signal de référence 440 Hz, chacun 1839 octets, 3840 échantillons relus, série1004/1005, commentaire Unicode, seek et fermeture callback exactement une fois. H/D/R C/C++/CMake 3/3 après déplacement de fermeture Opus/Ogg/Opusfile et permanent, six OELF D/R par phase, mauvais profil et mauvais fournisseur refusés. Aucun accès utilisateur, aucune exécution PS4 réelle ni validation des parcours fichier ou multiplexage arbitraire.
 
 Paquet permanent `ps4-kit-libopusenc/df6540e339ea117116cdeec2815aa3f632ca7c7e/{host,debug,release}`, 11 fichiers par profil ; manifestes H `86ba1379b4d9184a75fb7173449601fc8e018b94503af6c04881dea013615de4`, D `9a0eb93bb1ac05c8c34a93206585e947f1c4a9e7e18e83f2bd3f856acfcd0449`, R `dbfb7aab8ef45c0aaff3108cc55fe0bb9b57fe837f1bfee89dcd24adeb8077c5`. Aucun ancien fournisseur/SDK modifié.
+
+## 🎛️ SoXR statique 0.1.3 — conversion PCM
+
+[Fournisseur facultatif générique](../toolchain/build-soxr.sh), [archive SourceForge officielle](../toolchain/soxr.lock.json), dernier tag stable observé 0.1.3 (commit `945b592b70470e29f917f4de89b4281fbbd540c0`). SHA-256 de l'archive téléchargée épinglé, notices LGPL-2.1-or-later, PFFFT/FFTPACK et Ooura préservées ; aucune signature source publiée vérifiée. Respecter les obligations applicables de reliaison en statique et notices. Aucun programme, audio tiers ou wrapper libsamplerate concurrent.
+
+Profil PIC LLVM22, C99, 32/64 bits constant-rate scalaire et SIMD, variable-rate float32, FFT PFFFT et haute précision. Baseline compilée sans AVX/AVX2, AVX1 limitée aux trois objets `cr64s`, `pffft64s`, `util64s` ; [audit des instructions](../toolchain/check-soxr-simd.py) et vérification de configuration. L'[adaptation](../toolchain/soxr-0.1.3-simd-dispatch.patch) interdit à l'environnement de forcer des capacités SIMD non établies (CPU et XGETBV amont), initialise les accumulateurs et compile en C99 (les avertissements de compilation initiaux disparaissent). OpenMP, trace développeur, LSR et FFmpeg externe désactivés ; pas de fournisseur concurrent.
+
+```bash
+toolchain/build-soxr.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT"
+toolchain/package-soxr.sh "$MODE" "$OUT"
+toolchain/test-soxr.sh "$MODE" "$SDK" "$OUT/prefix" "$CREATE_FSELF"
+PKG_CONFIG_LIBDIR="$OUT/prefix/lib/pkgconfig" pkg-config --static --cflags --libs soxr
+```
+
+CMake : `find_package(soxr 0.1.3 EXACT CONFIG REQUIRED PATHS "$SOXR_PREFIX" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` et `soxr::soxr`, fermeture libm, refus profils et archive différente. SDK de construction 1bec123 épinglé ; nouvel export de construction exige une qualification distincte, sans retag.
+
+### 🧪 Qualification
+
+WSL le 28 décembre 2026 : H/D/R V2 RC0 sans avertissement de compilation, 16 objets statiques et trois AVX isolés. Hôte C/C++/CMake 3/3 deux fois (choix SIMD automatique et restriction scalaire). VHQ flux 4410→4800 échantillons, sinus diagnostic 1 kHz amplitude 0,5 : erreur centrale maximale 8,094e-10, flush complet et silence exact après clear. HQ impulsion stéréo 4800→4410 : pic index 2205, amplitude 0,8790122–0,8790123, énergie 0,8020921–0,8020923 et canal droit nul. Variable-rate 4096→2984 trames, transition ratio 1→2 sur 128 sorties, signal DC 0,25 conservé à ±0,002 hors bords, aucun clip. Deux refus CMake de profils établis. D/R six OELF par phase, H/D/R 9/9 puis répétition depuis paquets relocalisés et six reliaisons D/R distinctes avec le candidat c9cef58 (test compatible ; manifeste de construction intact).
+
+Paquet permanent `ps4-kit-soxr/f4d7eea267c793befd8c1d235a68ac3f9607b3bd/{host,debug,release}`, manifestes H `b066aa9dd7d005d38f63a7aa30464ac198f44c752af671d871c4beeb4141db83`, D `a7484b37d8dabf944e5c6454ee904fbdd0235e6424548d106256d83bd6d850b0`, R `3c2c9f42f68e1b99ec92ce610697804a3632290940645f1643d88ec21d295032`. Ni exécution PS4 réelle, ni preuve de cadence ou de prise en charge des registres AVX par Orbis ; mesurer selon le protocole permanent avant choix d'un traitement consommateur.
 
 ## 🎛️ SpeexDSP statique 1.2.1
 
