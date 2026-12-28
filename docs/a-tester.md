@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.79 | Dernière mise à jour : 2026-12-28 03:08 (Europe/Paris)
+> Version : 1.80 | Dernière mise à jour : 2026-12-28 03:15 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -37,7 +37,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **bzip2** — Préparer les [sondes C et C++](sdk-llvm22.md), lancer en Debug/Release. Attendre 0 pour compression/décompression buffer, streaming concaténé, refus CRC/troncature/capacité/allocation et stdio sur fichier synthétique temporaire autorisé. Relever erreurs, durée et ressources.
 - [ ] ⚪ **libxslt / EXSLT** — Préparer le [témoin XSLT](sdk-llvm22.md#-libxslt-statique-1145--exslt-0825) C/C++ D/R avec style synthétique local et le fournisseur XML/zlib 1.4 exact pour le profil #408. Attendre code 0 : deux transformations Unicode/tri/math:max identiques, droit de lecture absent explicitement refusé puis fichier style autorisé. Aucun réseau ni écriture de fichier de sortie ; consigner les erreurs.
 - [ ] ⚪ **Exiv2** — Préparer le [témoin métadonnées images](sdk-llvm22.md#-exiv2-statique-0289) D/R sur trois mires originales TIFF/PNG/JXL, EXIF 2×2 orientation1, commentaire PNG zTXt, Exif JXL brob et conversion Latin1→UTF8 exacts, code 0. Noter version, temps et résultat.
-- [ ] ⚪ **Exiv2 riche** — Préparer le [témoin XMP/vidéo](sdk-llvm22.md#-profil-riche-xmp-et-métadonnées-vidéo) D/R : conserver les trois images, vérifier aller-retour trois champs XMP Unicode, MP4/WebM/AVI 64×48 et durées 1000/1000/999 ms, ASF durée seule 10000000 (100 ns), code 0. Noter version, temps et résultat ; dimensions ASF non qualifiées #480.
+- [ ] ⚪ **Exiv2 riche** — Préparer le [témoin XMP/vidéo](sdk-llvm22.md#-profil-riche-xmp-et-métadonnées-vidéo) D/R : conserver les trois images, vérifier aller-retour trois champs XMP Unicode, MP4/WebM/AVI 64×48 et durées 1000/1000/999 ms, avec paquet #480 ASF vidéo seule 64×48, durée10000000 (100 ns), codec wmv2 sans audio ; ASF vidéo+flux silencieux 64×48, durée10430000, vidéo wmv2 et audio Windows Media Audio V8 distincts, code 0. Noter version, temps et résultat ; ancien profil #440 préservé.
 - [ ] ⚪ **TagLib** — Préparer le [témoin métadonnées C/C++](sdk-llvm22.md#-taglib-statique-232) avec trois fichiers silencieux synthétiques WAV/FLAC/MP3 dédiés, jamais une donnée utilisateur. Attendre écriture Unicode/piste, propriétés audio et PCM intacts, titre ID3v2.4 compressé exact. Noter version, profil, temps et résultat ; candidat correction outil OELF Debug #437 à qualifier dans le consommateur avant validation réelle.
 - [ ] ⚪ **Little CMS** — Lancer le [témoin ICC](sdk-llvm22.md#-little-cms-statique-220-icc) profils mémoire et six couleurs RGB/Lab/RGB, erreur ≤2 ; MLU trois langues BMP/non-BMP, sérialisation, référence partagée/suffixe et duplication ; vérifier ABI wchar16 et code 0. Aucun essai console/écran.
 - [ ] ⚪ **libplist** — Lancer le [témoin plist](sdk-llvm22.md#-libplist-statique-291) XML/binaire/JSON/OpenStep, C++ copie et sérialisation, Unicode et dictionnaire ; code 0 attendu et échec RNG visible si indisponible, noter version/résultat. Non testé sur console.

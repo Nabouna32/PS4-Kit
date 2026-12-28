@@ -34,6 +34,7 @@ if [ "$feature" = rich ]; then
     xmp_license=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["xmpsdk_license_sha256"])' "$toolchain/exiv2.lock.json")
     printf '%s  %s\n' "$xmp_license" "$src/doc/COPYING-XMPSDK" | sha256sum -c -
     patch --fuzz=0 -p1 -d "$src" < "$toolchain/exiv2-0.28.9-rich.patch"
+    patch --fuzz=0 -p1 -d "$src" < "$toolchain/exiv2-0.28.9-asf-metadata.patch"
 fi
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
