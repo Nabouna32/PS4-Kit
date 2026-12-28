@@ -26,8 +26,10 @@ int main(int argc,char** argv)
     static constexpr char data[]="PS4 Kit fmt original\n";
     {
         fmt::file file(argv[1],fmt::file::RDWR|fmt::file::CREATE|fmt::file::TRUNC|O_CLOEXEC|O_NONBLOCK);
-        REQUIRE((fcntl(file.descriptor(),F_GETFD,0)&FD_CLOEXEC)!=0);
-        REQUIRE((fcntl(file.descriptor(),F_GETFL,0)&O_NONBLOCK)!=0);
+        const int fdflags=fcntl(file.descriptor(),F_GETFD,0);
+        const int statusflags=fcntl(file.descriptor(),F_GETFL,0);
+        REQUIRE(fdflags>=0 && (fdflags&FD_CLOEXEC)!=0);
+        REQUIRE(statusflags>=0 && (statusflags&O_NONBLOCK)!=0);
         REQUIRE(file.write(data,sizeof(data)-1)==sizeof(data)-1 && file.size()==sizeof(data)-1);
     }
     {
