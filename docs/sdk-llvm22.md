@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.70 | Dernière mise à jour : 2026-12-28 04:21 (Europe/Paris)
+> Version : 1.71 | Dernière mise à jour : 2026-12-28 04:43 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -903,6 +903,20 @@ if [ "$MODE" = host ]; then zlib_args+=("$ZLIB_PREFIX"); fi
 Cible ZLIB_PREFIX=$SDK, hôte fournisseur zlib1.4 exact (manifeste 12b4f40f8f69d10a7918c72d42a4e028ecb4332d43d3ad20eb9c6033052b482b, six fichiers, copie permanente identique #402). PC libjpeg et libturbojpeg exacts 3.2.2 ; seulement libturbojpeg Requires.private zlib=1.4. CMake : LIBJPEG_TURBO_ZLIB_LIBRARY et LIBJPEG_TURBO_ZLIB_HEADER_DIR absolus ; find_package(libjpeg-turbo 3.2.2 EXACT CONFIG REQUIRED PATHS prefix NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH), cibles libjpeg-turbo::jpeg-static et libjpeg-turbo::turbojpeg-static. Mauvais profil/dépendance et fournisseur concurrent refusés.
 
 H/D/R cinq sondes (C/C++/CMake mixtes, JPEG seul, TurboJPEG seul) initiales, relocalisées et permanentes RC0. Hôte dispatch par défaut, scalaire et SSE2 restrictif : JPEG Huffman/arithmetic gris écart≤2 et TurboJPEG RGB 4:4:4 écart≤5, lossless 8/12/16 330/421/514 octets de JPEG et pixels exacts, PNG RGB original fichier temporaire choisi explicitement SHA c88c71db597432bb86efb1f02b64f25fd3a920b545c8b3b1b0b353c5eabb530d identique. Hôte fermeture relocalisée zlib + JPEG et depuis deux préfixes permanents ; dix OELF D/R par étape (segments et section dynamique contrôlées), archives réellement choisies, absence de zlib dupliqué. Aucun test PS4 réel ni test d'exploitation. Préfixes immuables 7613fef SDK1bec123, 32 fichiers chaque : H 522d296bf0476bde9cca3da1fd694debefefc1224bd352f1cf7ac6001a36a4ba, D 9b1e25a090cdfa7b778e32acb762dcaef521a597165212f6f7f281c771de3e51, R e96e2848d50e56d2c4f07266f47ff03d81d87b7c45c883e653d1c2d93de5935f.
+
+## 🖼️ WebP statique 1.6.0 — image, animation et SharpYUV
+
+[Source officielle WebP 1.6.0](https://storage.googleapis.com/downloads.webmproject.org/releases/webp/index.html), SHA256 e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564, signature GPG VALIDSIG 6B0E6B70976DE303EDF2F601F9C3D6BDB8232B5D (clé WebP release via keyserver, empreinte corroborée historique packaging, confiance locale non certifiée). COPYING BSD, PATENTS et AUTHORS conservés. Profil PIC, encode/decode, near-lossless et couleurs16, mux/demux/animation, SharpYUV séparé (aucune duplication), SIMD SSE2/SSE4.1/AVX2 dispatch runtime et threads compilés dans les trois modes. Aucune présomption AVX2/Jaguar, utilisation réelle des primitives ou performance console. Pas d'outil/extras/image provider système, OpenGL explicitement hors profil, pas d'essai de vulnérabilité.
+
+```bash
+./toolchain/build-libwebp.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
+./toolchain/package-libwebp.sh "$MODE" "$OUTPUT"
+./toolchain/test-libwebp.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+```
+
+PC libwebp, libwebpdecoder, libwebpdemux, libwebpmux, libsharpyuv exacts 1.6.0, transitive versions fermées. CMake find_package(WebP 1.6.0 EXACT CONFIG REQUIRED PATHS prefix NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH) : WebP::webp, WebP::webpdecoder (alternative decode-only, ne pas lier en plus du codec complet), WebP::webpdemux, WebP::webpmux (alias du nom upstream WebP::libwebpmux), WebP::sharpyuv. Valeur WebP_LIBRARIES = WebP::webp ; les autres capacités se choisissent explicitement, pas de liste d'archives nues. SharpYUV utilise réellement pthread_mutex_lock ; export CMake et PC corrigé pour déclarer Threads::Threads / -pthread même si glibc l'expose implicitement. Mauvais profil et fournisseur concurrent refusés.
+
+H/D/R sept sondes C/C++/CMake (codec complet, decoder et SharpYUV autonomes) initiales, relocalisées et permanentes RC0. Hôte : mire originale 2x2 WebP 62 octets SHA22d551634b18aa9c6ff2b19e2e8a586054988b622efa115fc8a7068f8d8da74c, RGBA 32×24 lossless pixels/alpha exacts et lossy écart≤10, SharpYUV gris 128±1, XMP synthétique roundtrip, animation deux frames exactes 100/250 ms, loop3 et reset/rejeu. Threads configurés dans les API ; leur activité effective sur ces petites mires et la performance ne sont pas attestées. Quatorze OELF D/R par phase (segments et section dynamique contrôlées) et fermeture archive exacte sans decoder dupliqué. Aucun test PS4 réel ni test adversarial. Préfixes immuables f099fb8 SDK1bec123, 29 fichiers chacun H ca86a5d08f17d19e4dd1caba25c0ee70f94aeed837a46f8c8ed8b2cc86916e87, D f51b47989aafe51067c791c5d7ef26aaffa6a161b641945e88e74e055560ea8d, R 0958397cf0376e5e0d3dfd6ee4fe376a8184d536ed47441aff9d19a7d999c722.
 
 ## 🎧 TagLib statique 2.3.2
 
