@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.68 | Dernière mise à jour : 2026-12-28 01:00 (Europe/Paris)
+> Version : 1.69 | Dernière mise à jour : 2026-12-28 01:06 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [LZ4 1.12.0](docs/sdk-llvm22.md#-lz4-statique-1120) : compression statique blocs/HC/dictionnaire/frames, API et fermeture D/R qualifiées.
 - [libarchive 3.8.12](docs/sdk-llvm22.md#-libarchive-statique-3812-archives-en-lecture) : archives mémoire/fichier explicite, compression et XAR XML/SHA256, aucun filtre externe, fermeture statique relocalisée.
 - [nlohmann/json 3.12.0](docs/sdk-llvm22.md#-nlohmannjson-3120-en-têtes-c) : paquet C++ d'en-têtes générique, formats JSON et binaires, exceptions et liaison Orbis qualifiées.
 - [libass 0.17.5](docs/sdk-llvm22.md#-libass-statique-0175--rendu-ass-riche) : rendu ASS Unicode avec pile typographique riche, ASM et segmentation vérifiés, fermeture statique relocalisée.
