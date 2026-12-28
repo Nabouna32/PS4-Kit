@@ -1,0 +1,9 @@
+{
+  "version": "4.3.1",
+  "commit": "41fcb1e42c45a57316f532b9dd775454966d5e6f",
+  "url": "https://codeload.github.com/Esri/lerc/tar.gz/41fcb1e42c45a57316f532b9dd775454966d5e6f",
+  "sha256": "5a7152f615ef45f776d2e6390a4570ac9b7f92a98c9de6e4f151ab542e870531",
+  "license_sha256": "77a8b761727c75e2167b15bfdf61b2c0bcf8792271228bebe80779106ad00671",
+  "notice_sha256": "f222a70d24e261b9b4b238df4fe9132e669d7776f137753c6cbbc5be4701124d",
+  "sdk_manifest_sha256": "b2f48b4a4f3d4b1f959f5aca2445924d5a06b8fe0ce699a944384095112b52c1"
+}
