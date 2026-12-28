@@ -39,19 +39,8 @@ printf '%s\n' "$mode" > "$prefix/share/mariadb-profile"
 sha256sum "$openssl/share/openssl-artifacts.sha256" | cut -d' ' -f1 > "$prefix/share/mariadb-openssl.sha256"
 sha256sum "$zstd/share/zstd-artifacts.sha256" | cut -d' ' -f1 > "$prefix/share/mariadb-zstd.sha256"
 cp "$out/zlib-identity" "$prefix/share/mariadb-zlib.identity"
-cat > "$prefix/lib/pkgconfig/libmariadb.pc" <<'PC'
-prefix=${pcfiledir}/../..
-libdir=${prefix}/lib
-includedir=${prefix}/include/mariadb
-Name: libmariadb
-Description: MariaDB Connector/C static client
-Version: 3.4.12
-Libs: -L${libdir} -lmariadb
-Cflags: -I${includedir}
-Requires.private: openssl = 3.5.10, zlib = 1.4, libzstd = 1.6.0
-PC
-if [ "$mode" = host ]; then echo 'Libs.private: -pthread -lm -ldl' >> "$prefix/lib/pkgconfig/libmariadb.pc"; else echo 'Libs.private: -pthread -lm -lSceNet' >> "$prefix/lib/pkgconfig/libmariadb.pc"; fi
-cp "$toolchain/MariaDBConfig.cmake" "$prefix/lib/cmake/MariaDB/"
+source "$toolchain/mariadb-package-metadata.sh"
+mariadb_write_metadata "$mode" "$prefix"
 cat > "$out/version.cmake" <<CMAKE
 include(CMakePackageConfigHelpers)
 write_basic_package_version_file("$prefix/lib/cmake/MariaDB/MariaDBConfigVersion.cmake" VERSION 3.4.12 COMPATIBILITY ExactVersion)
