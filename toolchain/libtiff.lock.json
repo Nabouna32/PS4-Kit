@@ -1,0 +1,16 @@
+{
+  "version": "4.7.2",
+  "url": "https://download.osgeo.org/libtiff/tiff-4.7.2.tar.xz",
+  "sha256": "4996f0c4f93094719b1ca5c6279b20e588773ba8a247533e486416fb662ddb88",
+  "signature_sha256": "cc5ca256639eb151041dcae3a4359ec105111f8c610123c9f96fefc456c4c0df",
+  "signature_fingerprint": "B1FA7D81EEB8E66399178B9733EBBFC47B3DD87D",
+  "license_sha256": "0e27c2382d7b8147972bbb746e04059a1152c8d0fda9d03ef1399d1a433c4ade",
+  "sdk_manifest_sha256": "b2f48b4a4f3d4b1f959f5aca2445924d5a06b8fe0ce699a944384095112b52c1",
+  "providers": {
+    "xz": {"version": "5.8.5", "host": "9fb2e6c206a39f13fb3e22ad5cb01e229c0d5a1ec33c9c2e33775f626f06d774", "debug": "3d4e1bd94560bac848f259370f86635b3cab59009b9437cefd035cd9f588a4e8", "release": "0da634cb1f8928e675ba446700295329c3e944d4e525a7b223df686c77d8a3f4"},
+    "zstd": {"version": "1.6.0", "host": "54db220bacc5f74e7a84a2688362d8ef9da80ba3a80098a2ce7c9552c783c6d6", "debug": "c7535b7d09a1154bfe71a613eef713b9e3a9c10a124906696b5bdbd7e6aeb71f", "release": "5e437b167a3b23af4e9043cefb9650c65132042e7b02733e2a3814e0079f2423"},
+    "libjpeg-turbo": {"version": "3.2.2", "host": "522d296bf0476bde9cca3da1fd694debefefc1224bd352f1cf7ac6001a36a4ba", "debug": "9b1e25a090cdfa7b778e32acb762dcaef521a597165212f6f7f281c771de3e51", "release": "e96e2848d50e56d2c4f07266f47ff03d81d87b7c45c883e653d1c2d93de5935f"},
+    "libwebp": {"version": "1.6.0", "host": "ca86a5d08f17d19e4dd1caba25c0ee70f94aeed837a46f8c8ed8b2cc86916e87", "debug": "f51b47989aafe51067c791c5d7ef26aaffa6a161b641945e88e74e055560ea8d", "release": "0958397cf0376e5e0d3dfd6ee4fe376a8184d536ed47441aff9d19a7d999c722"}
+  },
+  "provenance": "Official OSGeo source and detached signature valid; fingerprint and source/licence SHA verified against Buildroot official hash file. Keyserver trust not locally certified. XZ/Zstd SDK compatibility attested by #477."
+}
