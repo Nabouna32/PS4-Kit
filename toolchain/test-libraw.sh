@@ -68,6 +68,23 @@ cmake -S "$tmp/consumer" -B "$tmp/build" -G Ninja "${args[@]}" -DRAW_PREFIX="$pr
 cmake --build "$tmp/build" >"$tmp/cmake.trace" 2>&1 || { cat "$tmp/cmake.trace" >&2; exit 1; }
 check "$tmp/cmake.trace" "$tmp/build/probe"
 if [ "$mode" = host ]; then
+ cat >"$tmp/thread.cpp" <<'CPP'
+#include <thread>
+#define main raw_probe
+#include "test-libraw.c"
+#undef main
+int main(int argc, char **argv)
+{
+    int first = -1, second = -1;
+    std::thread a([&] { first = raw_probe(argc, argv); });
+    std::thread b([&] { second = raw_probe(argc, argv); });
+    a.join();
+    b.join();
+    return first ? first : second;
+}
+CPP
+ "$cxx" -std=c++17 -Wall -Wextra -Werror -I"$toolchain" "${cflags[@]}" "$tmp/thread.cpp" "${libs[@]}" -o "$tmp/two-contexts"
+ timeout 30 "$tmp/two-contexts" "$dng"
  "$cc" -std=c17 -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer "${cflags[@]}" "$toolchain/test-libraw.c" "${libs[@]}" -o "$tmp/positive-sanitized"
  ASAN_OPTIONS=detect_leaks=1 timeout 30 "$tmp/positive-sanitized" "$dng"
 fi

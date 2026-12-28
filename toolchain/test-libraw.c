@@ -44,7 +44,11 @@ int main(int argc, char **argv)
             image->data_size == 64u * 64u * 3u) {
             unsigned sum = 0;
             for (unsigned i = 0; i < image->data_size; ++i) sum += image->data[i];
+#ifndef __ORBIS__
+            if (sum == 1717806u) {
+#else
             if (sum) {
+#endif
                 printf("LibRaw %s : DNG 64x64 CFA, RGB 8 bits (%u) PASS\n",
                        libraw_version(), sum);
                 rc = 0;
