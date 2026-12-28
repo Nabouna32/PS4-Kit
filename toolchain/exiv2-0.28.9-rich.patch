@@ -74,3 +74,28 @@
 -    const XML_Size errcolnum = XML_GetCurrentColumnNumber(parser_);
 +    const uint64_t errlinenum = XML_GetCurrentLineNumber64(parser_);
 +    const uint64_t errcolnum = XML_GetCurrentColumnNumber64(parser_);
+--- a/src/matroskavideo.cpp
++++ b/src/matroskavideo.cpp
+@@ -691,0 +692,10 @@
++  // Les entiers EBML ont une largeur de 0 à 8 octets, en grand-boutiste.
++  // Aligner à droite pour les lecteurs 64 bits sans modifier chaînes ou flottants.
++  byte integer[8]{};
++  const bool integral = tag->_type == InternalField || tag->_type == Integer ||
++                        tag->_type == UInteger || tag->_type == Boolean ||
++                        (tag->_type == Date && tag->_id == TimecodeScale);
++  if (integral) {
++    Internal::enforce(size <= sizeof(integer), ErrorCode::kerCorruptedMetadata);
++    std::copy_n(buf2.data(), size, integer + sizeof(integer) - size);
++  }
+@@ -694 +704 @@
+-      decodeInternalTags(tag, buf2.data());
++      decodeInternalTags(tag, integer);
+@@ -702 +712 @@
+-      decodeIntegerTags(tag, buf2.data());
++      decodeIntegerTags(tag, integer);
+@@ -705 +715 @@
+-      decodeBooleanTags(tag, buf2.data());
++      decodeBooleanTags(tag, integer);
+@@ -708 +718 @@
+-      decodeDateTags(tag, buf2.data(), size);
++      decodeDateTags(tag, integral ? integer : buf2.data(), size);
