@@ -78,5 +78,26 @@ int main(void)
     }
     CHECK(peak_at==2205 && peak>0.5 && peak<1.01 && energy>0.1 && energy<2.0);
     printf("SoXR HQ stereo impulsion : 4800->4410, peak %zu %.7g, energie %.7g; canal droit nul\n",peak_at,peak,energy);
+    quality=soxr_quality_spec(SOXR_HQ,SOXR_VR);
+    io=soxr_io_spec(SOXR_FLOAT64_I,SOXR_FLOAT64_I);
+    s=soxr_create(2,1,1,&error,&io,&quality,&runtime);
+    CHECK(s && !error && !soxr_set_io_ratio(s,1.0,0));
+    for(size_t i=0;i<4096;++i) input[i]=0.25;
+    size_t first=0, second=0, n=0, consumed=0;
+    CHECK(!soxr_process(s,input,2048,&consumed,output,OUT,&first) && consumed==2048);
+    CHECK(!soxr_set_io_ratio(s,2.0,128));
+    CHECK(!soxr_process(s,input+2048,2048,&consumed,output+first,OUT-first,&second) && consumed==2048);
+    made=first+second;
+    do {
+        CHECK(made<OUT && !soxr_process(s,NULL,0,NULL,output+made,OUT-made,&n));
+        made+=n;
+    } while(n);
+    CHECK(made>=2800 && made<=3300 && *soxr_num_clips(s)==0);
+    for(size_t i=0;i<made;++i) {
+        CHECK(isfinite(output[i]));
+        if(i>256 && i+256<made) CHECK(fabs(output[i]-0.25)<0.002);
+    }
+    printf("SoXR VR %s : transition ratio 1->2, 4096->%zu, DC conserve\n",soxr_engine(s),made);
+    soxr_delete(s);
     return 0;
 }
