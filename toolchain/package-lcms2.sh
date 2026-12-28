@@ -6,7 +6,7 @@ mode=$1 out=$(realpath -e "$2") prefix=$2/prefix
 toolchain=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$prefix/share/licenses/lcms2"
 cp "$out/lcms2-2.20/LICENSE" "$prefix/share/licenses/lcms2/"
-cp "$toolchain/lcms2.lock.json" "$toolchain/lcms2-2.20-portable.patch" "$prefix/share/"
+cp "$toolchain/lcms2.lock.json" "$toolchain/lcms2-2.20-portable.patch" "$toolchain/lcms2-2.20-utf16-decode.patch" "$prefix/share/"
 printf '%s\n' "$mode" > "$prefix/share/lcms2-profile"
 mv "$prefix/lib/cmake/lcms2/lcms2-config.cmake" "$prefix/lib/cmake/lcms2/lcms2-config-upstream.cmake"
 cp "$toolchain/lcms2-config.cmake" "$prefix/lib/cmake/lcms2/"
