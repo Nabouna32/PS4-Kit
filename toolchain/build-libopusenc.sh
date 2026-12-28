@@ -28,6 +28,8 @@ case "$mode" in
  if [ "$mode" = debug ]; then export CFLAGS="-g -O2 -fPIC"; else export CFLAGS="-O2 -fPIC"; fi;;
  *) exit 2;;
 esac
+# Conserver les assertions et leur diagnostic, sans chemin de build dans __FILE__.
+export CFLAGS="$CFLAGS -fmacro-prefix-map=$src=libopusenc-$version"
 mkdir "$out/build"
 (
  cd "$out/build"
