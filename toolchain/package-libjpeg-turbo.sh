@@ -32,7 +32,7 @@ cp "$toolchain/libjpeg-turboConfig.cmake" "$prefix/lib/cmake/libjpeg-turbo/"
 printf '%s\n' "$mode" >"$prefix/share/libjpeg-turbo-profile"
 printf '%s\n' 'libjpeg-turbo 3.2.2 static PIC v6b API/ABI, TurboJPEG and NASM x86_64 runtime dispatch, arithmetic/8/12/16 sample support; private namespaced libspng, exact external zlib1.4, no CLI.' >"$prefix/share/libjpeg-turbo-build-contract"
 for pc in "$prefix"/lib/pkgconfig/lib{jpeg,turbojpeg}.pc; do
- sed -i 's|^prefix=.*$|prefix=${pcfiledir}/../..|;s/^Requires.private: zlib$/Requires.private: zlib = 1.4/' "$pc"
+ sed -i 's|^prefix=.*$|prefix=${pcfiledir}/../..|;s|^exec_prefix=.*$|exec_prefix=${prefix}|;s|^libdir=.*$|libdir=${prefix}/lib|;s|^includedir=.*$|includedir=${prefix}/include|;s/^Requires.private: zlib$/Requires.private: zlib = 1.4/;/^Libs[.]private:/d' "$pc"
  printf '%s\n' 'Libs.private: -lm' >>"$pc"
 done
 test -z "$(grep -rlF "$out" "$prefix/lib/pkgconfig" "$prefix/lib/cmake" || true)"
