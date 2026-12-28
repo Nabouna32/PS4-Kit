@@ -28,14 +28,14 @@
  case $host_os in
       aix*)
         ## Don't use AIX driver until starts to really work
-@@ -19404,6 +19406,7 @@
-   e) have_diskarbitration_framework=no ;;
+@@ -19579,6 +19581,7 @@
+ printf '%s\n' "$as_me: WARNING: Will use generic support." >&2;}
+ 	;;
  esac
- fi
 +fi
- rm -f core conftest.err conftest.$ac_objext conftest.beam \
-     conftest$ac_exeext conftest.$ac_ext
- 	 LIBS="$ac_save_LIBS"
+ 
+ 
+ 
 --- a/lib/driver/_cdio_stdio.c
 +++ b/lib/driver/_cdio_stdio.c
 @@ -40,6 +40,7 @@
