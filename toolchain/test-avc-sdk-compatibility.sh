@@ -66,4 +66,5 @@ run_test libdeflate "$deflate" "$fself"
 run_test lcms2 "$(prefix lcms2)" "$fself"
 run_test libssh "$(prefix libssh)" "$ssl" "$sdk" "$fself"
 run_test mariadb "$(prefix mariadb)" "$ssl" "$sdk" "$zstd" "$fself"
+run_test libvpx "$(prefix libvpx)" "$fself"
 # TIFF et autres recettes verrouillees a 1bec123 : requalification distincte.

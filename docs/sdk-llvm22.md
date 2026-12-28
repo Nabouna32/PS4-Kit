@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.77 | Dernière mise à jour : 2026-12-28 05:39 (Europe/Paris)
+> Version : 1.78 | Dernière mise à jour : 2026-12-28 18:06 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -31,6 +31,30 @@ Extension #481 : deux manifestes libplist 2.9.1 e90d2ec (D 58ca2313418ae4a016719
 
 Extension #518 : six manifestes de libarchive3.8.12 core bd4b102, profil LZ4 edd90d0 et fournisseur LZ4 1.12.0 9ba81d4 (D/R) ajoutés sans modifier les 63 identités précédentes. Audit DWARF Debug : 179 références chacune libarchive core/LZ4 et 11 pour LZ4, aucune non résolue, aucune utilisation des macros WCHAR/WINT concernées dans les sources/en-têtes référencés hors l'en-tête SDK modifié (référencé par libarchive). Les sources libarchive/LZ4 auditées ne contiennent aucun de ces tokens. Le delta SDK précis et les 69 manifestes ont été vérifiés, reliaisons C/C++/CMake 3/3 par profil pour chacun des trois fournisseurs, 18 OELF D/R contrôlés avec SDK1bec123 et fermeture exacte. L'option `--archives-only` de la suite ci-dessus limite les reliaisons aux trois fournisseurs, tout en vérifiant les 69 manifestes ; la suite complète comprend désormais 33 groupes par profil, les autres preuves restent celles précédemment établies. Aucun retag, aucune mutation des anciens artefacts, aucun test PS4 réel ni extraction.
 
+
+## 🧩 Export additif session AVC et compatibilité bornée
+
+Le candidat local c9cef58 issu de #538 exporte l'en-tête commun `include/ps4-kit/avc_session.hpp` des PR #525/#527. Export construit depuis le commit `c9cef5830c3964ee069d00f94a200c07f5db5f39`, manifeste SHA-256 `3c7613403c28191cb3048b694ef16b672512e534385aa51474cf69486c1eeac9`. Référence intacte 1bec123, manifeste `b2f48b4a4f3d4b1f959f5aca2445924d5a06b8fe0ce699a944384095112b52c1`. Comparaison exhaustive : 2926 fichiers identiques, un en-tête ajouté (SHA-256 `f6e2af4f0caae11d1fad250f43decc0e2040bb8fc1abe534c5baed1b006b518e`), zéro retrait/changement ; seule métadonnée modifiée : kit_commit. Toutes les archives, 19 Mesa, runtime, ABI et pilotes inchangés. Aucun retag, aucune mutation du précédent export ; le nouvel export reste un candidat local.
+
+Le [verrou AVC](../toolchain/avc-sdk-compatibility.json) épingle ces deux manifestes et la qualification wchar antérieure (69 manifestes D/R et communs), plus 93 manifestes H/D/R de fournisseurs récents (dont XML, fmt/spdlog, PCRE2, image, audio, vidéo et SQL). [Vérifier le delta et les fichiers](../toolchain/verify-avc-sdk-compatibility.py) :
+
+```bash
+python3 -B toolchain/verify-avc-sdk-compatibility.py "$OLD_SDK" "$NEW_SDK" "$PACKAGES_ROOT"
+toolchain/test-avc-sdk-compatibility.sh "$OLD_SDK" "$NEW_SDK" "$PACKAGES_ROOT" "$CREATE_FSELF" session
+toolchain/test-avc-sdk-compatibility.sh "$OLD_SDK" "$NEW_SDK" "$PACKAGES_ROOT" "$CREATE_FSELF" debug
+toolchain/test-avc-sdk-compatibility.sh "$OLD_SDK" "$NEW_SDK" "$PACKAGES_ROOT" "$CREATE_FSELF" release
+```
+
+Qualification WSL 28 décembre 2026 : export/verify et contrôle natif Kit RC0, hôte C++17 ASan/UBSan à partir des seuls en-têtes publics exportés (pas de mélange libc hôte/Orbis), deux OELF D/R avec exactement les six imports Videodec2 attendus. Refus du sens inverse de migration et de manifests manquants vérifiés. Reliaisons D/R de 16 groupes (118 OELF, sans reconstruction d'archives) : fmt, spdlog, PCRE2, TinyXML2/legacy, LZO, fstrcmp, FlatBuffers avec flatc exact, JPEG-turbo, WebP, LERC, libdeflate, LCMS2, libssh, MariaDB et libvpx. Chaque test sélectionne les archives explicites ; aucun appel matériel, aucun accès réseau SQL/SSH, aucune mesure de performances.
+
+### 🚧 Verrous à respecter avant nouvelle consommation
+
+L'attestation additive établit l'identité des interfaces et archives antérieures, **pas** la qualification d'un paquet non listé ni l'autorisation de passer outre un verrou de recette.
+
+- **Reliaisons acceptées** : les 16 groupes ci-dessus ont réellement passé les témoins canoniques sur c9cef58 ; les paquets conservent leurs identités d'origine. Le consommateur doit encore reconfigurer, recompiler et vérifier son produit complet sur le nouvel export.
+- **Verrou SDK de test** : TIFF core/riche refuse le nouveau manifeste et n'a pas été relinké. CPython, Xiph, libopusenc (fermeture Xiph), libaom, WavPack, mpg123 et SpeexDSP exigent également le manifeste 1bec123 dans leurs tests/identités. Ils restent intacts et non requalifiés pour c9cef58. Actualiser le contrat par un lot dédié, attestant explicitement la nouvelle combinaison ou reconstruisant un paquet distinct ; ne pas modifier les paquets ni contourner leur refus.
+- **Verrou SDK de construction** : les recettes LERC, libdeflate, libvpx et MariaDB ont encore une source de construction liée à 1bec123 bien que leurs archives existantes aient été relinkées avec succès. Une nouvelle construction sur c9cef58 exige une requalification de son verrou. Les autres paquets dont seuls les manifestes ont été contrôlés nécessitent les tests pertinents des consommateurs.
+- Les restrictions #357 (FD Orbis) et [essais AVC](videodec2.md) restent indépendantes de cette preuve. Aucun SDK consommateur n'est promu par ce lot.
 
 ## 📦 Interfaces OpenOrbis
 

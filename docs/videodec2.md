@@ -1,6 +1,6 @@
 # 🎞️ Videodec2 AVC pour Orbis
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-28 11:30 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-28 18:06 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -44,7 +44,7 @@ Les contrôles locaux couvrent le lien et la copie. Ils ne prouvent ni lecture p
 
 ## 🎬 Session C++17 optionnelle
 
-Après chargement du module, inclure `<ps4-kit/avc_session.hpp>` et utiliser
+Le [candidat exporté et qualifié](sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) contient désormais l'en-tête commun ; il ne remplace pas automatiquement un SDK consommé. La preuve hors console ne valide pas la session en lecture réelle.\n\nAprès chargement du module, inclure `<ps4-kit/avc_session.hpp>` et utiliser
 une instance de `ps4kit::AvcSession` par séquence progressive AVC 8 bits,
 quatre références au maximum. Le client valide le SPS et les dimensions avant
 `open(width, height)`. Largeur multiple de 16, hauteur paire, jusqu’à 1920 × 1080.

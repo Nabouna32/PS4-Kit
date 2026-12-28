@@ -1,11 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.99 | Dernière mise à jour : 2026-12-28 17:53 (Europe/Paris)
+> Version : 1.100 | Dernière mise à jour : 2026-12-28 18:06 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
-- [MariaDB Connector/C 3.4.12](docs/network-contract.md#-mariadb-connectorc-statique-3412--client-sql) : client SQL statique OpenSSL/zlib/Zstd exacts, plugins statiques et garde FD, API locale et H/D/R relocalisés ; aucune connexion SQL réussie ni test console.
+- [Export session AVC](docs/sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) : candidat c9cef58 additif, 2926 fichiers inchangés, 162 manifestes intègres, H/D/R session et 16 groupes relink D/R ; aucun SDK consommateur promu.\n- [MariaDB Connector/C 3.4.12](docs/network-contract.md#-mariadb-connectorc-statique-3412--client-sql) : client SQL statique OpenSSL/zlib/Zstd exacts, plugins statiques et garde FD, API locale et H/D/R relocalisés ; aucune connexion SQL réussie ni test console.
 - [libaom 3.15.3](docs/video-codecs.md#-libaom-statique-3153--av1) : encodeur/décodeur AV1 statique 8/10/12 bits, H/D/R et fermeture relocalisées, mires originales et audit statique pile ; aucun test sur console.
 - [SpeexDSP 1.2.1](docs/integration.md#-speexdsp-statique-121) : DSP statique float/SSE, rééchantillonnage float/PCM16, prétraitement, écho et jitter sur mires originales, H/D/R relocalisés.
 - [WavPack 5.9.0](docs/integration.md#-wavpack-statique-590) : encodeur/décodeur PCM24 et DSD natif, threads/ASM/legacy compilés, PCM et DSD exacts hôte, seek et refus entrée invalide, H/D/R relocalisés.
