@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.30 | Dernière mise à jour : 2026-12-28 05:36 (Europe/Paris)
+> Version : 1.31 | Dernière mise à jour : 2026-12-28 20:26 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
@@ -15,7 +15,7 @@ Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique
 | Socle et outils | Runtime C/C++, fils d'exécution, fichiers, compilateurs, CMake, Mesa/EGL/VideoOut | [Export et intégration](sdk-llvm22.md), [capacités natives](capacites-orbis.md) ; l'exécution matérielle reste distincte. |
 | Vidéo | FFmpeg générique (profil local, profils historiques distincts), dav1d AV1 logiciel et surfaces vidéo | [Codecs et limites](video-codecs.md) ; pas de décodage matériel généralisé ni de performance console déclarés. |
 | Audio | Primitives audio, fournisseurs Ogg/Vorbis/Opus/Opusfile local/FLAC C-C++ et SDL2_mixer | [Audio](audio.md), [pile Xiph](integration.md#-audio-xiph-statique-hdr) ; encode/décode hôte sur signal original, liaisons D/R, pas de rendu audio réel. |
-| Images et typographie | SDL2_image, PNG/JPEG/WebP/TIFF riche, transformations ICC ; FreeType/HarfBuzz/Fontconfig riches, FriBidi/libunibreak/libass | [Images](images.md), [fournisseurs](sdk-llvm22.md) ; codecs raster et rendu texte qualifiés hors console, limites par profil. |
+| Images et typographie | SDL2_image, PNG/JPEG/WebP/TIFF riche, AVIF et RAW/DNG (fournisseurs), transformations ICC ; FreeType/HarfBuzz/Fontconfig riches, FriBidi/libunibreak/libass | [Images](images.md), [fournisseurs](sdk-llvm22.md) ; codecs raster et rendu texte qualifiés hors console, limites par profil. |
 | Métadonnées | TagLib audio et Exiv2 riche EXIF/XMP/vidéo | [Fournisseurs](sdk-llvm22.md) ; propriétés et métadonnées sur mires originales, ne démontrent pas le décodage multimédia. |
 | Disques et médias | ISO/UDF (libcdio, libudfread), DVDRead/DVDNav et filesystem virtuel, libbluray | [Lecteurs et preuves](video-codecs.md) ; lecture DVD-Video/BDMV synthétique hors console, ni lecteur physique ni menus BD-J qualifiés. |
 | Réseau | TLS OpenSSL/GnuTLS, libmicrohttpd HTTPS, HTTP/2, SMB2/3, curl moderne, RTMP/RTMPS, libssh client | [Contrats réseau](network-contract.md) ; modes et protocoles positivement vérifiés précisés (libssh : liaison/PKI, pas transfert réel), aucun service par défaut ; NFS reste non promu. |

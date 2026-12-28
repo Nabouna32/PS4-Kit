@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.110 | Dernière mise à jour : 2026-12-28 20:13 (Europe/Paris)
+> Version : 1.111 | Dernière mise à jour : 2026-12-28 20:26 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -57,6 +57,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 
 - [ ] ⚪ **libjpeg-turbo** — Préparer le [témoin JPEG/TurboJPEG](sdk-llvm22.md#-libjpeg-turbo-statique-322--jpeg-et-turbojpeg-simd) D/R, passer un chemin PNG temporaire autorisé et verrouiller zlib1.4 exact. Attendre JPEG Huffman/arithmetic et RGB lossy dans la tolérance, lossless 8/12/16 exact, PNG RGB exact, code 0. Mesurer ensuite temps/mémoire/dispatch des extensions CPU réellement détectées sans forcer une ISA non supportée. Aucun test PS4 réel ni image utilisateur.
 
+- [ ] ⚪ **LibRaw** — Générer la [mire DNG synthétique](../toolchain/make-test-libraw-dng.py) sur hôte, la copier dans un chemin de test autorisé et lancer le [témoin](../toolchain/test-libraw.c) D/R avec ce chemin. Attendre ouverture mémoire, dimensions 64×64, deux échantillons CFA exacts, image RGB8 12288 octets non vide et code 0. Relever durée et mémoire ; ne pas utiliser de photo personnelle.
 - [ ] ⚪ **libavif** — Générer les [quatre mires originales](sdk-llvm22.md#-libavif-statique-142--image-av1) sur hôte full et copier les fichiers de test. Lancer les témoins full/decode D/R : YUV444 8/10/12, alpha/RGBA/Exif/XMP exacts, YUV420 plans exacts et RGB écart≤1, encodeur absent refusé en decode, code 0. Mesurer temps, mémoire et grandes images ; ne pas assimiler à l’intégration SDL2_image. Aucun test PS4 réel.
 - [ ] ⚪ **WebP** — Préparer le [témoin codec/animation](sdk-llvm22.md#-webp-statique-160--image-animation-et-sharpyuv) D/R, aucune donnée utilisateur. Attendre mire RGBA lossless exacte, lossy≤10, SharpYUV gris 128±1, chunk XMP original, deux frames 100/250 ms et reset, decoder seul exact, code 0. Mesurer ensuite ressources et dispatch détecté sans forcer une ISA non supportée ; qualifier threads réels et usage sur console.
 
