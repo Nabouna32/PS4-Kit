@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.14 | Dernière mise à jour : 2026-12-28 17:37 (Europe/Paris)
+> Version : 1.15 | Dernière mise à jour : 2026-12-28 18:30 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -148,6 +148,16 @@ CMake refuse un profil incompatible, une licence non explicitement choisie, un m
 [Adaptation des sockets](../toolchain/ffmpeg-9.1-fd-check.patch) : le helper FD du Kit contrôle effectivement non-héritage et nonblocage par lecture, modification, relecture ; création/acceptation refusées et fd neuf fermé si état non établi, échec de fermeture visible. Les chemins connect/WHIP ne continuent pas après échec du nonblocage. Le témoin hôte ouvre une socket sans connexion, ni bind, ni écoute, vérifie les drapeaux et ferme ; il énumère file/http/https/tcp mais n'établit aucune connexion. Pas de validation DNS/TLS/streaming, ni de preuve du contrat des descripteurs sur console. L'obstacle transversal #357 reste : fichier et réseau Orbis réels à qualifier avant intégration produit. Aucun test PS4 réel, débit et performance Jaguar non mesurés. Conserver les consommateurs existants jusqu'à qualification de leur profil et des adaptations nécessaires.
 
 Résultats WSL du 27 décembre 2026 (SDK b72030c, LLVM 22.1.2) : les trois builds (hôte, Debug, Release) de chaque licence ont réussi. Hôte : licence effective contrôlée à l'exécution, trois consommations C/C++/CMake par profil, 36 décodages au total puis répétition depuis les fixtures du dépôt, mêmes résultats pour LGPLv3 et GPLv3. Douze OELF Debug/Release conformes (3 consommations × 2 modes × 2 licences), puis douze depuis les quatre préfixes relocalisés ; 198 fichiers vérifiés chacun, aucun fournisseur hôte en cible. CMake refuse également une licence incohérente. Tous les contrôles natifs du Kit ont passé. Artefacts locaux distincts du SDK actif ; aucune publication ni substitution d'une application.
+
+### 🎛️ Profil riche LGPL3
+
+Le profil explicite `rich` est une extension facultative de la même recette, SDK 1bec123 et zlib 1.4 exacts. [Verrou des fournisseurs](../toolchain/ffmpeg-rich.lock.json) : 20 racines par mode (y compris zlib), OpenSSL/dav1d/bzip2/xz, libaom (encodeur uniquement, décodage AV1 via dav1d), libvpx VP8/VP9, Opus/Vorbis/Ogg, SoXR et libass avec sa fermeture typographique exacte. Aucun profil GPL ou nonfree ajouté. Le profil de base reste inchangé.
+
+Créer un JSON local associant chaque clé du verrou au préfixe réel du mode (pour zlib cible : le SDK exact). Les chemins doivent être absolus, sans espace. Le résolveur refuse un SDK, un inventaire, une clé ou un fournisseur différent et vérifie chaque fichier du manifeste. Passer ce JSON en dixième argument de `build-ffmpeg.sh`, en dixième argument de `package-ffmpeg.sh`, et en onzième argument de `test-ffmpeg.sh` (dixième : dossier fixtures ou chaîne vide). Pour la consommation CMake, définir `FFMPEG_FEATURE_PROFILE=rich`, `FFMPEG_LICENSE_PROFILE=lgpl3`, toutes les racines `FFMPEG_<NOM>_ROOT` demandées par [la configuration](../toolchain/FFmpegConfig.cmake), ainsi que zlib explicite ; pour pkg-config, ajouter les répertoires relatifs de tous les fournisseurs à `PKG_CONFIG_LIBDIR`. Le lien statique utilise un groupe d'archives. Aucun fournisseur hôte implicite.
+
+**Qualification WSL du 28 décembre 2026** : H/D/R installés et 9/9 consommations C/C++/CMake, puis 9/9 depuis les préfixes relocalisés (six OELF D/R contrôlés par phase). Hôte : les sept mires historiques, silence SoXR 4410→4800 échantillons exact, cinq encodeurs sur trames originales ou silence (paquets : AV1 3, VP8 3, VP9 3, Opus 4, Vorbis 2), filtres ASS/subtitles disponibles, pas de test du rendu ASS via FFmpeg. Refus CMake d'une licence ou d'un profil implicite. La régression du profil de base LGPL3 hôte réussit avec le paquet historique. Debug : compilation terminée, commande initiale interrompue au stade installation après modification de la recette ; installation et packaging séparés RC0, tests complets réussis sans recompilation. Pas de test PS4 réel, de benchmark, de connexion réseau, d'accélération matérielle ni d'adoption par un consommateur.
+
+Paquets permanents `ps4-kit-ffmpeg-rich/334d68b344abeb155cdbe66314b3f5befb95fa8e/{host,debug,release}`, 201 entrées SHA-256 chacun. Manifestes H `c476195c78d97eccbda172d3ee4aa4a79333c7531aba89ea0a20880ce67cac02`, D `27127b800217f74df9ee94d185692d5a59bd38e8311535839198009bb80ff4d1`, R `041888e197e6edc47abe0fb3c8deb867ca2a14d9ae34b4bb10d66f152ca02ec0`. Aucun artefact distribué, aucune modification du SDK actif.
 
 ## 💿 libudfread statique 1.2.0
 
