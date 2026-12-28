@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.71 | Dernière mise à jour : 2026-12-28 04:43 (Europe/Paris)
+> Version : 1.72 | Dernière mise à jour : 2026-12-28 04:48 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -817,6 +817,20 @@ Fournisseur XML DOM C++17/PIC sans dépendance XML externe. [Tag officiel](https
 CMake : importer tinyxml2 11.0.0 EXACT CONFIG depuis le seul préfixe et lier tinyxml2::tinyxml2 ; succès explicite du config et profil H/D/R contrôlé. PC tinyxml2 relocalisé, _FILE_OFFSET_BITS=64 et TINYXML2_DEBUG uniquement en Debug, mêmes définitions que CMake. Pas de chargeur de ressources réseau, lecture fichier choisie explicitement par l'appelant.
 
 H/D/R C++17/C++20/CMake 3/3 initial, relocalisé et permanent. Hôte : DOM, attribut 64 bits, texte Unicode et références numériques valides, sérialisation mémoire/fichier synthétique et erreur syntaxique ordinaire. Six OELF D/R à chaque étape, segments et section dynamique contrôlés, refus du mauvais profil ; aucune exécution cible ni donnée utilisateur. Préfixes immuables 7c0f2b57d sur SDK 1bec123, 13 fichiers chaque : manifestes H 1c2ec9bfa37e9c3010a60cea6b59d3cb3634338b91ba6801fef967edaea309e6, D 5471dfa55e145009f8ee8e778db4eabb9e55e41990ffbfb11e808a86b3f0eca7, R 9e30de5df38072ba94ef86b8fc60bef856f2291c5d21dc433153f07228e3a6cc.
+
+## 📄 TinyXML legacy statique 2.6.2
+
+Fournisseur historique C++17/PIC pour compatibilité ABI STL (TIXML_USE_STL défini par en-tête du repack). Dernière [version originale 2.6.2 (2011)](https://sourceforge.net/projects/tinyxml/files/tinyxml/2.6.2/) ; [source repack officielle 2.6.2_2](https://mirrors.kodi.tv/build-deps/sources/tinyxml-2.6.2_2.tar.gz) épinglée, SHA256 8164c9ad48b9028667768a584d62f7760cfbfb90d0dd6214ad174403058da10c conforme header du miroir et SHA512 conforme [lock public exact](https://github.com/xbmc/xbmc/blob/50b57989949caa1ce8059e44f1d003c09a4d254a/tools/depends/target/tinyxml/Makefile). Aucune signature établie. Extraction sélective des quatre unités source, deux headers et README, hashes vérifiés ; pas de fixture/metadata AppleDouble. Zlib license conservée dans headers et notice exacte. Aucun changement de code amont ; ce profil legacy ne constitue pas un parseur moderne maintenu ou une garantie de sécurité. Pour nouveaux projets préférer TinyXML2.
+
+```bash
+./toolchain/build-tinyxml.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
+./toolchain/package-tinyxml.sh "$MODE" "$OUTPUT"
+./toolchain/test-tinyxml.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$TINYXML2_PREFIX" "$CREATE_FSELF"
+```
+
+PC tinyxml exact 2.6.2 et bibliothèque libtinyxml.a ; CMake find_package(tinyxml 2.6.2 EXACT CONFIG REQUIRED PATHS prefix NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH) puis tinyxml::tinyxml, vérifier tinyxml_ARCHIVE_VERSION=2.6.2_2. Pas de dépendance TinyXML2 dans le profil legacy ; le témoin paire vérifie les deux API distinctes dans un seul consommateur. Mauvais profil et fournisseur concurrent refusés.
+
+H/D/R C++17/C++20/CMake legacy et paire 4/4 initial, relocalisé et permanent. Hôte : DOM STL, entier/double/attribut absent, texte Unicode é et référence numérique valide emoji, CDATA, insertion, print/relecture et fichier synthétique temporaire. Paire TinyXML2 #491 exacte parsing même mire et coexistence; relocalisation complète des deux fournisseurs. Huit OELF D/R par phase (segments et section dynamique contrôlées), quatre objets de source seulement. Aucun test PS4 réel ni test d'exploitation. Préfixes immuables 429b3ec SDK1bec123, onze fichiers chacun H 863d7e4e5c4161cc96c2fb6076829932f512ea8264224e0549db125024133437, D 286adb4a211aaffb23b8188364602beb573c49c6c3b38268e3364c144d4422a5, R b19d5859f316d14263c19b8bd18854310e701102121ad37065e4ce6a35c39a6d.
 
 ## 🔎 PCRE2 statique 10.50 — Unicode sans JIT
 
