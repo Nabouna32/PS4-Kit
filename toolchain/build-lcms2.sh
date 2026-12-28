@@ -14,6 +14,7 @@ src="$out/lcms2-$version"
 printf '%s  %s\n' "$notice" "$src/LICENSE" | sha256sum -c -
 patch --fuzz=0 -p1 -d "$src" < "$toolchain/lcms2-2.20-portable.patch"
 patch --fuzz=0 -p1 -d "$src" < "$toolchain/lcms2-2.20-utf16-decode.patch"
+patch --fuzz=0 -p1 -d "$src" < "$toolchain/lcms2-2.20-mlu-utf32.patch"
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
 args=()
