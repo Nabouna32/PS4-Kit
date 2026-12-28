@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.84 | Dernière mise à jour : 2026-12-28 04:21 (Europe/Paris)
+> Version : 1.85 | Dernière mise à jour : 2026-12-28 04:43 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [WebP 1.6.0](docs/sdk-llvm22.md#-webp-statique-160--image-animation-et-sharpyuv) : codec/animation/mux/demux statiques SIMD, SharpYUV séparé avec dépendance threads exacte, témoins image originaux et H/D/R relocalisés.
 - [libjpeg-turbo 3.2.2](docs/sdk-llvm22.md#-libjpeg-turbo-statique-322--jpeg-et-turbojpeg-simd) : JPEG v6b/TurboJPEG SIMD statiques, zlib1.4 exact sans duplication, 8/12/16 lossless et PNG RGB synthétiques, H/D/R relocalisés.
 - [FlatBuffers 26.12.11](docs/sdk-llvm22.md#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) : flatc source et parser statique hôte, runtime en-têtes cible assorti, génération CMake sans fallback, schémas synthétiques et H/D/R relocalisés.
 - [fstrcmp 0.7.D001](docs/sdk-llvm22.md#-fstrcmp-statique-07d001) : comparaison statique réentrante, scores vides et allocation corrigés, PC/CMake exacts, archive pure et H/D/R relocalisés ; locale Orbis non testée.

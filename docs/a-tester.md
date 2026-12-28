@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.88 | Dernière mise à jour : 2026-12-28 04:21 (Europe/Paris)
+> Version : 1.89 | Dernière mise à jour : 2026-12-28 04:43 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -51,6 +51,8 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **FlatBuffers** — Préparer le [témoin binaire](sdk-llvm22.md#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) C++ D/R, générer le header avec flatc hôte exact et le manifeste contrôlé. Attendre 0, entier64 >2^53, texte UTF8/vector/point et objet/FlexBuffers exacts ; relever temps, mémoire et version. Parser/flatc hôte uniquement ; aucun test matériel ni fichier utilisateur.
 
 - [ ] ⚪ **libjpeg-turbo** — Préparer le [témoin JPEG/TurboJPEG](sdk-llvm22.md#-libjpeg-turbo-statique-322--jpeg-et-turbojpeg-simd) D/R, passer un chemin PNG temporaire autorisé et verrouiller zlib1.4 exact. Attendre JPEG Huffman/arithmetic et RGB lossy dans la tolérance, lossless 8/12/16 exact, PNG RGB exact, code 0. Mesurer ensuite temps/mémoire/dispatch des extensions CPU réellement détectées sans forcer une ISA non supportée. Aucun test PS4 réel ni image utilisateur.
+
+- [ ] ⚪ **WebP** — Préparer le [témoin codec/animation](sdk-llvm22.md#-webp-statique-160--image-animation-et-sharpyuv) D/R, aucune donnée utilisateur. Attendre mire RGBA lossless exacte, lossy≤10, SharpYUV gris 128±1, chunk XMP original, deux frames 100/250 ms et reset, decoder seul exact, code 0. Mesurer ensuite ressources et dispatch détecté sans forcer une ISA non supportée ; qualifier threads réels et usage sur console.
 
 - [ ] ⚪ **TagLib** — Préparer le [témoin métadonnées C/C++](sdk-llvm22.md#-taglib-statique-232) avec trois fichiers silencieux synthétiques WAV/FLAC/MP3 dédiés, jamais une donnée utilisateur. Attendre écriture Unicode/piste, propriétés audio et PCM intacts, titre ID3v2.4 compressé exact. Noter version, profil, temps et résultat ; candidat correction outil OELF Debug #437 à qualifier dans le consommateur avant validation réelle.
 - [ ] ⚪ **Little CMS** — Lancer le [témoin ICC](sdk-llvm22.md#-little-cms-statique-220-icc) profils mémoire et six couleurs RGB/Lab/RGB, erreur ≤2 ; MLU trois langues BMP/non-BMP, sérialisation, référence partagée/suffixe et duplication ; vérifier ABI wchar16 et code 0. Aucun essai console/écran.
