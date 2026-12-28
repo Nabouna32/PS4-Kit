@@ -3,6 +3,15 @@
 get_filename_component(_ff_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
 file(STRINGS "${_ff_prefix}/share/ffmpeg-profile" _ff_mode)
 file(STRINGS "${_ff_prefix}/share/ffmpeg-license-profile" _ff_license)
+set(_ff_feature core)
+if(EXISTS "${_ff_prefix}/share/ffmpeg-feature-profile")
+  file(STRINGS "${_ff_prefix}/share/ffmpeg-feature-profile" _ff_feature)
+  if(NOT _ff_feature STREQUAL "rich" OR NOT FFMPEG_FEATURE_PROFILE STREQUAL _ff_feature)
+    message(FATAL_ERROR "Profil fonctionnel FFmpeg explicite requis : ${_ff_feature}")
+  endif()
+elseif(DEFINED FFMPEG_FEATURE_PROFILE AND NOT FFMPEG_FEATURE_PROFILE STREQUAL "core")
+  message(FATAL_ERROR "Profil FFmpeg core différent")
+endif()
 if(NOT DEFINED FFMPEG_LICENSE_PROFILE OR NOT FFMPEG_LICENSE_PROFILE STREQUAL _ff_license)
   message(FATAL_ERROR "Profil de licence FFmpeg explicite requis : ${_ff_license}")
 endif()
@@ -64,11 +73,50 @@ endforeach()
 list(APPEND _ff_archives "${_ff_dav}/lib/libdav1d.a" "${_ff_bz}/lib/libbz2.a"
      "${_ff_xz}/lib/liblzma.a" "${_ff_ssl}/lib/libssl.a" "${_ff_ssl}/lib/libcrypto.a"
      "${FFMPEG_ZLIB_LIBRARY}")
+if(_ff_feature STREQUAL "rich")
+  set(_ff_extra
+    "aom|FFMPEG_AOM_ROOT|libaom.a"
+    "libvpx|FFMPEG_VPX_ROOT|libvpx.a"
+    "soxr|FFMPEG_SOXR_ROOT|libsoxr.a"
+    "opus|FFMPEG_OPUS_ROOT|libopus.a"
+    "vorbis|FFMPEG_VORBIS_ROOT|libvorbisenc.a,libvorbis.a"
+    "ogg|FFMPEG_OGG_ROOT|libogg.a"
+    "libass|FFMPEG_ASS_ROOT|libass.a"
+    "fontconfig|FFMPEG_FONTCONFIG_ROOT|libfontconfig.a"
+    "freetype|FFMPEG_FREETYPE_ROOT|libfreetype.a"
+    "harfbuzz|FFMPEG_HARFBUZZ_ROOT|libharfbuzz.a"
+    "expat|FFMPEG_EXPAT_ROOT|libexpat.a"
+    "fribidi|FFMPEG_FRIBIDI_ROOT|libfribidi.a"
+    "libunibreak|FFMPEG_UNIBREAK_ROOT|libunibreak.a"
+    "libpng|FFMPEG_PNG_ROOT|libpng16.a"
+    "brotli|FFMPEG_BROTLI_ROOT|libbrotlidec.a,libbrotlicommon.a")
+  foreach(_spec IN LISTS _ff_extra)
+    string(REPLACE "|" ";" _fields "${_spec}")
+    list(GET _fields 0 _name)
+    list(GET _fields 1 _var)
+    list(GET _fields 2 _names)
+    _ff_dep("${_name}" "${_var}" _root)
+    string(REPLACE "," ";" _names "${_names}")
+    file(STRINGS "${_root}/share/${_name}-artifacts.sha256" _manifest)
+    foreach(_archive IN LISTS _names)
+      file(SHA256 "${_root}/lib/${_archive}" _hash)
+      if(NOT "${_hash}  ./lib/${_archive}" IN_LIST _manifest)
+        message(FATAL_ERROR "Archive riche FFmpeg différente : ${_archive}")
+      endif()
+      list(APPEND _ff_archives "${_root}/lib/${_archive}")
+    endforeach()
+  endforeach()
+endif()
 foreach(_lib IN LISTS _ff_archives)
   if(NOT EXISTS "${_lib}")
     message(FATAL_ERROR "Archive dépendance FFmpeg manquante : ${_lib}")
   endif()
 endforeach()
+if(_ff_feature STREQUAL "rich")
+  # Le profil typographique possède une dépendance statique circulaire.
+  list(PREPEND _ff_archives "-Wl,--start-group")
+  list(APPEND _ff_archives "-Wl,--end-group")
+endif()
 list(APPEND _ff_archives Threads::Threads m)
 if(_ff_mode STREQUAL "host")
   list(APPEND _ff_archives atomic "${CMAKE_DL_LIBS}")
