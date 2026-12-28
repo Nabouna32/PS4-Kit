@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.99 | Dernière mise à jour : 2026-12-28 12:19 (Europe/Paris)
+> Version : 1.100 | Dernière mise à jour : 2026-12-28 12:24 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -81,6 +81,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **Zstandard** — Préparer les [sondes C et C++](sdk-llvm22.md), lancer en Debug/Release. Attendre 0 pour compression/décompression, streaming deux workers, erreur de capacité, troncature/checksum et dictionnaire (refus sans celui-ci). Relever erreurs, durée et ressources, sans assimiler liaison à vraie exécution.
 - [ ] ⚪ **liblzma** — Préparer les [sondes C et C++](sdk-llvm22.md) et lancer en Debug/Release. Attendre 0 pour compression/décompression, refus des entrées invalides et limitations mémoire, réinitialisations multithread. Relever les erreurs et la durée ; distinguer lien et vraie exécution.
 - [ ] ⚪ **Pixels** — Exécuter [les 16 conversions](../toolchain/test-pixels.c) en debug et release. Attendre un retour nul, des marges intactes et le refus des chevauchements ([#249](https://github.com/Nabouna32/PS4-Kit/issues/249)).
+- [ ] ⚪ **SpeexDSP** — Préparer le [témoin DSP](integration.md#-speexdsp-statique-121) D/R : 480→160 échantillons float et PCM16 silencieux exacts, impulsion pic 0,30733332 ±0,0001, latence filtre 40, 20 trames écho/prétraitement silencieuses exactes, deux paquets jitter réordonnés, code 0. Noter version, profil, temps et résultat ; mesurer séparément l'efficacité acoustique et coût CPU.
 - [ ] ⚪ **WavPack** — Préparer le [témoin PCM/DSD](integration.md#-wavpack-statique-590) D/R : 8192 trames stéréo exactes dans chaque mode, seek à 4096, fermeture unique, refus données invalides, code 0 attendu. Noter version, profil, temps et résultat ; tester ensuite la sortie DSD/PCM, anciens flux autorisés et coûts CPU/thread sur console.
 - [ ] ⚪ **MPG123** — Préparer le [témoin MPEG audio](integration.md#-libmpg123-statique-1341) D/R : fournir la mire silencieuse synthétique intégrée, exécuter le décodage mémoire ; attendre code 0, 48 kHz mono PCM16, 19 200 octets, crête 0. Noter profil, version, temps et résultat ; qualifier séparément chemins, callbacks et SIMD avec mires originales.
 - [ ] ⚪ **Opusenc** — Exécuter le [témoin encodeur Ogg Opus](integration.md#-libopusenc-statique-03) D/R : callbacks float et pull PCM16, signal 440 Hz original, 3840 échantillons relus, serial1004/1005, commentaire Unicode, seek et une seule fermeture callback. Code 0 attendu, aucun réseau/média utilisateur.
