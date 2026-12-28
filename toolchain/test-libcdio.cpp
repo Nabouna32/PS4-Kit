@@ -9,6 +9,18 @@ int main(int argc,char **argv)
     REQUIRE(argc==2);
     ISO9660::IFS image;
     REQUIRE(image.open(argv[1],ISO_EXTENSION_ROCK_RIDGE));
+    ISO9660::PVD *pvd=image.read_pvd();
+    REQUIRE(pvd && pvd->get_pvd_block_size()==ISO_BLOCKSIZE);
+    delete pvd;
+    // Liaison effective du wrapper CDIO et propagation normale d'une
+    // opération non prise en charge : aucun accès à un lecteur.
+    bool unsupported=false;
+    try {
+        possible_throw_device_exception(DRIVER_OP_UNSUPPORTED);
+    } catch (DriverOpUnsupported &error) {
+        unsupported=(error.get_code()==DRIVER_OP_UNSUPPORTED);
+    }
+    REQUIRE(unsupported);
     char *volume=nullptr;
     REQUIRE(image.get_volume_id(volume));
     REQUIRE(volume && std::strcmp(volume,"KITISO")==0);
