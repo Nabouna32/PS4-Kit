@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+get_filename_component(_fstrcmp_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." REALPATH)
+file(STRINGS "${_fstrcmp_prefix}/share/fstrcmp-profile" _fstrcmp_mode)
+if(_fstrcmp_mode STREQUAL "host" AND NOT CMAKE_CROSSCOMPILING)
+  set(_fstrcmp_config RELEASE)
+elseif(_fstrcmp_mode MATCHES "^(debug|release)$" AND CMAKE_CROSSCOMPILING)
+  string(TOLOWER "${CMAKE_BUILD_TYPE}" _fstrcmp_build)
+  if(NOT _fstrcmp_build STREQUAL _fstrcmp_mode)
+    message(FATAL_ERROR "Profil fstrcmp différent")
+  endif()
+  string(TOUPPER "${_fstrcmp_mode}" _fstrcmp_config)
+else()
+  message(FATAL_ERROR "Profil fstrcmp incompatible")
+endif()
+# CMake n'accepte qu'une version numérique ; exposer séparément l'identité amont.
+if(TARGET fstrcmp::fstrcmp)
+  get_target_property(_fstrcmp_location fstrcmp::fstrcmp IMPORTED_LOCATION_${_fstrcmp_config})
+  if(NOT _fstrcmp_location STREQUAL "${_fstrcmp_prefix}/lib/libfstrcmp.a")
+    message(FATAL_ERROR "Fournisseur fstrcmp concurrent")
+  endif()
+else()
+  add_library(fstrcmp::fstrcmp STATIC IMPORTED)
+  set_target_properties(fstrcmp::fstrcmp PROPERTIES
+    IMPORTED_CONFIGURATIONS "${_fstrcmp_config}"
+    IMPORTED_LOCATION_${_fstrcmp_config} "${_fstrcmp_prefix}/lib/libfstrcmp.a"
+    INTERFACE_INCLUDE_DIRECTORIES "${_fstrcmp_prefix}/include")
+endif()
+set(${CMAKE_FIND_PACKAGE_NAME}_FOUND TRUE)
+set(fstrcmp_VERSION "0.7")
+set(fstrcmp_UPSTREAM_VERSION "0.7.D001")
