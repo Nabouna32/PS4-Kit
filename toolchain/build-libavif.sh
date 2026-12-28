@@ -6,7 +6,7 @@ mode=$1 profile=$2 sdk=$(realpath -e "$3") archive=$(realpath -e "$4") aom=$5 da
 toolchain=$(cd "$(dirname "$0")" && pwd)
 source "$toolchain/libavif-closure.sh"
 avif_closure "$mode" "$profile" "$sdk" "$aom" "$dav"
-for path in "$sdk" "$archive" "$out" "$avif_dav" "${avif_aom:-/}"; do [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || exit 2; done
+for path in "$sdk" "$archive" "$out" "$avif_dav" "${avif_aom:-$sdk}"; do [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || exit 2; done
 test ! -e "$out"
 read -r version sha notice <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","sha256","license_sha256")))' "$toolchain/libavif.lock.json")"
 printf '%s  %s\n' "$sha" "$archive" | sha256sum -c -
@@ -31,7 +31,7 @@ cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" -DCMAKE_INSTALL_PREFIX="$p
  -DAVIF_LIBYUV=OFF -DAVIF_LIBSHARPYUV=OFF -DAVIF_LIBXML2=OFF -DAVIF_ZLIBPNG=OFF -DAVIF_JPEG=OFF \
  -DAVIF_BUILD_TESTS=OFF -DAVIF_BUILD_APPS=OFF -DAVIF_BUILD_EXAMPLES=OFF -DAVIF_BUILD_MAN_PAGES=OFF >"$out/configure.log" 2>&1 || { cat "$out/configure.log"; exit 1; }
 grep -F 'Codec enabled: dav1d (decode)' "$out/configure.log"
-if [ "$profile" = full ]; then grep -F 'Codec enabled: aom (encode only)' "$out/configure.log"; else ! grep -F 'Codec enabled: aom' "$out/configure.log"; fi
+if [ "$profile" = full ]; then grep -F 'Codec enabled: aom (encode only)' "$out/configure.log"; elif grep -F 'Codec enabled: aom' "$out/configure.log"; then exit 1; fi
 cmake --build "$out/build" --parallel "${JOBS:-2}" 2>&1 | tee "$out/make.log"
 cmake --install "$out/build"
 test -s "$prefix/lib/libavif.a"
@@ -39,9 +39,9 @@ llvm-nm-22 --defined-only "$prefix/lib/libavif.a" >"$out/defined.txt"
 llvm-nm-22 --undefined-only "$prefix/lib/libavif.a" >"$out/undefined.txt"
 grep -E ' T avifDecoderReadMemory$' "$out/defined.txt"
 grep -E ' U dav1d_open$' "$out/undefined.txt"
-! grep -E ' [Tt] (dav1d_open|aom_codec_enc_init_ver|aom_codec_dec_init_ver)$' "$out/defined.txt"
-if [ "$profile" = full ]; then grep -E ' U aom_codec_enc_init_ver$' "$out/undefined.txt"; else ! grep -E ' U aom_' "$out/undefined.txt"; fi
-! grep -E ' U aom_codec_dec_init_ver$' "$out/undefined.txt"
+if grep -E ' [Tt] (dav1d_open|aom_codec_enc_init_ver|aom_codec_dec_init_ver)$' "$out/defined.txt"; then exit 1; fi
+if [ "$profile" = full ]; then grep -E ' U aom_codec_enc_init_ver$' "$out/undefined.txt"; elif grep -E ' U aom_' "$out/undefined.txt"; then exit 1; fi
+if grep -E ' U aom_codec_dec_init_ver$' "$out/undefined.txt"; then exit 1; fi
 pc="$prefix/lib/pkgconfig/libavif.pc"
 sed -i 's|^prefix=.*$|prefix=${pcfiledir}/../..|; s|^Libs.private:.*|Libs.private: -lm -pthread|' "$pc"
 mkdir -p "$prefix/share/licenses" "$prefix/lib/cmake/libavif"
