@@ -113,5 +113,18 @@ int main(void)
     if (strcmp(WavpackGetLibraryVersionString(), "5.9.0")) return 1;
     int result = run(0);
     if (!result) result = run(1);
-    return result;
+    if (result) return result;
+    memset(&stream, 0, sizeof(stream));
+    stream.size = 64;
+    WavpackStreamReader64 reader = {read_bytes, NULL, get_pos, set_pos_abs,
+        set_pos_rel, push_back, get_length, can_seek, NULL, close_reader};
+    char error[80] = {0};
+    WavpackContext *invalid = WavpackOpenFileInputEx64(&reader, &stream, NULL, error, 0, 0);
+    if (invalid) {
+        WavpackCloseFile(invalid);
+        return 8;
+    }
+    if (!error[0]) return 9;
+    puts("Invalid input refused");
+    return 0;
 }
