@@ -1,6 +1,6 @@
 # 🎞️ Videodec2 AVC pour Orbis
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-28 11:17 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-28 11:30 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -67,3 +67,18 @@ g++ -std=c++17 -Iruntime -fsanitize=address,undefined toolchain/test-avc-session
 /tmp/test-avc-session
 "$SDK/bin/ps4-kit-c++" -std=c++17 toolchain/test-avc-session.cpp -lSceVideodec2 -o /tmp/test-avc-session.elf
 ```
+
+### 📥 Entrées bornées
+
+Avec `open(width, height, inputBytes)`, réserver un multiple de 16 Kio jusqu’à
+32 Mio. Zéro conserve le fonctionnement avec entrées externes. Le coût d’une
+copie par `stage(source, taille, pts, dts, tag, unité)` est la taille augmentée
+de 64 octets puis arrondie à 16 Kio. Le Kit initialise le remplissage et
+synchronise la zone avant de publier l’unité. L’appelant peut alors rendre
+le paquet source. Ne pas écrire dans les données de l’unité publiée.
+
+En cas de saturation, le descripteur reste inchangé. Ne pas le soumettre.
+Le retour d’une image ne permet pas de déduire la durée de vie de l’entrée.
+Pour récupérer la mémoire, vider et fermer la session avant de repartir sur
+un point d’accès indépendant. Le lecteur décide du repli si le groupe dépasse
+le budget. Aucun recyclage circulaire implicite.

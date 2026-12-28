@@ -8,6 +8,7 @@ int main() {
 }
 #else
 #include <cassert>
+alignas(16384) static unsigned char inputs[32768];
 static int calls, fault, direct, maps, queues, decoders;
 static bool fail() { return ++calls == fault; }
 static void* pointer(int n) { return reinterpret_cast<void*>(uintptr_t(n) * 16384); }
@@ -20,7 +21,8 @@ int sceKernelAllocateDirectMemory(off_t, off_t, size_t, size_t, int, off_t* off)
 }
 int sceKernelMapDirectMemory(void** p, size_t, int, int, off_t, size_t) {
     if (fail()) return -1;
-    *p = pointer(++maps);
+    ++maps;
+    *p = maps == 6 ? inputs : pointer(maps);
     return 0;
 }
 int sceKernelMapNamedFlexibleMemory(void** p, size_t n, int, int, const char*) {
@@ -70,7 +72,7 @@ int sceVideodec2CreateDecoder(const Ps4KitVd2DecoderConfig*, const Ps4KitVd2Deco
     return fault == -2;
 }
 int sceVideodec2DeleteDecoder(void*) {
-    assert(queues && decoders && maps == 5);
+    assert(queues && decoders && maps >= 5);
     if (fail()) return -1;
     --decoders;
     return 0;
@@ -86,11 +88,27 @@ int main() {
         calls = maps = direct = queues = decoders = 0;
         {
             ps4kit::AvcSession s;
-            bool ok = s.open(1920, 1080);
+            bool ok = s.open(1920, 1080, sizeof(inputs));
             if (!fault) opening = calls;
             assert(ok == (!fault || fault > opening));
             assert(!s.open(1920, 1080));
             if (ok) assert(s.handle() && s.surfaces() && s.capacity() == 3133440);
+            if (ok) {
+                unsigned char packet[16320]{42};
+                Ps4KitVd2Input unit{};
+                memset(inputs, 0xaa, sizeof(inputs));
+                assert(!s.stage(nullptr, 1, 0, 0, 0, unit));
+                assert(!s.stage(packet, SIZE_MAX, 0, 0, 0, unit));
+                assert(s.stage(packet, 1, 100, 99, 7, unit));
+                assert(unit.data == inputs && unit.pts == 100 && unit.dts == 99 && unit.tag == 7);
+                assert(s.remaining() == 16384 && inputs[1] == 0 && inputs[16383] == 0);
+                packet[0] = 17;
+                assert(!s.stage(packet, sizeof(packet)+1, 0, 0, 0, unit));
+                assert(unit.data == inputs && unit.bytes == 1);
+                assert(s.stage(packet, sizeof(packet), 0, 0, 0, unit));
+                assert(inputs[0] == 42 && inputs[16384] == 17 && inputs[32767] == 0);
+                assert(!s.remaining() && !s.stage(packet, 1, 0, 0, 0, unit));
+            }
             assert(s.close() == (fault <= opening));
             assert(!s.handle() && !s.surfaces());
             if (!fault) total = calls;
@@ -104,6 +122,6 @@ int main() {
     assert(!small.open(1920, 1080) && small.close() && !maps && !direct);
     fault = -2;
     ps4kit::AvcSession ambiguous;
-    assert(!ambiguous.open(1920, 1080) && !ambiguous.close() && queues && decoders && maps == 5);
+    assert(!ambiguous.open(1920, 1080) && !ambiguous.close() && queues && decoders && maps >= 5);
 }
 #endif
