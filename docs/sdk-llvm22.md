@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.65 | Dernière mise à jour : 2026-12-28 03:42 (Europe/Paris)
+> Version : 1.66 | Dernière mise à jour : 2026-12-28 03:47 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -817,6 +817,20 @@ Fournisseur XML DOM C++17/PIC sans dépendance XML externe. [Tag officiel](https
 CMake : importer tinyxml2 11.0.0 EXACT CONFIG depuis le seul préfixe et lier tinyxml2::tinyxml2 ; succès explicite du config et profil H/D/R contrôlé. PC tinyxml2 relocalisé, _FILE_OFFSET_BITS=64 et TINYXML2_DEBUG uniquement en Debug, mêmes définitions que CMake. Pas de chargeur de ressources réseau, lecture fichier choisie explicitement par l'appelant.
 
 H/D/R C++17/C++20/CMake 3/3 initial, relocalisé et permanent. Hôte : DOM, attribut 64 bits, texte Unicode et références numériques valides, sérialisation mémoire/fichier synthétique et erreur syntaxique ordinaire. Six OELF D/R à chaque étape, segments et section dynamique contrôlés, refus du mauvais profil ; aucune exécution cible ni donnée utilisateur. Préfixes immuables 7c0f2b57d sur SDK 1bec123, 13 fichiers chaque : manifestes H 1c2ec9bfa37e9c3010a60cea6b59d3cb3634338b91ba6801fef967edaea309e6, D 5471dfa55e145009f8ee8e778db4eabb9e55e41990ffbfb11e808a86b3f0eca7, R 9e30de5df38072ba94ef86b8fc60bef856f2291c5d21dc433153f07228e3a6cc.
+
+## 🔎 PCRE2 statique 10.50 — Unicode sans JIT
+
+Fournisseur générique C/PIC, largeur 8/16/32 et POSIX, interpréteur Unicode uniquement. [Release officielle 10.50](https://github.com/PCRE2Project/pcre2/releases/tag/pcre2-10.50) : archive et signature SHA exacts, tag signé et archive VALIDSIG BACF71F10404D5761C09D392021DE40BFB63B406 (primaire A95536204A3BB489715231282A98E77EB6F24CA8, clé Ubuntu keyserver, confiance locale non certifiée), licence BSD-3-Clause avec exception PCRE2 et notice scripts CMake conservées. Aucune activation JIT, mémoire exécutable, fuzz, grep ou outil de commande cible. Pas de dépendance externe système.
+
+```bash
+./toolchain/build-pcre2.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
+./toolchain/package-pcre2.sh "$MODE" "$OUTPUT"
+./toolchain/test-pcre2.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+```
+
+PC libpcre2-8, libpcre2-16, libpcre2-32, libpcre2-posix relocalisés et PCRE2_STATIC ; pcre2-config local au préfixe, sans rpath. CMake : PCRE2_USE_STATIC_LIBS ON, importer PCRE2 10.50.0 EXACT CONFIG depuis préfixe exact, utiliser PCRE2::8BIT, PCRE2::16BIT, PCRE2::32BIT, PCRE2::POSIX à la demande. Le PC/version d'API est 10.50 ; CMake annonce 10.50.0. Profil incompatible ou fournisseur concurrent refusé. Migration historique 10.47 à vérifier (contrat callout amont modifié, erreurs utilisateur <= -1000) ; aucune migration implicite.
+
+H/D/R C/C++/CMake 3/3 initial, relocalisé et permanent. Hôte : lettre BMP et supplémentaire, captures et offsets UTF8/16/32 exacts, NOMATCH ordinaire, POSIX groupe, CONFIG_UNICODE=1 et CONFIG_JIT=0. Cache/build config confirme JIT absent et aucune référence undefined mmap/mprotect/memfd_create/shm_open dans les quatre archives H/D/R. Six OELF D/R par étape (segments et section dynamique contrôlées), refus profil cible sur hôte. Aucun test de reproduction de vulnérabilité ni test PS4 réel. Préfixes immuables 0a31024 sur SDK1bec123, 261 fichiers chacun : manifestes H 8c415ad2fbfe076cc46731320418af46185b65222af1c9c1bcbcb2749b8f14cb, D d1548c1687546f67bfbb6458e02791e63c104fa771bc360e588fe4a2ed15c59f, R 27b89e96a9e0f1e8da6a80a129bcbfbf089a0ba4af7c40190714ccb1b97f315a.
 
 ## 🎧 TagLib statique 2.3.2
 
