@@ -1,0 +1,13 @@
+{
+  "version": "0.7.D001",
+  "url": "https://fstrcmp.sourceforge.net/fstrcmp-0.7.D001.tar.gz",
+  "sha256": "e4018e850f80700acee8da296e56e15b1eef711ab15157e542e7d7e1237c3476",
+  "sha512": "aaeb0227afd5ada5955cbe6a565254ff88d2028d677d199c00e03b7cb5de1f2c69b18e6e8b032e452350a8eda7081807b01765adbeb8476eaf803d9de6e5509c",
+  "license_sha256": "5352e426b563eda9252d76be92337b49f7b5cfdd1302a1e8d99389840c0e46be",
+  "lt_init_patch_url": "https://github.com/xbmc/xbmc/blob/d686683/tools/depends/target/fstrcmp/01-use-lt-init.patch",
+  "lt_init_patch_sha256": "e40b03f0c4ac97dab56f1541afd00aa11e96316694ade5008ba99eb06ae6ab7a",
+  "autoconf": "2.72",
+  "libtool": "2.5.4",
+  "provenance": "Official archive bytes match FreeBSD distinfo SHA256 and consumer upstream archive lock SHA512. No detached signature established.",
+  "call_workspace_patch_sha256": "7fe280324d67f34c7ee57071480d44dfec0f7460274b0b4f9d4cb1067628ffdc"
+}

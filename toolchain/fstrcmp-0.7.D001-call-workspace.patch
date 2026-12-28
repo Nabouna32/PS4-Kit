@@ -1,0 +1,375 @@
+--- a/lib/fmemcmp.c
++++ b/lib/fmemcmp.c
+@@ -76,24 +76,13 @@
+ #include <lib/diffseq.h>
+ 
+ 
+-/*
+- * Because fstrcmp is typically called multiple times, attempt to
+- * minimize the number of memory allocations performed.  Thus, let a
+- * call reuse the memory already allocated by the previous call, if
+- * it is sufficient.
+- *
+- * This isn't thread safe.
+- */
+-
+-static OFFSET_T *buffer;
+-static size_t bufmax;
+-
+ 
+ double
+ fmemcmp(const void *data1, size_t size1, const void *data2, size_t size2)
+ {
+     struct context  ctxt;
+-    int             i;
++    size_t          i;
++    OFFSET_T        *buffer;
+     size_t          fdiag_len;
+ 
+     /*
+@@ -110,6 +99,11 @@
+     if (size1 == 0 || size2 == 0)
+         return 0.0;
+ 
++    /* Les indices de diff sont signés ; préserver la marge des diagonales. */
++    if (size1 > (size_t)SSIZE_MAX - 3 ||
++        size2 > (size_t)SSIZE_MAX - 3 - size1)
++        return FSTRCMP_ERROR;
++
+     /*
+      * Set TOO_EXPENSIVE to be approximate square root of input size,
+      * bounded below by 256.
+@@ -124,22 +118,10 @@
+      * Allocate memory for fdiag and bdiag.
+      */
+     fdiag_len = size1 + size2 + 3;
+-    if (fdiag_len > bufmax)
+-    {
+-        /* Need more memory.  */
+-        bufmax = 2 * bufmax;
+-        if (fdiag_len > bufmax)
+-            bufmax = fdiag_len;
+-        /*
+-         * Calling realloc() would be a waste: buffer's contents do not
+-         * need to be preserved.
+-         */
+-        if (buffer != NULL)
+-            free(buffer);
+-        buffer = (OFFSET_T *)fstrcmp_nmalloc(bufmax, 2 * sizeof(OFFSET_T));
+-        if (!buffer)
+-            return FSTRCMP_ERROR;
+-    }
++    /* Espace de travail privé à chaque appel, y compris en concurrence. */
++    buffer = (OFFSET_T *)fstrcmp_nmalloc(fdiag_len, 2 * sizeof(OFFSET_T));
++    if (!buffer)
++        return FSTRCMP_ERROR;
+     ctxt.fdiag = buffer + size2 + 1;
+     ctxt.bdiag = ctxt.fdiag + fdiag_len;
+ 
+@@ -149,6 +131,7 @@
+     ctxt.xvec_edit_count = 0;
+     ctxt.yvec_edit_count = 0;
+     compareseq(0, size1, 0, size2, 0, &ctxt);
++    free(buffer);
+ 
+     /*
+      * The result is
+--- a/lib/fmemcmpi.c
++++ b/lib/fmemcmpi.c
+@@ -76,24 +76,13 @@
+ #include <lib/diffseq.h>
+ 
+ 
+-/*
+- * Because fstrcmpi is typically called multiple times, attempt to
+- * minimize the number of memory allocations performed.  Thus, let a
+- * call reuse the memory already allocated by the previous call, if
+- * it is sufficient.
+- *
+- * This isn't thread safe.
+- */
+-
+-static OFFSET_T *buffer;
+-static size_t bufmax;
+-
+ 
+ int
+ fmemcmpi(const void *data1, size_t size1, const void *data2, size_t size2)
+ {
+     struct context  ctxt;
+-    int             i;
++    size_t          i;
++    OFFSET_T        *buffer;
+     size_t          fdiag_len;
+     size_t          numerator;
+     size_t          denominator;
+@@ -108,9 +97,16 @@
+      * short-circuit obvious comparisons
+      */
+     if (size1 == 0 && size2 == 0)
+-        return 1.0;
++        return FSTRCMPI_IDENTICAL;
+     if (size1 == 0 || size2 == 0)
+-        return 0.0;
++        return 0;
++
++    /* Les indices de diff sont signés ; préserver la marge des diagonales. */
++    if (size1 > (size_t)SSIZE_MAX - 3 ||
++        size2 > (size_t)SSIZE_MAX - 3 - size1)
++        return FSTRCMPI_ERROR;
++    if (size1 + size2 > (size_t)-1 / (FSTRCMPI_IDENTICAL + 1))
++        return FSTRCMPI_ERROR;
+ 
+     /*
+      * Set TOO_EXPENSIVE to be approximate square root of input size,
+@@ -126,22 +122,10 @@
+      * Allocate memory for fdiag and bdiag.
+      */
+     fdiag_len = size1 + size2 + 3;
+-    if (fdiag_len > bufmax)
+-    {
+-        /* Need more memory.  */
+-        bufmax = 2 * bufmax;
+-        if (fdiag_len > bufmax)
+-            bufmax = fdiag_len;
+-        /*
+-         * Calling realloc() would be a waste: buffer's contents do not
+-         * need to be preserved.
+-         */
+-        if (buffer != NULL)
+-            free(buffer);
+-        buffer = (OFFSET_T *)fstrcmp_nmalloc(bufmax, 2 * sizeof(OFFSET_T));
+-        if (!buffer)
+-            return FSTRCMPI_ERROR;
+-    }
++    /* Espace de travail privé à chaque appel, y compris en concurrence. */
++    buffer = (OFFSET_T *)fstrcmp_nmalloc(fdiag_len, 2 * sizeof(OFFSET_T));
++    if (!buffer)
++        return FSTRCMPI_ERROR;
+     ctxt.fdiag = buffer + size2 + 1;
+     ctxt.bdiag = ctxt.fdiag + fdiag_len;
+ 
+@@ -151,6 +135,7 @@
+     ctxt.xvec_edit_count = 0;
+     ctxt.yvec_edit_count = 0;
+     compareseq(0, size1, 0, size2, 0, &ctxt);
++    free(buffer);
+ 
+     /*
+      * The result is
+--- a/lib/fwcscmp.c
++++ b/lib/fwcscmp.c
+@@ -77,24 +77,13 @@
+ #include <lib/diffseq.h>
+ 
+ 
+-/*
+- * Because fstrcmp is typically called multiple times, attempt to
+- * minimize the number of memory allocations performed.  Thus, let a
+- * call reuse the memory already allocated by the previous call, if
+- * it is sufficient.
+- *
+- * This isn't thread safe.
+- */
+-
+-static OFFSET_T *buffer;
+-static size_t bufmax;
+-
+ 
+ double
+ fwcscmp(const wchar_t *wcs1, const wchar_t *wcs2)
+ {
+     struct context  ctxt;
+-    int             i;
++    size_t          i;
++    OFFSET_T        *buffer;
+     size_t          fdiag_len;
+     size_t          size1;
+     size_t          size2;
+@@ -115,6 +104,11 @@
+     if (size1 == 0 || size2 == 0)
+         return 0.0;
+ 
++    /* Les indices de diff sont signés ; préserver la marge des diagonales. */
++    if (size1 > (size_t)SSIZE_MAX - 3 ||
++        size2 > (size_t)SSIZE_MAX - 3 - size1)
++        return FSTRCMP_ERROR;
++
+     /*
+      * Set TOO_EXPENSIVE to be approximate square root of input size,
+      * bounded below by 256.
+@@ -129,22 +123,10 @@
+      * Allocate memory for fdiag and bdiag.
+      */
+     fdiag_len = size1 + size2 + 3;
+-    if (fdiag_len > bufmax)
+-    {
+-        /* Need more memory.  */
+-        bufmax = 2 * bufmax;
+-        if (fdiag_len > bufmax)
+-            bufmax = fdiag_len;
+-        /*
+-         * Calling realloc() would be a waste: buffer's contents do not
+-         * need to be preserved.
+-         */
+-        if (buffer != NULL)
+-            free(buffer);
+-        buffer = (OFFSET_T *)fstrcmp_nmalloc(bufmax, 2 * sizeof(OFFSET_T));
+-        if (!buffer)
+-            return FSTRCMP_ERROR;
+-    }
++    /* Espace de travail privé à chaque appel, y compris en concurrence. */
++    buffer = (OFFSET_T *)fstrcmp_nmalloc(fdiag_len, 2 * sizeof(OFFSET_T));
++    if (!buffer)
++        return FSTRCMP_ERROR;
+     ctxt.fdiag = buffer + size2 + 1;
+     ctxt.bdiag = ctxt.fdiag + fdiag_len;
+ 
+@@ -154,6 +136,7 @@
+     ctxt.xvec_edit_count = 0;
+     ctxt.yvec_edit_count = 0;
+     compareseq(0, size1, 0, size2, 0, &ctxt);
++    free(buffer);
+ 
+     /*
+      * The result is
+--- a/lib/fwcscmpi.c
++++ b/lib/fwcscmpi.c
+@@ -77,24 +77,13 @@
+ #include <lib/diffseq.h>
+ 
+ 
+-/*
+- * Because fstrcmp is typically called multiple times, attempt to
+- * minimize the number of memory allocations performed.  Thus, let a
+- * call reuse the memory already allocated by the previous call, if
+- * it is sufficient.
+- *
+- * This isn't thread safe.
+- */
+-
+-static OFFSET_T *buffer;
+-static size_t bufmax;
+-
+ 
+ int
+ fwcscmpi(const wchar_t *wcs1, const wchar_t *wcs2)
+ {
+     struct context  ctxt;
+-    int             i;
++    size_t          i;
++    OFFSET_T        *buffer;
+     size_t          fdiag_len;
+     size_t          size1;
+     size_t          size2;
+@@ -113,9 +102,16 @@
+     size1 = wcslen(wcs1);
+     size2 = wcslen(wcs2);
+     if (size1 == 0 && size2 == 0)
+-        return 1.0;
++        return FSTRCMPI_IDENTICAL;
+     if (size1 == 0 || size2 == 0)
+-        return 0.0;
++        return 0;
++
++    /* Les indices de diff sont signés ; préserver la marge des diagonales. */
++    if (size1 > (size_t)SSIZE_MAX - 3 ||
++        size2 > (size_t)SSIZE_MAX - 3 - size1)
++        return FSTRCMPI_ERROR;
++    if (size1 + size2 > (size_t)-1 / (FSTRCMPI_IDENTICAL + 1))
++        return FSTRCMPI_ERROR;
+ 
+     /*
+      * Set TOO_EXPENSIVE to be approximate square root of input size,
+@@ -131,22 +127,10 @@
+      * Allocate memory for fdiag and bdiag.
+      */
+     fdiag_len = size1 + size2 + 3;
+-    if (fdiag_len > bufmax)
+-    {
+-        /* Need more memory.  */
+-        bufmax = 2 * bufmax;
+-        if (fdiag_len > bufmax)
+-            bufmax = fdiag_len;
+-        /*
+-         * Calling realloc() would be a waste: buffer's contents do not
+-         * need to be preserved.
+-         */
+-        if (buffer != NULL)
+-            free(buffer);
+-        buffer = (OFFSET_T *)fstrcmp_nmalloc(bufmax, 2 * sizeof(OFFSET_T));
+-        if (!buffer)
+-            return FSTRCMP_ERROR;
+-    }
++    /* Espace de travail privé à chaque appel, y compris en concurrence. */
++    buffer = (OFFSET_T *)fstrcmp_nmalloc(fdiag_len, 2 * sizeof(OFFSET_T));
++    if (!buffer)
++        return FSTRCMPI_ERROR;
+     ctxt.fdiag = buffer + size2 + 1;
+     ctxt.bdiag = ctxt.fdiag + fdiag_len;
+ 
+@@ -156,6 +140,7 @@
+     ctxt.xvec_edit_count = 0;
+     ctxt.yvec_edit_count = 0;
+     compareseq(0, size1, 0, size2, 0, &ctxt);
++    free(buffer);
+ 
+     /*
+      * The result is
+--- a/lib/nmalloc.c
++++ b/lib/nmalloc.c
+@@ -27,6 +27,8 @@
+ {
+     size_t          n;
+ 
++    if (size && nmemb > (size_t)-1 / size)
++        return NULL;
+     n = nmemb * size;
+     if (n == 0)
+         n = 1;
+--- a/lib/downcase.c
++++ b/lib/downcase.c
+@@ -33,6 +33,8 @@
+ 
+     len = strlen(in) + 1;
+     result = malloc(len);
++    if (!result)
++        return NULL;
+     out = result;
+     for (;;)
+     {
+--- a/lib/fstrcasecmpi.c
++++ b/lib/fstrcasecmpi.c
+@@ -32,13 +32,13 @@
+ 
+     lc1 = fstrcmp_downcase(s1);
+     if (!lc1)
+-        return FSTRCMP_ERROR;
++        return FSTRCMPI_ERROR;
+ 
+     lc2 = fstrcmp_downcase(s2);
+     if (!lc2)
+     {
+         free(lc1);
+-        return FSTRCMP_ERROR;
++        return FSTRCMPI_ERROR;
+     }
+ 
+     result = fstrcmpi(lc1, lc2);
+--- a/lib/fstrcolli.c
++++ b/lib/fstrcolli.c
+@@ -33,12 +33,12 @@
+ 
+     wcs1 = fstrcmp_mbs_to_wcs(mbs1);
+     if (!wcs1)
+-        return FSTRCMP_ERROR;
++        return FSTRCMPI_ERROR;
+     wcs2 = fstrcmp_mbs_to_wcs(mbs2);
+     if (!wcs2)
+     {
+         free(wcs1);
+-        return FSTRCMP_ERROR;
++        return FSTRCMPI_ERROR;
+     }
+ 
+     result = fwcscmpi(wcs1, wcs2);
