@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-[ "$#" = 9 ] || [ "$#" = 10 ] || { echo "Usage : $0 MODE LICENSE_PROFILE SDK PREFIX OPENSSL DAV1D BZIP2 XZ CREATE_FSELF [FIXTURES]" >&2; exit 2; }
-mode=$1 license=$2 sdk=$3 prefix=$4 openssl=$5 dav1d=$6 bzip2=$7 xz=$8 fself=$9 fixtures=${10:-}
+{ [ "$#" = 9 ] || [ "$#" = 10 ] || [ "$#" = 11 ]; } || { echo "Usage : $0 MODE LICENSE_PROFILE SDK PREFIX OPENSSL DAV1D BZIP2 XZ CREATE_FSELF [FIXTURES [RICH_SPEC]]" >&2; exit 2; }
+mode=$1 license=$2 sdk=$3 prefix=$4 openssl=$5 dav1d=$6 bzip2=$7 xz=$8 fself=$9 fixtures=${10:-} rich_spec=${11:-}
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/ffmpeg-profile"
 grep -Fx "$license" "$prefix/share/ffmpeg-license-profile"
@@ -26,9 +26,34 @@ else
     case "$mode" in debug|release) ;; *) exit 2;; esac
     export PS4_KIT_MODE="$mode"
 fi
+declare -A rich_root=()
+rich_pc=""; rich_args=(); rich_compile=(); rich_group=(); rich_end=(); rich_archives=()
+if [ -n "$rich_spec" ]; then
+    grep -Fx rich "$prefix/share/ffmpeg-feature-profile"
+    resolved=$(python3 -B "$toolchain/resolve-ffmpeg-rich.py" "$mode" "$sdk" "$rich_spec")
+    while read -r name root; do rich_root[$name]=$root; done <<<"$resolved"
+    for pair in "openssl:$openssl" "dav1d:$dav1d" "bzip2:$bzip2" "xz:$xz"; do
+        name=${pair%%:*}; root=${pair#*:}; test "$(realpath "$root")" = "${rich_root[$name]}"
+    done
+    zlibpc="${rich_root[zlib]}/lib/pkgconfig"; zliblib="${rich_root[zlib]}/lib/libz.a"; zlibinc="${rich_root[zlib]}/include"
+    rich_args=(-DFFMPEG_FEATURE_PROFILE=rich)
+    rich_compile=(-DPS4KIT_FFMPEG_RICH)
+    rich_group=(-Wl,--start-group); rich_end=(-Wl,--end-group)
+    for spec in "aom:AOM:libaom.a" "libvpx:VPX:libvpx.a" "soxr:SOXR:libsoxr.a" "opus:OPUS:libopus.a" "vorbis:VORBIS:libvorbisenc.a,libvorbis.a" "ogg:OGG:libogg.a" "libass:ASS:libass.a" "fontconfig:FONTCONFIG:libfontconfig.a" "freetype:FREETYPE:libfreetype.a" "harfbuzz:HARFBUZZ:libharfbuzz.a" "expat:EXPAT:libexpat.a" "fribidi:FRIBIDI:libfribidi.a" "libunibreak:UNIBREAK:libunibreak.a" "libpng:PNG:libpng16.a" "brotli:BROTLI:libbrotlidec.a,libbrotlicommon.a"; do
+        IFS=: read -r name var archives <<<"$spec"
+        root=${rich_root[$name]}
+        grep -Fx "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)  $name-artifacts.sha256" "$prefix/share/ffmpeg-dependencies.sha256"
+        rich_pc+=":$root/lib/pkgconfig"
+        rich_args+=("-DFFMPEG_${var}_ROOT=$root")
+        IFS=, read -r -a names <<<"$archives"
+        for a in "${names[@]}"; do rich_archives+=("$root/lib/$a"); done
+    done
+else
+    test ! -e "$prefix/share/ffmpeg-feature-profile"
+fi
 sha256sum "$zliblib" "$zlibinc/zlib.h" | sed -E 's|  .*/|  |' | cmp - "$prefix/share/ffmpeg-zlib.sha256"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
-export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$openssl/lib/pkgconfig:$dav1d/lib/pkgconfig:$bzip2/lib/pkgconfig:$xz/lib/pkgconfig:$zlibpc"
+export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$openssl/lib/pkgconfig:$dav1d/lib/pkgconfig:$bzip2/lib/pkgconfig:$xz/lib/pkgconfig:$zlibpc$rich_pc"
 modules=(libavfilter libavformat libavcodec libswscale libswresample libavutil)
 for module in "${modules[@]}"; do
     test "$(realpath "$(pkg-config --path "$module")")" = "$(realpath "$prefix/lib/pkgconfig/$module.pc")"
@@ -47,7 +72,7 @@ done
 paths=()
 for module in "${modules[@]}"; do paths+=("$prefix/lib/$module.a"); done
 paths+=("$openssl/lib/libssl.a" "$openssl/lib/libcrypto.a" "$dav1d/lib/libdav1d.a"
-        "$bzip2/lib/libbz2.a" "$xz/lib/liblzma.a" "$zliblib")
+        "$bzip2/lib/libbz2.a" "$xz/lib/liblzma.a" "$zliblib" "${rich_archives[@]}")
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 if [ -z "$fixtures" ]; then
@@ -102,6 +127,7 @@ check_binary() {
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
+        python3 -B "$toolchain/check-oelf-dynamic.py" "$binary.oelf"
         sha256sum "$binary.oelf"
     fi
 }
@@ -118,8 +144,8 @@ fi
 for lang in c cpp; do
     driver=$cc; std=c17; xlang=c
     if [ "$lang" = cpp ]; then driver=$cxx; std=c++20; xlang=c++; fi
-    "$driver" -std="$std" -Wall -Wextra -Werror -Wno-missing-field-initializers -x "$xlang" "${cflags[@]}" -c "$toolchain/test-ffmpeg.c" -o "$tmp/$lang.o"
-    "$driver" "$tmp/$lang.o" -Wl,-t "${libs[@]}" -o "$tmp/$lang" > "$tmp/$lang.trace" 2>&1 || { cat "$tmp/$lang.trace" >&2; exit 1; }
+    "$driver" -std="$std" -Wall -Wextra -Werror -Wno-missing-field-initializers -x "$xlang" "${cflags[@]}" "${rich_compile[@]}" -c "$toolchain/test-ffmpeg.c" -o "$tmp/$lang.o"
+    "$driver" "$tmp/$lang.o" -Wl,-t "${rich_group[@]}" "${libs[@]}" "${rich_end[@]}" -o "$tmp/$lang" > "$tmp/$lang.trace" 2>&1 || { cat "$tmp/$lang.trace" >&2; exit 1; }
     check_trace "$tmp/$lang.trace"
     check_binary "$tmp/$lang"
 done
@@ -132,11 +158,14 @@ find_package(FFmpeg 9.1 EXACT CONFIG REQUIRED PATHS "${FFMPEG_PREFIX}" NO_DEFAUL
 add_executable(probe probe.c)
 target_link_libraries(probe PRIVATE FFmpeg::FFmpeg)
 target_link_options(probe PRIVATE -Wl,-t)
+if(FFMPEG_FEATURE_PROFILE STREQUAL rich)
+ target_compile_definitions(probe PRIVATE PS4KIT_FFMPEG_RICH)
+endif()
 EOF
 cmake -S "$tmp/consumer" -B "$tmp/build" -G Ninja "${args[@]}" "-DFFMPEG_PREFIX=$prefix" \
     "-DFFMPEG_LICENSE_PROFILE=$license" "-DFFMPEG_OPENSSL_ROOT=$openssl" "-DFFMPEG_DAV1D_ROOT=$dav1d" \
     "-DFFMPEG_BZIP2_ROOT=$bzip2" "-DFFMPEG_XZ_ROOT=$xz" "-DFFMPEG_ZLIB_LIBRARY=$zliblib" \
-    "-DFFMPEG_ZLIB_HEADER_DIR=$zlibinc"
+    "-DFFMPEG_ZLIB_HEADER_DIR=$zlibinc" "${rich_args[@]}"
 cmake --build "$tmp/build" > "$tmp/cmake.trace" 2>&1 || { cat "$tmp/cmake.trace" >&2; exit 1; }
 check_trace "$tmp/cmake.trace"
 check_binary "$tmp/build/probe"
