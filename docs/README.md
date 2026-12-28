@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.29 | Dernière mise à jour : 2026-12-28 02:14 (Europe/Paris)
+> Version : 1.30 | Dernière mise à jour : 2026-12-28 05:36 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
@@ -8,21 +8,24 @@ Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique
 
 ## 📊 État actuel du Kit
 
-**Préversion en sources, non publiée sous forme de SDK binaire.** Le socle LLVM 22.1.2/OpenOrbis 0.5.4 repose sur un export immuable, contrôlé par manifeste, et deux modes de compilation d'une même ABI. Les composants facultatifs ci-dessous sont des fournisseurs séparés du sysroot, reproductibles par leurs recettes ; leur intégration à une application exige un verrou et une qualification consommateur.
+**Préversion en sources, SDK binaire non publié.** Le socle LLVM 22.1.2/OpenOrbis 0.5.4 repose sur l'export immuable de référence **1bec123**, avec zlib 1.4 unique, 2926 fichiers et deux modes d'une même ABI. Les limites wchar_t du compilateur et les en-têtes sont alignés. Certains fournisseurs historiques ont une compatibilité bornée par les [preuves de chaînes de SDK](sdk-llvm22.md#-compatibilité-bornée-du-correctif-wchar), sans les rebaptiser ni modifier leurs manifestes. Le sysroot et les fournisseurs facultatifs restent distincts : une application sélectionne et verrouille les paquets exacts nécessaires, puis qualifie sa propre intégration.
 
 | Domaine | Disponible et qualifié hors console | Limites et guides |
 |---|---|---|
 | Socle et outils | Runtime C/C++, fils d'exécution, fichiers, compilateurs, CMake, Mesa/EGL/VideoOut | [Export et intégration](sdk-llvm22.md), [capacités natives](capacites-orbis.md) ; l'exécution matérielle reste distincte. |
-| Vidéo et audio | FFmpeg (profils LGPL/GPL), dav1d AV1 logiciel, primitives audio et surfaces vidéo | [Codecs et limites](video-codecs.md), [audio](audio.md) ; pas de décodage matériel généralisé déclaré. |
-| Images et textes | SDL2_image, PNG/JPEG/WebP, FreeType et Fontconfig statiques | [Images](images.md), [fournisseurs](sdk-llvm22.md) ; profil riche final FreeType/HarfBuzz/Fontconfig qualifié hôte et liaison D/R, console ⚪. |
-| Disques et médias | ISO/UDF (libcdio, libudfread), DVDRead/DVDNav, callbacks filesystem virtuel, libbluray sur fournisseurs Kit | [Lecteurs et preuves](video-codecs.md) ; lecture DVD-Video/BDMV synthétique hors console, ni lecteur physique ni menus BD-J qualifiés. |
-| Réseau | TLS OpenSSL/GnuTLS, libmicrohttpd HTTPS, HTTP/2, SMB2/3, curl moderne, RTMP/RTMPS, libssh client (liaison/PKI) | [Contrats réseau](network-contract.md) ; modes et protocoles testés précisés, pas de service actif par défaut. NFS générique reste à qualifier. |
-| Données et compression | SQLite, Expat, libxml2, libxslt, XZ, BZip2, Brotli, Zstd | [Fournisseurs](sdk-llvm22.md) ; zlib 1.4 du nouveau SDK qualifiée en construction/liaison, aucun export actif remplacé. |
-| Python | CPython statique, libffi pour les appels, bibliothèque standard et dépendances | [Fournisseurs](sdk-llvm22.md) ; extensions natives dynamiques et closures non exposées, contrat runtime [#357](https://github.com/Nabouna32/PS4-Kit/issues/357) à qualifier. |
+| Vidéo | FFmpeg générique (profil local, profils historiques distincts), dav1d AV1 logiciel et surfaces vidéo | [Codecs et limites](video-codecs.md) ; pas de décodage matériel généralisé ni de performance console déclarés. |
+| Audio | Primitives audio, fournisseurs Ogg/Vorbis/Opus/Opusfile local/FLAC C-C++ et SDL2_mixer | [Audio](audio.md), [pile Xiph](integration.md#-audio-xiph-statique-hdr) ; encode/décode hôte sur signal original, liaisons D/R, pas de rendu audio réel. |
+| Images et typographie | SDL2_image, PNG/JPEG/WebP/TIFF riche, transformations ICC ; FreeType/HarfBuzz/Fontconfig riches, FriBidi/libunibreak/libass | [Images](images.md), [fournisseurs](sdk-llvm22.md) ; codecs raster et rendu texte qualifiés hors console, limites par profil. |
+| Métadonnées | TagLib audio et Exiv2 riche EXIF/XMP/vidéo | [Fournisseurs](sdk-llvm22.md) ; propriétés et métadonnées sur mires originales, ne démontrent pas le décodage multimédia. |
+| Disques et médias | ISO/UDF (libcdio, libudfread), DVDRead/DVDNav et filesystem virtuel, libbluray | [Lecteurs et preuves](video-codecs.md) ; lecture DVD-Video/BDMV synthétique hors console, ni lecteur physique ni menus BD-J qualifiés. |
+| Réseau | TLS OpenSSL/GnuTLS, libmicrohttpd HTTPS, HTTP/2, SMB2/3, curl moderne, RTMP/RTMPS, libssh client | [Contrats réseau](network-contract.md) ; modes et protocoles positivement vérifiés précisés (libssh : liaison/PKI, pas transfert réel), aucun service par défaut ; NFS reste non promu. |
+| Données et compression | SQLite VFS, XML/XSLT, JSON/plist, DOM XML, formats structurés, archives, compression zlib/XZ/BZip2/Brotli/Zstd/LZ4/LZO/libdeflate | [Fournisseurs](sdk-llvm22.md) ; formats et dépendances par profil, fermeture vérifiée, versions exactes dans les guides. |
+| Bibliothèques C++ | fmt/spdlog, bibliothèques de chaînes/Unicode, PCRE2 et FlatBuffers | [Fournisseurs](sdk-llvm22.md) ; JIT et sinks réseau non qualifiés désactivés, génération de schémas avec outil correspondant. |
+| Python | CPython statique, libffi pour les appels, bibliothèque standard et dépendances, ZIP cinq formats | [Fournisseurs](sdk-llvm22.md) ; extensions natives dynamiques et closures non exposées, contrat runtime [#357](https://github.com/Nabouna32/PS4-Kit/issues/357) à qualifier. |
 
 **Comment lire cet état :** « qualifié hors console » indique les preuves hôtes et/ou liaisons Orbis D/R documentées pour chaque fournisseur ; ce n'est pas une garantie de fonctionnement sur PS4. Les [changements](../CHANGELOG.md) et les guides spécialisés donnent les versions et recettes exactes, la [grille permanente](a-tester.md) conserve les essais matériels à réaliser et leurs résultats. Ne pas dupliquer ces inventaires dans les descriptions générales.
 
-**Priorités ouvertes :** migration des fournisseurs vers le SDK zlib 1.4 (voir le [guide](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk)), [fermeture typographique complète](https://github.com/Nabouna32/PS4-Kit/issues/389), [compléter les capacités optiques](https://github.com/Nabouna32/PS4-Kit/issues/368), [interfaces protégées officiellement accessibles](https://github.com/Nabouna32/PS4-Kit/issues/335) et [préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149). Aucune utilisation de LibJbc : [mécanisme optionnel retiré des nouveaux exports](https://github.com/Nabouna32/PS4-Kit/pull/400). Aucun contournement de protection.
+**Priorités ouvertes :** [contrat descripteurs/socket Python](https://github.com/Nabouna32/PS4-Kit/issues/357), [limites SMB/NFS](https://github.com/Nabouna32/PS4-Kit/issues/301), [compléter les capacités optiques](https://github.com/Nabouna32/PS4-Kit/issues/368), [interfaces protégées officiellement accessibles](https://github.com/Nabouna32/PS4-Kit/issues/335), [couverture OpenOrbis](https://github.com/Nabouna32/PS4-Kit/issues/282) et [préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149). La [future mise à niveau LLVM](https://github.com/Nabouna32/PS4-Kit/issues/294) reste une évaluation, pas une substitution du socle actuel. Aucune utilisation de LibJbc : [mécanisme optionnel retiré des nouveaux exports](https://github.com/Nabouna32/PS4-Kit/pull/400). Aucun contournement de protection.
 
 Mettre à jour cette vue lorsque l'état d'un domaine change ; conserver les résultats, paramètres et versions détaillés dans le guide canonique concerné.
 
