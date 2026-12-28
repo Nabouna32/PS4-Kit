@@ -12,9 +12,6 @@ source "$HERE/env.sh"
 OVERLAY="$PS4_SYSROOT/libc-overlay"
 mkdir -p "$OVERLAY/sys"
 
-# Limites wchar_t selon le compilateur, sans modifier wint_t.
-python3 -B "$HERE/wchar-limits.py" "$OPENORBIS/include" "$OVERLAY"
-
 # math.h: OpenOrbis adds C++ overloads (isnan, signbit, isgreater, ...) under
 # `#ifdef __cplusplus`; libc++ declares its own, so fall back to the plain C
 # macros. The extern "C" { ... } wrappers are left alone.

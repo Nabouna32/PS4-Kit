@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Adapter les limites wchar_t des en-têtes OpenOrbis verrouillés."""
-from pathlib import Path
 import hashlib
-import sys
 
 DIGESTS = {
     "wchar.h": "4c9278135459b5aca30f1298f7eddbbfeb1516252f036bbaed29ce5c9afbca21",
@@ -61,6 +59,3 @@ def export_headers(output):
     for name, data in headers.items():
         (output / "include" / name).write_bytes(data)
 
-
-if __name__ == "__main__":
-    write_overlay(corrected_headers(Path(sys.argv[1])), Path(sys.argv[2]))
