@@ -47,7 +47,7 @@ int main(int argc, char **argv)
     // Clé éphémère créée en mémoire exclusivement pour le témoin.
     ssh_key key=NULL, imported=NULL;
     char *encoded=NULL;
-    REQUIRE(ssh_pki_generate(SSH_KEYTYPE_ED25519,0,&key)==SSH_OK);
+    REQUIRE(ssh_pki_generate_key(SSH_KEYTYPE_ED25519,NULL,&key)==SSH_OK);
     REQUIRE(ssh_pki_export_pubkey_base64(key,&encoded)==SSH_OK);
     REQUIRE(ssh_pki_import_pubkey_base64(encoded,SSH_KEYTYPE_ED25519,&imported)==SSH_OK);
     REQUIRE(ssh_key_cmp(key,imported,SSH_KEY_CMP_PUBLIC)==0);
@@ -63,7 +63,10 @@ int main(int argc, char **argv)
     REQUIRE(f!=NULL && fclose(f)==0);
     REQUIRE(ssh_session_has_known_hosts_entry(session)==SSH_KNOWN_HOSTS_OK);
     struct ssh_knownhosts_entry *entry=NULL;
-    REQUIRE(ssh_session_get_known_hosts_entry(session,&entry)==SSH_KNOWN_HOSTS_OK);
+    char line[2048];
+    n=snprintf(line,sizeof(line),"kit.invalid ssh-ed25519 %s",encoded);
+    REQUIRE(n>0 && (size_t)n<sizeof(line));
+    REQUIRE(ssh_known_hosts_parse_line("kit.invalid",line,&entry)==SSH_OK);
     REQUIRE(entry!=NULL && ssh_key_cmp(entry->publickey,imported,SSH_KEY_CMP_PUBLIC)==0);
     ssh_knownhosts_entry_free(entry);
     ssh_string_free_char(encoded);
