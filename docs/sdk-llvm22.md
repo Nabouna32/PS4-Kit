@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.67 | Dernière mise à jour : 2026-12-28 03:55 (Europe/Paris)
+> Version : 1.68 | Dernière mise à jour : 2026-12-28 04:02 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -845,6 +845,22 @@ Fournisseur générique C/PIC de compression LZO, [source officielle](https://ww
 PC lzo2 exact 2.10, en-têtes include/lzo canoniques et les deux chemins include/lzo et include dans Cflags. CMake : find_package(LZO 2.10 EXACT CONFIG REQUIRED PATHS prefix NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH) et LZO::LZO ; profils incompatibles et fournisseurs concurrents refusés. Aucun fallback hôte, dépendance externe ou programme installé.
 
 H/D/R C/C++/CMake 3/3 initial, relocalisé et permanent. Hôte : données synthétiques originales 2048 octets, LZO1X-1 312 octets, LZO1X-999 213, LZO1F-1 273 ; décompression safe et Adler32/contenu exacts. Six OELF D/R par étape (segments et section dynamique contrôlées), refus profil cible par projet hôte. Aucun test de reproduction de vulnérabilité ou test PS4 réel, pas une assurance de sécurité générale. Préfixes immuables adbe4a4, SDK1bec123, 24 fichiers chacun : manifestes H ead2bac4bf3c402539362742ad6f2edbf57e481805ef43ad8296e8a9fbdaf087, D ec1e0842d3b5272baf858e67d8421564eeaca262225f9543923861534d48dd2f, R a44f367c5e1a57eac4863d90e5ec33f9c02480b45e8ee0ea6314e7cab3815588.
+
+## 🔤 fstrcmp statique 0.7.D001
+
+Fournisseur générique C/PIC de comparaison approximative (chaînes, octets, unités wchar natives, conversion locale). Dernière [source amont 0.7.D001](https://fstrcmp.sourceforge.net/) : 394845 octets et SHA256 e4018e850f80700acee8da296e56e15b1eef711ab15157e542e7d7e1237c3476 conforme au [distinfo officiel FreeBSD](https://github.com/freebsd/freebsd-ports/blob/main/devel/fstrcmp/distinfo), SHA512 verrouillé, aucune signature établie. Patch build [LT_INIT amont](https://github.com/xbmc/xbmc/blob/d686683/tools/depends/target/fstrcmp/01-use-lt-init.patch) exact, Autoconf 2.72 et Libtool 2.5.4. Licence GPL3+ globale, certains fichiers LGPL3+ conservent leurs avis ; distribution statique sous termes applicables, aucune publication binaire.
+
+Patch produit local : les quatre moteurs de comparaison n'utilisent plus le buffer de diagonales statique explicitement non thread-safe, mais une allocation par appel libérée après calcul ; évite état partagé entre appels, coût d'allocation modéré à mesurer. Vérifications des indices et multiplications (erreur visible), allocation downcase vérifiée, résultat entier de deux chaînes vides corrigé à FSTRCMPI_IDENTICAL (10000). API et algorithme inchangés, pas de test de reproduction de vulnérabilité. Les fonctions de comparaison sont réentrantes à locale stable ; cela n'atteste pas les fonctions auxiliaires globales ni un changement de locale concurrent. wchar16 Orbis compare des unités UTF16, wchar32 hôte des unités natives ; fstrcoll utilise mbstowcs libc/locale, échoue via résultat négatif si conversion échoue. Aucune promesse de collation Unicode, de disponibilité locale C.UTF-8 ou de conversion supplémentaire Orbis réelle.
+
+```bash
+./toolchain/build-fstrcmp.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
+./toolchain/package-fstrcmp.sh "$MODE" "$OUTPUT"
+./toolchain/test-fstrcmp.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+```
+
+Archive exactement 17 unités amont (pas d'objet SDK/startup), .la non relocalisable non exporté, PC fstrcmp 0.7.D001, CMake find_package(fstrcmp 0.7 EXACT CONFIG REQUIRED PATHS prefix NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH) et fstrcmp::fstrcmp ; vérifier fstrcmp_UPSTREAM_VERSION=0.7.D001 (CMake version numérique). Mauvais profil et fournisseur concurrent refusés.
+
+H/D/R C/C++/CMake 3/3 initial, relocalisé et permanent. Hôte : scores identique/partiel/vides, octets avec NUL, casse ASCII, wchar BMP/supplémentaire, locale C fixe et quatre threads x200 comparaisons ordinaires ; C.UTF-8 explicitement choisi puis comparaison é/été, aucune mutation concurrente de locale. Les archives ne contiennent plus les anciens symboles buffer/bufmax ; six OELF D/R par étape (segments et section dynamique contrôlées), aucun test console. Préfixes immuables f01e86e, SDK1bec123, 11 fichiers chacun : manifestes H 0cd04a1f405511aa27996979ebdd62fd64fe8c9cf6d58e0179807c68c43de920, D 88d84b2ec89e238d53da4c261687568f4c1e88abd58054946ae957b10f2cb83e, R f34a48525e103169f9012ff5e7c91b88fcd66177818a41b19cc96e102ed2a7d0.
 
 ## 🎧 TagLib statique 2.3.2
 
