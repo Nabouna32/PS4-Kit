@@ -1,10 +1,11 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.110 | Dernière mise à jour : 2026-12-28 22:39 (Europe/Paris)
+> Version : 1.111 | Dernière mise à jour : 2026-12-28 23:48 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
+- [GLM 1.0.3](docs/integration.md#-glm-103-en-c17-et-c20) : port header-only existant attesté par manifeste, version CMake et PC relocalisables ; paquet commun et témoins H/D/R, aucun SDK modifié ni essai console.
 - [CrossGUID 0.2.3](docs/sdk-llvm22.md#-crossguid-statique-023--uuid-v4) : UUID v4 C++ statique générique, entropie stricte et erreur explicite, archive unique PC/CMake relocalisée H/D/R, cinq gardes CMake et échec hôte contrôlé ; aucun test console.
 - [LibRaw 0.22.3](docs/sdk-llvm22.md#-libraw-statique-0223--photos-rawdng) : fournisseur statique thread-safe, JPEG/LCMS2/zlib exacts, mire DNG originale 64×64 et développement RGB hôte, H/D/R et relocation ; aucun essai console.
 - [CPython uname](docs/sdk-llvm22.md#-disponibilité-de-uname-sur-orbis-554) : stub ENOSYS identifié dans libc verrouillée, API cible non exposée, comportement amont conservé ; hôte inchangé, nouveau paquet D/R, aucune promotion.

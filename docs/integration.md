@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.23 | Dernière mise à jour : 2026-12-28 18:52 (Europe/Paris)
+> Version : 1.24 | Dernière mise à jour : 2026-12-28 23:48 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -24,7 +24,7 @@ Depuis le dépôt, définir `SDK` avec le chemin absolu de l’export LLVM 22. P
 
 ```bash
 archive="$HOME/.cache/ps4-kit/glm-1.0.3.zip"
-port="$HOME/.cache/ps4-kit/ports/glm-1.0.3"
+port="$HOME/.cache/ps4-kit/ports/glm-1.0.3-attesté"
 ./ps4-kit port glm --archive "$archive" --output "$port"
 PS4_KIT_MODE=debug cmake -S samples/glm -B build/glm -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" \
@@ -32,9 +32,17 @@ PS4_KIT_MODE=debug cmake -S samples/glm -B build/glm -G Ninja \
 cmake --build build/glm
 ```
 
-Dans une application, inclure `include("${GLM_PORT}/glmConfig.cmake")` puis utiliser `target_link_libraries(mon_application PRIVATE glm::glm)`. Seules les cibles qui le demandent voient les en-têtes. L’installation préserve le manifeste du SDK. Un second passage contrôle les fichiers sans les réécrire et refuse une destination altérée.
+Dans une application, sélectionner ce seul préfixe :
 
-La [sonde](../toolchain/test-port-glm.sh) prend en arguments le SDK, le ZIP et le chemin de create-fself. Elle exécute les calculs sur hôte, lie en Debug pour Orbis, vérifie les segments et les refus. Aucune exécution sur console.
+```cmake
+find_package(glm 1.0.3 EXACT CONFIG REQUIRED PATHS "${GLM_PORT}"
+  NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(mon_application PRIVATE glm::glm)
+```
+
+Le [verrou](../toolchain/glm.lock.json) identifie le tag officiel 1.0.3 (commit 8d1fd52e), SHA du ZIP, 430 en-têtes et SHA de la notice MIT. Le paquet header-only est unique pour hôte/Debug/Release ; il contient `glmConfig.cmake`, une version CMake exacte, `lib/pkgconfig/glm.pc` sans bibliothèque, le profil et le manifeste `share/glm-artifacts.sha256`. Vérifier le manifeste avant consommation (`cd "$port" && sha256sum -c share/glm-artifacts.sha256`), son identité et l'inventaire exact ; l'ancien cache n'est jamais modifié, choisir un préfixe neuf. Aucun fichier dans le SDK, aucun retag. Les en-têtes ne nécessitent aucune archive binaire.
+
+La [sonde](../toolchain/test-port-glm.sh) prend en arguments le SDK, le ZIP et le chemin de create-fself. Elle vérifie C++17/C++20, CMake exact et PC hôte, translation, rotation, quaternion et projection, liaisons Orbis D/R et relocation. Qualification WSL sur SDK c9cef58, paquet recette 5ce8d877, manifeste SHA256 `abe851825061edfebb554eb433d6d513461bb1f5690fecd32c5c4fafa3d7da82` (436 entrées, 437 fichiers avec manifeste). Préfixe immuable commun ; refus d'une autre version, archive incorrecte, cache altéré et destination SDK. Aucune exécution sur console.
 
 ## Limites de Direct3D 9
 
