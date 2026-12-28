@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.97 | Dernière mise à jour : 2026-12-28 05:55 (Europe/Paris)
+> Version : 1.98 | Dernière mise à jour : 2026-12-28 12:12 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -81,6 +81,7 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **Zstandard** — Préparer les [sondes C et C++](sdk-llvm22.md), lancer en Debug/Release. Attendre 0 pour compression/décompression, streaming deux workers, erreur de capacité, troncature/checksum et dictionnaire (refus sans celui-ci). Relever erreurs, durée et ressources, sans assimiler liaison à vraie exécution.
 - [ ] ⚪ **liblzma** — Préparer les [sondes C et C++](sdk-llvm22.md) et lancer en Debug/Release. Attendre 0 pour compression/décompression, refus des entrées invalides et limitations mémoire, réinitialisations multithread. Relever les erreurs et la durée ; distinguer lien et vraie exécution.
 - [ ] ⚪ **Pixels** — Exécuter [les 16 conversions](../toolchain/test-pixels.c) en debug et release. Attendre un retour nul, des marges intactes et le refus des chevauchements ([#249](https://github.com/Nabouna32/PS4-Kit/issues/249)).
+- [ ] ⚪ **MPG123** — Préparer le [témoin MPEG audio](integration.md#-libmpg123-statique-1341) D/R : fournir la mire silencieuse synthétique intégrée, exécuter le décodage mémoire ; attendre code 0, 48 kHz mono PCM16, 19 200 octets, crête 0. Noter profil, version, temps et résultat ; qualifier séparément chemins, callbacks et SIMD avec mires originales.
 - [ ] ⚪ **Opusenc** — Exécuter le [témoin encodeur Ogg Opus](integration.md#-libopusenc-statique-03) D/R : callbacks float et pull PCM16, signal 440 Hz original, 3840 échantillons relus, serial1004/1005, commentaire Unicode, seek et une seule fermeture callback. Code 0 attendu, aucun réseau/média utilisateur.
 - [ ] ⚪ **Audio Xiph** — Lancer les [témoins mémoire Opus/Vorbis/FLAC](integration.md#-audio-xiph-statique-hdr) D/R : Ogg Opus 3528 échantillons après lookahead, Vorbis 3840, tags/seek et énergie non nulle ; FLAC natif/Ogg 3840 PCM exacts et FLAC++ verify, code 0 attendu. Noter profil, version et résultat. Aucun réseau ni média utilisateur.
 - [ ] ⚪ **Mixage** — Exécuter [les 131 blocs et cas limites](../toolchain/test-audio-mix.c). Vérifier l’égalité avec la référence et mesurer séparément le coût CPU ([#251](https://github.com/Nabouna32/PS4-Kit/issues/251)).

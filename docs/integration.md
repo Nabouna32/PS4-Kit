@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.18 | Dernière mise à jour : 2026-12-28 05:55 (Europe/Paris)
+> Version : 1.19 | Dernière mise à jour : 2026-12-28 12:12 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -206,6 +206,20 @@ toolchain/test-libopusenc.sh "$MODE" "$SDK" "$OUT/prefix" "$XIPH_PREFIX" "$CREAT
 PC `libopusenc` 0.3 et `opus = 1.6.1` avec `--static`. CMake `OpusEnc::opusenc` CONFIG EXACT avec `OPUSENC_OPUS_ROOT` absolue ; vérification profil, manifeste Opus exact et archive. Le numéro de série du flux Ogg peut être choisi explicitement (non cryptographique). Hôte : callbacks float et pull PCM16 sur signal de référence 440 Hz, chacun 1839 octets, 3840 échantillons relus, série1004/1005, commentaire Unicode, seek et fermeture callback exactement une fois. H/D/R C/C++/CMake 3/3 après déplacement de fermeture Opus/Ogg/Opusfile et permanent, six OELF D/R par phase, mauvais profil et mauvais fournisseur refusés. Aucun accès utilisateur, aucune exécution PS4 réelle ni validation des parcours fichier ou multiplexage arbitraire.
 
 Paquet permanent `ps4-kit-libopusenc/df6540e339ea117116cdeec2815aa3f632ca7c7e/{host,debug,release}`, 11 fichiers par profil ; manifestes H `86ba1379b4d9184a75fb7173449601fc8e018b94503af6c04881dea013615de4`, D `9a0eb93bb1ac05c8c34a93206585e947f1c4a9e7e18e83f2bd3f856acfcd0449`, R `dbfb7aab8ef45c0aaff3108cc55fe0bb9b57fe837f1bfee89dcd24adeb8077c5`. Aucun ancien fournisseur/SDK modifié.
+
+## 🎶 libmpg123 statique 1.34.1
+
+Décodeur MPEG audio (couches I/II/III), statique PIC, sans programmes, sortie audio, modules ni réseau. [Source officielle et verrou](../toolchain/mpg123.lock.json), signature détachée conforme à l'empreinte publiée ; licence LGPL 2.1, notices COPYING/AUTHORS à conserver et obligations de reliaison à respecter. CMake 4.5.1, Clang 22 et SDK 1bec123 exact. L'API complète inclut chemins/fichiers POSIX et callbacks ; le profil portable amont 1.34.1 omet à tort lfs_wrap.c alors que mpg123_open64 référence INT123_wrap_open, ce qui empêche la liaison. Aucune rustine ni stub.
+
+~~~bash
+toolchain/build-mpg123.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT"
+toolchain/package-mpg123.sh "$MODE" "$OUT"
+toolchain/test-mpg123.sh "$MODE" "$SDK" "$OUT/prefix" "$CREATE_FSELF"
+~~~
+
+PC : libmpg123 1.34.1 avec --static ; CMake : find_package(MPG123 1.34.1 EXACT CONFIG REQUIRED), cible MPG123::libmpg123, profil et archive vérifiés. Dépendance libm ; aucun changement du SDK ni de SDL2_mixer/FFmpeg. Hôte : C/C++/CMake 3/3, décodage de la mire silencieuse originale en mémoire, 48 kHz mono PCM16, exactement 19 200 octets (9600 échantillons), crête 0. Debug/Release : 6 OELF C/C++/CMake contrôlés. Mêmes résultats après relocalisation, mauvais profil refusé. Ni lecture fichier ni décodage réel sur console ni performances SIMD ne sont déclarés validés.
+
+Paquet permanent ps4-kit-mpg123/adb7e8d2d02c1ecfafaa6fc71063cf34f554a44f/{host,debug,release}. SHA-256 des manifestes H : 82edd7042dfe643eddaa80d44efe23a015822a62379ebbef03cc4833ff91afc1, D : e85615d4fe8a10d597de2a6c3a4b44f0fe1c23bba5ca80c1dd8bd8bfa6fd603c, R : df9ad759eed623e3bb55fce9dae24e19cc3b41a2ca9878a2f5d3762404dbb03d.
 
 ## 🎵 SDL2_mixer 2.8.2
 
