@@ -1,0 +1,16 @@
+--- a/cmake/WebPCodec.cmake
++++ b/cmake/WebPCodec.cmake
+@@ -26,7 +26,12 @@
+ # libwebp
+ set(WEBP_SUPPORT FALSE)
+ 
+-find_package(WebP)
++if(NOT IS_ABSOLUTE "${TIFF_KIT_WEBP_ROOT}")
++    message(FATAL_ERROR "Fournisseur WebP Kit explicite requis")
++endif()
++find_package(WebP 1.6.0 EXACT CONFIG REQUIRED
++             PATHS "${TIFF_KIT_WEBP_ROOT}/share/WebP/cmake"
++             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+ 
+ option(webp "use libwebp (required for WEBP compression)" ${WebP_FOUND})
+ 
