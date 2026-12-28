@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.60 | Dernière mise à jour : 2026-12-28 02:58 (Europe/Paris)
+> Version : 1.61 | Dernière mise à jour : 2026-12-28 03:01 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -14,18 +14,20 @@ Ne pas remplacer un export pendant une compilation. Une modification de fichier 
 
 #477 compare les exports complets 5b55519 (2924 fichiers) et 1bec123 (2926 fichiers) : seuls les en-têtes `include/stdint.h` et `include/wchar.h` changent, et leurs deux sources `libc-overlay` sont ajoutées. Aucun autre fichier, archive runtime, Mesa, outil, ABI ou version de zlib ne change. Les limites du compilateur wchar_t 16 bits non signé sont désormais reflétées par les deux en-têtes (65535/0). WINT_MAX/WEOF restent distincts. Les deux exports et tous les paquets historiques restent immuables.
 
-Le [verrou de compatibilité](../toolchain/wchar-sdk-compatibility.json) épingle les identités exactes des deux exports et 61 manifestes des fournisseurs, Debug/Release et UtfCpp commun ; inclut les manifestes de la paire FreeType/HarfBuzz. Il autorise uniquement cette combinaison, sans retag ni transmission implicite à d'autres versions. TLS/MHD conservent leurs identités originales : la preuve #431 b72030c→5b55519 reste nécessaire, puis cette preuve 5b55519→1bec123.
+Le [verrou de compatibilité](../toolchain/wchar-sdk-compatibility.json) épingle les identités exactes des deux exports et 63 manifestes des fournisseurs (61 initiaux #477, deux supplémentaires #481), Debug/Release et UtfCpp commun ; inclut les manifestes de la paire FreeType/HarfBuzz. Il autorise uniquement cette combinaison, sans retag ni transmission implicite à d'autres versions. TLS/MHD conservent leurs identités originales : la preuve #431 b72030c→5b55519 reste nécessaire, puis cette preuve 5b55519→1bec123.
 
 ```bash
 python3 -B toolchain/verify-wchar-sdk-compatibility.py "$OLD_SDK" "$NEW_SDK" "$PACKAGES_ROOT"
 python3 -B toolchain/test-wchar-sdk-compatibility.py "$OLD_SDK" "$NEW_SDK" "$PACKAGES_ROOT" "$CREATE_FSELF"
 ```
 
-Le premier contrôle vérifie les inventaires complets des deux exports, le delta exact et les empreintes des 61 manifestes ainsi que de tous leurs fichiers. Le second relie les paquets inchangés avec les sondes natives C/C++/CMake et vérifie les OELF, sans exécuter de programme Orbis. Il sélectionne les préfixes versionnés du verrou, jamais une bibliothèque hôte. FreeType final se teste avec `test-freetype-pair.sh`, pas avec la sonde bootstrap sans HarfBuzz.
+Le premier contrôle vérifie les inventaires complets des deux exports, le delta exact et les empreintes des 63 manifestes ainsi que de tous leurs fichiers. Le second relie les paquets inchangés avec les sondes natives C/C++/CMake et vérifie les OELF, sans exécuter de programme Orbis. Il sélectionne les préfixes versionnés du verrou, jamais une bibliothèque hôte. FreeType final se teste avec `test-freetype-pair.sh`, pas avec la sonde bootstrap sans HarfBuzz.
 
 Audit source du 28 décembre 2026 : 36 archives Debug hors fermeture TLS, 4068 références de fichiers DWARF (cinq pseudo-fichiers `<stdin>` / `NONE`), fichiers générés HarfBuzz retrouvés dans la source exacte, aucun token WCHAR_MIN/MAX/WIDTH dans les fichiers réels référencés ni les en-têtes installés. Les sept archives sources TLS ont chacune passé le contrôle SHA256. Gnulib teste les limites dans stdint.m4 lors d'une nouvelle configuration et les templates stdint peuvent les définir ; dans les objets historiques libgnutls et libunistring, les deux expressions WCHAR_MAX de mbrtowc.c (lignes 67 et 229) sont hors branches compilées. DWARF/désassemblage D/R montre le wrapper actif (lignes 112, 115, 296, 337, 347–356) appelant mbrtowc de la libc, dont les octets sont inchangés. Aucun changement de comportement compilé attribuable aux limites corrigées n'a été identifié dans ces archives exactes. Cela ne prévoit pas le résultat d'une future configuration Gnulib : requalifier tout nouveau paquet.
 
 Vérifications : 29 groupes de sondes de liaison par profil Debug et Release réussis, notamment TLS/MHD, compression, XML/XSLT, métadonnées, réseau SMB/RTMP sans connexion, audiovisuel et sous-titres, paire FreeType/HarfBuzz et Blu-ray/DVD/UDF. Les archives sont restées inchangées. Ne pas substituer un fournisseur absent du verrou ; l'application doit encore être reconstruite et validée contre le nouvel SDK. Aucune exécution PS4 réelle, aucune preuve nouvelle de capacités matérielles ou de runtime FD.
+
+Extension #481 : deux manifestes libplist 2.9.1 e90d2ec (D 58ca2313418ae4a0167197a04e99211a0cd1e54583463c57fdb01d2292ff05f4, R c1e6efe0b6d5e4d503d9fff39b192591a12397d6792b1904223bad72594109b5) ajoutés sans modifier les 61 entrées historiques. 53 références DWARF Debug dont un pseudo-fichier stdin ; aucun token WCHAR_MIN/MAX/WIDTH dans les fichiers réels et en-têtes publics. Reliaisons natives libplist C/C++/CMake 3/3 par profil avec SDK1bec123 et tables dynamiques vérifiées, manifestes intègres. Le paquet reste construit avec SDK5b55519 ; ne jamais retag. Total 30 groupes par profil dans la suite étendue.
 
 ## 📦 Interfaces OpenOrbis
 

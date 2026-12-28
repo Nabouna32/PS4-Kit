@@ -34,7 +34,7 @@ for mode in ("debug", "release"):
 
     for name in ("bzip2", "expat", "sqlite", "openssl", "brotli", "nghttp2",
                  "zstd", "libxml2", "dav1d", "libpng", "fribidi", "libunibreak",
-                 "pugixml", "libudfread", "liblzma", "libdvdread"):
+                 "pugixml", "libudfread", "liblzma", "libdvdread", "libplist"):
         test(name, p(name), fself)
     test("tls-prefix", p("tls"), fself)
     test("microhttpd", p("microhttpd"), p("tls"), fself)
