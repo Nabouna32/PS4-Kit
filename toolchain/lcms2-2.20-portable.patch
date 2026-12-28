@@ -1,0 +1,18 @@
+--- a/src/cmstypes.c
++++ b/src/cmstypes.c
+@@ -27,0 +28,7 @@
++#include <wchar.h>
++#ifndef WCHAR_MAX
++#error WCHAR_MAX must be defined for ICC wide-character serialization
++#endif
++#ifdef __ORBIS__
++_Static_assert(sizeof(wchar_t) == 2 && WCHAR_MAX <= 0xFFFF, "Orbis wchar_t ABI");
++#endif
+--- a/cmake/Lcms2Library.cmake
++++ b/cmake/Lcms2Library.cmake
+@@ -76 +76 @@
+-    target_link_libraries(${tgt} PUBLIC "${LCMS2_MATH_LIB}")
++    target_link_libraries(${tgt} PUBLIC m)
+@@ -92 +92 @@
+-  find_package(Threads)
++  find_package(Threads REQUIRED)
