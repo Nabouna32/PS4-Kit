@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.17 | Dernière mise à jour : 2026-12-27 23:35 (Europe/Paris)
+> Version : 1.18 | Dernière mise à jour : 2026-12-28 02:02 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -305,3 +305,20 @@ target_link_libraries(application PRIVATE LibRTMP::LibRTMP)
 Sur WSL : H/D/R RC0, C/C++/CMake 3/3 vérification API/version et AMF original, ancre absente refusée avant socket. [Témoin indépendant RTMP/RTMPS](../toolchain/test-librtmp-host.c) strictement boucle locale, certificat synthétique SAN IP choisi, handshake simple, message connect AMF puis métadonnées originales 23 octets exacts et fermeture client/serveur complète (échange close_notify TLS et FIN). Deux connexions positives, aucun test de délai expiré forcé ni flux externe. Pas de négociation play/ConnectStream complète, décodage FLV, émission publication, résolution DNS réelle, vérification nom DNS cible ou lecture média qualifiée dans ce témoin. Six OELF D/R puis six depuis préfixes relocalisés, PC/CMake/fournisseurs et notices contrôlés. Aucun test PS4 réel, préfixes distincts du SDK actif.
 
 Requalification #414 sur SDK 5b55519/zlib 1.4 et OpenSSL #402 : H/D/R RC0, C/C++/CMake 3/3 AMF/API avec ancre absente refusée avant socket, RTMP/RTMPS loopback handshake/connect+metadata 23 octets exacts et fermeture, six OELF D/R puis six depuis préfixes relocalisés. 17 fichiers D/R ; manifestes D 3e9896ef7772de8b3c898708498c45e3270b21054e9d3f45a6cd4ba21f77a06f et R eecfd4d8cf0d810ab95a2ba7308a21948f191c552803e8b2940f2ba232404580. Aucun changement de fonctionnalité ou de confiance, aucune promotion automatique.
+
+## 🔐 libssh 0.12.2 client statique (SSH/SFTP)
+
+Fournisseur générique LGPL-2.1-or-later et notices des trois sources externes compilées (bcrypt, Blowfish pour décodage de clés, sntrup public domain). [Version stable sécurité](https://www.libssh.org/2026/07/28/libssh-0-12-2-security-release/) du 28/07/2026, archive authentifiée par signature détachée de la clé officielle 88A228D89B07C2C77D0C780903D5DF8CFDD3E8E7. OpenSSL 3.5.10 et zlib 1.4 Kit exacts, SFTP et OpenSSL ML-KEM sondés/compilés ; ni serveur, ni commande de configuration, ni Pcap, ni GSSAPI/FIDO2, ni chiffrement « none ». Aucune référence aux fonctions d'exécution de processus ni définition des points d'entrée serveur vérifiés. La redistribution d'un produit lié statiquement doit respecter les obligations LGPL (notices, sources/patchs et possibilité de reliaison).
+
+Le consommateur doit choisir explicitement nom d'hôte/compte, répertoire SSH et chemins absolus littéraux known_hosts/global_known_hosts ; aucun fichier d'identité ni agent SSH découvert, aucune configuration utilisateur/système automatique. Configuration fichier explicitement choisie uniquement, sans exécution de commande. Les options de la bibliothèque ne dispensent jamais le consommateur de vérifier la clé du serveur, puis seulement de s'authentifier ; pas de repli sur confiance désactivée. Le contrôle socket préserve les flags et vérifie leur relecture, erreur et fermeture si le changement est refusé. Sonde getaddrinfo liée avec libSceNet sur Orbis, sans revendication d'exécution réelle ; limites FD #357 demeurent. Le profil cible ne promet aucun transfert tant que ce contrat matériel n'est pas qualifié.
+
+```bash
+./toolchain/build-libssh.sh "$MODE" "$SDK" "$ARCHIVE" "$OPENSSL" "$ZLIB" "$OUTPUT"
+./toolchain/package-libssh.sh "$MODE" "$OUTPUT" "$OPENSSL" "$ZLIB"
+./toolchain/test-libssh.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$OPENSSL" "$ZLIB" "$CREATE_FSELF"
+PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$OPENSSL/lib/pkgconfig:$ZLIB/lib/pkgconfig" pkg-config --static --cflags --libs libssh
+```
+
+CMake : fixer LIBSSH_OPENSSL_ROOT et LIBSSH_ZLIB_ROOT, sélectionner libssh 0.12.2 EXACT CONFIG dans le préfixe et cible ssh::ssh. Contrôle des manifestes/archives transitives, pas de chemin de build imposé. SDK1bec123, recette c45d54f, 20 fichiers attestés chacun. Hôte C/C++/CMake 3/3 deux fois : clé éphémère générée en mémoire, import/export public et empreinte SHA256, fichier known_hosts synthétique dans répertoire isolé et comparaison de clé publique, options explicites, socketpair sans écoute et flags vérifiés, symbole SFTP réellement lié. D/R six OELF puis six depuis préfixes relocalisés et tables dynamiques #442. Aucune connexion SSH, aucun serveur ni test de transfert SFTP, aucun secret utilisateur ni test PS4 réel. Il s'agit d'une qualification de fournisseur local et de liaison, pas du transport SSH complet.
+
+libssh n'est pas libssh2 : API distincte, pas de remplacement silencieux d'un addon requérant libssh2. Dernière stable libssh2 1.11.1 (2024) avec correctifs de sécurité postérieurs non publiés ([suivi amont](https://github.com/libssh2/libssh2/issues/1925)) ; attendre une version sûre ou qualifier une branche spécifiquement. Le consommateur cURL SFTP reste un lot séparé, aucun ancien paquet promu.
