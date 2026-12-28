@@ -1,0 +1,14 @@
+--- a/ma_compress.h
++++ b/ma_compress.h
+@@ -18,8 +18,10 @@
+ 
+ *************************************************************************************/
+ #ifndef __ma_compress_h__
++#define __ma_compress_h__
+ 
+-#include <ma_sys.h>
++#include <mysql.h>
++#include <limits.h>
+ 
+ #define COMPRESSION_LEVEL_DEFAULT INT_MAX
+ 

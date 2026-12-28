@@ -21,15 +21,18 @@ test -s "$archive"
 llvm-ar-22 t "$archive" >"$out/members.txt"
 grep -Eq '^ge_scalarmult_base[.]c[.](o|obj)$' "$out/members.txt"
 if grep -Ev '^[a-zA-Z0-9_]+[.]c[.](o|obj)$' "$out/members.txt"; then exit 1; fi
-if llvm-nm-22 -u "$archive" | grep -Eq '[[:space:]](dlopen|dlsym|dlclose)$'; then echo "Plugin dynamique lie" >&2; exit 1; fi
+undefined=$(llvm-nm-22 -u "$archive")
+if grep -Eq '[[:space:]](dlopen|dlsym|dlclose)$' <<< "$undefined"; then echo "Plugin dynamique lie" >&2; exit 1; fi
 mkdir -p "$prefix/include/mariadb/mysql" "$prefix/include/mariadb/mariadb" "$prefix/lib/pkgconfig" "$prefix/lib/cmake/MariaDB" "$prefix/share/licenses/mariadb"
 cp "$src/include/"{mariadb_com.h,mysql.h,mariadb_stmt.h,ma_pvio.h,ma_tls.h,ma_list.h,errmsg.h,mariadb_dyncol.h,mariadb_ctype.h,mariadb_rpl.h,mysqld_error.h} "$prefix/include/mariadb/"
+cp "$src/include/ma_compress.h" "$prefix/include/mariadb/"
+patch -p1 --fuzz=0 -d "$prefix/include/mariadb" < "$toolchain/mariadb-3.4.12-public-compress.patch"
 cp "$src/include/mysql/"{client_plugin.h,plugin_auth.h} "$prefix/include/mariadb/mysql/"
 cp "$src/include/mariadb/ma_io.h" "$prefix/include/mariadb/mariadb/"
 cp "$out/build/include/mariadb_version.h" "$prefix/include/mariadb/"
 cp "$archive" "$prefix/lib/libmariadb.a"
 cp "$src/COPYING.LIB" "$prefix/share/licenses/mariadb/"
-cp "$toolchain/mariadb-connector-c.lock.json" "$toolchain/mariadb-3.4.12-static-fd.patch" "$prefix/share/"
+cp "$toolchain/mariadb-connector-c.lock.json" "$toolchain/mariadb-3.4.12-static-fd.patch" "$toolchain/mariadb-3.4.12-public-compress.patch" "$prefix/share/"
 cp "$toolchain/../runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
 cp "$out/build/include/ma_config.h" "$prefix/share/mariadb-config.h"
 printf '%s\n' "$mode" > "$prefix/share/mariadb-profile"
