@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
-[ "$#" = 5 ] || { echo "Usage : $0 MODE SDK PREFIX IMAGE CREATE_FSELF" >&2; exit 2; }
+{ [ "$#" = 5 ] || [ "$#" = 6 ]; } || { echo "Usage : $0 MODE SDK PREFIX IMAGE CREATE_FSELF [stat-copy]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") image=$(realpath -e "$4") fself=$5
 toolchain=$(cd "$(dirname "$0")" && pwd)
+copy_flags=(); copy_cmake=OFF
+if [ "$#" = 6 ]; then
+    test "$6" = stat-copy
+    test -f "$prefix/share/libcdio-2.4.0-stat-ownership.patch"
+    copy_flags=(-DCDIO_TEST_STAT_COPY=1)
+    copy_cmake=ON
+fi
 grep -Fx "$mode" "$prefix/share/libcdio-profile"
 (cd "$prefix"; sha256sum --quiet -c share/libcdio-artifacts.sha256)
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
@@ -40,7 +47,7 @@ for lang in c cpp; do
     if [ "$lang" = cpp ]; then driver=$cxx; std=c++20; modules=(libiso9660++); fi
     read -r -a cflags <<< "$(pkg-config --static --cflags "${modules[@]}")"
     read -r -a libs <<< "$(pkg-config --static --libs "${modules[@]}")"
-    "$driver" -std="$std" -Wall -Wextra -Werror "${cflags[@]}" -c "$toolchain/test-libcdio.$lang" -o "$tmp/$lang.o"
+    "$driver" -std="$std" -Wall -Wextra -Werror "${copy_flags[@]}" "${cflags[@]}" -c "$toolchain/test-libcdio.$lang" -o "$tmp/$lang.o"
     "$driver" "$tmp/$lang.o" -Wl,-t "${libs[@]}" -o "$tmp/$lang" > "$tmp/$lang.trace" 2>&1 || { cat "$tmp/$lang.trace"; exit 1; }
     check "$tmp/$lang.trace" "$tmp/$lang" "$lang"
 done
@@ -56,8 +63,12 @@ target_link_options(probe_c PRIVATE -Wl,-t)
 add_executable(probe_cpp test-libcdio.cpp)
 target_link_libraries(probe_cpp PRIVATE CDIO::iso9660_cpp)
 target_link_options(probe_cpp PRIVATE -Wl,-t)
+if(CDIO_TEST_STAT_COPY)
+  target_compile_definitions(probe_c PRIVATE CDIO_TEST_STAT_COPY=1)
+  target_compile_definitions(probe_cpp PRIVATE CDIO_TEST_STAT_COPY=1)
+endif()
 CMAKE
-cmake -G Ninja -S "$tmp/consumer" -B "$tmp/build" "${args[@]}" "-DCDIO_PREFIX=$prefix"
+cmake -G Ninja -S "$tmp/consumer" -B "$tmp/build" "${args[@]}" "-DCDIO_PREFIX=$prefix" "-DCDIO_TEST_STAT_COPY=$copy_cmake"
 for lang in c cpp; do
     cmake --build "$tmp/build" --target "probe_$lang" >"$tmp/cmake-$lang.trace" 2>&1 || { cat "$tmp/cmake-$lang.trace"; exit 1; }
     check "$tmp/cmake-$lang.trace" "$tmp/build/probe_$lang" "$lang"

@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.11 | Dernière mise à jour : 2026-12-28 02:14 (Europe/Paris)
+> Version : 1.12 | Dernière mise à jour : 2026-12-28 03:08 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -279,4 +279,11 @@ PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig" pkg-config --static --cflags --
 
 CMake : CDIO 2.4.0 EXACT CONFIG, cibles CDIO::cdio, CDIO::cdio_cpp, CDIO::iso9660, CDIO::iso9660_cpp, CDIO::udf. Pas de fichiers libtool absolus, aucun chemin de build imposé. SDK1bec123, recette 9a9a3f8, 61 fichiers/profil. Hôte C/C++/CMake 4/4 deux fois : image ISO+UDF originale créée avec genisoimage, volume KITISO, Rock Ridge/Joliet, nom UTF-8 et texte exact, UDF même fichier et taille, C++ IFS et PVD, exception opération non prise en charge ; aucune découverte de média. D/R huit OELF puis huit depuis préfixes relocalisés et tables dynamiques #442, cinq archives réellement liées. Pas de test PS4 réel, débit, VFS d'application ni lecteur physique revendiqués.
 
-Le wrapper C++ Stat est utilisé en propriété unique ; audit de copie/affectation amont ouvert #472. Les API IFS/ISO et champs de taille utilisés en 2.3.0 sont conservés dans le périmètre examiné, mais chaque consommateur doit vérifier lecture/seek/listing et sa fermeture avant migration (aucune substitution automatique ni validation console).
+Le paquet initial est conservé en lecture seule et son wrapper C++ Stat ne doit être utilisé qu'en propriété unique. #472 fournit un paquet distinct qui unifie les deux copies C internes avec `iso9660_stat_clone(const iso9660_stat_t*)`, nouvelle API libérant par `iso9660_stat_free`. Nom de fichier et allocation Rock Ridge indépendante, erreurs explicites errno (allocation/état), aucune libération de la source. Le wrapper C++ clone avant de libérer l'ancien contenu, self-assignment sans effet, move transfère la propriété (source vide), copie invalide/allocation échouée lève une exception. L'ancien paquet reste compatible avec ses usages sans copie ; ne jamais mélanger les nouveaux en-têtes et l'ancienne archive.
+
+```bash
+./toolchain/make-test-libcdio-fixture.sh "$GENISOIMAGE" "$FIXTURE" stat-copy
+./toolchain/test-libcdio.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$FIXTURE/kit.iso" "$CREATE_FSELF" stat-copy
+```
+
+Hôte C/C++/CMake 4/4 deux fois, avec lecture ISO/Rock Ridge/Joliet/UDF historique et clone C régulier puis lien Rock Ridge relatif interne `LINK.TXT`→`README.TXT`, métadonnée jamais suivie. Après destruction de la source, noms/propriétés/texte du lien restent exacts. C++ copies indépendantes, copie/affectation sur propriétaire existant, self-assignment et move, source déplacée vide. Deux exécutables hôtes instrumentés AddressSanitizer (appels C et C++ avec `-fsanitize=address -fno-omit-frame-pointer`, fuite activée) passent sur la même image ordinaire ; archives non instrumentées, aucun test malformé. Régression paquet historique H4/4 normale sans copie. D/R quatre OELF par profil puis relocalisés et permanents, sections dynamiques vérifiées. Nouveau paquet recette b5a90f4, SDK1bec123, 62 fichiers par profil ; H 29c2031421d543387d618c9efcad2c5648e776a1fe4d9a9a22eb3c5bc15c61a1, D 46e787c18f1027e58512619d8c3da6a2e0efd8f20e4524fd17f525f571e94773, R 5193bf6febe4fe4f466d01075a193327336cee13655c58d5e5c670f707abb76e. Aucun ancien paquet modifié, aucune preuve nouvelle liée au lecteur physique. Les API IFS/ISO et champs de taille utilisés en 2.3.0 sont conservés dans le périmètre examiné, mais chaque consommateur doit vérifier lecture/seek/listing et sa fermeture avant migration (aucune substitution automatique ni validation console).
