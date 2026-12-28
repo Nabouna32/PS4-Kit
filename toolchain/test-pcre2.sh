@@ -42,7 +42,7 @@ read -r -a cflags <<< "$(pkg-config --static --cflags libpcre2-posix libpcre2-16
 read -r -a libs <<< "$(pkg-config --static --libs libpcre2-posix libpcre2-16 libpcre2-32)"
 "$cc" -std=c17 -Wall -Wextra -Werror "${cflags[@]}" "$toolchain/test-pcre2.c" -Wl,-t "${libs[@]}" -o "$tmp/c" >"$tmp/c.trace" 2>&1 || { cat "$tmp/c.trace"; exit 1; }
 check "$tmp/c.trace" "$tmp/c"
-"$cxx" -std=c++17 -Wall -Wextra -Werror "${cflags[@]}" -x c++ "$toolchain/test-pcre2.c" -x none -Wl,-t "${libs[@]}" -o "$tmp/cxx" >"$tmp/cxx.trace" 2>&1 || { cat "$tmp/cxx.trace"; exit 1; }
+"$cxx" -std=c++17 -Wall -Wextra -Werror "${cflags[@]}" -x c++ "$toolchain/test-pcre2.c" -Wl,-t "${libs[@]}" -o "$tmp/cxx" >"$tmp/cxx.trace" 2>&1 || { cat "$tmp/cxx.trace"; exit 1; }
 check "$tmp/cxx.trace" "$tmp/cxx"
 mkdir "$tmp/consumer"
 cp "$toolchain/test-pcre2.c" "$tmp/consumer/"
