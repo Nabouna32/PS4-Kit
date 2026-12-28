@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.66 | Dernière mise à jour : 2026-12-28 03:47 (Europe/Paris)
+> Version : 1.67 | Dernière mise à jour : 2026-12-28 03:55 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -831,6 +831,20 @@ Fournisseur générique C/PIC, largeur 8/16/32 et POSIX, interpréteur Unicode u
 PC libpcre2-8, libpcre2-16, libpcre2-32, libpcre2-posix relocalisés et PCRE2_STATIC ; pcre2-config local au préfixe, sans rpath. CMake : PCRE2_USE_STATIC_LIBS ON, importer PCRE2 10.50.0 EXACT CONFIG depuis préfixe exact, utiliser PCRE2::8BIT, PCRE2::16BIT, PCRE2::32BIT, PCRE2::POSIX à la demande. Le PC/version d'API est 10.50 ; CMake annonce 10.50.0. Profil incompatible ou fournisseur concurrent refusé. Migration historique 10.47 à vérifier (contrat callout amont modifié, erreurs utilisateur <= -1000) ; aucune migration implicite.
 
 H/D/R C/C++/CMake 3/3 initial, relocalisé et permanent. Hôte : lettre BMP et supplémentaire, captures et offsets UTF8/16/32 exacts, NOMATCH ordinaire, POSIX groupe, CONFIG_UNICODE=1 et CONFIG_JIT=0. Cache/build config confirme JIT absent et aucune référence undefined mmap/mprotect/memfd_create/shm_open dans les quatre archives H/D/R. Six OELF D/R par étape (segments et section dynamique contrôlées), refus profil cible sur hôte. Aucun test de reproduction de vulnérabilité ni test PS4 réel. Préfixes immuables 0a31024 sur SDK1bec123, 261 fichiers chacun : manifestes H 8c415ad2fbfe076cc46731320418af46185b65222af1c9c1bcbcb2749b8f14cb, D d1548c1687546f67bfbb6458e02791e63c104fa771bc360e588fe4a2ed15c59f, R 27b89e96a9e0f1e8da6a80a129bcbfbf089a0ba4af7c40190714ccb1b97f315a.
+
+## 📦 LZO statique 2.10
+
+Fournisseur générique C/PIC de compression LZO, [source officielle](https://www.oberhumer.com/opensource/lzo/) version 2.10, SHA1 publié vérifié et SHA256 épinglé, aucune signature disponible. Correctif produit LZO1F safe publié sur le même site (crédit XananasX7 et David Korczynski), SHA256 du diff exact e4267ec881724191c66c57113582a74ff7303f1e2690389ad74752357eb9d586, application sans fuzz. Version reste 2.10. Patch CMake distinct : compatibilité actuelle et options programmes/docs OFF, pas d'exemple/test cible. Licence GPL-2.0-or-later, COPYING et AUTHORS conservés ; toute redistribution statique doit respecter les termes applicables (source correspondante, licence). Aucun binaire publié par ce lot.
+
+```bash
+./toolchain/build-lzo.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
+./toolchain/package-lzo.sh "$MODE" "$OUTPUT"
+./toolchain/test-lzo.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+```
+
+PC lzo2 exact 2.10, en-têtes include/lzo canoniques et les deux chemins include/lzo et include dans Cflags. CMake : find_package(LZO 2.10 EXACT CONFIG REQUIRED PATHS prefix NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH) et LZO::LZO ; profils incompatibles et fournisseurs concurrents refusés. Aucun fallback hôte, dépendance externe ou programme installé.
+
+H/D/R C/C++/CMake 3/3 initial, relocalisé et permanent. Hôte : données synthétiques originales 2048 octets, LZO1X-1 312 octets, LZO1X-999 213, LZO1F-1 273 ; décompression safe et Adler32/contenu exacts. Six OELF D/R par étape (segments et section dynamique contrôlées), refus profil cible par projet hôte. Aucun test de reproduction de vulnérabilité ou test PS4 réel, pas une assurance de sécurité générale. Préfixes immuables adbe4a4, SDK1bec123, 24 fichiers chacun : manifestes H ead2bac4bf3c402539362742ad6f2edbf57e481805ef43ad8296e8a9fbdaf087, D ec1e0842d3b5272baf858e67d8421564eeaca262225f9543923861534d48dd2f, R a44f367c5e1a57eac4863d90e5ec33f9c02480b45e8ee0ea6314e7cab3815588.
 
 ## 🎧 TagLib statique 2.3.2
 

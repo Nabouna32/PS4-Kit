@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.84 | Dernière mise à jour : 2026-12-28 03:47 (Europe/Paris)
+> Version : 1.85 | Dernière mise à jour : 2026-12-28 03:55 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -43,6 +43,8 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 - [ ] ⚪ **TinyXML2** — Préparer le [témoin XML](sdk-llvm22.md#-tinyxml2-statique-1100) D/R, passer un fichier synthétique dans un répertoire temporaire autorisé. Attendre DOM, Unicode et références numériques valides, attribut 64 bits, sérialisation mémoire/fichier exacte et erreur syntaxique ordinaire visible ; relever code/ressources, garder le fichier de test séparé des données utilisateur. Aucun test PS4 réel ni test d'exploitation.
 
 - [ ] ⚪ **PCRE2** — Préparer le [témoin Unicode](sdk-llvm22.md#-pcre2-statique-1050--unicode-sans-jit) D/R : captures et offsets 8/16/32, groupes POSIX, non-correspondance normale, CONFIG_UNICODE=1 et CONFIG_JIT=0. Attendre code 0, relever temps/mémoire et version ; aucun JIT, test adversarial ou donnée utilisateur.
+
+- [ ] ⚪ **LZO** — Préparer le [témoin compression](sdk-llvm22.md#-lzo-statique-210) D/R, seuls 2048 octets synthétiques originaux en mémoire. Attendre LZO1X-1/999 et LZO1F-1, retour 0, tailles de décompression 2048, contenu/Adler32 identiques ; relever versions, temps/mémoire et éventuels écarts. Aucun test d'exploitation ni fichier utilisateur.
 
 - [ ] ⚪ **TagLib** — Préparer le [témoin métadonnées C/C++](sdk-llvm22.md#-taglib-statique-232) avec trois fichiers silencieux synthétiques WAV/FLAC/MP3 dédiés, jamais une donnée utilisateur. Attendre écriture Unicode/piste, propriétés audio et PCM intacts, titre ID3v2.4 compressé exact. Noter version, profil, temps et résultat ; candidat correction outil OELF Debug #437 à qualifier dans le consommateur avant validation réelle.
 - [ ] ⚪ **Little CMS** — Lancer le [témoin ICC](sdk-llvm22.md#-little-cms-statique-220-icc) profils mémoire et six couleurs RGB/Lab/RGB, erreur ≤2 ; MLU trois langues BMP/non-BMP, sérialisation, référence partagée/suffixe et duplication ; vérifier ABI wchar16 et code 0. Aucun essai console/écran.
