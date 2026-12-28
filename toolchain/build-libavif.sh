@@ -33,32 +33,4 @@ cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" -DCMAKE_INSTALL_PREFIX="$p
 grep -F 'Codec enabled: dav1d (decode)' "$out/configure.log"
 if [ "$profile" = full ]; then grep -F 'Codec enabled: aom (encode only)' "$out/configure.log"; elif grep -F 'Codec enabled: aom' "$out/configure.log"; then exit 1; fi
 cmake --build "$out/build" --parallel "${JOBS:-2}" 2>&1 | tee "$out/make.log"
-cmake --install "$out/build"
-test -s "$prefix/lib/libavif.a"
-llvm-nm-22 --defined-only "$prefix/lib/libavif.a" >"$out/defined.txt"
-llvm-nm-22 --undefined-only "$prefix/lib/libavif.a" >"$out/undefined.txt"
-grep -E ' T avifDecoderReadMemory$' "$out/defined.txt"
-grep -E ' U dav1d_open$' "$out/undefined.txt"
-if grep -E ' [Tt] (dav1d_open|aom_codec_enc_init_ver|aom_codec_dec_init_ver)$' "$out/defined.txt"; then exit 1; fi
-if [ "$profile" = full ]; then grep -E ' U aom_codec_enc_init_ver$' "$out/undefined.txt"; elif grep -E ' U aom_' "$out/undefined.txt"; then exit 1; fi
-if grep -E ' U aom_codec_dec_init_ver$' "$out/undefined.txt"; then exit 1; fi
-pc="$prefix/lib/pkgconfig/libavif.pc"
-sed -i 's|^prefix=.*$|prefix=${pcfiledir}/../..|; s|^Libs.private:.*|Libs.private: -lm -pthread|' "$pc"
-mkdir -p "$prefix/share/licenses" "$prefix/lib/cmake/libavif"
-cp "$src/LICENSE" "$prefix/share/licenses/libavif-LICENSE"
-cp "$src/third_party/libyuv/AUTHORS" "$prefix/share/licenses/libavif-libyuv-AUTHORS"
-cp "$toolchain/libavif.lock.json" "$prefix/share/"
-cp "$toolchain/libavif-config.cmake" "$toolchain/libavif-config-version.cmake" "$prefix/lib/cmake/libavif/"
-printf '%s\n' "$mode" >"$prefix/share/libavif-profile"
-printf '%s\n' "$profile" >"$prefix/share/libavif-feature-profile"
-printf '%s\n' "$avif_manifest_data" >"$prefix/share/libavif-dependencies.sha256"
-printf '%s\n' "$sha  libavif-v$version.tar.gz" >"$prefix/share/libavif-source.sha256"
-(
- cd "$prefix"
- test -z "$(find . -type l -print -quit)"
- test -z "$(find lib -type f -name '*.so*' -print -quit)"
- find . -type f ! -path './share/libavif-artifacts.sha256' -print0 | sort -z | xargs -0 sha256sum >share/libavif-artifacts.sha256
-)
-export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$avif_pc"
-pkg-config --exact-version="$version" libavif
-pkg-config --static --cflags --libs libavif
+"$toolchain/package-libavif.sh" "$mode" "$profile" "$sdk" "$archive" "$aom" "$dav" "$out" "$prefix"
