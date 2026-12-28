@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.58 | Dernière mise à jour : 2026-12-28 02:25 (Europe/Paris)
+> Version : 1.59 | Dernière mise à jour : 2026-12-28 02:44 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application.
 
@@ -9,6 +9,23 @@ Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant
 Chaque invocation principale de CMake contrôle tous les fichiers de l’export. Les inclusions répétées et les sous-projets `try_compile` de cette configuration utilisent la même racine et la même empreinte du manifeste. La preuve reste en mémoire pendant la configuration. Un sous-projet sans identité héritée exécute le contrôle complet.
 
 Ne pas remplacer un export pendant une compilation. Une modification de fichier à manifeste constant sera détectée au prochain contrôle complet. Pour tester la liaison Debug et les refus sur une copie temporaire, exécuter `python3 -B toolchain/test-cmake-integrity.py "$SDK"`.
+
+## 🔗 Compatibilité bornée du correctif wchar
+
+#477 compare les exports complets 5b55519 (2924 fichiers) et 1bec123 (2926 fichiers) : seuls les en-têtes `include/stdint.h` et `include/wchar.h` changent, et leurs deux sources `libc-overlay` sont ajoutées. Aucun autre fichier, archive runtime, Mesa, outil, ABI ou version de zlib ne change. Les limites du compilateur wchar_t 16 bits non signé sont désormais reflétées par les deux en-têtes (65535/0). WINT_MAX/WEOF restent distincts. Les deux exports et tous les paquets historiques restent immuables.
+
+Le [verrou de compatibilité](../toolchain/wchar-sdk-compatibility.json) épingle les identités exactes des deux exports et 61 manifestes des fournisseurs, Debug/Release et UtfCpp commun ; inclut les manifestes de la paire FreeType/HarfBuzz. Il autorise uniquement cette combinaison, sans retag ni transmission implicite à d'autres versions. TLS/MHD conservent leurs identités originales : la preuve #431 b72030c→5b55519 reste nécessaire, puis cette preuve 5b55519→1bec123.
+
+```bash
+python3 -B toolchain/verify-wchar-sdk-compatibility.py "$OLD_SDK" "$NEW_SDK" "$PACKAGES_ROOT"
+python3 -B toolchain/test-wchar-sdk-compatibility.py "$OLD_SDK" "$NEW_SDK" "$PACKAGES_ROOT" "$CREATE_FSELF"
+```
+
+Le premier contrôle vérifie les inventaires complets des deux exports, le delta exact et les empreintes des 61 manifestes ainsi que de tous leurs fichiers. Le second relie les paquets inchangés avec les sondes natives C/C++/CMake et vérifie les OELF, sans exécuter de programme Orbis. Il sélectionne les préfixes versionnés du verrou, jamais une bibliothèque hôte. FreeType final se teste avec `test-freetype-pair.sh`, pas avec la sonde bootstrap sans HarfBuzz.
+
+Audit source du 28 décembre 2026 : 36 archives Debug hors fermeture TLS, 4068 références de fichiers DWARF (cinq pseudo-fichiers `<stdin>` / `NONE`), fichiers générés HarfBuzz retrouvés dans la source exacte, aucun token WCHAR_MIN/MAX/WIDTH dans les fichiers réels référencés ni les en-têtes installés. Les sept archives sources TLS ont chacune passé le contrôle SHA256. Gnulib teste les limites dans stdint.m4 lors d'une nouvelle configuration et les templates stdint peuvent les définir ; dans les objets historiques libgnutls et libunistring, les deux expressions WCHAR_MAX de mbrtowc.c (lignes 67 et 229) sont hors branches compilées. DWARF/désassemblage D/R montre le wrapper actif (lignes 112, 115, 296, 337, 347–356) appelant mbrtowc de la libc, dont les octets sont inchangés. Aucun changement de comportement compilé attribuable aux limites corrigées n'a été identifié dans ces archives exactes. Cela ne prévoit pas le résultat d'une future configuration Gnulib : requalifier tout nouveau paquet.
+
+Vérifications : 29 groupes de sondes de liaison par profil Debug et Release réussis, notamment TLS/MHD, compression, XML/XSLT, métadonnées, réseau SMB/RTMP sans connexion, audiovisuel et sous-titres, paire FreeType/HarfBuzz et Blu-ray/DVD/UDF. Les archives sont restées inchangées. Ne pas substituer un fournisseur absent du verrou ; l'application doit encore être reconstruite et validée contre le nouvel SDK. Aucune exécution PS4 réelle, aucune preuve nouvelle de capacités matérielles ou de runtime FD.
 
 ## 📦 Interfaces OpenOrbis
 
