@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.31 | Dernière mise à jour : 2026-12-28 20:26 (Europe/Paris)
+> Version : 1.32 | Dernière mise à jour : 2026-12-29 00:02 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
@@ -8,20 +8,20 @@ Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique
 
 ## 📊 État actuel du Kit
 
-**Préversion en sources, SDK binaire non publié.** Le socle LLVM 22.1.2/OpenOrbis 0.5.4 repose sur l'export immuable de référence **1bec123**, avec zlib 1.4 unique, 2926 fichiers et deux modes d'une même ABI. Les limites wchar_t du compilateur et les en-têtes sont alignés. Certains fournisseurs historiques ont une compatibilité bornée par les [preuves de chaînes de SDK](sdk-llvm22.md#-compatibilité-bornée-du-correctif-wchar), sans les rebaptiser ni modifier leurs manifestes. Le sysroot et les fournisseurs facultatifs restent distincts : une application sélectionne et verrouille les paquets exacts nécessaires, puis qualifie sa propre intégration.
+**Préversion en sources, SDK binaire non publié.** Le dernier export local qualifié est **c9cef58** (LLVM 22.1.2 / OpenOrbis 0.5.4, zlib 1.4, 2927 fichiers). Il ajoute uniquement l’en-tête de session AVC à l’export historique **1bec123** (2926 fichiers inchangés). Les deux modes Debug/Release conservent une seule ABI, runtime, outils et Mesa identiques. Les limites wchar_t du compilateur et les en-têtes restent alignés. [Preuves et manifestes de l’export](sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) · [Compatibilité historique](sdk-llvm22.md#-compatibilité-bornée-du-correctif-wchar). Les paquets facultatifs restent distincts du sysroot : seuls les manifestes et combinaisons explicitement attestés peuvent être consommés ; les autres demandent une nouvelle qualification. Aucun SDK binaire distribué ni résultat matériel déduit des tests PC.
 
 | Domaine | Disponible et qualifié hors console | Limites et guides |
 |---|---|---|
-| Socle et outils | Runtime C/C++, fils d'exécution, fichiers, compilateurs, CMake, Mesa/EGL/VideoOut | [Export et intégration](sdk-llvm22.md), [capacités natives](capacites-orbis.md) ; l'exécution matérielle reste distincte. |
-| Vidéo | FFmpeg générique (profil local, profils historiques distincts), dav1d AV1 logiciel et surfaces vidéo | [Codecs et limites](video-codecs.md) ; pas de décodage matériel généralisé ni de performance console déclarés. |
-| Audio | Primitives audio, fournisseurs Ogg/Vorbis/Opus/Opusfile local/FLAC C-C++ et SDL2_mixer | [Audio](audio.md), [pile Xiph](integration.md#-audio-xiph-statique-hdr) ; encode/décode hôte sur signal original, liaisons D/R, pas de rendu audio réel. |
+| Socle et outils | Runtime C/C++, fils d'exécution, fichiers, compilateurs, CMake, Mesa/EGL/VideoOut et session AVC optionnelle | [Export et intégration](sdk-llvm22.md), [capacités natives](capacites-orbis.md), [session AVC](videodec2.md) ; l'exécution matérielle reste distincte. |
+| Vidéo | FFmpeg 9.1 local et profil riche LGPL3, encodeurs/décodeurs VP8/VP9 (libvpx) et AV1 (libaom), décodage AV1 logiciel dav1d, surfaces vidéo | [Codecs et limites](video-codecs.md) ; qualifier chaque profil et SDK exact, pas d’accélération généralisée ni de performance console déclarées. |
+| Audio | Primitives audio, fournisseurs Ogg/Vorbis/Opus/Opusfile local/FLAC C-C++ et SDL2_mixer, libopusenc, SoXR, SpeexDSP, WavPack, mpg123 | [Audio](audio.md), [pile Xiph](integration.md#-audio-xiph-statique-hdr) ; encode/décode hôte sur signaux originaux, liaisons D/R, pas de rendu audio réel. |
 | Images et typographie | SDL2_image, PNG/JPEG/WebP/TIFF riche, AVIF et RAW/DNG (fournisseurs), transformations ICC ; FreeType/HarfBuzz/Fontconfig riches, FriBidi/libunibreak/libass | [Images](images.md), [fournisseurs](sdk-llvm22.md) ; codecs raster et rendu texte qualifiés hors console, limites par profil. |
 | Métadonnées | TagLib audio et Exiv2 riche EXIF/XMP/vidéo | [Fournisseurs](sdk-llvm22.md) ; propriétés et métadonnées sur mires originales, ne démontrent pas le décodage multimédia. |
 | Disques et médias | ISO/UDF (libcdio, libudfread), DVDRead/DVDNav et filesystem virtuel, libbluray | [Lecteurs et preuves](video-codecs.md) ; lecture DVD-Video/BDMV synthétique hors console, ni lecteur physique ni menus BD-J qualifiés. |
-| Réseau | TLS OpenSSL/GnuTLS, libmicrohttpd HTTPS, HTTP/2, SMB2/3, curl moderne, RTMP/RTMPS, libssh client | [Contrats réseau](network-contract.md) ; modes et protocoles positivement vérifiés précisés (libssh : liaison/PKI, pas transfert réel), aucun service par défaut ; NFS reste non promu. |
+| Réseau | TLS OpenSSL/GnuTLS, libmicrohttpd HTTPS, HTTP/2, SMB2/3, curl moderne, RTMP/RTMPS, libssh client, MariaDB Connector/C | [Contrats réseau](network-contract.md) ; SQL/TLS hôte isolé, libssh liaison/PKI sans transfert réel, aucun service par défaut ; NFS reste non promu. |
 | Données et compression | SQLite VFS, XML/XSLT, JSON/plist, DOM XML, formats structurés, archives, compression zlib/XZ/BZip2/Brotli/Zstd/LZ4/LZO/libdeflate | [Fournisseurs](sdk-llvm22.md) ; formats et dépendances par profil, fermeture vérifiée, versions exactes dans les guides. |
-| Bibliothèques C++ | fmt/spdlog, bibliothèques de chaînes/Unicode, PCRE2 et FlatBuffers | [Fournisseurs](sdk-llvm22.md) ; JIT et sinks réseau non qualifiés désactivés, génération de schémas avec outil correspondant. |
-| Python | CPython statique, libffi pour les appels, bibliothèque standard et dépendances, ZIP cinq formats | [Fournisseurs](sdk-llvm22.md) ; extensions natives dynamiques et closures non exposées, contrat runtime [#357](https://github.com/Nabouna32/PS4-Kit/issues/357) à qualifier. |
+| Bibliothèques C++ | fmt/spdlog, bibliothèques de chaînes/Unicode, PCRE2, FlatBuffers, GLM 1.0.3 (en-têtes) et CrossGUID (UUID v4) | [Fournisseurs](sdk-llvm22.md), [GLM](integration.md#-glm-103-en-c17-et-c20), [CrossGUID](sdk-llvm22.md#-crossguid-statique-023--uuid-v4) ; JIT et sinks réseau non qualifiés désactivés, génération de schémas avec outil correspondant. |
+| Python | CPython 3.14.11 statique (nouveau paquet c9cef58, chemins PyConfig explicites et uname), libffi pour les appels, bibliothèque standard et dépendances, ZIP cinq formats | [Fournisseurs](sdk-llvm22.md), [CPython](sdk-llvm22.md#-cpython-statique-31411-338) ; extensions natives dynamiques et closures non exposées, contrat runtime [#357](https://github.com/Nabouna32/PS4-Kit/issues/357) bloque encore la promotion du runtime consommateur. |
 
 **Comment lire cet état :** « qualifié hors console » indique les preuves hôtes et/ou liaisons Orbis D/R documentées pour chaque fournisseur ; ce n'est pas une garantie de fonctionnement sur PS4. Les [changements](../CHANGELOG.md) et les guides spécialisés donnent les versions et recettes exactes, la [grille permanente](a-tester.md) conserve les essais matériels à réaliser et leurs résultats. Ne pas dupliquer ces inventaires dans les descriptions générales.
 
