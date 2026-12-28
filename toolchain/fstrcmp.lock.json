@@ -9,5 +9,5 @@
   "autoconf": "2.72",
   "libtool": "2.5.4",
   "provenance": "Official archive bytes match FreeBSD distinfo SHA256 and consumer upstream archive lock SHA512. No detached signature established.",
-  "call_workspace_patch_sha256": "38b259353650981412bbff0603ca1121e8e3994ed3f8a3331925d55b50695b92"
+  "call_workspace_patch_sha256": "7fe280324d67f34c7ee57071480d44dfec0f7460274b0b4f9d4cb1067628ffdc"
 }

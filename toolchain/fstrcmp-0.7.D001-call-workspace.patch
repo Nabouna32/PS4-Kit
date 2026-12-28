@@ -32,8 +32,8 @@
          return 0.0;
  
 +    /* Les indices de diff sont signés ; préserver la marge des diagonales. */
-+    if (size1 > (size_t)OFFSET_MAX - 3 ||
-+        size2 > (size_t)OFFSET_MAX - 3 - size1)
++    if (size1 > (size_t)SSIZE_MAX - 3 ||
++        size2 > (size_t)SSIZE_MAX - 3 - size1)
 +        return FSTRCMP_ERROR;
 +
      /*
@@ -114,8 +114,8 @@
 +        return 0;
 +
 +    /* Les indices de diff sont signés ; préserver la marge des diagonales. */
-+    if (size1 > (size_t)OFFSET_MAX - 3 ||
-+        size2 > (size_t)OFFSET_MAX - 3 - size1)
++    if (size1 > (size_t)SSIZE_MAX - 3 ||
++        size2 > (size_t)SSIZE_MAX - 3 - size1)
 +        return FSTRCMPI_ERROR;
 +    if (size1 + size2 > (size_t)-1 / (FSTRCMPI_IDENTICAL + 1))
 +        return FSTRCMPI_ERROR;
@@ -191,8 +191,8 @@
          return 0.0;
  
 +    /* Les indices de diff sont signés ; préserver la marge des diagonales. */
-+    if (size1 > (size_t)OFFSET_MAX - 3 ||
-+        size2 > (size_t)OFFSET_MAX - 3 - size1)
++    if (size1 > (size_t)SSIZE_MAX - 3 ||
++        size2 > (size_t)SSIZE_MAX - 3 - size1)
 +        return FSTRCMP_ERROR;
 +
      /*
@@ -273,8 +273,8 @@
 +        return 0;
 +
 +    /* Les indices de diff sont signés ; préserver la marge des diagonales. */
-+    if (size1 > (size_t)OFFSET_MAX - 3 ||
-+        size2 > (size_t)OFFSET_MAX - 3 - size1)
++    if (size1 > (size_t)SSIZE_MAX - 3 ||
++        size2 > (size_t)SSIZE_MAX - 3 - size1)
 +        return FSTRCMPI_ERROR;
 +    if (size1 + size2 > (size_t)-1 / (FSTRCMPI_IDENTICAL + 1))
 +        return FSTRCMPI_ERROR;
