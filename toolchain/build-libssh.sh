@@ -24,8 +24,8 @@ pkg-config --exact-version=3.5.10 openssl
 args=()
 case "$mode" in
  host) unset PS4_KIT_MODE; type=Release; args+=(-DCMAKE_C_COMPILER=clang-22);;
- debug) export PS4_KIT_MODE=debug; type=Debug; args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake");;
- release) export PS4_KIT_MODE=release; type=Release; args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake");;
+ debug) export PS4_KIT_MODE=debug; type=Debug; args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" -DLIBSSH_ORBIS=ON);;
+ release) export PS4_KIT_MODE=release; type=Release; args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" -DLIBSSH_ORBIS=ON);;
  *) exit 2;;
 esac
 cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" -DCMAKE_BUILD_TYPE="$type" \

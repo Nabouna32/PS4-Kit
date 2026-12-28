@@ -456,3 +456,30 @@
  endif()
  
  if (UNIT_TESTING)
+@@ -107,6 +109,9 @@
+ add_subdirectory(doc)
+ add_subdirectory(include)
+ add_subdirectory(src)
++if(LIBSSH_ORBIS)
++  target_link_libraries(ssh PRIVATE SceNet)
++endif()
+ 
+ # pkg-config file
+ if (UNIX OR MINGW)
+--- a/ConfigureChecks.cmake
++++ b/ConfigureChecks.cmake
+@@ -182,7 +182,14 @@
+ else (WIN32)
+     check_function_exists(poll HAVE_POLL)
+     check_function_exists(select HAVE_SELECT)
++    if(LIBSSH_ORBIS)
++        # La résolution réseau Orbis dépend du module SceNet, y compris les sondes.
++        set(CMAKE_REQUIRED_LIBRARIES SceNet)
++    endif()
+     check_function_exists(getaddrinfo HAVE_GETADDRINFO)
++    if(LIBSSH_ORBIS)
++        unset(CMAKE_REQUIRED_LIBRARIES)
++    endif()
+ 
+     check_symbol_exists(ntohll arpa/inet.h HAVE_NTOHLL)
+     check_symbol_exists(htonll arpa/inet.h HAVE_HTONLL)
