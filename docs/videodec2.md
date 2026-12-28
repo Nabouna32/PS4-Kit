@@ -1,6 +1,6 @@
 # 🎞️ Videodec2 AVC pour Orbis
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-21 09:38 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-28 11:17 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -41,3 +41,29 @@ if (!ps4_kit_vd2_copy_nv12(&picture, capacity, 1920, 1080, 1088, dst, dst_bytes)
 ## 🧪 Limites
 
 Les contrôles locaux couvrent le lien et la copie. Ils ne prouvent ni lecture prolongée ni recherche temporelle, reprise, changement de format, flux entrelacés, 4K ou autres codecs. Les essais suivants se feront en lecture applicative. Comparer les erreurs, PTS, images perdues, occupation des surfaces et mémoire. Ne pas extrapoler les mesures de la sonde à un lecteur complet.
+
+## 🎬 Session C++17 optionnelle
+
+Après chargement du module, inclure `<ps4-kit/avc_session.hpp>` et utiliser
+une instance de `ps4kit::AvcSession` par séquence progressive AVC 8 bits,
+quatre références au maximum. Le client valide le SPS et les dimensions avant
+`open(width, height)`. Largeur multiple de 16, hauteur paire, jusqu’à 1920 × 1080.
+La session reprend les paramètres du témoin A14 et laisse le choix des PTS,
+du filtrage et du moteur de rendu au lecteur.
+
+Sur succès, `handle()` fournit le décodeur. À partir de `surfaces()`, espacer
+les quatre offres de `spacing()` octets et annoncer `capacity()` octets.
+Initialiser le pool et synchroniser les plages dédiées avec `AvcSession::sync`
+avant soumission, lecture CPU et restitution. Les entrées alignées et immuables
+restent à la charge du client jusque après `close()`. Ne jamais copier la session.
+En cas de fermeture refusée, conserver le module et les entrées, abandonner
+la session et interdire une nouvelle tentative matérielle pour le processus.
+
+Le test hôte injecte chaque panne isolée et vérifie aussi un retour contradictoire.
+La liaison cible seule ne qualifie pas le comportement sur console.
+
+```bash
+g++ -std=c++17 -Iruntime -fsanitize=address,undefined toolchain/test-avc-session.cpp -o /tmp/test-avc-session
+/tmp/test-avc-session
+"$SDK/bin/ps4-kit-c++" -std=c++17 toolchain/test-avc-session.cpp -lSceVideodec2 -o /tmp/test-avc-session.elf
+```
