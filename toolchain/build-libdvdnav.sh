@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 5 ] || { echo "Usage : $0 MODE SDK ARCHIVE DVDREAD OUTPUT" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 dvdread=$4 out=$5
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
@@ -18,7 +20,7 @@ test -s "$dvdread/share/libdvdread-7.1.1-no-css.patch"
 export PKG_CONFIG_LIBDIR="$dvdread/lib/pkgconfig"
 pkg-config --exact-version=7.1.1 dvdread
 test "$(realpath "$(pkg-config --path dvdread)")" = "$(realpath "$dvdread/lib/pkgconfig/dvdread.pc")"
-dvdread_symbols=$(llvm-nm-22 --undefined-only "$dvdread/lib/libdvdread.a")
+dvdread_symbols=$(llvm-nm-${llvm_major} --undefined-only "$dvdread/lib/libdvdread.a")
 if grep -Ei ' U (dlopen|dlsym|dlclose|dvdcss_|dvdcpxm_)' <<< "$dvdread_symbols"; then
     echo "Fournisseur DVDread inattendu" >&2; exit 1
 fi
@@ -34,7 +36,7 @@ patch --fuzz=0 -p1 -d "$source" < "$toolchain/libdvdnav-7.0.0-filesystem.patch"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    export CC=clang-22 CXX=clang++-22
+    export CC=clang-${llvm_major} CXX=clang++-${llvm_major}
     build_type=release
 else
     export PS4_KIT_MODE="$mode"
@@ -42,8 +44,8 @@ else
     cat > "$out/cross.ini" <<EOF
 [binaries]
 c = '$sdk/bin/ps4-kit-cc'
-ar = 'llvm-ar-22'
-strip = 'llvm-strip-22'
+ar = 'llvm-ar-${llvm_major}'
+strip = 'llvm-strip-${llvm_major}'
 pkg-config = '/usr/bin/pkg-config'
 [properties]
 needs_exe_wrapper = true
@@ -62,7 +64,7 @@ meson setup "$out/build" "$source" --prefix "$prefix" --libdir lib --includedir 
 meson compile -C "$out/build" -j "${JOBS:-2}"
 meson install -C "$out/build" --no-rebuild
 test -s "$prefix/lib/libdvdnav.a"
-llvm-nm-22 --undefined-only "$prefix/lib/libdvdnav.a" > "$out/undefined.txt"
+llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libdvdnav.a" > "$out/undefined.txt"
 if grep -Ei ' U (dlopen|dlsym|dlclose|dvdcss_|dvdcpxm_)' "$out/undefined.txt"; then exit 1; fi
 printf 'Préfixe de travail libdvdnav : %s\n' "$prefix"
 "$toolchain/package-libdvdnav.sh" "$mode" "$dvdread" "$out"

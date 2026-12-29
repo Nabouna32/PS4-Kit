@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 4 ] || { echo "Usage : $0 MODE SDK ARCHIVE OUTPUT" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 out=$4
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
@@ -22,7 +24,7 @@ patch --fuzz=0 -p1 -d "$source" < "$toolchain/libdvdread-7.1.1-no-css.patch"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    export CC=clang-22 CXX=clang++-22
+    export CC=clang-${llvm_major} CXX=clang++-${llvm_major}
     build_type=release
 else
     export PS4_KIT_MODE="$mode"
@@ -30,8 +32,8 @@ else
     cat > "$out/cross.ini" <<EOF
 [binaries]
 c = '$sdk/bin/ps4-kit-cc'
-ar = 'llvm-ar-22'
-strip = 'llvm-strip-22'
+ar = 'llvm-ar-${llvm_major}'
+strip = 'llvm-strip-${llvm_major}'
 pkg-config = '$sdk/bin/ps4-kit-pkg-config'
 [properties]
 needs_exe_wrapper = true
@@ -51,7 +53,7 @@ meson install -C "$out/build" --no-rebuild
 test -s "$prefix/lib/libdvdread.a"
 grep -Fx '#define DVDREAD_NO_CSS 1' "$out/build/config.h"
 if grep -E '^#define (HAVE_DLFCN_H|HAVE_DVDCSS_DVDCSS_H|HAVE_DVDCSS_DVDCPXM_H) 1' "$out/build/config.h"; then exit 1; fi
-llvm-nm-22 --undefined-only "$prefix/lib/libdvdread.a" > "$out/undefined.txt"
+llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libdvdread.a" > "$out/undefined.txt"
 if grep -Ei ' U (dlopen|dlsym|dlclose|dvdcss_|dvdcpxm_|getmntent|getmntent_r|getfsfile|setmntent)' "$out/undefined.txt"; then exit 1; fi
 strings "$prefix/lib/libdvdread.a" > "$out/strings.txt"
 if grep -E 'libdvdcss\.(so|dylib)|libdvdcss-2\.dll|dvdcss_open_stream|dvdcss_crack|Attempting to use device' "$out/strings.txt"; then exit 1; fi

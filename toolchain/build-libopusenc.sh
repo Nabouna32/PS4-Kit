@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 5 ] || { echo "Usage : $0 MODE SDK ARCHIVE OUT OPUS" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$(realpath -e "$3") out=$4 opus=$(realpath -e "$5")
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -19,10 +21,10 @@ unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_SY
 export PKG_CONFIG_LIBDIR="$opus/lib/pkgconfig"
 pkg-config --exact-version=1.6.1 opus
 export DEPS_CFLAGS="-I$opus/include -I$opus/include/opus" DEPS_LIBS="-L$opus/lib -lopus -lm"
-export AR=llvm-ar-22 RANLIB=llvm-ranlib-22 NM=llvm-nm-22 STRIP=llvm-strip-22
+export AR=llvm-ar-${llvm_major} RANLIB=llvm-ranlib-${llvm_major} NM=llvm-nm-${llvm_major} STRIP=llvm-strip-${llvm_major}
 args=()
 case "$mode" in
- host) unset PS4_KIT_MODE; export CC=clang-22 CFLAGS="-O2 -fPIC";;
+ host) unset PS4_KIT_MODE; export CC=clang-${llvm_major} CFLAGS="-O2 -fPIC";;
  debug|release) export PS4_KIT_MODE="$mode"; export CC="$sdk/bin/ps4-kit-cc"
  args+=(--host=x86_64-unknown-freebsd12)
  if [ "$mode" = debug ]; then export CFLAGS="-g -O2 -fPIC"; else export CFLAGS="-O2 -fPIC"; fi;;
@@ -39,7 +41,7 @@ mkdir "$out/build"
 )
 mv "$out/stage/usr" "$out/prefix"
 test -s "$out/prefix/lib/libopusenc.a"
-llvm-ar-22 t "$out/prefix/lib/libopusenc.a" >"$out/members.txt"
+llvm-ar-${llvm_major} t "$out/prefix/lib/libopusenc.a" >"$out/members.txt"
 if grep -Ev '^[a-zA-Z0-9_]+[.]o$' "$out/members.txt"; then
  echo "Membre autre qu'un objet compilé dans libopusenc" >&2; exit 1
 fi

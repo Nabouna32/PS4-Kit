@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 4 ] || [ "$#" = 5 ] || { echo "Usage : $0 MODE SDK ARCHIVE OUT [HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$(realpath -e "$3") out=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
 case "$mode" in
  host) [ "$#" = 5 ] || exit 2; zlib=$(realpath -e "$5"); unset PS4_KIT_MODE
-       args=(-DCMAKE_C_COMPILER=clang-22 -DCMAKE_BUILD_TYPE=Release);;
+       args=(-DCMAKE_C_COMPILER=clang-${llvm_major} -DCMAKE_BUILD_TYPE=Release);;
  debug|release) [ "$#" = 4 ] || exit 2; zlib=$(realpath -e "$sdk"); export PS4_KIT_MODE="$mode"
        args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}");;
  *) exit 2;;

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 if [ "$#" != 4 ]; then
     echo "Usage: $0 MODE SDK ARCHIVE OUTPUT" >&2
     exit 2
@@ -23,9 +25,9 @@ prefix="$out/prefix"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    export CC=clang-22 CFLAGS="-O1 -g"
+    export CC=clang-${llvm_major} CFLAGS="-O1 -g"
 else
-    export PS4_KIT_MODE="$mode" CC="$sdk/bin/ps4-kit-cc" AR=llvm-ar-22 RANLIB=llvm-ranlib-22
+    export PS4_KIT_MODE="$mode" CC="$sdk/bin/ps4-kit-cc" AR=llvm-ar-${llvm_major} RANLIB=llvm-ranlib-${llvm_major}
     export CFLAGS="-O0 -g"
     [ "$mode" != release ] || export CFLAGS="-O2 -DNDEBUG"
     # Contrat memfd préqualifié : un changement nécessite une réévaluation, pas un cache aveugle.
@@ -65,8 +67,8 @@ sed -i -e 's|^prefix=.*$|prefix=${pcfiledir}/../..|' -e 's|^libdir=.*$|libdir=${
 if [ "$mode" != host ]; then
     grep -Fx '#define FFI_CLOSURES 0' "$prefix/include/ffitarget.h"
     if grep -E '^#define FFI_GO_CLOSURES' "$prefix/include/ffitarget.h"; then exit 1; fi
-    llvm-nm-22 --defined-only "$prefix/lib/libffi.a" > "$out/ffi-defined.txt"
-    llvm-nm-22 --undefined-only "$prefix/lib/libffi.a" > "$out/ffi-undefined.txt"
+    llvm-nm-${llvm_major} --defined-only "$prefix/lib/libffi.a" > "$out/ffi-defined.txt"
+    llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libffi.a" > "$out/ffi-undefined.txt"
     if grep -Ei '[[:space:]](ffi_[^[:space:]]*closure[^[:space:]]*|ffi_tramp_[^[:space:]]*|ffi_call_go[^[:space:]]*|ffi_data_to_code_pointer|trampoline_code_table|mmap|mprotect|memfd_create)$' "$out/ffi-defined.txt" "$out/ffi-undefined.txt"; then
         echo "Capacité de closure ou de mapping inattendue : export refusé" >&2
         exit 1
