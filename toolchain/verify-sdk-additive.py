@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Admission d'un SDK par identité exacte ou extension additive explicitement attestée."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def read_regular(path):
+    require(path.is_absolute() and path.resolve() == path and path.is_file()
+            and not path.is_symlink(), "Fichier de qualification absent ou redirigé")
+    return path.read_bytes()
+
+
+def hex_id(value, size):
+    return isinstance(value, str) and re.fullmatch(r"[a-f0-9]{%d}" % size, value)
+
+
+def prove_delta(raw, proof, built_sha, candidate_sha):
+    require(set(proof) == {"schema_version", "reference", "candidate", "added", "unchanged_files"}
+            and proof["schema_version"] == 1, "Format de preuve additive inconnu")
+    for identity in (proof["reference"], proof["candidate"]):
+        require(set(identity) == {"commit", "manifest_sha256"} and
+                hex_id(identity["commit"], 40) and hex_id(identity["manifest_sha256"], 64),
+                "Identité de preuve invalide")
+    require(proof["reference"]["manifest_sha256"] == built_sha and
+            proof["candidate"]["manifest_sha256"] == candidate_sha and
+            sha(raw) == candidate_sha and built_sha != candidate_sha,
+            "Preuve non liée aux manifestes de construction et de consommation")
+    manifest = json.loads(raw)
+    require(manifest["schema_version"] == 2 and manifest["name"] == "PS4 Kit" and
+            manifest["kit_commit"] == proof["candidate"]["commit"], "SDK candidat différent")
+    added = proof["added"]
+    require(isinstance(added, dict) and added and
+            len(manifest["files"]) == proof["unchanged_files"] + len(added),
+            "Inventaire additif divergent")
+    for name, metadata in added.items():
+        require(re.fullmatch(r"include/ps4-kit/[a-zA-Z0-9_-]+\.(h|hpp)", name) and
+                set(metadata) == {"sha256", "executable"} and hex_id(metadata["sha256"], 64) and
+                metadata["executable"] is False and manifest["files"].get(name) == metadata,
+                "Ajout non admissible : " + name)
+        del manifest["files"][name]
+    manifest["kit_commit"] = proof["reference"]["commit"]
+    original = (json.dumps(manifest, indent=2) + "\n").encode()
+    require(sha(original) == built_sha,
+            "Le contrat de construction n'est pas reconstitué à l'octet près")
+
+
+def admit(sdk, built_sha, candidate_sha, proof_path=None, proof_sha=None):
+    require(hex_id(built_sha, 64) and hex_id(candidate_sha, 64), "Empreinte SDK invalide")
+    raw = read_regular(sdk / "sdk-manifest.json")
+    require(sha(raw) == candidate_sha, "SDK consommateur non verrouillé")
+    manifest = json.loads(raw)
+    require(manifest["schema_version"] == 2 and manifest["name"] == "PS4 Kit",
+            "Contrat SDK inconnu")
+    if built_sha == candidate_sha:
+        require(proof_path is None and proof_sha is None, "Preuve additive superflue")
+        result = "EXACT"
+    else:
+        require(proof_path is not None and hex_id(proof_sha, 64),
+                "Preuve additive explicitement verrouillée requise")
+        proof_raw = read_regular(proof_path)
+        require(sha(proof_raw) == proof_sha, "Empreinte de preuve additive différente")
+        prove_delta(raw, json.loads(proof_raw), built_sha, candidate_sha)
+        result = "ADDITIVE"
+    verifier = sdk / "bin/verify-orbis-sdk.py"
+    require(sha(read_regular(verifier)) == manifest["files"]["bin/verify-orbis-sdk.py"]["sha256"],
+            "Vérificateur du SDK différent")
+    subprocess.run([sys.executable, "-B", str(verifier), "--output", str(sdk)],
+                   check=True, stdout=sys.stderr)
+    require(read_regular(sdk / "sdk-manifest.json") == raw, "SDK modifié pendant le contrôle")
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sdk", type=Path, required=True)
+    parser.add_argument("--built-manifest", required=True)
+    parser.add_argument("--candidate-manifest", required=True)
+    parser.add_argument("--proof", type=Path)
+    parser.add_argument("--proof-sha256")
+    args = parser.parse_args()
+    try:
+        print(admit(args.sdk, args.built_manifest, args.candidate_manifest,
+                    args.proof, args.proof_sha256))
+    except (OSError, KeyError, TypeError, ValueError, subprocess.SubprocessError) as error:
+        parser.exit(1, f"Admission SDK refusée : {error}\n")
+
+
+if __name__ == "__main__":
+    main()
