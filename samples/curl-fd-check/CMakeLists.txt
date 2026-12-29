@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+cmake_minimum_required(VERSION 3.24)
+project(curl_fd_check LANGUAGES C)
+find_package(CURL 8.22.0 EXACT CONFIG REQUIRED PATHS "${CURL_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+add_executable(curl-fd-check main.c)
+target_compile_features(curl-fd-check PRIVATE c_std_11)
+target_compile_options(curl-fd-check PRIVATE -Wall -Wextra -Werror)
+target_include_directories(curl-fd-check PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../runtime")
+if(NOT BUILD_ID MATCHES "^[a-f0-9]+$")
+  message(FATAL_ERROR "Pass -DBUILD_ID=<source digest>")
+endif()
+target_compile_definitions(curl-fd-check PRIVATE BUILD_ID="${BUILD_ID}")
+target_link_libraries(curl-fd-check PRIVATE CURL::libcurl_static)
