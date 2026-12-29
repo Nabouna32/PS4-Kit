@@ -1,6 +1,6 @@
 # Diagnostic du runtime Orbis
 
-Ce programme autonome teste les issues #33 et #24. Utiliser un export LLVM 22 avec la disposition Orbis de `struct stat`.
+Ce programme autonome teste les issues #33 et #24. Utiliser un export PS4 Kit qualifié avec la disposition Orbis de `struct stat`.
 
 ```bash
 id=$(cat samples/runtime-check/{CMakeLists.txt,main.cpp} "$SDK/sdk-manifest.json" | sha256sum | cut -c1-16)

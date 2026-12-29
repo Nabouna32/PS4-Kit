@@ -6,7 +6,7 @@
 Sonde Debug KITD00260 01.12. Lecture seule sur les clés. Journal interne /data/ps4-kit/usb-291.log.
 
 ## 🧪 Vérification
-Depuis la racine, lancer `bash samples/usb-check/test.sh`. Pour le PKG, définir SDK (export LLVM 22), OPENORBIS (0.5.4 pour les ressources et outils du PKG, bibliothèques résolues dans SDK), PKGTOOL et ajouter create-fself au PATH. Lancer `bash samples/usb-check/build.sh /chemin/absolu/neuf`. Valider le PKG avec pkg_validate.
+Depuis la racine, lancer `bash samples/usb-check/test.sh`. Pour le PKG, définir SDK (export PS4 Kit qualifié), OPENORBIS (0.5.4 pour les ressources et outils du PKG, bibliothèques résolues dans SDK), PKGTOOL et ajouter create-fself au PATH. Lancer `bash samples/usb-check/build.sh /chemin/absolu/neuf`. Valider le PKG avec pkg_validate.
 
 Après accord, installer et lancer avec le disque déjà connecté. Attendre la sortie. Repérer le dernier BEGIN, les paires de lignes pour les témoins et les seize candidats et END. Aucun retrait en cours de test.
 

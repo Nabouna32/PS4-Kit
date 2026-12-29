@@ -6,7 +6,7 @@ llvm_major="${LLVM_VERSION%%.*}"
 OUT=$(realpath "${1:?répertoire de travail neuf}")
 [[ ! -e $OUT/src ]] || { echo "Sources déjà présentes" >&2; exit 1; }
 case ${PS4_KIT_MODE:?mode requis} in debug|release) ;; *) exit 2 ;; esac
-PS4_CC="${SDK:?export LLVM 22}/bin/ps4-kit-cc"
+PS4_CC="${SDK:?export PS4 Kit qualifié}/bin/ps4-kit-cc"
 PS4_AR=llvm-ar-${llvm_major}
 python3 -B "$SDK/bin/verify-orbis-sdk.py"
 printf '%s  %s\n' 7510146aff2adfb4ae07ab890701a607e5ff7c66e57100cfc9f630ec92eeda6a "${VKD3D_TARBALL:?archive WineHQ}" \

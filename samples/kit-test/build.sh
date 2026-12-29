@@ -12,7 +12,7 @@ version=$2
 build=$(realpath -m -- "$3")
 mkdir -p -- "$build"
 python3 -B scripts/managed-log.py --root "$build" run configure -- cmake -S samples/kit-test -B "$build" -G Ninja \
-    -DCMAKE_TOOLCHAIN_FILE="${SDK:?export LLVM 22}/cmake/ps4-kit.cmake" \
+    -DCMAKE_TOOLCHAIN_FILE="${SDK:?export PS4 Kit qualifié}/cmake/ps4-kit.cmake" \
     -DCMAKE_BUILD_TYPE="$mode" -DKIT_TEST_VERSION="$version"
 python3 -B scripts/managed-log.py --root "$build" run build -- cmake --build "$build"
 stage=$(mktemp -d "$build/stage.XXXXXXXX")

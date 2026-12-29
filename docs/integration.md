@@ -19,7 +19,7 @@ Un export contient les bibliothèques et en-têtes cibles. [Produire un export](
 ```bash
 SDK=/chemin/export
 ./ps4-kit verify --output "$SDK"
-cmake -G Ninja -S samples/hello-llvm22 -B build/hello \
+cmake -G Ninja -S samples/hello-orbis -B build/hello \
   -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" -DCMAKE_BUILD_TYPE=Release
 cmake --build build/hello
 llvm-readelf-22 -h build/hello/hello
@@ -27,7 +27,7 @@ llvm-readelf-22 -h build/hello/hello
 
 | Besoin | Intégration |
 |---|---|
-| C et C++ | Reprendre le [CMakeLists.txt](../samples/hello-llvm22/CMakeLists.txt) et remplacer les sources |
+| C et C++ | Reprendre le [CMakeLists.txt](../samples/hello-orbis/CMakeLists.txt) et remplacer les sources |
 | EGL et GLES | Lier la cible `PS4Kit::Graphics` et inclure `<ps4-kit/window.h>` pour le contrat de fenêtre native |
 | Vérifier le kit | `./ps4-kit check "$SDK"` compile aussi la [sonde EGL](../gpu/egl-probe.c) |
 
