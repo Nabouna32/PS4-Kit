@@ -1,8 +1,17 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.88 | Dernière mise à jour : 2026-12-29 13:53 (Europe/Paris)
+> Version : 1.89 | Dernière mise à jour : 2026-12-29 14:49 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
+
+## 🔧 Migration LLVM 23.1.8 candidate
+
+[Chantier #294](https://github.com/Nabouna32/PS4-Kit/issues/294) : LLVM 22.1.2 reste le SDK effectivement consommé par Kodi tant que la migration complète n'est pas qualifiée.
+
+- Les deux archives officielles LLVM 23.1.8 (sources et hôte Linux x64) sont verrouillées et vérifiées. `toolchain/install-llvm-host.py` installe uniquement les outils nécessaires, leurs ressources Clang et informations partagées, sous garde disque ; environ 870 Mio sur le poste, sans sudo.
+- Le runtime candidat libc++, libc++abi et libunwind compile avec le wchar_t 16 bits. 82 objets ELF Orbis vérifiés, liaison C++ (chrono, exceptions, TLS, filesystem) réussie, unwind hôte validé, aucun autolink librt. Les identités exactes sont dans le [verrou de qualification](../toolchain/orbis-clock-runtime.lock.json), pas dans une copie de l'ancien résultat LLVM 22.
+- Le nouveau Kit exporte la version LLVM depuis son verrou ; CMake et le pilote SDK la vérifient. Kodi conserve la norme C++20 de son upstream ; C++23/26 sont des modes distincts du compilateur et ne doivent pas être imposés au produit.
+- Reste : Mesa et dépendances, export SDK complet, validation Kodi et promotion atomique. Après consommation qualifiée et vérification des autres utilisateurs éventuels, retirer LLVM 22 et les anciens préfixes devenus inutiles. Aucun test console ni publication à ce stade.
 
 ## 🔁 Promotion vers le SDK unique
 

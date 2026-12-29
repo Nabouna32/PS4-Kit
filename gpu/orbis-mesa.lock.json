@@ -129,7 +129,7 @@
     "license_sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
     "signature_fingerprint": "5ED46A6721D365587791E2AA783FCD8E58BCAFBA",
     "outputs_sha256": {
-      "lib/libz.a": "0dc777ff8848a0c75e6466fa40f08d11c19c13f9a35fdb6ae4a00c95a39f4386",
+      "lib/libz.a": "2d1b8ba153e0e3ff8f5013b0063d12933871ce41b9a5c671bafa70544365a12f",
       "include/zlib.h": "2c404dcaa08709c2a129aea18f3dad4fb5acc5cb52ef12b6223bf8e78c195801",
       "include/zconf.h": "62f885c2cc83e6177a44b254f5a2e0f2f4e81c018c08bc6ade4f641b4fa13978"
     }
