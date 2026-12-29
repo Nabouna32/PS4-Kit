@@ -137,6 +137,7 @@ else
     printf '%s\n' 'Requires.private: sqlite3 = 3.55.0, openssl = 3.5.10, expat = 2.11.0, bzip2 = 1.0.8, liblzma = 5.8.5, libzstd = 1.6.0, zlib = 1.4' 'Libs.private: -pthread -lm -lSceNet' >> "$prefix/lib/pkgconfig/ps4kit-python.pc"
 fi
 cp "$toolchain/PS4KitPythonConfig.cmake" "$prefix/lib/cmake/PS4KitPython/"
+cp "$toolchain/ps4-kit-sdk-compatibility.cmake" "$toolchain/verify-sdk-additive.py" "$prefix/lib/cmake/PS4KitPython/"
 cat > "$out/cpython-version.cmake" <<EOF
 set(CMAKE_SIZEOF_VOID_P 8)
 include(CMakePackageConfigHelpers)
