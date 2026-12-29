@@ -9,7 +9,10 @@ import subprocess
 import tempfile
 import unittest
 
-TOOLCHAIN = Path(sys.argv.pop(1)).resolve() / "cmake/ps4-kit.cmake"
+SDK = Path(sys.argv.pop(1)).resolve()
+TOOLCHAIN = SDK / "cmake/ps4-kit.cmake"
+LLVM_VERSION = (SDK / "llvm-version.txt").read_text().strip()
+LLVM_MAJOR = int(LLVM_VERSION.split(".")[0])
 
 
 class CompilerSelectionTest(unittest.TestCase):
@@ -28,10 +31,10 @@ class CompilerSelectionTest(unittest.TestCase):
             "project(CompilerSelection LANGUAGES C CXX)\n"
             "add_library(selection STATIC c.c cpp.cpp)\n")
         (self.source / "c.c").write_text(
-            '_Static_assert(__clang_major__ == 22, "wrong C compiler");\n'
+            f'_Static_assert(__clang_major__ == {LLVM_MAJOR}, "wrong C compiler");\n'
             "int c(void) { return 0; }\n")
         (self.source / "cpp.cpp").write_text(
-            'static_assert(__clang_major__ == 22, "wrong C++ compiler");\n'
+            f'static_assert(__clang_major__ == {LLVM_MAJOR}, "wrong C++ compiler");\n'
             "int cpp() { return 0; }\n")
 
     def command(self, *args, error=None):
@@ -56,28 +59,28 @@ class CompilerSelectionTest(unittest.TestCase):
         objects = sorted((self.root / "build").rglob("*.obj"))
         self.assertEqual(len(objects), 2)
         for obj in objects:
-            header = self.command("llvm-readelf-22", "-h", str(obj))
+            header = self.command(f"llvm-readelf-{LLVM_MAJOR}", "-h", str(obj))
             self.assertIn("FreeBSD", header)
             self.assertIn("REL (Relocatable file)", header)
 
     def test_default_build(self):
         self.configure()
         self.verify_build()
-        self.configure("-DCLANG_VER=21", error="LLVM 22")
+        self.configure(f"-DCLANG_VER={LLVM_MAJOR+1}", error=f"LLVM {LLVM_VERSION}")
 
     def test_environment(self):
-        self.env["CLANG_VER"] = "21"
-        self.configure(error="LLVM 22")
+        self.env["CLANG_VER"] = str(LLVM_MAJOR+1)
+        self.configure(error=f"LLVM {LLVM_VERSION}")
 
     def test_manifest(self):
         self.configure("-DPS4_KIT_EXPECTED_MANIFEST_SHA256=invalid", error="manifest")
 
     def test_cached_compiler(self):
-        self.configure("-D_kit_cc=/bin/false", error="LLVM 22")
+        self.configure("-D_kit_cc=/bin/false", error=f"LLVM {LLVM_VERSION}")
 
 
 if __name__ == "__main__":
-    for executable in ("cmake", "ninja", "clang-22", "clang++-22", "llvm-readelf-22"):
+    for executable in ("cmake", "ninja", f"clang-{LLVM_MAJOR}", f"clang++-{LLVM_MAJOR}", f"llvm-readelf-{LLVM_MAJOR}"):
         if not shutil.which(executable):
             raise SystemExit(f"Required fixture tool missing: {executable}")
     unittest.main()
