@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
-llvm_major="${LLVM_VERSION%%.*}"
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
@@ -17,6 +15,9 @@ if [[ ${2:-} == --seed-only ]]; then
     echo "PS4 Kit : copie et refus du sysroot vérifiés"
     exit 0
 fi
+read -r llvm_version < "$PSB/sysroot/llvm-version.txt"
+[[ "$llvm_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+llvm_major="${llvm_version%%.*}"
 if "$PSB/sysroot/bin/ps4-kit-cc" -shared -o "$tmp/empty.so" >"$tmp/error" 2>&1; then exit 1; fi
 grep -q 'Unsupported link mode' "$tmp/error"
 test ! -e "$tmp/empty.so"
