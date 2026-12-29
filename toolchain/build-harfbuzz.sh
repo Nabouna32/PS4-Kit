@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 10 ] || { echo "Usage : $0 MODE SDK ARCHIVE MESON FT_BOOTSTRAP ZLIB BZIP2 PNG BROTLI OUTPUT" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$(realpath -e "$3") meson=$(realpath -e "$4") ft=$(realpath -e "$5") zlib=$(realpath -e "$6")
 bzip2=$(realpath -e "$7") png=$(realpath -e "$8") brotli=$(realpath -e "$9") out=${10}
@@ -36,7 +38,7 @@ test "$(realpath "$(pkg-config --path freetype2)")" = "$ft/lib/pkgconfig/freetyp
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    export CC=clang-22 CXX=clang++-22
+    export CC=clang-${llvm_major} CXX=clang++-${llvm_major}
     buildtype=release
 else
     test "$zlib" = "$(realpath -e "$sdk")"
@@ -46,8 +48,8 @@ else
 [binaries]
 c = '$sdk/bin/ps4-kit-cc'
 cpp = '$sdk/bin/ps4-kit-c++'
-ar = '/usr/bin/llvm-ar-22'
-strip = '/usr/bin/llvm-strip-22'
+ar = 'llvm-ar-${llvm_major}'
+strip = 'llvm-strip-${llvm_major}'
 pkg-config = '/usr/bin/pkg-config'
 [host_machine]
 system = 'freebsd'

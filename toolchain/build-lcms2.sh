@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 4 ] || { echo "Usage : $0 MODE SDK ARCHIVE OUT" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$(realpath -e "$3") out=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -20,7 +22,7 @@ export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
 args=()
 case "$mode" in
- host) unset PS4_KIT_MODE; type=Release; args+=(-DCMAKE_C_COMPILER=clang-22);;
+ host) unset PS4_KIT_MODE; type=Release; args+=(-DCMAKE_C_COMPILER=clang-${llvm_major});;
  debug|release) export PS4_KIT_MODE="$mode"; type=${mode^}; args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake");;
  *) exit 2;;
 esac
@@ -33,7 +35,7 @@ cmake --build "$out/build" --target lcms2 --parallel "${JOBS:-2}"
 cmake --install "$out/build"
 test -s "$out/prefix/lib/liblcms2.a"
 # Les fonctions wide internes ne doivent pas dépendre de la libc native.
-undefined=$(llvm-nm-22 -u "$out/prefix/lib/liblcms2.a")
+undefined=$(llvm-nm-${llvm_major} -u "$out/prefix/lib/liblcms2.a")
 if grep -E "[[:space:]]wcslen$" <<< "$undefined" >/dev/null; then
     echo "Référence libc wcslen inattendue" >&2
     exit 1

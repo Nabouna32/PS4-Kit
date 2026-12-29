@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 14 ] || { echo "Usage : $0 MODE SDK ARCHIVE OUT FT EXPAT HB ZLIB BZIP2 PNG BROTLI FC FRIBIDI UNIBREAK" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$(realpath -e "$3") out=$4; shift 4
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -18,13 +20,13 @@ tar -xJf "$archive" -C "$out" --no-same-owner --no-same-permissions
 src="$out/libass-$version"
 printf '%s  %s\n' "$notice" "$src/COPYING" | sha256sum -c -
 patch --fuzz=0 -p1 -d "$src" < "$toolchain/libass-0.17.5-explicit-fontconfig.patch"
-export LC_ALL=C AR=llvm-ar-22 RANLIB=llvm-ranlib-22 NM=llvm-nm-22
+export LC_ALL=C AR=llvm-ar-${llvm_major} RANLIB=llvm-ranlib-${llvm_major} NM=llvm-nm-${llvm_major}
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 export PKG_CONFIG_LIBDIR="$ass_pc_path"
 export PKG_CONFIG='pkg-config --static'
 args=()
 case "$mode" in
- host) unset PS4_KIT_MODE; export CC=clang-22 CFLAGS='-O2';;
+ host) unset PS4_KIT_MODE; export CC=clang-${llvm_major} CFLAGS='-O2';;
  debug|release) export PS4_KIT_MODE="$mode" CC="$sdk/bin/ps4-kit-cc" CFLAGS=""; args+=(--host=x86_64-pc-freebsd12);;
  *) exit 2;;
 esac
