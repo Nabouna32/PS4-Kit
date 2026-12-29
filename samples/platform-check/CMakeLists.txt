@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+cmake_minimum_required(VERSION 3.24)
+project(platform_check LANGUAGES C)
+add_executable(platform-check main.c)
+target_compile_features(platform-check PRIVATE c_std_11)
+target_compile_options(platform-check PRIVATE -Wall -Wextra -Werror)
+if(NOT BUILD_ID MATCHES "^[a-f0-9]+$")
+  message(FATAL_ERROR "Pass -DBUILD_ID=<source digest>")
+endif()
+target_compile_definitions(platform-check PRIVATE BUILD_ID="${BUILD_ID}")
+if(CMAKE_CROSSCOMPILING)
+  target_link_libraries(platform-check PRIVATE SceNet SceNetCtl SceSysmodule)
+endif()

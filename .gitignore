@@ -2,3 +2,4 @@ out/
 *.pkg
 __pycache__/
 logs/
+/build/platform-check/
