@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT
 """Build/link locked offscreen or native graphics profiles; never execute target ELF."""
 import argparse
+import ast
+import configparser
 import hashlib
 import importlib.util
 import json
@@ -200,9 +202,25 @@ def build(work, runtime, c_inputs, jobs):
     setup = ["meson", "setup", str(dest), str(work / "mesa-stable"),
              "--cross-file", str(cross_path), "--wrap-mode=nodownload",
              *LOCK["options"]]
+    # Meson conserve les options des fichiers cross dans coredata lors d'une
+    # reconfiguration. Fournir explicitement les options de liaison actuelles
+    # et ne purger les sondes de configuration que si elles ont changé.
+    settings = configparser.ConfigParser(interpolation=None)
+    settings.read_string(cross)
+    expected_links = {name: ast.literal_eval(settings["built-in options"][name])
+                      for name in ("c_link_args", "cpp_link_args")}
+    setup.extend(f"-D{name}={value!r}" for name, value in expected_links.items())
+    def selected_links():
+        options = json.loads((dest / "meson-info/intro-buildoptions.json").read_text())
+        return {entry["name"]: entry["value"] for entry in options if entry["name"] in expected_links}
     if (dest / "build.ninja").exists():
         setup.append("--reconfigure")
+        if selected_links() != expected_links:
+            setup.append("--clearcache")
     subprocess.run(setup, env=env, check=True)
+    require(selected_links() == expected_links, "Meson retained outdated linker arguments")
+    link_majors = set(re.findall(r"ld[.]lld-([0-9]+)", (dest / "build.ninja").read_text()))
+    require(link_majors == {link.runtime.LLVM_MAJOR}, "Ninja retained outdated LLVM linker")
     subprocess.run(["ninja", "-C", str(dest), "-j", str(jobs), *LOCK["targets"]],
                    env=env, check=True)
 
