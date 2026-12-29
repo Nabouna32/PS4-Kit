@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Export a local SDK candidate from verified runtime and graphics inputs."""
 import argparse
+import runpy
 import tempfile
 import importlib.util
 import json
@@ -497,6 +498,18 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     return verify(output)
 
 
+def export_peak(args):
+    peak = 500_000_000
+    if args.mesa_source:
+        # checkout-index temporaire puis éventuelle copie dans le workspace.
+        tree = subprocess.check_output([
+            "git", "-C", args.mesa_source, "ls-tree", "-rlz",
+            graphics.LOCK["mesa"]["base_commit"]])
+        peak += 2 * sum(int(row.split(b"\t", 1)[0].split()[-1])
+                        for row in tree.split(b"\0") if row)
+    return peak
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
@@ -512,6 +525,13 @@ def main():
     check.add_argument("--output", type=Path, required=True)
     verifier.add_pin_options(check)
     args = parser.parse_args()
+    if args.mode != "verify":
+        admit = runpy.run_path(str(KIT / "scripts/disk_guard.py"))["admit_build"]
+        if args.mode == "runtime":
+            admit(args.output, 500_000_000)
+        else:
+            mesa = args.workspace / "mesa-stable"
+            admit(args.output, lambda: export_peak(args), (mesa, args.mesa_source or mesa))
     try:
         if args.mode == "runtime":
             sdk = args.sdk.resolve(strict=True)

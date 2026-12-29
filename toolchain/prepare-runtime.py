@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Prepare and verify an isolated, source-locked LLVM 22 runtime for PS4."""
 import argparse
+import runpy
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
@@ -114,6 +115,16 @@ def verify(workspace):
     print("Prepared source identity verified")
 
 
+def prepare_peak(archive):
+    # Taille décompressée complète, même si tar ne prend que certains composants.
+    listing = subprocess.check_output(["xz", "--robot", "--list", "--", archive])
+    totals, = [line for line in listing.splitlines() if line.startswith(b"totals\t")]
+    size = int(totals.split(b"\t")[4])
+    if size <= 0:
+        raise ValueError("Taille LLVM inconnue")
+    return size + 500_000_000
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="command", required=True)
@@ -126,6 +137,8 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "prepare":
+            admit = runpy.run_path(str(HERE.parent / "scripts/disk_guard.py"))["admit_build"]
+            admit(args.output, lambda: prepare_peak(args.llvm_archive))
             prepare(args.llvm_archive.resolve(), args.openorbis_archive.resolve(),
                     args.output.absolute())
         else:

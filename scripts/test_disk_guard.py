@@ -3,6 +3,8 @@
 """Tests Linux, processus et verrous réels, capacités et topologie simulées."""
 import fcntl
 import os
+import lzma
+import runpy
 from pathlib import Path
 import signal
 import subprocess as sp
@@ -198,6 +200,63 @@ class Tests(unittest.TestCase):
         sp.run(["bash", seed], env=env, check=True, timeout=6)
         self.assertEqual(Path("new tree/sysroot/item").read_text(), "sdk")
         self.assertFalse(busy(C))
+
+    def test_build_entries(self):
+        repo = Path(__file__).resolve().parents[1]
+        kit = repo / "ps4-kit"
+        output = str(Path("absent tree").absolute())
+        commands = [
+            [kit, "prepare", "--llvm-archive", "missing", "--openorbis-archive",
+             "missing", "--output", output],
+            [kit, "runtime", "--sdk", "missing", "--output", output],
+            [kit, "export", "--workspace", ".", "--runtime", ".", "--c-inputs",
+             ".", "--openorbis-archive", "missing", "--qualified", ".", "--output", output],
+            [kit, "check"],
+            ["bash", repo / "samples/kit-test/build.sh", "Debug", output],
+        ]
+        for command in commands:
+            with self.subTest(command=command):
+                result = sp.run(command, env=dict(os.environ, PS4_KIT_DISK_FD="99999"),
+                                capture_output=True, timeout=5)
+                self.assertEqual(result.returncode, 75, result.stderr)
+                self.assertFalse(Path(output).exists())
+        for action in ("prepare", "runtime", "export", "check", "verify"):
+            sp.run([kit, action, "--help"], env=dict(os.environ, PS4_KIT_DISK_FD="99999"),
+                   capture_output=True, check=True, timeout=5)
+        result = sp.run([kit, "verify", "--output", "missing"],
+                        env=dict(os.environ, PS4_KIT_DISK_FD="99999"), capture_output=True)
+        self.assertEqual(result.returncode, 1, result.stderr)
+
+    def test_prepare_peak(self):
+        repo = Path(__file__).resolve().parents[1]
+        archive = Path("test.xz")
+        archive.write_bytes(lzma.compress(bytes(12345)))
+        peak = runpy.run_path(str(repo / "toolchain/prepare-runtime.py"))["prepare_peak"]
+        self.assertEqual(peak(archive), 500012345)
+
+    def test_python_build_worker(self):
+        script = f"""
+import os, sys, subprocess
+sys.path.insert(0, {str(Path(__file__).resolve().parent)!r})
+import disk_guard as g
+g.OWNER = os.getuid()
+g.LOCKS = g.Path.cwd()
+g.volume = lambda d: (g.Path.cwd(), 'windows-C')
+g.windows_free = lambda: int(g.Path('free').read_text()) * g.GB
+g.shutil.disk_usage = lambda p: type('Usage', (), {{'free': 250*g.GB}})
+g.admit_build('.', 1000000000)
+fd = int(os.environ[g.TOKEN])
+assert g.acquire('windows-C') == fd
+g.Path('result').write_text('ok')
+sys.exit(42)
+"""
+        env = dict(os.environ, PS4_KIT_DISK_GUARD="required")
+        for free, status in (("99", 75), ("210", 42)):
+            Path("free").write_text(free)
+            result = sp.run([sys.executable, "-B", "-c", script], env=env, timeout=5)
+            self.assertEqual(result.returncode, status)
+            self.assertEqual(Path("result").exists(), status == 42)
+            self.assertFalse(busy(C))
 
     def test_failure(self):
         self.assertEqual(sp.run([*HERE, "error"], timeout=5).returncode, 42)
