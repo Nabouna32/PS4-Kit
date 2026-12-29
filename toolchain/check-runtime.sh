@@ -52,6 +52,7 @@ mkdir "$tmp/clé"
 timeout 10 "$tmp/volumes" "$tmp/clé"
 echo "PASS volumes"
 bash toolchain/test-fd-contract.sh "$@"
+if [ "$#" -ge 1 ]; then bash toolchain/test-cpython-fd-policy.sh "$1"; else bash toolchain/test-cpython-fd-policy.sh; fi
 "${HOST_CXX:-clang++-${llvm_major}}" -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all gpu/test-display.cpp -o "$tmp/display"
 "$tmp/display"
 "${HOST_CC:-clang-${llvm_major}}" -Iruntime -std=c11 -O1 -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-audio-mix.c -o "$tmp/mix"

@@ -18,6 +18,10 @@ test -s "$out/dependencies.txt"
 grep -Fx "fd-contract $(sha256sum "$runtime/ps4-kit/fd.h" | cut -d' ' -f1)" "$out/dependencies.txt"
 grep -Fx "cpython-fd-patch $(sha256sum "$toolchain/cpython-3.14.11-fd-check.patch" | cut -d' ' -f1)" "$out/dependencies.txt"
 grep -Fx "cpython-path-patch $(sha256sum "$toolchain/cpython-3.14.11-explicit-path.patch" | cut -d' ' -f1)" "$out/dependencies.txt"
+grep -Fx "cpython-policy-patch $(sha256sum "$toolchain/cpython-3.14.11-orbis-fd-policy.patch" | cut -d' ' -f1)" "$out/dependencies.txt"
+grep -Fx "cpython-policy-header $(sha256sum "$runtime/ps4-kit/cpython-fd-policy.h" | cut -d' ' -f1)" "$out/dependencies.txt"
+grep -Fx "socket-contract $(sha256sum "$runtime/ps4-kit/socket.h" | cut -d' ' -f1)" "$out/dependencies.txt"
+
 cd "$build"
 grep -Fx 'MODULE__CTYPES_STATE=n/a' Makefile
 grep -E '^DYNLOADFILE=[[:space:]]*dynload_stub.o$' Makefile
@@ -46,7 +50,7 @@ if [ "$mode" = release ]; then
 fi
 llvm-ranlib-${llvm_major} "$prefix/lib/libpython3.14.a"
 llvm-nm-${llvm_major} --defined-only --extern-only "$prefix/lib/libpython3.14.a" > "$out/python-symbols.txt"
-for symbol in Py_InitializeFromConfig Py_FinalizeEx PyInit__sqlite3 PyInit__ssl PyInit__hashlib PyInit_pyexpat PyInit__elementtree PyInit__bz2 PyInit__lzma PyInit__zstd PyInit_zlib; do
+for symbol in Py_InitializeFromConfig Py_FinalizeEx PyPS4Kit_SetFdCompatibilityPolicy PyInit__sqlite3 PyInit__ssl PyInit__hashlib PyInit_pyexpat PyInit__elementtree PyInit__bz2 PyInit__lzma PyInit__zstd PyInit_zlib; do
     grep -E " [Tt] $symbol$" "$out/python-symbols.txt"
 done
 if grep -E ' [Tt] (PyInit__ctypes|PyInit__remote_debugging|PyInit__uuid|SSL_CTX_new|sqlite3_open|XML_ParserCreate_MM|BZ2_bzCompress|lzma_easy_buffer_encode|ZSTD_compress|deflate)$' "$out/python-symbols.txt"; then
@@ -63,6 +67,10 @@ fi
 make DESTDIR="$prefix" inclinstall
 test -s "$prefix/include/python3.14/Python.h"
 test -s "$prefix/include/python3.14/pyconfig.h"
+test -s "$prefix/include/python3.14/ps4kit_fd_policy.h"
+mkdir -p "$prefix/include/python3.14/ps4-kit"
+cp "$runtime/ps4-kit/cpython-fd-policy.h" "$prefix/include/python3.14/ps4-kit/"
+
 "$build_python" -I -B "$toolchain/stage-cpython.py" "$source" "$build" "$prefix/lib/python314.zip"
 cp "$source/LICENSE" "$prefix/share/licenses/CPython-LICENSE"
 cp "$source/Doc/license.rst" "$prefix/share/licenses/CPython-incorporated-notices.rst"
@@ -91,6 +99,9 @@ cp "$out/zlib-identity" "$prefix/share/cpython-zlib.identity"
 cp "$runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
 cp "$toolchain/cpython-3.14.11-fd-check.patch" "$prefix/share/"
 cp "$toolchain/cpython-3.14.11-explicit-path.patch" "$prefix/share/"
+cp "$toolchain/cpython-3.14.11-orbis-fd-policy.patch" "$prefix/share/"
+cp "$runtime/ps4-kit/socket.h" "$prefix/share/ps4-kit-socket.h"
+
 printf '%s\n' "$mode" > "$prefix/share/cpython-profile"
 printf '%s\n' 'static-gil-no-dynamic-extensions' > "$prefix/share/cpython-capability"
 grep -E '^MODULE_[A-Z0-9_]+_STATE=' Makefile | sort > "$prefix/share/cpython-modules.txt"
