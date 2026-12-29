@@ -1,6 +1,6 @@
 # 🧭 Informations système et découverte SSDP Orbis
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-29 23:51 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-29 23:53 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -41,11 +41,11 @@ Sonde bf881c475495a107 : hôte RC0 (interfaces, bind automatique et statvfs
 réussis), liaisons D/R réussies. SHA256 Debug
 fcc1a49c1645cd6faffbb3858b3d6f47315155dc39e343e82619facd58073450,
 Release 75ee6f5fcf0ed1de2f9b8f53e131c1576a178cd5e1b1ff8f1d09cadbeb994f59.
-Aucun résultat matériel acquis.
+Résultats matériels ci-dessous.
 
 ## 🎮 Essai PS4
 
-PKG privé 01.00 (titre PKPL00609, PS4 Kit - Platform Check), build bf881c475495a107, 6 619 136 octets, SHA256 `a44d9b2bbcf3148d52aa704042b279a49d520c995ada8fb30c6392f97f634c28`. Eboot produit par create-fself Kit verrouillé, deux stubs OpenOrbis 0.5.4 à empreintes vérifiées, aucun right.sprx ; PkgTool verrouillé, validation et extraction PASS. Transfert FTP privé et taille distante vérifiée, installation attendue. Aucune diffusion publique.
+PKG privé 01.00 (titre PKPL00609, PS4 Kit - Platform Check), build bf881c475495a107, 6 619 136 octets, SHA256 `a44d9b2bbcf3148d52aa704042b279a49d520c995ada8fb30c6392f97f634c28`. Eboot produit par create-fself Kit verrouillé, deux stubs OpenOrbis 0.5.4 à empreintes vérifiées, aucun right.sprx ; PkgTool verrouillé, validation et extraction PASS. Transfert FTP privé et taille distante vérifiée, installation et lancement confirmés par Benjamin à 23:52. Aucune diffusion publique.
 
 Quitter Kodi, lancer exclusivement le PKG de test identifié après
 coordination avec Benjamin, attendre retour au menu. Journal neuf
@@ -53,3 +53,20 @@ coordination avec Benjamin, attendre retour au menu. Journal neuf
 Récupérer uniquement ce journal par FTP privé ; ne pas relancer le même ID
 pour écraser un journal. Les échecs de journal restent distincts des
 opérations sondées. Aucun service Windows ni réglage PS4 n'est modifié.
+
+## 🧪 Résultats matériels — 29/12/2026 23:52 (Europe/Paris)
+
+Journal dédié 1096 octets, SHA256 `313652e8b380e030bfa851a660d360bd683a162fa9c769ce752c3d8303ad29fc`, marqueurs BEGIN/END et ID concordants. Retour menu confirmé. Aucun journal brut publié.
+
+| Contrat | Résultat |
+|---|---|
+| Firmware | 🟢 sceKernelGetSystemSwVersion rc0, valeur rapportée valide, structure 40 octets. Ne pas assimiler au noyau. |
+| uname | 🔴 rc -1, errno 78 ; aucune information noyau exploitable. |
+| NetCtl | 🟢 initialisation/module/net 0 ; IPv4, masque et MAC valides (aucune adresse divulguée). |
+| SIOCGIFCONF | 🔴 rc -1 errno 25, aucune donnée. |
+| getifaddrs | 🔴 rc -1 errno 43, aucune interface. |
+| Bind UDP | 🟢 port 0 attribué et port 1900 avec SO_REUSEADDR acceptés ; fermeture 0. 🔴 port 55353 EACCES 13. Le parcours de recherche aléatoire Platinum reste à qualifier, aucune émission SSDP. |
+| statvfs | 🔴 /data et /app0 rc0 mais unité et compteurs nuls, /user ENOENT. ELF sonde utilise statvfs libc (pas __wrap_statvfs) ; ne pas attribuer ce résultat à la voie wrapper Kodi. |
+
+### ⏭️ Suite
+Fournir au Kit un contrat générique de snapshot NetCtl de l'interface active, distinct de getifaddrs exhaustif ; exposer firmware rapporté et MAC dans les consommateurs, sans valeurs fictives. Pour SSDP, qualifier le client via ports automatiques et le groupe multicast, séparer réception de notifications/serveur. Qualifier séparément le wrapper statvfs et les limitations système. Aucune substitution implicite ni modification des permissions.
