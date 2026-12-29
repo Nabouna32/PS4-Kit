@@ -5,6 +5,11 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 root=${PSB:-$HOME/ps4kit-build}
 : "${SEED_SYSROOT:?Indiquer la racine de l’export PS4 Kit}"
+exec python3 -B "$repo/scripts/disk_guard.py" --dest "$root" \
+    --copy-tree "$SEED_SYSROOT" --margin-bytes 5000000000 -- \
+    bash -euo pipefail -c '
+repo=$1
+root=$2
 if [[ -e "$root/sysroot" || -L "$root/sysroot" ]]; then
     echo "Sysroot déjà présent, utiliser un nouveau PSB" >&2
     exit 1
@@ -15,8 +20,10 @@ esac
 "$repo/ps4-kit" verify --output "$SEED_SYSROOT"
 mkdir -p "$root"/{src,build,out,logs,oelf,host-tools/bin}
 stage=$(mktemp -d "$root/.seed.XXXXXXXX")
-trap 'rm -rf -- "$stage"' EXIT
+cleanup() { rm -rf -- "$stage"; }
+trap cleanup EXIT
 cp -a "$SEED_SYSROOT/." "$stage/"
 "$repo/ps4-kit" verify --output "$stage"
 mv -T --no-clobber "$stage" "$root/sysroot"
 [[ ! -e "$stage" ]] || { echo "Destination occupée" >&2; exit 1; }
+' seed "$repo" "$root"
