@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.27 | Dernière mise à jour : 2026-12-29 21:07 (Europe/Paris)
+> Version : 1.28 | Dernière mise à jour : 2026-12-29 21:14 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -305,8 +305,8 @@ contre 62 pour 8.20.0. La LTS commerciale n'a pas été acquise. Le [suivi des 3
   le contexte du fournisseur porté par la connexion. Les avertissements
   de compilation amont `__FreeBSD_version` non défini restent visibles.
   L'inventaire des avis ne garantit pas l'absence de vulnérabilité future
-  ou la correction comportementale exhaustive : les tests réseau hôtes
-  exacts et l'intégration Kodi restent impératifs.
+  ou la correction comportementale exhaustive : les essais réseau hôtes
+  ordinaires ne remplacent pas la validation spécifique de chaque avis.
 - WSL LLVM 23.1.8, SDK d0dc74a, OpenSSL 3.5.10, zlib 1.4, Brotli 1.2.1,
   Zstd 1.6.0, nghttp2 1.72.0 et IDN2 2.3.8. Builds D/R puis mise
   à jour in situ de 32 sources/en-têtes, 109 étapes Ninja par mode
@@ -319,13 +319,21 @@ contre 62 pour 8.20.0. La LTS commerciale n'a pas été acquise. Le [suivi des 3
   R `ab66f747b1e37344c12d8bed20e4955e5bb227ca34f58c84ac6188de32c104a0`.
   Archives D `6430b0c3385aef13cafc79bffa6ad9812774d3aaf1497b0f9102bb4c5b823d14`,
   R `452a18bd7e5e35b4233912d9d850c43e8cd9a1211571e2aec98e7c3c135f9ff4`.
-  Nouveau témoin hôte TLS multi + fournisseur intégré + pin légitime en cours
-  de qualification, aucun export ni lock Kodi modifié.
+  Host LLVM 23.1.8 et mêmes versions des fournisseurs : manifeste
+  `6697fb28bd6219e625c2b9f8ef4d93aa95f7259a50247302f1d0802e37847744`,
+  archive `b6f39f087bcb2518057db8e81903c933b40fc0b44511c842988a2bfd63cd6af3`.
+  Tests C/C++/CMake, HTTP/1.1 gzip/Brotli/Zstd et Basic synthétique, HTTP/2
+  h2c et TLS avec vérification du certificat, puis TLS fournisseur intégré
+  + pin légitime + multi : tous réussis sur boucle locale, 46 octets exacts
+  pour chaque HTTP/2. Les traces attestent les archives statiques exactes
+  et aucune dépendance dynamique concurrente. Aucun test réseau externe,
+  SMB/NTLM matériel ou serveur réel. Aucun export ni lock Kodi modifié.
 
 Les résultats sont **logiciels de liaison**, pas une preuve d'exécution
-Orbis. Le candidat reste non promu tant que les avis applicables, le
-runtime FD et la consommation Kodi ne sont pas qualifiés. Aucun PKG,
-flux externe ou essai console n'a été exécuté.
+Orbis. Le profil de compatibilité est qualifié pour la promotion logicielle
+seulement, et doit ensuite être consommé et validé par Kodi #828. Il ne
+remplace pas le 8.24.0 moderne. Aucun PKG, flux externe ou essai console
+n'a été exécuté.
 
 ## 📡 librtmp 2.6 / API 0x020300 client statique
 
