@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.25 | Dernière mise à jour : 2026-12-29 20:54 (Europe/Paris)
+> Version : 1.26 | Dernière mise à jour : 2026-12-29 21:02 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -285,7 +285,7 @@ SHA256 `f7ef3ae8a22e521f289803fe93543eb64c329b58aa73a9e224dfd915a2a5f4f7`,
 signature GPG vérifiée (empreinte publiée 27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2),
 notice SHA256 `82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681`.
 Cette série n'est pas recommandée comme version sûre : [38 avis amont](https://curl.se/docs/vuln-8.22.0.html),
-contre 62 pour 8.20.0. La LTS commerciale n'a pas été acquise. Le [suivi des 38 avis et commits officiels](../toolchain/curl-8.22.0-security.json) distingue 18 hors profil réel (backends/protocoles/CLI absents), 3 rétroportages compilés, 11 préparés sans fuzz en série (qualification en attente) et 6 encore à adapter ; les exclusions ne s'étendent pas à d'autres profils.
+contre 62 pour 8.20.0. La LTS commerciale n'a pas été acquise. Le [suivi des 38 avis et commits officiels](../toolchain/curl-8.22.0-security.json) distingue 18 hors profil réel (backends/protocoles/CLI absents), 2 rétroportages compilés, 18 préparés (dont le changement de propriété du contexte fournisseur et le correctif CA adapté à ce changement), qualification de la série complète en attente ; les exclusions ne s'étendent pas à d'autres profils.
 
 - Le profil Orbis de compatibilité utilise le [contrat socket](../runtime/ps4-kit/socket.h)
   pour SO_NONBLOCK explicite. Seul EINVAL du contrôle CLOEXEC sur un
