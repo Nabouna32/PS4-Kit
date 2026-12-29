@@ -5,7 +5,7 @@ indicateurs FD et non-blocage, contrat Kit exact puis initialisation cURL
 8.22 et destruction. Aucun serveur, URL, émission réseau ou fichier
 utilisateur. Aucun accès à une console sans session expressément autorisée.
 
-La sortie `#599 BEGIN` identifie le build. Les lignes `fcntl` donnent les
+La sortie `#599 BEGIN` identifie le build. Sur Orbis, les mêmes lignes sont écrites et immédiatement vidées dans le journal neuf `/data/ps4-kit/fd599-<BUILD_ID>.log` en plus de klog ; la sonde ne remplace jamais un fichier existant. Un échec de création, écriture ou fermeture est signalé indépendamment du diagnostic. Récupérer uniquement ce fichier de test, vérifier les marqueurs BEGIN/END et ne pas relancer le même build pour obtenir un nouveau fichier. Les lignes `fcntl` donnent les
 codes de retour et errno ; les deux extrémités sont vérifiées séparément.
 `#599 END` distingue les trois résultats. Un retour 0 de pipe2 sans les
 deux indicateurs vérifiés n'est pas un succès. La sonde n'effectue ni
