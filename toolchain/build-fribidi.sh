@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 5 ] || { echo "Usage : $0 MODE SDK ARCHIVE MESON_SCRIPT OUTPUT" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$(realpath -e "$3") meson=$(realpath -e "$4") out=$5
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -29,17 +31,17 @@ args=()
 case "$mode" in
  host)
     unset PS4_KIT_MODE
-    export CC=clang-22
+    export CC=clang-${llvm_major}
     buildtype=release; tests=true; bin=true
     ;;
  debug|release)
-    export PS4_KIT_MODE="$mode" CC=clang-22
+    export PS4_KIT_MODE="$mode" CC=clang-${llvm_major}
     buildtype=$mode; tests=false; bin=false
     cat > "$out/cross.ini" <<CROSS
 [binaries]
 c = '$sdk/bin/ps4-kit-cc'
-ar = '/usr/bin/llvm-ar-22'
-strip = '/usr/bin/llvm-strip-22'
+ar = 'llvm-ar-${llvm_major}'
+strip = 'llvm-strip-${llvm_major}'
 [properties]
 needs_exe_wrapper = true
 [host_machine]
