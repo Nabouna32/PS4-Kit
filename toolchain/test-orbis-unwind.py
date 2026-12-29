@@ -6,12 +6,14 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+LLVM_MAJOR = dict(line.split("=", 1) for line in (Path(__file__).resolve().parent / "orbis-runtime.lock").read_text().splitlines() if line)["LLVM_VERSION"].split(".")[0]
+
 BOUNDS = {"__eh_frame_start", "__eh_frame_end",
           "__eh_frame_hdr_start", "__eh_frame_hdr_end"}
 
 
 def verify(archive):
-    raw = subprocess.check_output(["llvm-nm-22", "-u", archive], text=True)
+    raw = subprocess.check_output([f"llvm-nm-{LLVM_MAJOR}", "-u", archive], text=True)
     symbols = set(raw.split())
     if not BOUNDS <= symbols or "dl_iterate_phdr" in symbols:
         raise ValueError("Unexpected unwind section discovery")

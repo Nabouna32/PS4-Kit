@@ -5,6 +5,7 @@ import argparse
 from pathlib import Path
 import tempfile
 import subprocess
+import re
 
 import link_tools as link
 import runtime_tools as runtime
@@ -29,6 +30,21 @@ int main(int argc, char**) {
     return std::chrono::steady_clock::now() >= before && !path.empty() ? 0 : 1;
 }
 """
+
+
+def verify_autolink(workspace):
+    cache = (workspace / "build/libcxx/CMakeCache.txt").read_text().splitlines()
+    if not any(line.startswith("LIBCXX_HAS_RT_LIB:") and line.endswith("=OFF") for line in cache):
+        raise ValueError("Contrat librt Orbis non sélectionné")
+    if "LIBUNWIND_IS_BAREMETAL:BOOL=ON" not in cache:
+        raise ValueError("Mode unwind Orbis statique absent")
+    for name in runtime.LIBRARIES:
+        archive = workspace / "sysroot/lib" / name
+        text = runtime.run(f"llvm-readelf-{runtime.LLVM_MAJOR}", "-p", ".deplibs", str(archive))
+        libs = re.findall(r"^\s*\[\s*[0-9a-f]+\s*\]\s*(\S+)\s*$", text, re.MULTILINE)
+        if not set(libs) <= {"pthread"}:
+            raise ValueError(f"Autolink incompatible dans {name} : {libs}")
+        print(f"{name} : {len(libs)} dépendances automatiques autorisées, aucune librt")
 
 
 def qualify(workspace):
@@ -83,8 +99,13 @@ def qualify(workspace):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workspace", type=Path)
+    parser.add_argument("--autolink-only", action="store_true")
+    args = parser.parse_args()
     try:
-        qualify(parser.parse_args().workspace.resolve(strict=True))
+        workspace = args.workspace.resolve(strict=True)
+        verify_autolink(workspace)
+        if not args.autolink_only:
+            qualify(workspace)
     except subprocess.CalledProcessError as error:
         print(error.stdout or error.stderr or str(error))
         parser.exit(error.returncode, "Qualification runtime en échec.\n")
