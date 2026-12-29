@@ -361,7 +361,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     require(evidence["native_lock_sha256"] == digest(KIT / "gpu/orbis-mesa-native.lock.json")
             and evidence["mesa_tree"] == graphics.LOCK["mesa"]["patched_tree"],
             "Native proof does not match the locks")
-    runtime_proof = json.loads((KIT / "docs/evidence/orbis-runtime-link.json").read_text())["qualification"]
+    runtime_proof = json.loads((HERE / "orbis-clock-runtime.lock.json").read_text())
     header_lock = json.loads((HERE / "orbis-sdk-headers.lock.json").read_text())
     require(header_lock["runtime_lock_sha256"] == digest(HERE / "orbis-runtime.lock"),
             "Header lock runtime mismatch")

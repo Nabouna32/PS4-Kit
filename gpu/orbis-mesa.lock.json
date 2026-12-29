@@ -116,9 +116,9 @@
     }
   },
   "runtime": {
-    "llvm": "22.1.2",
+    "llvm": "23.1.8",
     "wchar_bits": 16,
-    "evidence": "docs/evidence/orbis-runtime-link.json",
+    "evidence": "toolchain/orbis-clock-runtime.lock.json",
     "openorbis_sha256": "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526"
   },
   "zlib": {
@@ -145,7 +145,7 @@
     }
   },
   "tools": {
-    "clang": "Ubuntu clang version 22.1.2 (1ubuntu1)",
+    "clang": "clang version 23.1.8 (https://github.com/llvm/llvm-project 8bd1f7f0e77138b8a5a310dd1d74e74510aa32a3)",
     "meson": "1.10.1",
     "ninja": "1.13.2",
     "glslang": "Glslang Version: 11:16.2.0",

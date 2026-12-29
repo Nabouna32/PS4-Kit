@@ -89,26 +89,34 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
 
     run("python3", "-B", str(KIT / "toolchain/prepare-runtime.py"),
         "verify", "--output", str(runtime))
-    proof = json.loads((KIT / LOCK["runtime"]["evidence"]).read_text())["qualification"]
-    clock_lock = json.loads((KIT / "toolchain/orbis-clock-runtime.lock.json").read_text())
-    require(clock_lock["previous_runtime_proof_sha256"] ==
-            digest(KIT / LOCK["runtime"]["evidence"]), "Historical runtime proof differs")
-    require(clock_lock["previous_archives"] == proof["runtime"]["archives"],
-            "Clock correction does not match the Mesa runtime")
-    require(clock_lock["prepared_runtime"] == json.loads((runtime / "prepared.json").read_text()),
-            "Clock runtime source differs")
-    require(clock_lock["build_recipe_sha256"] == digest(KIT / "toolchain/build-orbis-runtime.sh"),
-            "Clock runtime build recipe differs")
+    proof = json.loads((KIT / LOCK["runtime"]["evidence"]).read_text())
+    require(proof["schema_version"] == 3 and proof["llvm_version"] == LOCK["runtime"]["llvm"],
+            "Runtime qualification version differs")
+    qualification = proof["qualification"]
+    require(qualification["link_probe_status"] == "PASSED" and
+            qualification["unwind_host_status"] == "PASSED" and
+            qualification["autolink"] == "PTHREAD_ONLY_NO_RT",
+            "Runtime candidate qualification incomplete")
+    require(proof["prepared_runtime"] == json.loads((runtime / "prepared.json").read_text()),
+            "Qualified runtime source differs")
+    require(proof["build_recipe_sha256"] == digest(KIT / "toolchain/build-orbis-runtime.sh"),
+            "Qualified runtime build recipe differs")
     abi = json.loads((KIT / "toolchain/orbis-abi.lock.json").read_text())
+    headers = json.loads((KIT / "toolchain/orbis-sdk-headers.lock.json").read_text())
+    require(headers["schema_version"] == 2 and
+            headers["runtime_lock_sha256"] == digest(KIT / "toolchain/orbis-runtime.lock"),
+            "Runtime header lock differs")
+    require(abi["headers"] == headers["runtime_header_trees_sha256"] == proof["header_trees_sha256"],
+            "Runtime header identities differ")
     require(abi["prepare_sha256"] == digest(KIT / "toolchain/prepare-sysroot.sh"),
             "Unqualified sysroot recipe")
     for name, sha in abi["headers"].items():
         require(link.prepare.tree_digest(runtime / "sysroot" / name) == sha,
                 f"Unexpected ABI headers: {name}")
     archives = abi["archives"]
-    require(set(archives) == set(clock_lock["archives"]), "Runtime set differs")
+    require(set(archives) == set(proof["archives"]), "Runtime set differs")
     for name, sha in archives.items():
-        require(digest(runtime / "sysroot/lib" / name) == sha,
+        require(digest(runtime / "sysroot/lib" / name) == sha == proof["archives"][name]["sha256"],
                 f"Runtime archive differs: {name}")
     for name, sha in proof["openorbis_inputs"].items():
         require(digest(c_inputs / name) == sha, f"C input differs: {name}")
