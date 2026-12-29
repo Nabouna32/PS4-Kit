@@ -23,7 +23,7 @@ HOST_FILES = {"CHANGELOG.md", "CONTRIBUTING.md", "DOCKER.md", "Dockerfile",
 
 def excluded_state(path):
     if path.startswith("include/c++/") or (path.startswith("lib/") and path.endswith((".o", "libc++experimental.a"))):
-        return "hors runtime LLVM 22"
+        return "hors runtime LLVM du Kit"
     if path.startswith("include/stb/"):
         return "annexe stb"
     if path.startswith(HOST_PREFIXES) or path in HOST_FILES:
