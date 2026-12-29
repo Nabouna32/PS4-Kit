@@ -1,6 +1,6 @@
 # 🧭 Informations système et découverte SSDP Orbis
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-29 23:47 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-29 23:51 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -44,6 +44,8 @@ Release 75ee6f5fcf0ed1de2f9b8f53e131c1576a178cd5e1b1ff8f1d09cadbeb994f59.
 Aucun résultat matériel acquis.
 
 ## 🎮 Essai PS4
+
+PKG privé 01.00 (titre PKPL00609, PS4 Kit - Platform Check), build bf881c475495a107, 6 619 136 octets, SHA256 `a44d9b2bbcf3148d52aa704042b279a49d520c995ada8fb30c6392f97f634c28`. Eboot produit par create-fself Kit verrouillé, deux stubs OpenOrbis 0.5.4 à empreintes vérifiées, aucun right.sprx ; PkgTool verrouillé, validation et extraction PASS. Transfert FTP privé et taille distante vérifiée, installation attendue. Aucune diffusion publique.
 
 Quitter Kodi, lancer exclusivement le PKG de test identifié après
 coordination avec Benjamin, attendre retour au menu. Journal neuf
