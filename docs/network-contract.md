@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.31 | Dernière mise à jour : 2026-12-29 23:53 (Europe/Paris)
+> Version : 1.32 | Dernière mise à jour : 2026-12-29 23:56 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -8,6 +8,10 @@ Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion
 ## 📡 Résultat matériel : interfaces et SSDP
 
 [La sonde 609](../samples/platform-check/README.md) confirme que NetCtl rapporte IPv4, masque et MAC valides alors que SIOCGIFCONF renvoie errno 25 et getifaddrs errno 43. Le bind UDP 1900 avec réutilisation et le port automatique réussissent ; 55353 échoue EACCES. Ceci ne qualifie ni annonces ni découverte SSDP complète. Le prochain contrat générique doit fournir l'interface active autorisée sans inventer des informations sur les autres interfaces.
+
+## 🔗 Snapshot IPv4 NetCtl (#611)
+
+L’[interface générique](../runtime/ps4-kit/network_info.h) lit une configuration IPv4 active, non une liste exhaustive. L’appelant reste propriétaire de NetCtl. Adresse et masque contigu sont obligatoires, diffusion calculée uniquement pour les préfixes <31 ; adresse MAC facultative validée (jamais journalisée). Les retours natifs restent distincts de la validation, sortie intacte sur erreur obligatoire. Aucun flag multicast inventé. Tests hôte C/C++ ASan/UBSan et liens Orbis D/R avec SDK d0dc74a réussis ; le helper est ajouté au futur export, SDK actif inchangé à cette étape. La consommation Kodi devra être qualifiée ensuite.
 
 ## 🧪 Hôte
 `python3 -B toolchain/test-network-contract.py` utilise Python 3 et OpenSSL 3 (essai local 3.14 et 3.5.5). Écoutes limitées au loopback. Adresses numériques via getaddrinfo sans requête DNS. Connexion IPv6 puis fermeture, HTTP et TLS en IPv4. Certificats temporaires, refus du mauvais nom, de la confiance absente et de l’expiration. Le client annule une requête bloquée et borne les délais.
