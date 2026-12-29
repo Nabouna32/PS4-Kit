@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 4 ] || { echo "Usage : $0 MODE SDK ARCHIVE OUT" >&2; exit 2; }
 mode=$1 sdk=$(realpath -e "$2") archive=$(realpath -e "$3") out=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -16,7 +18,7 @@ patch -d "$src" -p1 --fuzz=0 <"$toolchain/soxr-0.1.3-simd-dispatch.patch"
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
 export LC_ALL=C
 case "$mode" in
- host) unset PS4_KIT_MODE; type=Release; args=(-DCMAKE_C_COMPILER=clang-22);;
+ host) unset PS4_KIT_MODE; type=Release; args=(-DCMAKE_C_COMPILER=clang-${llvm_major});;
  debug|release) export PS4_KIT_MODE="$mode"; type=${mode^}; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake");;
  *) exit 2;;
 esac
