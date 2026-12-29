@@ -52,4 +52,12 @@ for invalid in -shared -r -fno-short-wchar --target=x86_64-linux-gnu; do
   test ! -s "$tmp/stdout"
   test ! -e "$tmp/rejected"
 done
+mkdir -p "$sdk/cmake"
+cp "$here/check-oelf.cmake" "$sdk/cmake/"
+cat > "$tmp/tool/llvm-readelf-${llvm_major}" <<'READELF'
+#!/usr/bin/env bash
+printf '\n  LOAD 0x0 0x0 0x0 0x10 0x10 RW  0x1000\n'
+READELF
+chmod +x "$tmp/tool/llvm-readelf-${llvm_major}"
+cmake -DOELF="$tmp/fixture.oelf" -P "$sdk/cmake/check-oelf.cmake"
 printf 'Exported SDK compiler: target, linkage, path and rejected-mode fixtures passed.\n'
