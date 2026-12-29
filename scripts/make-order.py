@@ -28,7 +28,10 @@ import re
 import subprocess
 import sys
 
-NM = "llvm-nm-22"
+from pathlib import Path
+LLVM_MAJOR = dict(line.split("=", 1) for line in (Path(__file__).resolve().parents[1] / "toolchain/orbis-runtime.lock").read_text().splitlines() if line)["LLVM_VERSION"].split(".")[0]
+
+NM = f"llvm-nm-{LLVM_MAJOR}"
 
 
 def symbols(elf):

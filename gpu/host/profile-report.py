@@ -7,6 +7,9 @@ import collections
 import subprocess
 import sys
 
+from pathlib import Path
+LLVM_MAJOR = dict(line.split("=", 1) for line in (Path(__file__).resolve().parents[2] / "toolchain/orbis-runtime.lock").read_text().splitlines() if line)["LLVM_VERSION"].split(".")[0]
+
 
 def main():
     path = sys.argv[1]
@@ -36,7 +39,7 @@ def main():
             for o in offs:
                 names[(mod, o)] = "?" + o
             continue
-        out = subprocess.run(["llvm-symbolizer-22", "--obj=" + mod, "--functions=short", "--no-inlines"],
+        out = subprocess.run([f"llvm-symbolizer-{LLVM_MAJOR}", "--obj=" + mod, "--functions=short", "--no-inlines"],
                              input="\n".join("0x" + o for o in offs), capture_output=True, text=True).stdout
         blocks = [b.split("\n") for b in out.strip().split("\n\n")]
         short = mod.rsplit("/", 1)[-1]
