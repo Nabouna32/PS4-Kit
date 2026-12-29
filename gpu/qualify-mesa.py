@@ -78,14 +78,19 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
         tree = subprocess.check_output(git + ["write-tree"], env=env, text=True).strip()
         require(tree == locked["patched_tree"], "Patch replay produced a different tree")
         if mesa_source is not None:
-            # Generated sources only. Never change the reference checkout.
-            prepared = Path(temp) / "sources"
-            subprocess.run(git + ["checkout-index", "--all", "--prefix=" + str(prepared) + "/"],
-                           env=env, check=True)
+            # One generated source tree from the private index, also with a
+            # bare reference repository. Do not copy it through a second tree.
+            generated = git + ["--work-tree=" + str(mesa)]
             if not mesa.exists():
-                shutil.copytree(prepared, mesa, symlinks=True)
-            require(link.prepare.tree_digest(mesa) == link.prepare.tree_digest(prepared),
-                    "Generated Mesa sources changed")
+                mesa.mkdir()
+                subprocess.run(generated + ["checkout-index", "--all", "--prefix=" + str(mesa) + "/"],
+                               env=env, check=True)
+            require(subprocess.run(generated + ["diff", "--no-ext-diff", "--quiet", "--"],
+                                   env=env).returncode == 0,
+                    "Generated Mesa tracked sources changed")
+            require(not subprocess.check_output(generated + ["ls-files", "--others", "-z"],
+                                                env=env),
+                    "Generated Mesa contains extra files")
 
     run("python3", "-B", str(KIT / "toolchain/prepare-runtime.py"),
         "verify", "--output", str(runtime))
