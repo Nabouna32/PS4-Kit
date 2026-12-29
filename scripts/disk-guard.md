@@ -1,6 +1,6 @@
 # Admission disque du Kit et des consommateurs
 
-> Version 0.4 | 2026-12-29 13:44 (Europe/Paris)
+> Version 0.5 | 2026-12-29 14:02 (Europe/Paris)
 
 ## Périmètre
 
@@ -152,6 +152,48 @@ python3 -B "$KIT/scripts/disk_guard.py" --dest "$workspace" \
   l'arrêt peut prolonger l'attente. Après SIGKILL isolé du lanceur,
   le travail peut continuer sous verrou. La disparition simultanée des
   deux surveillants et les processus Windows extérieurs restent hors garantie.
+
+## 🧹 Journaux gérés par workspace
+
+Utiliser [managed-log.py](managed-log.py) pour les commandes de
+configuration, compilation et kit-test. Il remplace `tee` au point
+d'entrée sous le verrou du workspace et transmet le FD d'admission
+aux commandes enfants :
+
+```bash
+python3 -B scripts/managed-log.py --root "$workspace" run build -- ninja -C "$workspace"
+python3 -B scripts/managed-log.py --root "$workspace" sweep
+```
+
+Seuls trois noms de jobs sont gérés (`configure`, `build`, `kit-test`).
+Un journal actif `<job>.running.log` et le dernier terminé
+`<job>.log` suffisent ; un échec reste disponible pendant la tentative
+suivante, puis le dernier résultat remplace le précédent. Un journal
+interrompu est conservé comme dernier échec avant une nouvelle tentative.
+Une petite preuve `.<job>-log.json` conserve statut, code, date, taille,
+identité et SHA-256, même après retrait. Le verrou local des journaux
+s'insère après le verrou workspace, jamais avant le garde de volume.
+
+Le plan est en lecture seule. La rétention automatique après chaque
+commande requiert un FD de garde valide ; `sweep --apply` exige aussi ce
+FD hérité, par exemple sous un appel du garde Kit. Le délai des journaux
+**réussis** est de 14 jours par défaut (7–14 via
+`PS4_KIT_LOG_TTL_DAYS`) et le budget logique total par workspace de
+1 Go (`PS4_KIT_LOG_BUDGET_BYTES`). Retirer en priorité les réussites
+expirées puis les plus anciennes jusqu'au quota, seulement si le SHA
+et l'identité concordent. Les journaux inconnus, actifs, interrompus,
+en échec ou épinglés (`--pin JOB`) sont protégés ; un dépassement dû à
+ces exceptions est affiché, pas masqué. Le dernier échec ne disparaît
+qu'après un nouveau résultat du même job. Les journaux matériels/klog,
+traces et symboles de candidats protégés restent hors de ce périmètre.
+
+Sept tests locaux vérifient ces mécanismes sur fixtures, et le
+29/12/2026 le garde réel windows-C (inode 52518) a effectivement
+retiré une réussite de 19 octets sous un quota de 10 et conservé
+un échec de 15 octets avec code 7. Aucun journal historique réel ni
+donnée personnelle supprimé. Branchement des commandes Kodi et Kit,
+entretien périodique des workspaces connus et sauvegarde des preuves
+synthétiques Git restent à livrer.
 
 ## Vérification et suite
 
