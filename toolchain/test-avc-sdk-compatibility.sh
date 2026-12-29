@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 5 ] || { echo "Usage : $0 OLD_SDK NEW_SDK PACKAGES_ROOT CREATE_FSELF session|debug|release" >&2; exit 2; }
 old=$(realpath -e "$1") sdk=$(realpath -e "$2") root=$(realpath -e "$3") fself=$(realpath -e "$4") mode=$5
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -10,7 +12,7 @@ if [ "$mode" = session ]; then
  trap 'rm -rf -- "$tmp"' EXIT
  # Hote : copier seulement les en-tetes publics, pas le sysroot Orbis.
  cp -a "$sdk/include/ps4-kit" "$tmp/"
- clang++-22 -std=c++17 -Wall -Wextra -Werror -I"$tmp" -fsanitize=address,undefined "$toolchain/test-avc-session.cpp" -o "$tmp/session-host"
+ clang++-${llvm_major} -std=c++17 -Wall -Wextra -Werror -I"$tmp" -fsanitize=address,undefined "$toolchain/test-avc-session.cpp" -o "$tmp/session-host"
  "$tmp/session-host"
  echo "Session AVC hote (en-tetes exportes) ASan/UBSan : PASS"
  for m in debug release; do

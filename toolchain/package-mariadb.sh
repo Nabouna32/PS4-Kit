@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 5 ] || { echo "Usage : $0 MODE BUILD_OUTPUT OPENSSL ZLIB ZSTD" >&2; exit 2; }
 mode=$1 out=$(realpath -e "$2") openssl=$(realpath -e "$3") zlib=$(realpath -e "$4") zstd=$(realpath -e "$5")
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -18,10 +20,10 @@ grep -Fx '#define ENABLED_LOCAL_INFILE LOCAL_INFILE_MODE_OFF' "$out/build/includ
 grep -E '^-- Dynamic PLUGINS *$' "$out/configure.log"
 archive="$out/build/libmariadb/libmariadb.a"
 test -s "$archive"
-llvm-ar-22 t "$archive" >"$out/members.txt"
+llvm-ar-${llvm_major} t "$archive" >"$out/members.txt"
 grep -Eq '^ge_scalarmult_base[.]c[.](o|obj)$' "$out/members.txt"
 if grep -Ev '^[a-zA-Z0-9_]+[.]c[.](o|obj)$' "$out/members.txt"; then exit 1; fi
-undefined=$(llvm-nm-22 -u "$archive")
+undefined=$(llvm-nm-${llvm_major} -u "$archive")
 if grep -Eq '[[:space:]](dlopen|dlsym|dlclose)$' <<< "$undefined"; then echo "Plugin dynamique lie" >&2; exit 1; fi
 mkdir -p "$prefix/include/mariadb/mysql" "$prefix/include/mariadb/mariadb" "$prefix/lib/pkgconfig" "$prefix/lib/cmake/MariaDB" "$prefix/share/licenses/mariadb"
 cp "$src/include/"{mariadb_com.h,mysql.h,mariadb_stmt.h,ma_pvio.h,ma_tls.h,ma_list.h,errmsg.h,mariadb_dyncol.h,mariadb_ctype.h,mariadb_rpl.h,mysqld_error.h} "$prefix/include/mariadb/"

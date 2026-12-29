@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 2 ] || { echo "Usage : $0 MODE BUILD_OUTPUT" >&2; exit 2; }
 mode=$1 out=$(realpath -e "$2") prefix=$2/prefix
 toolchain=$(cd "$(dirname "$0")" && pwd)
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
 test -s "$prefix/lib/libtinyxml.a"
 expected=$'tinystr.cpp\ntinyxml.cpp\ntinyxmlerror.cpp\ntinyxmlparser.cpp'
-actual=$(llvm-ar-22 t "$prefix/lib/libtinyxml.a" | sed -E 's/[.](o|obj)$//' | sort)
+actual=$(llvm-ar-${llvm_major} t "$prefix/lib/libtinyxml.a" | sed -E 's/[.](o|obj)$//' | sort)
 test "$actual" = "$expected"
 mkdir -p "$prefix/share/licenses/tinyxml" "$prefix/lib/cmake/tinyxml" "$prefix/lib/pkgconfig"
 src="$out/tinyxml-2.6.2_2"
