@@ -14,7 +14,7 @@ import sys
 
 GB = 10**9
 OWNER = 0
-LOCKS = Path("/run/ps4-kit")
+LOCKS = Path("/var/lib/ps4-kit")
 TOKEN = "PS4_KIT_DISK_FD"
 SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 
@@ -78,7 +78,7 @@ def acquire(key):
     name = LOCKS / (key + ".lock")
     info = name.lstat()
     require(stat.S_ISREG(info.st_mode) and info.st_uid == OWNER and info.st_nlink == 1
-            and not info.st_mode & 0o022, "verrou non fiable")
+            and stat.S_IMODE(info.st_mode) == 0o640, "verrou non fiable")
     if TOKEN in os.environ:
         fd = int(os.environ[TOKEN])
         require(fd >= 3 and os.path.samestat(info, os.fstat(fd)), "mauvais volume")
@@ -173,6 +173,9 @@ def main():
             ["du", "-sb", "--count-links", "--", args.copy_tree]).split(b"\t", 1)[0])
     host = windows_free() if key == "windows-C" else shutil.disk_usage(path).free
     check(host, shutil.disk_usage(path).free, peak, args.margin_bytes)
+    info = os.fstat(fd)
+    print(f"Admission active — {key} dev={info.st_dev} inode={info.st_ino} "
+          f"groupe={info.st_gid} hôte={host}", file=sys.stderr)
     return supervise(args.command[1:], fd)
 
 

@@ -5,9 +5,18 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 root=${PSB:-$HOME/ps4kit-build}
 : "${SEED_SYSROOT:?Indiquer la racine de l’export PS4 Kit}"
-exec python3 -B "$repo/scripts/disk_guard.py" --dest "$root" \
-    --copy-tree "$SEED_SYSROOT" --margin-bytes 5000000000 -- \
-    bash -euo pipefail -c '
+guard=()
+if [[ -v PS4_KIT_DISK_GUARD && $PS4_KIT_DISK_GUARD != required ]]; then
+    echo "PS4_KIT_DISK_GUARD invalide, valeur attendue required" >&2
+    exit 75
+fi
+if [[ -v PS4_KIT_DISK_GUARD || -v PS4_KIT_DISK_FD ]]; then
+    guard=(python3 -B "$repo/scripts/disk_guard.py" --dest "$root"
+           --copy-tree "$SEED_SYSROOT" --margin-bytes 5000000000 --)
+else
+    echo "Attention, admission disque inactive (voir scripts/disk-guard.md)" >&2
+fi
+exec "${guard[@]}" bash -euo pipefail -c '
 repo=$1
 root=$2
 if [[ -e "$root/sysroot" || -L "$root/sysroot" ]]; then

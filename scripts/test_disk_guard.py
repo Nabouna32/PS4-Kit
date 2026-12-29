@@ -90,8 +90,14 @@ class Tests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(tmp.name)
-        C.touch()
-        D.touch()
+        for lock in (C, D):
+            lock.touch()
+            lock.chmod(0o640)
+        env = patch.dict(os.environ)
+        env.start()
+        self.addCleanup(env.stop)
+        for key in (guard.TOKEN, "PS4_KIT_DISK_GUARD"):
+            os.environ.pop(key, None)
         Path("free").write_text("210")
 
     def test_budget(self):
@@ -132,7 +138,18 @@ class Tests(unittest.TestCase):
                 self.assertEqual(result.returncode, 75)
                 self.assertFalse(Path("bad.measured").exists())
 
-    def test_seed(self):
+    def test_permissions(self):
+        with patch.object(guard, "LOCKS", Path.cwd()), patch.object(guard, "OWNER", os.getuid()):
+            C.chmod(0o644)
+            with self.assertRaises(ValueError):
+                guard.acquire("windows-C")
+            Path("link.lock").symlink_to(C)
+            with self.assertRaises(ValueError):
+                guard.acquire("link")
+            with self.assertRaises(FileNotFoundError):
+                guard.acquire("missing")
+
+    def seed_fixture(self):
         scripts = Path("scripts")
         scripts.mkdir()
         seed = scripts / "seed-build-tree.sh"
@@ -141,14 +158,39 @@ class Tests(unittest.TestCase):
         Path("ps4-kit").chmod(0o700)
         Path("source").mkdir()
         Path("source/item").write_text("sdk")
-        (scripts / "disk_guard.py").write_text(
+        Path("toolchain").mkdir()
+        unified = Path("toolchain/test-unified-sdk.sh")
+        unified.write_bytes((Path(__file__).resolve().parents[1] / unified).read_bytes())
+        return seed, ["bash", unified, str(Path("source").resolve()), "--seed-only"]
+
+    def test_unified_legacy(self):
+        seed, command = self.seed_fixture()
+        # Sans module ni verrou, notamment en conteneur CI.
+        result = sp.run(command, capture_output=True, text=True, check=True, timeout=8)
+        self.assertIn("admission disque inactive", result.stderr)
+        self.assertIn("copie et refus", result.stdout)
+        bad = dict(os.environ, PS4_KIT_DISK_GUARD="typo", PSB="new", SEED_SYSROOT="source")
+        self.assertEqual(sp.run(["bash", seed], env=bad).returncode, 75)
+        self.assertFalse(Path("new").exists())
+
+    def test_seed(self):
+        seed, command = self.seed_fixture()
+        (seed.parent / "disk_guard.py").write_text(
             f"import sys, os\nsys.path.insert(0, {str(Path(__file__).parent.resolve())!r})\n"
             "import disk_guard as g\ng.OWNER = os.getuid()\ng.LOCKS = g.Path.cwd()\n"
             "g.volume = lambda d: (g.Path.cwd(), 'windows-C')\n"
             "g.windows_free = lambda: int(g.Path('free').read_text()) * g.GB\n"
             "g.shutil.disk_usage = lambda p: type('Usage', (), {'free': 250*g.GB})\n"
-            "try: sys.exit(g.main())\nexcept ValueError: sys.exit(75)\n")
-        env = dict(os.environ, SEED_SYSROOT="source", PSB="new tree")
+            "try: sys.exit(g.main())\nexcept (OSError, ValueError): sys.exit(75)\n")
+        env = dict(os.environ, SEED_SYSROOT="source", PSB="new tree",
+                   PS4_KIT_DISK_GUARD="required")
+        result = sp.run(command, env=env, capture_output=True, text=True, check=True, timeout=8)
+        self.assertIn(f"inode={C.stat().st_ino}", result.stderr)
+        self.assertNotIn("inactive", result.stderr)
+        nested = dict(env, PS4_KIT_DISK_FD="99999")
+        nested.pop("PS4_KIT_DISK_GUARD")
+        self.assertEqual(sp.run(["bash", seed], env=nested).returncode, 75)
+        self.assertFalse(Path("new tree").exists())
         Path("free").write_text("99")
         self.assertEqual(sp.run(["bash", seed], env=env, timeout=6).returncode, 75)
         self.assertFalse(Path("new tree").exists())

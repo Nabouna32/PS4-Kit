@@ -11,6 +11,10 @@ if PSB="$SEED_SYSROOT/nested" bash scripts/seed-build-tree.sh >"$tmp/error" 2>&1
 grep -q "Sortie imbriquée" "$tmp/error"
 if bash scripts/seed-build-tree.sh >"$tmp/error" 2>&1; then exit 1; fi
 grep -q 'déjà présent' "$tmp/error"
+if [[ ${2:-} == --seed-only ]]; then
+    echo "PS4 Kit : copie et refus du sysroot vérifiés"
+    exit 0
+fi
 if "$PSB/sysroot/bin/ps4-kit-cc" -shared -o "$tmp/empty.so" >"$tmp/error" 2>&1; then exit 1; fi
 grep -q 'Unsupported link mode' "$tmp/error"
 test ! -e "$tmp/empty.so"
