@@ -40,7 +40,7 @@ for std in c++17 c++20; do
     check "$tmp/$std.trace" "$tmp/$std"
 done
 if [ "$mode" = host ]; then
-    "$cxx" -std=c++17 -Wall -Wextra -Werror -UNDEBUG "${cflags[@]}" "$toolchain/test-crossguid-failure.cpp" -Wl,--wrap=getentropy -Wl,-t "${libs[@]}" -o "$tmp/failure" > "$tmp/failure.trace" 2>&1 || { cat "$tmp/failure.trace"; exit 1; }
+    "$cxx" -std=c++17 -Wall -Wextra -Werror -UNDEBUG "${cflags[@]}" "$toolchain/test-crossguid-failure.cpp" -Wl,--wrap=getrandom -Wl,-t "${libs[@]}" -o "$tmp/failure" > "$tmp/failure.trace" 2>&1 || { cat "$tmp/failure.trace"; exit 1; }
     check "$tmp/failure.trace" "$tmp/failure"
 fi
 mkdir "$tmp/consumer"

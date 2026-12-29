@@ -5,5 +5,6 @@
   "upstream": "https://github.com/graeme-hill/crossguid",
   "sha512": "f0a80d8e99b10473bcfdfde3d1c5fd7b766959819f0d1c0595ac84ce46db9007a5fbfde9a55aca60530c46cb7f8ef4c7e472c6191559ded92f868589c141ccaf",
   "license_sha256": "779e58787f966a1552f68d5ec041513cef68785dae4a519dbda7bc0b86eda20e",
-  "patch_sha256": "3b4a0d3daddf708fce68a5453a4d55f60460c745ddb28b44f8436b62ac1fc97b"
+  "patch_sha256": "9a0ce14e678fdb309d3178bd53f8268666eba0217c128f63890d55f7774e60e2",
+  "entropy_backend": "getrandom"
 }
