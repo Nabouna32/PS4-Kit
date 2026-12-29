@@ -4,6 +4,16 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef PS4KIT_TEST_FD_POLICY
+#include <ps4kit_fd_policy.h>
+static int reject_compatibility(const Ps4KitPythonFdRequest *request, void *data)
+{
+    (void)request;
+    (void)data;
+    return 0;
+}
+#endif
+
 
 static int fail_status(PyConfig *config, PyStatus status)
 {
@@ -36,6 +46,12 @@ static int run(const char *zip, int argc, char **argv)
     status = Py_InitializeFromConfig(&config);
     if (PyStatus_Exception(status)) return fail_status(&config, status);
     PyConfig_Clear(&config);
+#ifdef PS4KIT_TEST_FD_POLICY
+    if (PyPS4Kit_SetFdCompatibilityPolicy(NULL, NULL) != -1 || errno != EBUSY) {
+        Py_FinalizeEx();
+        return 5;
+    }
+#endif
 
     const char *code =
         "import sys, sysconfig, importlib, importlib.resources, importlib.machinery, importlib.util\n"
@@ -168,6 +184,9 @@ int main(int argc, char **argv)
     static_assert(sizeof(void *) == 8, "ABI Orbis pointeur");
 #endif
     if (strncmp(Py_GetVersion(), "3.14.11", 7) != 0) return 4;
+#ifdef PS4KIT_TEST_FD_POLICY
+    if (PyPS4Kit_SetFdCompatibilityPolicy(reject_compatibility, NULL) != 0) return 5;
+#endif
     int rc = run(argv[1], argc, argv);
     return rc ? rc : run(argv[1], argc, argv);
 }

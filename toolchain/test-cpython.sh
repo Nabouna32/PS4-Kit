@@ -104,10 +104,16 @@ check_binary() {
         sha256sum "$binary.oelf"
     fi
 }
+policy_flags=()
+policy_cmake=OFF
+if [ "$path_profile" = fd-policy ]; then
+    policy_flags=(-DPS4KIT_TEST_FD_POLICY)
+    policy_cmake=ON
+fi
 for lang in c cpp; do
     driver=$cc; std=c11; xlang=c
     if [ "$lang" = cpp ]; then driver=$cxx; std=c++20; xlang=c++; fi
-    "$driver" -std="$std" -x "$xlang" "${cflags[@]}" -c "$toolchain/test-cpython.c" -o "$tmp/$lang.o"
+    "$driver" -std="$std" -x "$xlang" "${cflags[@]}" "${policy_flags[@]}" -c "$toolchain/test-cpython.c" -o "$tmp/$lang.o"
     "$driver" "$tmp/$lang.o" -Wl,-t "${libs[@]}" -o "$tmp/$lang" > "$tmp/$lang.trace" 2>&1 || { cat "$tmp/$lang.trace" >&2; exit 1; }
     trace_check "$tmp/$lang.trace"
     check_binary "$tmp/$lang"
@@ -120,10 +126,13 @@ project(cpython_embed C)
 find_package(PS4KitPython 3.14.11 EXACT CONFIG REQUIRED PATHS "${PYTHON_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
 add_executable(probe probe.c)
 target_link_libraries(probe PRIVATE PS4KitPython::Python)
+if(ENABLE_FD_POLICY)
+  target_compile_definitions(probe PRIVATE PS4KIT_TEST_FD_POLICY)
+endif()
 target_link_options(probe PRIVATE -Wl,-t)
 EOF
 cmake -S "$tmp/consumer" -B "$tmp/build" -G Ninja "${args[@]}" \
-    "-DPYTHON_PREFIX=$prefix" "-DPS4KitPython_OPENSSL=$openssl" "-DPS4KitPython_EXPAT=$expat" \
+    "-DPYTHON_PREFIX=$prefix" "-DENABLE_FD_POLICY=$policy_cmake" "-DPS4KitPython_OPENSSL=$openssl" "-DPS4KitPython_EXPAT=$expat" \
     "-DPS4KitPython_SQLITE=$sqlite" "-DPS4KitPython_BZIP2=$bzip2" "-DPS4KitPython_XZ=$xz" "-DPS4KitPython_ZSTD=$zstd"
 cmake --build "$tmp/build" > "$tmp/cmake.trace" 2>&1 || { cat "$tmp/cmake.trace" >&2; exit 1; }
 trace_check "$tmp/cmake.trace"
