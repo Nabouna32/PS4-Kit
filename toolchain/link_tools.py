@@ -92,16 +92,16 @@ def check_wide_functions(base, output):
     for name in ("wcslen", "wmemcpy", "wmemcmp"):
         obj = output / (name + ".o")
         obj.write_bytes(subprocess.check_output(
-            ["llvm-ar-22", "p", str(base / "lib/libc.a"), name + ".lo"], timeout=30))
-        if runtime.run("llvm-nm-22", "--undefined-only", str(obj)).strip():
+            [f"llvm-ar-{runtime.LLVM_MAJOR}", "p", str(base / "lib/libc.a"), name + ".lo"], timeout=30))
+        if runtime.run(f"llvm-nm-{runtime.LLVM_MAJOR}", "--undefined-only", str(obj)).strip():
             raise ValueError(f"Unexpected external dependency in {name}")
         renamed = output / (name + "-host.o")
-        runtime.run("llvm-objcopy-22", "--redefine-sym", f"{name}=orbis_test_{name}",
+        runtime.run(f"llvm-objcopy-{runtime.LLVM_MAJOR}", "--redefine-sym", f"{name}=orbis_test_{name}",
                     str(obj), str(renamed))
         results[name] = runtime.digest(obj)
         objects.append(renamed)
     host = output / "wide-host-test"
-    runtime.run("clang-22", "-std=c11", "-Wall", "-Wextra", "-Werror",
+    runtime.run(f"clang-{runtime.LLVM_MAJOR}", "-std=c11", "-Wall", "-Wextra", "-Werror",
                 str(HERE / "test-orbis-wide.c"), *map(str, objects), "-o", str(host))
     runtime.run(str(host))
     return {"status": "HOST_PURE_FUNCTION_TEST_PASSED", "object_sha256": results}

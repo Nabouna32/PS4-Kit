@@ -1,8 +1,8 @@
 [binaries]
-c = '/usr/bin/clang-22'
-cpp = '/usr/bin/clang++-22'
-ar = '/usr/bin/llvm-ar-22'
-strip = '/usr/bin/llvm-strip-22'
+c = '@LLVM_CC@'
+cpp = '@LLVM_CXX@'
+ar = '@LLVM_AR@'
+strip = '@LLVM_STRIP@'
 pkg-config = '/usr/bin/pkg-config'
 
 [properties]

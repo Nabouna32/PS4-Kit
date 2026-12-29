@@ -128,7 +128,7 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
             require(link.prepare.tree_digest(Path(temp) / relative) ==
                     link.prepare.tree_digest(work / "host-inputs" / name / relative),
                     f"Extracted host inputs differ: {name}")
-    for key, command in (("clang", ["clang-22", "--version"]),
+    for key, command in (("clang", [f"clang-{link.runtime.LLVM_MAJOR}", "--version"]),
                          ("meson", ["meson", "--version"]),
                          ("ninja", ["ninja", "--version"]),
                          ("glslang", ["glslangValidator", "--version"]),
@@ -153,6 +153,11 @@ def build(work, runtime, c_inputs, jobs):
                       ("KIT", KIT), ("C_INPUTS", c_inputs)):
         require(not any(c in str(path) for c in ("'", "\\", "\n")), "Unsupported path")
         cross = cross.replace("@" + key + "@", str(path))
+    for key, name in (("CC", "clang"), ("CXX", "clang++"), ("AR", "llvm-ar"), ("STRIP", "llvm-strip")):
+        executable = shutil.which(f"{name}-{link.runtime.LLVM_MAJOR}")
+        require(executable and os.path.isabs(executable), f"Missing LLVM tool: {name}")
+        require(not any(c in executable for c in ("'", "\\", "\n")), "Unsupported tool path")
+        cross = cross.replace("@LLVM_" + key + "@", executable)
     cross_path = work / ("cross-native.ini" if NATIVE else "cross.ini")
     if NATIVE:
         include = f"'-I{KIT}/gpu/orbis-presenter', "
@@ -192,8 +197,8 @@ def archive_identity(path, build_root):
     with path.open("rb") as stream:
         magic = stream.read(8)
     require(magic in (b"!<arch>\n", b"!<thin>\n"), f"Not an archive: {path.name}")
-    members = run("llvm-ar-22", "t", str(path)).splitlines()
-    headers = run("llvm-readelf-22", "-h", str(path))
+    members = run(f"llvm-ar-{link.runtime.LLVM_MAJOR}", "t", str(path)).splitlines()
+    headers = run(f"llvm-readelf-{link.runtime.LLVM_MAJOR}", "-h", str(path))
     require(len(members) > 0 and headers.count("REL (Relocatable file)") == len(members)
             and headers.count("ELF64") == len(members)
             and headers.count("FreeBSD") == len(members), f"Invalid target objects: {path.name}")
@@ -247,7 +252,7 @@ def qualify(work, runtime, c_inputs, archive, probe, output):
     def compile_source(source, name, extra_flags, standard="c11"):
         cpp = source.suffix == ".cpp"
         cpp_flags = ["-nostdinc++", "-isystem", str(sysroot / "include/c++/v1")] if cpp else []
-        run("clang++-22" if cpp else "clang-22", *cpp_flags, *flags, "-std=" + standard,
+        run(f"clang++-{link.runtime.LLVM_MAJOR}" if cpp else f"clang-{link.runtime.LLVM_MAJOR}", *cpp_flags, *flags, "-std=" + standard,
             *extra_flags, "-c", str(source), "-o", str(output / name))
         link.runtime.read_elf(output / name)
 
@@ -270,12 +275,12 @@ def qualify(work, runtime, c_inputs, archive, probe, output):
             native_objects.append(name)
         compile_source(presenter / "native_probe.c", "native-probe.o",
                        [*include, f'-DPROBE_BUILD_ID="{build_id}"'])
-    definitions = link.symbols(run("llvm-nm-22", "--defined-only", "--extern-only",
+    definitions = link.symbols(run(f"llvm-nm-{link.runtime.LLVM_MAJOR}", "--defined-only", "--extern-only",
                                    "--format=posix", str(output / "core.o")))
     wraps = sorted(n.removeprefix("__wrap_") for n in definitions if n.startswith("__wrap_"))
     target = output / "graphics.elf"
     paths = [str(build_root / name) for name in LOCK["targets"]]
-    command = ["ld.lld-22", "-m", "elf_x86_64", "-pie", "--no-undefined",
+    command = [f"ld.lld-{link.runtime.LLVM_MAJOR}", "-m", "elf_x86_64", "-pie", "--no-undefined",
                "--script", str(c_inputs / "link.x"), "--eh-frame-hdr", "-L" + str(c_inputs / "lib"),
                "-L" + str(interfaces), *[f"--wrap={fn}" for fn in wraps], "-o", str(target),
                str(c_inputs / "lib/crt1.o"), *[str(output / n) for n in
@@ -287,29 +292,29 @@ def qualify(work, runtime, c_inputs, archive, probe, output):
                "--end-group"]
     run(*command)
     def inspect(target):
-        header = run("llvm-readelf-22", "-h", str(target))
+        header = run(f"llvm-readelf-{link.runtime.LLVM_MAJOR}", "-h", str(target))
         require(all(x in header for x in ("ELF64", "DYN (Shared object file)", "X86-64")),
                 "Invalid graphics ELF")
-        dynamic = run("llvm-readelf-22", "-d", str(target))
+        dynamic = run(f"llvm-readelf-{link.runtime.LLVM_MAJOR}", "-d", str(target))
         needed = re.findall(r"Shared library: \[([^\]]+)\]", dynamic)
         names = (*link.INTERFACES, *extra)
         require(set(needed) == set(names) and len(needed) == len(names) and "PIE" in dynamic
                 and not re.search(r"\((RPATH|RUNPATH)\)", dynamic), "Unexpected dynamic dependencies")
-        imports = link.symbols(run("llvm-nm-22", "--dynamic", "--undefined-only",
+        imports = link.symbols(run(f"llvm-nm-{link.runtime.LLVM_MAJOR}", "--dynamic", "--undefined-only",
                                    "--format=posix", str(target)))
         require(not any("sceKernelJitCreate" in n or "__cxa_thread_atexit" in n for n in imports),
                 "Unexpected JIT or unresolved TLS import")
-        providers = {name: link.symbols(run("llvm-nm-22", "--dynamic", "--defined-only",
+        providers = {name: link.symbols(run(f"llvm-nm-{link.runtime.LLVM_MAJOR}", "--dynamic", "--defined-only",
                                            "--extern-only", "--format=posix",
                                            str((interfaces if name in extra else c_inputs / "lib") / name)))
                      for name in names}
         mapped = link.import_map(imports, providers)
         require(all(mapped.values()), 'Unattributed dynamic imports: ' + ', '.join(n for n, libs in mapped.items() if not libs))
-        tls = [line.strip() for line in run("llvm-readelf-22", "-lW", str(target)).splitlines()
+        tls = [line.strip() for line in run(f"llvm-readelf-{link.runtime.LLVM_MAJOR}", "-lW", str(target)).splitlines()
                if line.strip().startswith("TLS ")]
         require(len(tls) == 1, "Expected TLS program header")
         if NATIVE:
-            defined = run("llvm-nm-22", "--defined-only", "--format=posix", str(target))
+            defined = run(f"llvm-nm-{link.runtime.LLVM_MAJOR}", "--defined-only", "--format=posix", str(target))
             require(all(re.search(r"^" + re.escape(name) + r" [Tt] ", defined, re.M)
                         for name in ("eglCreateWindowSurface", "eglSwapBuffers",
                                      "wsi_orbis_create_surface", "orbis_swap_buffers",
