@@ -1,7 +1,8 @@
 # cmake -DOELF=<file.oelf> -P check-oelf.cmake
 #
-file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/orbis-runtime.lock" LLVM_VERSION_LINE REGEX "^LLVM_VERSION=")
-if(NOT LLVM_VERSION_LINE MATCHES "^LLVM_VERSION=([0-9]+)[.][0-9]+[.][0-9]+$")
+file(READ "${CMAKE_CURRENT_LIST_DIR}/../llvm-version.txt" LLVM_VERSION)
+string(STRIP "${LLVM_VERSION}" LLVM_VERSION)
+if(NOT LLVM_VERSION MATCHES "^([0-9]+)[.][0-9]+[.][0-9]+$")
     message(FATAL_ERROR "Verrou LLVM invalide")
 endif()
 find_program(READELF llvm-readelf-${CMAKE_MATCH_1} REQUIRED)
