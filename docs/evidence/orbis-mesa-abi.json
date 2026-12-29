@@ -3,140 +3,140 @@
   "status": "ELF_LINKED_NOT_EXECUTED",
   "mesa_tree": "06a591d2fa9bed376c738d8455a70dab1b903e71",
   "patches_replayed": 48,
-  "kit_commit": "4684593100c1db94ca69d2cdd5fd1a1b091828c5",
+  "kit_commit": "91f5adc5b48b68189cf6d64f8b24d8e3e1e75a70",
   "probe_sha256": "30d4cf6062c8ed86778d420536de057d8402d380d3541949e016b4b590607c6c",
-  "lock_sha256": "75f56d4a7dfa3f2e2bba6a91e25262e20a3a79c2c463197ee5138515fd2ccfca",
-  "build_id": "520f91e1c66b7e558a48d70d18a9ea7031b6ccd29c90086c60829974d62d497c",
+  "lock_sha256": "ab8767274154d4350f9a32a422a08a8377b8122f3388917f8ef2dd3e34d52b51",
+  "build_id": "1902ea60281629dc51aeeba64badc653549017eafb382a7281fdf1e7390423d9",
   "archives": {
     "src/egl/libEGL.a": {
-      "sha256": "438a382e6dfc34c0c89b8600dccf98fe635ed54cddf332ededf9998f64375d09",
-      "bytes": 5874768,
+      "sha256": "0c187332ad076098544a1d960294026dca8e73e0309a598ca66ee22586367045",
+      "bytes": 5895230,
       "orbis_objects": 121,
       "thin": false
     },
     "src/mesa/glapi/es2api/libGLESv2.a": {
-      "sha256": "9039a7253135f1a2715e1ad21d7edccac412ac5cdaa97340e22d0a7abfa89adf",
-      "bytes": 160916,
+      "sha256": "fc6f43d98ece8c6699e8e3484a27ae2c2c5684119b2d9b8df9fc9b548715d81b",
+      "bytes": 158836,
       "orbis_objects": 3,
       "thin": false
     },
     "src/gallium/targets/dri/libgallium-26.0.8.a": {
-      "sha256": "5d6226d0a4abbad2ecf26529e7f3232cfe4b826c91dbd7bc40534a8955b53657",
-      "bytes": 38738286,
+      "sha256": "6c83c98902d1e50933a42d2651b5375e4fad840adb1cafe7ad32ff1d5b77a7bd",
+      "bytes": 38640130,
       "orbis_objects": 853,
       "thin": false
     },
     "src/amd/vulkan/libvulkan_radeon.a": {
-      "sha256": "5c39d07988c6454fa251eda54d963c6e5e61aa6a884321a72589502c81e6701d",
+      "sha256": "22dcb3aafe93c05c7f8bf54a929e8718152082cbfc2c9a7dc03a18145f1a1384",
       "bytes": 115428,
       "orbis_objects": 182,
       "thin": true,
-      "members_sha256": "547e091d0e522861a414479e578897596fe2176f90191dc53ecf7453909c539c"
+      "members_sha256": "601b4256f23a09ecae52274c44bda0b3004ceda3e5f44acd5d45dba7c0a12e36"
     },
     "src/amd/common/libamd_common.a": {
-      "sha256": "be2b03ee1035ca95b439c23ce21713695f3ad8b03187c989d5649668530fec76",
+      "sha256": "e97be17436fbf792c4d0ecdc6564ae7f766425d307ea6aafec7393038e46b11e",
       "bytes": 17268,
       "orbis_objects": 58,
       "thin": true,
-      "members_sha256": "cfb85522742a116ef1189aa3e85e75f2a5ea81acf77577d2f3548943276362fc"
+      "members_sha256": "26eaa5a1a428c9e6661d469c198d81ce6ca0f3f7128476ce0de95c29e01367ed"
     },
     "src/amd/compiler/libaco.a": {
-      "sha256": "9c520e99d85a4d8bb8fdfb1cf589dad588eef1bdc172c60b42133b2090f2d992",
-      "bytes": 117640,
+      "sha256": "32310517245e5e707603f27a03464c293c3f084658ebc23af0838e78aeaf4337",
+      "bytes": 104764,
       "orbis_objects": 45,
       "thin": true,
-      "members_sha256": "596b23dba6706ee754d372f283df4f38ec56bca173cff0c11205a690c9d1f0db"
+      "members_sha256": "ce171fe9d2caffd2ad6571f8f485ccdc3407742380628b36f3663079afaf9769"
     },
     "src/amd/addrlib/libaddrlib.a": {
-      "sha256": "47d4711b5ae46ef5e87d6cf743dce255a16e973771a228c8b426c39e7262fbd8",
+      "sha256": "4b524ef83eedda8af1e120ac7c2cd6a21aa3feba9b0641da592b8fea760f2bdd",
       "bytes": 72210,
       "orbis_objects": 16,
       "thin": true,
-      "members_sha256": "47411e17c72cb80c42853dd83949d642a00eb426569a916f9d3187e1a5997487"
+      "members_sha256": "76fb96cfb02294c46a59ea771faf83c699477e308addd62bb2f54fb79469a36b"
     },
     "src/vulkan/util/libvulkan_util.a": {
-      "sha256": "463637197a17efe5761d01fb91840c22c6f3e54580acaaf7291fc60b989048fa",
+      "sha256": "07ddc270fd13b7cf69f6f279da2978d784932f7068170f6e80905b70c353f81f",
       "bytes": 14490,
       "orbis_objects": 6,
       "thin": true,
-      "members_sha256": "8bf5c6b058f09b17cf788c16e6525c0c4ebc0ac19853ce6fffc70bdfb9750618"
+      "members_sha256": "66903ec2454ecf62c32230d16fe6a6f13f0f37a41be84d52eba052e851fa5886"
     },
     "src/compiler/spirv/libvtn.a": {
-      "sha256": "c7170a22179c2d638d1df5897e609c606a1750ea32f158a21dba498a93819345",
+      "sha256": "ad33e801160d2d1e05ff81d58160546b88b8f6a86d661cf74dfe320cb53ecf28",
       "bytes": 4570,
       "orbis_objects": 14,
       "thin": true,
-      "members_sha256": "473ea15f5a49b0fb3956b55f86f13a82786da2ccd52630b97641f446658bd01d"
+      "members_sha256": "548f91ce5f4e98c0e9241b01cedc14ea9c48d4e0ef2d2db32274adf00383bdea"
     },
     "src/compiler/nir/libnir.a": {
-      "sha256": "af7dbec0a05b2949d43332433405375c1f4d8fcba16528aff527af50cd48652a",
+      "sha256": "b1853fa90faf5aa780c6602a9fb90d7f9cd2445f1222255276f44d265d80d41a",
       "bytes": 40990,
       "orbis_objects": 231,
       "thin": true,
-      "members_sha256": "fbf76fc4907e9444297e69e9a9a63338b3952aa5a1c9a1c48a1a48ee229951eb"
+      "members_sha256": "e5bd644ffc569b42cca4f9bf36457ce9439f061e250d6467f729e650ffe6728c"
     },
     "src/compiler/libcompiler.a": {
-      "sha256": "b450a409967c4e4273158108fb3feaafa89ef7465a3f72ca8ae3721d31093066",
+      "sha256": "5cca31167828ddcf5cf488bc13e4642ee5b183edcd459df22aa08ed5b0aef939",
       "bytes": 13436,
       "orbis_objects": 3,
       "thin": true,
-      "members_sha256": "f388c4598ee0e74902d0e62e866e6c003aeaf03769d0396552d55445fa200c40"
+      "members_sha256": "fd3cec86aabd927d63013c0553fc8cf297cd3b038aa59d668ebc10192a0dc151"
     },
     "src/util/libxmlconfig.a": {
-      "sha256": "07575ca2b00d8cb28b4f09696bdfdd14dc2c8ecf8bc6e0aff805d3d21c0d94d6",
+      "sha256": "b419785944e5e49997afc7fb84947cd9ef7cc139edf2c1cb0e66bd4fe5ee7776",
       "bytes": 488,
       "orbis_objects": 1,
       "thin": true,
-      "members_sha256": "89f55170de91eca94951991e0d8f995d7e19565dbeb342161904c56d9174e9a1"
+      "members_sha256": "177b3b3d2def2fc090ce10f56d2a011e0d44fceb7247deab761e0939f714766d"
     },
     "src/util/libmesa_util.a": {
-      "sha256": "5a0e81e355dcffb508bcc6584c42d8b3cea4939c3c738dfe871518a808ac11d9",
-      "bytes": 98252,
+      "sha256": "e6c8e1fc6b2e6cf86803b030a1acfb85550b9fc057fba34be9b93145d096987e",
+      "bytes": 98274,
       "orbis_objects": 90,
       "thin": true,
-      "members_sha256": "76c85e617c455b335f165cd0c538281ff4237a98ae45fd6dffad988728af3f0b"
+      "members_sha256": "0cbd3a566d7744a216bac9a0c1a7a1660b154adaef403bb2f93952ad2e5ab33d"
     },
     "src/util/libmesa_util_simd.a": {
-      "sha256": "3bb872aafbe08e131a7fc783451b788bebb15b564033ff718ea54d72341fe600",
+      "sha256": "6ab4039facdc7f7a6306128300f75fe162f3762ed9a155df8e0aeb0593abcbe5",
       "bytes": 274,
       "orbis_objects": 1,
       "thin": true,
-      "members_sha256": "4be1ec721d57fb5fc2bf643368bd37727ba7871801e540d08787b7e7ab19fac4"
+      "members_sha256": "f44d87b70077ee7ed114604f305766636bfb29aa0ee50c442a23c351de33e4c1"
     },
     "src/util/libmesa_util_clflush.a": {
-      "sha256": "652802bb8f341be660f9986f1f5092014430acd9164e8dc2994c5c42ab1345d2",
+      "sha256": "6c445625b7079345e4cb75691710d27dcaa52c16f92f9c857fcb61bd1788bfa4",
       "bytes": 460,
       "orbis_objects": 1,
       "thin": true,
-      "members_sha256": "22e443fbc91eeb0508fd9a6972dd7285b38d2831aef5c92c79837dbc1becd323"
+      "members_sha256": "f16e9227bb72022aaf025a2aac90f4b2b663a8d394315b509c57d01bddd7ddde"
     },
     "src/util/libmesa_util_clflushopt.a": {
-      "sha256": "2079c05fc746d901c44d6b4c43d9fd1f26877486cc0eda863e3958c2570b4c26",
+      "sha256": "a778ecf35fc23e5f486af4086ec202711abceca5c7cf1189c773c229a5b46438",
       "bytes": 276,
       "orbis_objects": 1,
       "thin": true,
-      "members_sha256": "077595330c20ac9a69c9d587f1eaaf67afeaefeb8757471cdb90635876193e7a"
+      "members_sha256": "30cb39701a490c68195bf4f2fe8795640b553bc892dc3c5b01d894a01b44e4d5"
     },
     "src/util/libparson.a": {
-      "sha256": "6827576a321a0c81c515cef9d2c55645f99edbb0199a5a62c04b73a91efd12e3",
+      "sha256": "2214a22bb3fe6b6452026f994d86aea4960fae321a884a6f23c8cf3d5953b65e",
       "bytes": 3094,
       "orbis_objects": 1,
       "thin": true,
-      "members_sha256": "e3c0314564f8c817b7b59a0775760d6624d974d399d03fbe4c83186a051036a5"
+      "members_sha256": "0adf840a9d5ee0749d84616c98eaee31350cbc381ad3ccf724794244e140613b"
     },
     "src/util/blake3/libblake3.a": {
-      "sha256": "5246e2e597adb1ed958cd601b8b9b9930b89d0436e6fdff26c8ab406769290ea",
+      "sha256": "3f384c0b0306541f80f6b9e35beda299d3460ec7a298c6f7c600276eb2c888d4",
       "bytes": 1962,
       "orbis_objects": 7,
       "thin": true,
-      "members_sha256": "d0475c7c6ae7d687d181906a7dfa2529e70ad630a73ed9015667077cb346f901"
+      "members_sha256": "2a2a0d51528c83ed693ac5803a7bb47b02cfd11c6ace71e9b7369dd99c63c6ed"
     },
     "src/c11/impl/libmesa_util_c11.a": {
-      "sha256": "b249dc9439b3c57ca0a2a990e9cc08a76043eb6e46748a6c0a521f124b42f9b9",
+      "sha256": "1d101ca55843c00876e0deb44ba71bd114f1310d35b30220813187557f9a5ae7",
       "bytes": 720,
       "orbis_objects": 2,
       "thin": true,
-      "members_sha256": "7ef687269c01bc2e8c519db03c1a90abf54ceeb7046de98041cbe574ce001c01"
+      "members_sha256": "e2d81f3cdd114718e8078c09954dca9179135c946db29f3aaf0dc03b9df95dd1"
     }
   },
   "extra_interfaces_sha256": {
@@ -144,8 +144,8 @@
     "libSceVideoOut.so": "e91f61a370c784747c0a005c4d99a3db030acb72376b6987d699929fc396fe84"
   },
   "elf": {
-    "sha256": "39b836c514df355fbdbdb8a9ca62dc3b5876682c7d8e95a10c9d8d2bda338a5f",
-    "bytes": 30439584,
+    "sha256": "d25b9f5de5fcd3481e9d336e817a71ffdd8f1fe367712fdaf4d487014676bccd",
+    "bytes": 30539056,
     "needed": [
       "libkernel.so",
       "libSceLibcInternal.so",
@@ -610,13 +610,13 @@
         "libkernel.so"
       ]
     },
-    "tls_program_header": "TLS            0x1a58be8 0x0000000001a54be8 0x0000000001a54be8 0x000070 0x0011f0 R   0x10"
+    "tls_program_header": "TLS            0x1a71008 0x0000000001a6d008 0x0000000001a6d008 0x000070 0x0011f0 R   0x10"
   },
   "hardware_execution": "NOT_PERFORMED",
   "native_presentation": "IMPLEMENTED_LINKED_NOT_EXECUTED",
   "native_elf": {
-    "sha256": "1fa2396ddbf9d2b90fdfb762eb39efd3c92a902713ec3526f9f232af5c3f79f5",
-    "bytes": 30439616,
+    "sha256": "451398a39679b8003ac17bc13d77c12c0a0af7bf58668e76d04fef3e18857328",
+    "bytes": 30539088,
     "needed": [
       "libkernel.so",
       "libSceLibcInternal.so",
@@ -1081,13 +1081,13 @@
         "libkernel.so"
       ]
     },
-    "tls_program_header": "TLS            0x1a58be8 0x0000000001a54be8 0x0000000001a54be8 0x000070 0x0011f0 R   0x10"
+    "tls_program_header": "TLS            0x1a71008 0x0000000001a6d008 0x0000000001a6d008 0x000070 0x0011f0 R   0x10"
   },
-  "native_lock_sha256": "1718459c2b48e7320357368b4003c85cdc99a79301fa14f98ba5fa1890486cbf",
+  "native_lock_sha256": "6384130520ffb9bfd15dd4a622bff8dec6e058ba857edbf7b58b348292f85cac",
   "native_objects_sha256": {
-    "presenter-native.o": "892e6be9616757ce5eb37bc6bda22ac89a436462ad355d370878fd490ab85cea",
-    "videoout-native.o": "2af591ed3bd540a399cb69f9cfa908b290f9cbd5d2acab3f9bbccab7fa2be98c",
-    "mesa_bridge-native.o": "f4672bc884b293951c207a538c21060b9fa32c74235f83312aa0f28e24d61b16"
+    "presenter-native.o": "9760bd946b0db15f9f4d587386bd3ff9589e043a8c2501a3f80114339d38adab",
+    "videoout-native.o": "ec905aa2ba85411b2b0bd9986c101fa63610c35bc79afd7b7e9c1f62eba182f8",
+    "mesa_bridge-native.o": "20c24f8e948bb2d68844c79d84de3d97ce0a198f0c601e4cbc0bc8867cad7857"
   },
   "host": {
     "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
@@ -1143,5 +1143,5 @@
     },
     "execution": "HOST_SIMULATED_VIDEOOUT_AND_GPU_FENCE"
   },
-  "headers_lock_sha256": "cf13b3f890ea93af68fd83489c017fae9a7144ec92df1e69a228470319870615"
+  "headers_lock_sha256": "38d433a714bace1a2db1a7c247d001f29806736a3400e05a8eef4349b8f9e281"
 }
