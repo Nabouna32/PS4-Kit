@@ -61,6 +61,8 @@ else
     export PS4_KIT_MODE="$mode"
     test "$(realpath "$zlib")" = "$sdk/lib/libz.a"
     grep -Fx "sdk $(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)" "$prefix/share/cpython-dependencies.txt"
+    cmp "$toolchain/cpython-3.14.11-orbis-semaphore.patch" "$prefix/share/cpython-3.14.11-orbis-semaphore.patch"
+    grep -Fx "cpython-orbis-semaphore-patch $(sha256sum "$toolchain/cpython-3.14.11-orbis-semaphore.patch" | cut -d' ' -f1)" "$prefix/share/cpython-dependencies.txt"
     grep -Fx "zlib 1.4 $(sha256sum "$zlib" | cut -d' ' -f1)" "$prefix/share/cpython-dependencies.txt"
 fi
 bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib_root" > "$tmp/zlib.identity"

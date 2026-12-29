@@ -154,6 +154,8 @@ patch --fuzz=0 -p1 -d "$source" < "$toolchain/cpython-3.14.11-explicit-path.patc
 args=()
 if [ "$mode" != host ]; then
     patch --fuzz=0 -p1 -d "$source" < "$toolchain/cpython-3.14.11-orbis.patch"
+    patch --fuzz=0 -p1 -d "$source" < "$toolchain/cpython-3.14.11-orbis-semaphore.patch"
+    printf 'cpython-orbis-semaphore-patch %s\n' "$(sha256sum "$toolchain/cpython-3.14.11-orbis-semaphore.patch" | cut -d' ' -f1)" >> "$out/dependencies.txt"
     args=(--build="$("$source/config.guess")" --host=x86_64-pc-orbis --with-build-python="$build_python")
 fi
 cd "$out/build"
