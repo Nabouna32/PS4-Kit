@@ -19,6 +19,8 @@ jobs:
           persist-credentials: false
       - name: Tester l’admission disque et la copie du sysroot
         run: python3 -B scripts/test_disk_guard.py -v
+      - name: Tester la promotion atomique du SDK sur fixtures
+        run: python3 -B scripts/test_promote_sdk.py -v
       - name: Vérifier les destructeurs TLS et statvfs
         env:
           HOST_CC: clang-18

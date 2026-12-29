@@ -1,8 +1,47 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.87 | Dernière mise à jour : 2026-12-29 00:12 (Europe/Paris)
+> Version : 1.88 | Dernière mise à jour : 2026-12-29 13:53 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
+
+## 🔁 Promotion vers le SDK unique
+
+L'objectif est un seul export actif `~/dev/toolchains/ps4-kit`. Préparer
+au plus un candidat temporaire voisin `ps4-kit-candidate` depuis Kit
+`main` fusionné ; qualifier le contenu, ses fournisseurs et son ABI
+avant d'enregistrer l'empreinte complète dans la preuve du lot.
+Le [garde de volume](../scripts/disk-guard.md) doit être actif ; ne pas
+promouvoir pendant un build consommateur non couvert.
+
+Le [script de promotion](../scripts/promote-sdk.py) vérifie le checkout
+Kit propre, le vrai SHA de main distante et les inventaires complets des
+deux exports. Fournir les SHA-256 de manifestes déjà attestés, ou
+`absent` uniquement pour un premier export réellement inexistant.
+
+```bash
+python3 -B scripts/promote-sdk.py --candidate-manifest "$CANDIDATE_SHA" --current-manifest "$ACTIVE_SHA"
+# Après qualification et revue du plan :
+python3 -B scripts/promote-sdk.py --candidate-manifest "$CANDIDATE_SHA" --current-manifest "$ACTIVE_SHA" --apply
+```
+
+Le plan ne modifie rien. L'application refait tous les contrôles sous
+le verrou commun, échange les deux répertoires par `renameat2` atomique
+sur le même volume, sans copier ni supprimer de fichiers, puis contrôle
+les identités. En l'absence de stable, elle renomme sans écrasement.
+L'ancien export reste au chemin candidat pour le retour arrière, possible
+avec `--rollback --apply` et les deux empreintes inversées (ancien commit
+ancêtre de main). Le script ne prétend pas certifier lui-même les preuves
+externes ou la compatibilité effective de Kodi : le statut est
+`PROMOTED_NOT_CONSUMER_VALIDATED` jusqu'aux contrôles du consommateur.
+Ne retirer l'ancien export qu'après adoption effective et qualification
+de ses consommateurs. Une erreur de volume, de manifeste ou d'identité
+interdit toute copie/repli silencieux.
+
+Sur le poste de référence, Kodi utilise encore l'export c9cef58 et le
+chemin stable contient un export plus ancien ; aucune promotion réelle
+n'est effectuée par ce lot. La migration du verrou Kodi et des chemins
+de compilation, la qualification LLVM et la rétention du rollback
+restent suivies dans #579 et Kodi #898.
 
 ## ⏱️ Contrôles CMake
 
