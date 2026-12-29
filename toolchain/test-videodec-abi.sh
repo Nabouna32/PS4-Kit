@@ -3,6 +3,8 @@
 # https://raw.githubusercontent.com/shadps4-emu/shadPS4/620a7e1348746cca129265ced1e489e5c127bc5a/src/core/libraries/videodec/videodec.h
 # No firmware calls, SDK exports or linked objects.
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cp -- "${1:?path to videodec.h}" "$tmp/videodec.h"
@@ -58,9 +60,9 @@ API(DeleteDecoder, Decoder*);
 // MapMemory is a stub in this reference: no firmware contract inferred.
 CPP
 flags=(--target=x86_64-pc-freebsd12-elf -fshort-wchar -std=c++17 -Werror -fsyntax-only)
-clang++-22 "${flags[@]}" check.cpp
+clang++-${llvm_major} "${flags[@]}" check.cpp
 # A packed layout must fail specifically on a layout assertion.
-if clang++-22 "${flags[@]}" -fpack-struct=1 check.cpp 2>negative.log; then
+if clang++-${llvm_major} "${flags[@]}" -fpack-struct=1 check.cpp 2>negative.log; then
     echo 'Unexpected packed ABI acceptance' >&2
     exit 1
 fi
@@ -68,7 +70,7 @@ grep -q 'static assertion failed' negative.log
 # Change a field type without affecting its size, alignment or offset.
 mv videodec.h original-videodec.h
 sed 's/u32 frameHeight;/s32 frameHeight;/' original-videodec.h >videodec.h
-if clang++-22 "${flags[@]}" check.cpp 2>negative.log; then
+if clang++-${llvm_major} "${flags[@]}" check.cpp 2>negative.log; then
     echo 'Unexpected signed height acceptance' >&2
     exit 1
 fi

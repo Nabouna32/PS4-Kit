@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 6 ] || [ "$#" = 8 ] || { echo "Usage : $0 MODE SDK PREFIX UTFCPP ZLIB CREATE_FSELF [FIXTURE_DIR FFMPEG]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") utf=$(realpath -e "$4") zlib=$(realpath -e "$5") fself=$6
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -25,8 +27,8 @@ case "$mode" in
  host)
     [ "$#" = 8 ] || exit 2
     unset PS4_KIT_MODE
-    cc=clang-22; cxx=clang++-22
-    args=(-DCMAKE_C_COMPILER=clang-22 -DCMAKE_CXX_COMPILER=clang++-22)
+    cc=clang-${llvm_major}; cxx=clang++-${llvm_major}
+    args=(-DCMAKE_C_COMPILER=clang-${llvm_major} -DCMAKE_CXX_COMPILER=clang++-${llvm_major})
     fixture=$(realpath -e "$7"); ff=$(realpath -e "$8")
     ;;
  debug|release)

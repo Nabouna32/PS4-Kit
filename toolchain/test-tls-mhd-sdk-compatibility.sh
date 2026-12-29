@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 6 ] || { echo "Usage : $0 MODE OLD_SDK NEW_SDK TLS MHD CREATE_FSELF" >&2; exit 2; }
 mode=$1 old=$(realpath -e "$2") new=$(realpath -e "$3") tls=$(realpath -e "$4") mhd=$(realpath -e "$5") fself=$6
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -17,17 +19,17 @@ trap 'rm -rf -- "$tmp"' EXIT
 archives=("$tls"/lib/*.a "$mhd"/lib/*.a)
 # Aucun symbole externe requis par la fermeture ne doit appartenir aux archives SDK modifiées.
 for sdk in "$old" "$new"; do
-    llvm-nm-22 --defined-only --extern-only --format=posix "$sdk"/lib/{libz,libEGL,libgallium-26.0.8,libmesa_util,libvulkan_radeon}.a | awk '$2 ~ /^[A-Za-z]$/ {print $1}'
+    llvm-nm-${llvm_major} --defined-only --extern-only --format=posix "$sdk"/lib/{libz,libEGL,libgallium-26.0.8,libmesa_util,libvulkan_radeon}.a | awk '$2 ~ /^[A-Za-z]$/ {print $1}'
 done | sort -u > "$tmp/changed-defs"
-llvm-nm-22 --undefined-only --format=posix "${archives[@]}" | awk '$2 ~ /^[Uuwv]$/ {print $1}' | sort -u > "$tmp/undefined"
-llvm-nm-22 --defined-only --extern-only --format=posix "${archives[@]}" | awk '$2 ~ /^[A-Za-z]$/ {print $1}' | sort -u > "$tmp/defined"
+llvm-nm-${llvm_major} --undefined-only --format=posix "${archives[@]}" | awk '$2 ~ /^[Uuwv]$/ {print $1}' | sort -u > "$tmp/undefined"
+llvm-nm-${llvm_major} --defined-only --extern-only --format=posix "${archives[@]}" | awk '$2 ~ /^[A-Za-z]$/ {print $1}' | sort -u > "$tmp/defined"
 comm -23 "$tmp/undefined" "$tmp/defined" > "$tmp/external"
 comm -12 "$tmp/changed-defs" "$tmp/external" > "$tmp/intersection"
 test ! -s "$tmp/intersection"
 printf 'Symboles externes hors fermeture : %s ; intersection archives modifiées : 0\n' "$(wc -l < "$tmp/external")"
 grep -hE '^(Requires|Libs)' "$tls"/lib/pkgconfig/*.pc "$mhd"/lib/pkgconfig/*.pc > "$tmp/pc"
 if grep -Ei 'zlib|(-lz([[:space:]]|$))|mesa|gallium|egl|vulkan' "$tmp/pc"; then exit 1; fi
-llvm-dwarfdump-22 --debug-line "${archives[@]}" > "$tmp/debug-lines"
+llvm-dwarfdump-${llvm_major} --debug-line "${archives[@]}" > "$tmp/debug-lines"
 if grep -E 'name: "(zlib|zconf)\.h"' "$tmp/debug-lines"; then exit 1; fi
 # Tests natifs existants sur les artefacts intacts, puis copie de fermeture dans un emplacement neuf.
 bash "$toolchain/test-tls-prefix.sh" "$mode" "$new" "$tls" "$fself"
