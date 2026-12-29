@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
@@ -30,7 +32,7 @@ typedef char layout[offsetof(struct stat, st_size) == 72 && sizeof(wchar_t) == 2
 #error multicast
 #endif
 SRC
-    llvm-readelf-22 -h "$tmp/$lang.o" >"$tmp/header"
+    llvm-readelf-${llvm_major} -h "$tmp/$lang.o" >"$tmp/header"
     grep -Eq "OS/ABI:.*FreeBSD" "$tmp/header"
 done
 echo "PS4 Kit : ports C et C++, fichiers, multicast et refus vérifiés"

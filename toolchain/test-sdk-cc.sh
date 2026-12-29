@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 here=$(cd -P -- "$(dirname -- "$0")" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 sdk="$tmp/sdk with spaces"
 mkdir -p "$sdk/bin" "$tmp/tool"
 touch "$sdk/sdk-manifest.json"
+printf "%s\n" "$LLVM_VERSION" > "$sdk/llvm-version.txt"
 printf '%s\n' '-Wl,--wrap=exit' '-Wl,--wrap=mmap' > "$sdk/link-wraps.txt"
 for name in ps4-kit-cc ps4-kit-c++; do install -m 0755 "$here/orbis-sdk-cc" "$sdk/bin/$name"; done
-for name in clang-22 clang++-22 ld.lld-22; do
+for name in clang-${llvm_major} clang++-${llvm_major} ld.lld-${llvm_major}; do
   cat > "$tmp/tool/$name" <<'DRIVER'
 #!/usr/bin/env bash
 printf '%s\n' "${0##*/}" "$@"
@@ -22,10 +25,10 @@ grep -Fxq -- '--target=x86_64-pc-freebsd12-elf' "$tmp/compile"
 grep -Fxq -- "-fshort-wchar" "$tmp/compile"
 if grep -Fq -- "/lib/crt1.o" "$tmp/compile"; then exit 1; fi
 "$sdk/bin/ps4-kit-c++" main.cpp -o main.elf > "$tmp/link"
-grep -Fxq -- 'clang++-22' "$tmp/link"
+grep -Fxq -- "clang++-${llvm_major}" "$tmp/link"
 grep -Fxq -- "$sdk/include/c++/v1" "$tmp/link"
 grep -Fxq -- "$sdk/lib/crt1.o" "$tmp/link"
-grep -Fxq -- "--ld-path=$tmp/tool/ld.lld-22" "$tmp/link"
+grep -Fxq -- "--ld-path=$tmp/tool/ld.lld-${llvm_major}" "$tmp/link"
 grep -Fxq -- '-Wl,--wrap=exit' "$tmp/link"
 grep -Fxq -- '-Wl,--wrap=mmap' "$tmp/link"
 grep -Fxq -- '-Wl,-m,elf_x86_64,--no-undefined,--no-dynamic-linker,--eh-frame-hdr' "$tmp/link"
