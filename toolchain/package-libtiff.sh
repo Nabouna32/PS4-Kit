@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 8 ] || [ "$#" = 10 ]; } || { echo "Usage : $0 MODE BUILD_OUTPUT SDK ZLIB XZ ZSTD JPEG WEBP [LERC LIBDEFLATE]" >&2; exit 2; }
 mode=$1 out=$(realpath -e "$2") sdk=$3 zlib=$4 xz=$5 zstd=$6 jpeg=$7 webp=$8 prefix=$2/prefix
 extra=()
@@ -65,7 +67,7 @@ Libs: -L${libdir} -ltiffxx
 Requires.private: libtiff-4 = 4.7.2
 Cflags: -I${includedir}
 PC
-llvm-nm-22 --defined-only "$prefix/lib/libtiff.a" >"$out/defined.txt"
+llvm-nm-${llvm_major} --defined-only "$prefix/lib/libtiff.a" >"$out/defined.txt"
 if grep -Eq ' [TDB] (inflate|deflate|ZSTD_decompress|lzma_code|jpeg_read_scanlines|WebPDecodeRGBA|SharpYuvConvert|lerc_encode|libdeflate_zlib_compress)$' "$out/defined.txt"; then
  echo "Codec générique dupliqué dans TIFF" >&2; exit 1
 fi

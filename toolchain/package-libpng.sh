@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 3 ] || { echo "Usage : $0 MODE OUTPUT ZLIB_PREFIX" >&2; exit 2; }
 mode=$1 out=$2 zlib=$3
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -37,11 +39,11 @@ Cflags: -I\${includedir}
 EOF
 cp "$prefix/lib/pkgconfig/libpng16.pc" "$prefix/lib/pkgconfig/libpng.pc"
 # zlib est une dépendance, jamais embarquée dans cette archive.
-llvm-nm-22 --defined-only "$prefix/lib/libpng16.a" > "$out/defined.txt"
+llvm-nm-${llvm_major} --defined-only "$prefix/lib/libpng16.a" > "$out/defined.txt"
 if grep -E ' [TDB] (inflate.*|deflate.*|crc32.*|adler32.*|zlibVersion)$' "$out/defined.txt"; then
     echo "zlib dupliquée" >&2; exit 1
 fi
-llvm-nm-22 --undefined-only "$prefix/lib/libpng16.a" | grep -E ' U (inflate|deflate)$'
+llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libpng16.a" | grep -E ' U (inflate|deflate)$'
 (cd "$prefix"; find . -type f ! -path './share/libpng-artifacts.sha256' -print0 | sort -z | xargs -0 sha256sum > share/libpng-artifacts.sha256)
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$zlib/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR

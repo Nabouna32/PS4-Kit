@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 3 ] || { echo "Usage : $0 MODE BUILD_OUTPUT ZLIB_PREFIX" >&2; exit 2; }
 mode=$1 out=$(realpath -e "$2") zlib=$(realpath -e "$3") prefix=$2/prefix
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -9,16 +11,16 @@ case "$mode" in host|debug|release) ;; *) exit 2;; esac
 grep -Fx 'version 1.4' "$out/zlib-identity"
 for lib in jpeg turbojpeg; do
  test -s "$prefix/lib/lib$lib.a"
- llvm-ar-22 t "$prefix/lib/lib$lib.a" >"$out/$lib-members.txt"
+ llvm-ar-${llvm_major} t "$prefix/lib/lib$lib.a" >"$out/$lib-members.txt"
  grep -Eq '^jsimdcpu[.]asm[.](o|obj)$' "$out/$lib-members.txt"
  grep -Eq 'sse2[.]asm[.](o|obj)$' "$out/$lib-members.txt"
- llvm-nm-22 --defined-only "$prefix/lib/lib$lib.a" >"$out/$lib-defined.txt"
+ llvm-nm-${llvm_major} --defined-only "$prefix/lib/lib$lib.a" >"$out/$lib-defined.txt"
  if grep -Eq ' [TDB] (inflate.*|deflate.*|crc32.*|adler32.*|zlibVersion|spng_.*)$' "$out/$lib-defined.txt"; then
    echo "Fournisseur générique dupliqué dans lib$lib" >&2; exit 1
  fi
 done
 grep -Eq ' [TDB] ljt_spng_ctx_new$' "$out/turbojpeg-defined.txt"
-llvm-nm-22 --undefined-only "$prefix/lib/libturbojpeg.a" >"$out/turbojpeg-undefined.txt"
+llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libturbojpeg.a" >"$out/turbojpeg-undefined.txt"
 grep -Eq ' U inflate$' "$out/turbojpeg-undefined.txt"
 grep -Eq ' U deflate$' "$out/turbojpeg-undefined.txt"
 mkdir -p "$prefix/share/licenses/libjpeg-turbo"

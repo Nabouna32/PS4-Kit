@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 3 ] || { echo "Usage : $0 MODE DVDREAD OUTPUT" >&2; exit 2; }
 mode=$1 dvdread=$2 out=$3 prefix=$3/prefix source=$3/libdvdnav-7.0.0
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -8,7 +10,7 @@ test -s "$prefix/lib/libdvdnav.a"
 for h in dvdnav.h dvdnav_events.h version.h; do test -s "$prefix/include/dvdnav/$h"; done
 grep -Fx "$mode" "$dvdread/share/dvdread-profile"
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
-llvm-nm-22 --defined-only "$prefix/lib/libdvdnav.a" > "$out/defined.txt"
+llvm-nm-${llvm_major} --defined-only "$prefix/lib/libdvdnav.a" > "$out/defined.txt"
 for symbol in dvdnav_open_files dvdnav_open dvdnav_open_stream dvdnav_close dvdnav_reset dvdnav_get_next_block dvdnav_title_play dvdnav_version; do
     grep -E " T $symbol$" "$out/defined.txt"
 done
