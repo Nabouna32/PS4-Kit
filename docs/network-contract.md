@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.24 | Dernière mise à jour : 2026-12-29 18:22 (Europe/Paris)
+> Version : 1.25 | Dernière mise à jour : 2026-12-29 20:53 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -273,6 +273,51 @@ Les [témoins HTTP/1.1](../toolchain/test-libcurl-http.c) et [HTTP/2 indépendan
 `curl-config` relocalisé conserve versions, protocoles/features effectifs et renvoie la fermeture statique via PKG_CONFIG_LIBDIR explicite ; profils et manifestes des dépendances, archives libcurl et zlib exactes. Les préfixes PC/CMake et l'outil ont été retestés après relocation. Aucun changement de SDK actif ; conserver les consommateurs historiques utilisant SMB/NTLM jusqu'à résolution compatible et qualification d'intégration. Sur PS4, FD, réseau et tous les comportements matériels restent ⚪ non validés (#357 et [grille permanente](a-tester.md)).
 
 Requalification #412 sur SDK 5b55519/zlib 1.4 et OpenSSL #402 exacts : H/D/R RC0, trois exécutions H C/C++/CMake, HTTP1 200 br/zstd/gzip/Basic quatre connexions locales, h2c + TLS1.3/ALPN H2 HTTP200/Brotli 46 octets exacts et GOAWAY/FIN/drainage complet, TLS vérif0. Six OELF D/R puis six depuis préfixes relocalisés et PC/CMake/curl-config exacts, 24 fichiers D/R ; manifestes D 724264ad42b7a9499f1780a15dbd0bd74d7da3c5e8149ab3d88b31dd64d999a8 et R 5ca4bc406bbfe77997e13bfcbe89a8a957b6e4c398d2661c616c37aa5b672989. Les protocoles retirés restent absents ; aucune promotion de curl historique, aucune PS4 réelle.
+
+## 🌐 cURL 8.22.0 compatible SMB/NTLM — candidat #597
+
+La version 8.24.0 reste le fournisseur moderne par défaut. Le dernier
+tarball officiel conservant SMB/SMBS et NTLM ([table des versions](https://curl.se/docs/releases.html))
+est 8.22.0. Kodi #828 utilise encore 8.20.0. La recette commune sélectionne
+explicitement le candidat par `PS4_KIT_CURL_VERSION=8.22.0`, sans modifier
+ni remplacer le SDK ou le fournisseur 8.24.0. Archive officielle xz
+SHA256 `f7ef3ae8a22e521f289803fe93543eb64c329b58aa73a9e224dfd915a2a5f4f7`,
+signature GPG vérifiée (empreinte publiée 27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2),
+notice SHA256 `82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681`.
+Cette série n'est pas recommandée comme version sûre : [38 avis amont](https://curl.se/docs/vuln-8.22.0.html),
+contre 62 pour 8.20.0. La LTS commerciale n'a pas été acquise.
+
+- Le profil Orbis de compatibilité utilise le [contrat socket](../runtime/ps4-kit/socket.h)
+  pour SO_NONBLOCK explicite. Seul EINVAL du contrôle CLOEXEC sur un
+  socket INET/INET6 neuf créé par cURL peut être accepté avec diagnostic
+  et sans revendiquer CLOEXEC ; un callback utilisateur, un socket accepté,
+  un autre défaut ou un pipe restent stricts. Les pipes utilisent fcntl,
+  pas une option de socket. Le [témoin hôte](../toolchain/test-curl-orbis-fd-compat.py)
+  extrait les blocs réels et injecte le résultat des primitives : 8 cas UBSan
+  réussis ; aucun socket réseau ou matériel testé.
+- Correctifs prioritaires intégrés aux sources : [CVE-2026-92392](https://curl.se/docs/CVE-2026-92392.html),
+  [CVE-2026-111952](https://curl.se/docs/CVE-2026-111952.html) et
+  [CVE-2026-111954](https://curl.se/docs/CVE-2026-111954.html). Les deux
+  premiers ont été adaptés aux structures exactes 8.22, le dernier
+  applique le correctif amont. L'audit des autres avis applicables
+  (notamment cycle de vie provider et TLS) et les tests réseau hôtes
+  exacts restent nécessaires avant adoption : aucun test de sécurité
+  hostile, aucune prétention de correction complète.
+- WSL LLVM 23.1.8, SDK d0dc74a, OpenSSL 3.5.10, zlib 1.4, Brotli 1.2.1,
+  Zstd 1.6.0, nghttp2 1.72.0 et IDN2 2.3.8. Builds D/R puis recompilation
+  ciblée des trois fichiers corrigés (4 étapes Ninja maximum par mode ;
+  une reprise Debug après correction du contexte provider). Six OELF
+  C/C++/CMake et fermeture statique exacte réussis après les correctifs ;
+  HTTP/HTTPS, FTP/FTPS, SMB/SMBS, NTLM, IDN, HTTP/2 et compression
+  annoncés dans les métadonnées effectives. 28 artefacts attestés par mode,
+  manifestes D `0a773e05a440cc0115d60375f9825a4e4d62fae4b7ddc4231f89cca0bbde2492`,
+  R `570471db8a3a19d995dae2bd2f90cb7c2c058ae67ea5f8cd969840bf23e19ff9`.
+  Un candidat unique de 123 MiB environ, aucun export ni lock Kodi modifié.
+
+Les résultats sont **logiciels de liaison**, pas une preuve d'exécution
+Orbis. Le candidat reste non promu tant que les avis applicables, le
+runtime FD et la consommation Kodi ne sont pas qualifiés. Aucun PKG,
+flux externe ou essai console n'a été exécuté.
 
 ## 📡 librtmp 2.6 / API 0x020300 client statique
 
