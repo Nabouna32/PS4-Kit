@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.118 | Dernière mise à jour : 2026-12-29 21:59 (Europe/Paris)
+> Version : 1.119 | Dernière mise à jour : 2026-12-29 22:19 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -122,7 +122,7 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 
 #### Réseau, descripteurs et services autorisés
 
-- [ ] ⚪ cURL 8.22 / FD (#599) : exécuter la [sonde autonome](../samples/curl-fd-check/README.md), relever les codes par extrémité de pipe, pipe2 vérifié et initialisation cURL. Aucun flux réseau ; ne pas déduire une réussite du seul retour pipe2. Noter le build et la ligne END.
+- [ ] ⚪ cURL 8.22 / FD (#599) : essai du 29/12 à 22:14, build 1221a092426f953c : lancement et retour menu confirmés par Benjamin, klog sans BEGIN/END, diagnostic non concluant. Nouveau build avec journal local dédié, à tester seulement lorsque prêt. exécuter la [sonde autonome](../samples/curl-fd-check/README.md), relever les codes par extrémité de pipe, pipe2 vérifié et initialisation cURL. Aucun flux réseau ; ne pas déduire une réussite du seul retour pipe2. Noter le build et la ligne END.
 
 
 - [ ] ⚪ **FD POSIX** — Construire les [témoins FD](sdk-llvm22.md) C/C++ D/R, fournir un fichier synthétique autorisé contenant probe, initialiser le réseau selon l'application et vérifier uniquement sur loopback autorisée. Lire/seek, vérifier F_GETFD/F_SETFD et F_GETFL/F_SETFL réellement relus, refus d'un fd fermé, erreur EINVAL et éventuelle erreur de fermeture, bascule TCP non bloquant (EAGAIN sans donnée) puis échange réel. Consigner séparément les codes bruts POSIX et sceKernelFcntl ; ne jamais déduire une identité sceNet ou ignorer un échec.

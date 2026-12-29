@@ -7,11 +7,14 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <unistd.h>
+#include <sys/stat.h>
 #include <curl/curl.h>
 #include "ps4-kit/fd.h"
 
 #ifdef __ORBIS__
 extern int sceKernelDebugOutText(int, const char *);
+static FILE *log_file;
+static int log_failed;
 #endif
 
 static void report(const char *fmt, ...)
@@ -23,7 +26,13 @@ static void report(const char *fmt, ...)
     va_end(args);
     if(n < 0 || (size_t)n >= sizeof(line)) return;
 #ifdef __ORBIS__
+    const int saved_errno = errno;
     sceKernelDebugOutText(0, line);
+    if(log_file && (fputs(line, log_file) < 0 || fflush(log_file))) {
+        log_failed = 1;
+        sceKernelDebugOutText(0, "#599 LOG_WRITE_FAIL\n");
+    }
+    errno = saved_errno;
 #else
     fputs(line, stdout);
     fflush(stdout);
@@ -106,11 +115,31 @@ static int check_curl(void)
 
 int main(void)
 {
+#ifdef __ORBIS__
+    // Un journal neuf par identifiant de build : aucun profil, aucun écrasement.
+    if(mkdir("/data/ps4-kit", 0700) && errno != EEXIST) {
+        report("#599 LOG_MKDIR_FAIL errno=%d\n", errno);
+        log_failed = 1;
+    } else {
+        log_file = fopen("/data/ps4-kit/fd599-" BUILD_ID ".log", "wx");
+        if(!log_file) {
+            report("#599 LOG_OPEN_FAIL errno=%d\n", errno);
+            log_failed = 1;
+        }
+    }
+#endif
     report("#599 BEGIN build=%s curl=%s\n",BUILD_ID,LIBCURL_VERSION);
     if(LIBCURL_VERSION_NUM!=0x081600) return 2;
     int checked=check_pair(0);
     int atomic=check_pair(1);
     int curl=check_curl();
     report("#599 END checked_pipe=%d pipe2=%d curl=%d\n",checked,atomic,curl);
+#ifdef __ORBIS__
+    int close_failed = log_file ? fclose(log_file) != 0 : 1;
+    log_file = NULL;
+    report("#599 LOG_RESULT failed=%d close_failed=%d\n", log_failed, close_failed);
+    return checked || atomic || curl || log_failed || close_failed;
+#else
     return checked || atomic || curl;
+#endif
 }
