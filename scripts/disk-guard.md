@@ -1,6 +1,6 @@
 # Admission disque du Kit et des consommateurs
 
-> Version 0.3 | 2026-12-29 11:29 (Europe/Paris)
+> Version 0.4 | 2026-12-29 13:44 (Europe/Paris)
 
 ## Périmètre
 
@@ -34,6 +34,15 @@ Sur Ubuntu-26.04, au commit bb9948b, le maximum observé par
 `du -sB1` dans un TMPDIR dédié pendant `PS4_KIT_DISK_GUARD=required ./ps4-kit check`
 atteint 20 983 808 octets (pause de 50 ms entre mesures, pics brefs possibles).
 Ce contrôle hôte ne couvre pas le mode avec SDK.
+
+Sur le même poste, au commit d7ee37e, le parcours
+`toolchain/export-sdk.py runtime --sdk <export Kodi c9cef58> --output <répertoire neuf>`
+sous admission obligatoire a réussi (verrou windows-C, même inode 52518,
+budget 500 Mo et marge 5 Go). Le maximum échantillonné toutes les 100 ms
+dans un TMPDIR dédié était de 389 120 octets alloués ; 17 entrées produites,
+ensemble de wrappers inchangé. Le temporaire a été retiré, le SDK actif
+n'a pas été modifié. Cette mesure couvre le runtime seul, pas l'export
+complet ni le contrôle avec SDK.
 
 Les sorties historiques kit-test 53903f8 occupent 123 691 008 octets
 en Debug et 110 678 016 en Release. Le répertoire SDK c9cef58 occupe
