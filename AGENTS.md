@@ -1,6 +1,6 @@
 # 🤖 AGENTS.md — Règles de travail de l'agent
 
-> Version : 1.6 | Dernière mise à jour : 2026-12-29 19:35 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-29 19:33 (Europe/Paris)
 
 ## 📌 Résumé
 

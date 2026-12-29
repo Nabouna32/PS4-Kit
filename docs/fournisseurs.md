@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-29 19:34 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-29 19:33 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
