@@ -27,16 +27,24 @@ def main():
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdatomic.h>
+#include <string.h>
 #include "ps4-kit/fd.h"
 #include "ps4-kit/socket.h"
 #define TRUE 1
+#define FALSE 0
 #define CURL_SOCKET_BAD -1
 #define CURLE_COULDNT_CONNECT 7
 typedef int curl_socket_t;
-static int denied, calls, close_calls, infos, error_flag, close_real;
+static int denied, calls, close_calls, infos, error_flag, close_real, pipe_fail;
+int __real_fcntl(int fd, int cmd, ...);
 int __wrap_fcntl(int fd, int cmd, ...)
 {
-  (void)fd;
+  if(close_real && (cmd==F_GETFL || cmd==F_SETFL)) {
+    if(pipe_fail) { errno=EACCES; return -1; }
+    va_list ap; va_start(ap,cmd); int arg=va_arg(ap,int); va_end(ap);
+    return __real_fcntl(fd,cmd,arg);
+  }
   if (denied) { errno=denied; return -1; }
   if (cmd==F_GETFD) return FD_CLOEXEC;
   if (cmd==F_GETFL) return O_NONBLOCK;
@@ -76,18 +84,32 @@ int main(void)
   assert(open_flags(&e,&a,&fd)==CURLE_COULDNT_CONNECT && e.state.os_errno==EACCES && close_calls==3);
   assert(curlx_nonblock(9,1)==0 && calls==1);
   error_flag=1; assert(curlx_nonblock(9,1)==-1 && errno==EACCES && calls==2);
-  /* Le vrai pipe, même en échec, ne doit jamais appeler la primitive socket. */
+  /* Vrai pipe : accepter uniquement EINVAL CLOEXEC et vérifier les deux modes. */
   int ends[2];
   denied=EINVAL; close_real=1;
-  assert(wakeup_pipe(ends,true)==-1 && ends[0]==-1 && ends[1]==-1 && calls==2 && close_calls==5);
-  puts("curl FD compatibility: 8 exact-source cases PASS");
+  int before=close_calls;
+  assert(wakeup_pipe(ends,true)==0 && calls==2 && close_calls==before);
+  assert(__real_fcntl(ends[0],F_GETFL,0)&O_NONBLOCK);
+  assert(__real_fcntl(ends[1],F_GETFL,0)&O_NONBLOCK);
+  char byte=0;
+  assert(read(ends[0],&byte,1)==-1 && errno==EAGAIN);
+  assert(write(ends[1],"x",1)==1 && read(ends[0],&byte,1)==1 && byte=='x');
+  assert(close(ends[0])==0 && close(ends[1])==0);
+  /* Le mode bloquant n'est pas exonéré ; ni les autres erreurs. */
+  assert(wakeup_pipe(ends,false)==-1 && ends[0]==-1 && ends[1]==-1 && errno==EINVAL);
+  denied=EACCES;
+  assert(wakeup_pipe(ends,true)==-1 && ends[0]==-1 && ends[1]==-1 && errno==EACCES);
+  denied=EINVAL; pipe_fail=1;
+  assert(wakeup_pipe(ends,true)==-1 && ends[0]==-1 && ends[1]==-1 && errno==EACCES);
+  assert(close_calls==before+6 && calls==2);
+  puts("curl FD compatibility: exact socket and real pipe cases PASS");
 }
 '''
     with tempfile.TemporaryDirectory() as temp:
         path = Path(temp)
         c = path/"test.c"
         c.write_text(fixture)
-        subprocess.run(["clang", "-std=c11", "-D__ORBIS__", "-DUSE_IPV6",
+        subprocess.run(["clang-23", "-std=c11", "-D__ORBIS__", "-DUSE_IPV6",
                         "-DPS4_KIT_CURL_INET_FD_COMPAT=1", "-fsanitize=undefined",
                         "-Wall", "-Wextra", "-Werror", "-I"+str(ROOT/"runtime"),
                         str(c), "-Wl,--wrap=fcntl,--wrap=setsockopt", "-o", str(path/"test")],check=True)

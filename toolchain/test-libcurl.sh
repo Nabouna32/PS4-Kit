@@ -15,6 +15,7 @@ cmp "$toolchain/curl-$version-fd.patch" "$prefix/share/curl-$version-fd.patch"
 if [[ "$version" == 8.22.0 ]]; then
     cmp "$toolchain/../runtime/ps4-kit/socket.h" "$prefix/share/ps4-kit-socket.h"
     cmp "$toolchain/curl-$version-security.series" "$prefix/share/curl-$version-security.series"
+    cmp "$toolchain/curl-8.22.0-wakeup-pipe.patch" "$prefix/share/"curl-8.22.0-wakeup-pipe.patch
     while IFS= read -r cve; do
         [[ "$cve" =~ ^CVE-[0-9]{4}-[0-9]+$ ]]
         cmp "$toolchain/curl-$version-$cve.patch" "$prefix/share/curl-$version-$cve.patch"

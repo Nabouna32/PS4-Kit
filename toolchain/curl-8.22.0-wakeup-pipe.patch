@@ -1,0 +1,75 @@
+--- a/lib/socketpair.c
++++ b/lib/socketpair.c
+@@ -28,6 +28,10 @@
+ #include "rand.h"
+ #include "curlx/nonblock.h"
+ #include "ps4-kit/fd.h"
++#if defined(__ORBIS__) && defined(PS4_KIT_CURL_INET_FD_COMPAT)
++#include <stdatomic.h>
++#include <stdio.h>
++#endif
+ 
+ #ifndef CURL_DISABLE_SOCKETPAIR
+ 
+@@ -55,6 +59,11 @@
+ 
+ static int wakeup_pipe(curl_socket_t socks[2], bool nonblocking)
+ {
++  const int previous_errno = errno;
++  int end;
++#if defined(__ORBIS__) && defined(PS4_KIT_CURL_INET_FD_COMPAT)
++  bool unverified_cloexec = FALSE;
++#endif
+ #ifdef HAVE_PIPE2
+   int flags = nonblocking ? O_NONBLOCK | O_CLOEXEC : O_CLOEXEC;
+   if(pipe2(socks, flags))
+@@ -64,10 +73,36 @@
+     return -1;
+ #endif
+   /* A pipe is not a socket: never send SO_NONBLOCK to its fd. */
+-  if(ps4_kit_fd_set_inheritable(socks[0], 0) < 0 ||
+-     ps4_kit_fd_set_inheritable(socks[1], 0) < 0 ||
+-     (nonblocking && (ps4_kit_fd_set_nonblocking(socks[0], TRUE) < 0 ||
+-                      ps4_kit_fd_set_nonblocking(socks[1], TRUE) < 0))) {
++  for(end = 0; end < 2; ++end) {
++    if(ps4_kit_fd_set_inheritable(socks[end], 0) < 0) {
++#if defined(__ORBIS__) && defined(PS4_KIT_CURL_INET_FD_COMPAT)
++      /* Orbis #599: native GETFD/SETFD both return EINVAL on owned
++       * fresh pipes. This compatibility profile is for process-local
++       * nonblocking wakeups only; no child-process inheritance guarantee.
++       * The nonblocking mode MUST still be successfully read back. */
++      if(errno == EINVAL && nonblocking) {
++        unverified_cloexec = TRUE;
++      }
++      else
++#endif
++        goto error;
++    }
++  }
++  if(nonblocking && (ps4_kit_fd_set_nonblocking(socks[0], TRUE) < 0 ||
++                     ps4_kit_fd_set_nonblocking(socks[1], TRUE) < 0))
++    goto error;
++#if defined(__ORBIS__) && defined(PS4_KIT_CURL_INET_FD_COMPAT)
++  if(unverified_cloexec) {
++    static atomic_flag logged = ATOMIC_FLAG_INIT;
++    if(!atomic_flag_test_and_set_explicit(&logged, memory_order_relaxed))
++      fputs("PS4 Kit cURL: wakeup pipe CLOEXEC not proved (EINVAL); nonblocking verified\n", stderr);
++  }
++#endif
++  errno = previous_errno;
++  return 0;
++
++error:
++  {
+     int saved = errno;
+     sclose(socks[0]);
+     sclose(socks[1]);
+@@ -75,8 +110,6 @@
+     errno = saved;
+     return -1;
+   }
+-
+-  return 0;
+ }
+ 
+ #elif defined(HAVE_SOCKETPAIR)  /* !USE_EVENTFD && !HAVE_PIPE */

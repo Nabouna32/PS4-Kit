@@ -51,6 +51,7 @@ if [[ "$version" == 8.22.0 ]]; then
         security_patches+=("$toolchain/curl-$version-$cve.patch")
     done < "$toolchain/curl-$version-security.series"
     for fix in "${security_patches[@]}"; do patch --fuzz=0 -p1 -d "$source" < "$fix"; done
+    patch --fuzz=0 -p1 -d "$source" < "$toolchain/curl-8.22.0-wakeup-pipe.patch"
 fi
 args=()
 profile_flags=()
@@ -116,6 +117,7 @@ for fix in "${security_patches[@]}"; do cp "$fix" "$prefix/share/"; done
 if [[ "$version" == 8.22.0 ]]; then
     cp "$runtime/ps4-kit/socket.h" "$prefix/share/ps4-kit-socket.h"
     cp "$toolchain/curl-$version-security.series" "$prefix/share/"
+    cp "$toolchain/curl-8.22.0-wakeup-pipe.patch" "$prefix/share/"
 fi
 cp "$runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
 printf '%s\n' "$mode" > "$prefix/share/curl-profile"

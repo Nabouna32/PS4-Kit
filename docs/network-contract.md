@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.29 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
+> Version : 1.30 | Dernière mise à jour : 2026-12-29 22:46 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -291,10 +291,12 @@ contre 62 pour 8.20.0. La LTS commerciale n'a pas été acquise. Le [suivi des 3
   pour SO_NONBLOCK explicite. Seul EINVAL du contrôle CLOEXEC sur un
   socket INET/INET6 neuf créé par cURL peut être accepté avec diagnostic
   et sans revendiquer CLOEXEC ; un callback utilisateur, un socket accepté,
-  un autre défaut ou un pipe restent stricts. Les pipes utilisent fcntl,
-  pas une option de socket. Le [témoin hôte](../toolchain/test-curl-orbis-fd-compat.py)
+  un autre défaut reste strict. Les pipes utilisent fcntl,
+  pas une option de socket. La preuve réelle #599 a motivé une exception limitée
+  aux deux descripteurs du pipe interne non bloquant de réveil : voir ci-dessous. Le [témoin hôte](../toolchain/test-curl-orbis-fd-compat.py)
   extrait les blocs réels et injecte le résultat des primitives : 8 cas UBSan
   réussis ; aucun socket réseau ou matériel testé.
+- **Correction du réveil cURL (#599, 29/12).** Sur PS4 les sondes 01.01 et 01.02 (`1c899caf9589ad32` puis `bbe76b30da68c3de`) ont démontré que GETFD/SETFD renvoient EINVAL tant via libc que via sceKernelFcntl (`0x80020016`) pour pipe, fichier et socket ; F_GETFL/SETFL fonctionnent pour le pipe et `curl_multi_init` échoue errno 22. [Journal cible attribué](https://github.com/Nabouna32/PS4-Kit/issues/599#issuecomment-8200417186). Le [patch de réveil](../toolchain/curl-8.22.0-wakeup-pipe.patch) conserve la fonction amont multi/wakeup et admet uniquement EINVAL CLOEXEC sur les deux FD neufs du réveil interne non bloquant dans le profil Orbis de compatibilité déjà choisi. Relecture non-blocage obligatoire, autres erreurs et mode bloquant refusés, nettoyage des deux FD, diagnostic unique visible. **Aucune garantie CLOEXEC, profil destiné à l'application sans création de processus fils ; pas d'usage avec fork/exec ni exemption générale de FD.** Test hôte des blocs exacts sur pipes réels (écriture/lecture non bloquantes, erreurs et nettoyage) et sockets injectés PASS ; construction incrémentale H/D/R (un objet + relink), HTTP1, h2c et TLS hôte, C/C++/CMake 6 OELF D/R PASS. Manifestes candidats H `f11ebeae3dfa4c557f6e9f1291e85686077951dcaf20254320c75f4f7263771c`, D `51742435479c57bb945b5a12da13e87eb7029931b3824bb28849d7c39df41113`, R `138d77e1c0028a19c4d2e971aa1ce5708771eb8cf86a90398fbd81f8248cfabb`. Test réel du correctif et liaison du consommateur restant ; ne pas annoncer un réseau réparé avant le retest.
 - [Série des 20 correctifs](../toolchain/curl-8.22.0-security.series) : les
   18 autres avis concernent des backends/protocoles/CLI absents du profil
   Orbis verrouillé. Les rétroportages partent des commits de correction
