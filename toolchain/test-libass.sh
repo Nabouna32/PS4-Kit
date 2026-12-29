@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 14 ] || { echo "Usage : $0 MODE SDK PREFIX CREATE_FSELF FT EXPAT HB ZLIB BZIP2 PNG BROTLI FC FRIBIDI UNIBREAK" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") fself=$4; shift 4
 ft=$1 expat=$2 hb=$3 zlib=$4 bz=$5 png=$6 br=$7 fc=$8 fri=$9; shift 9; ub=$1
@@ -21,7 +23,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 if [ "$mode" = host ]; then
  unset PS4_KIT_MODE
- cc=clang-22; cxx=clang++-22; args=(-DCMAKE_C_COMPILER=clang-22)
+ cc=clang-${llvm_major}; cxx=clang++-${llvm_major}; args=(-DCMAKE_C_COMPILER=clang-${llvm_major})
  mkdir "$tmp/fonts" "$tmp/cache"
  cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf "$tmp/fonts/"
  printf '%s  %s\n' b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c "$tmp/fonts/DejaVuSans.ttf" | sha256sum -c -

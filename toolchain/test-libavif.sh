@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 8 ] || { echo "Usage : $0 MODE full|decode SDK PREFIX AOM|- DAV1D CREATE_FSELF FIXTURE_DIR" >&2; exit 2; }
 mode=$1 profile=$2 sdk=$(realpath -e "$3") prefix=$(realpath -e "$4") aom=$5 dav=$6 fself=$7 fixture=$(realpath -e "$8")
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -18,8 +20,8 @@ read -r -a cflags <<< "$(pkg-config --static --cflags libavif)"
 read -r -a libs <<< "$(pkg-config --static --libs libavif)"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-llvm-nm-22 --defined-only "$prefix/lib/libavif.a" >"$tmp/defined"
-llvm-nm-22 --undefined-only "$prefix/lib/libavif.a" >"$tmp/undefined"
+llvm-nm-${llvm_major} --defined-only "$prefix/lib/libavif.a" >"$tmp/defined"
+llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libavif.a" >"$tmp/undefined"
 if grep -E ' [Tt] (dav1d_open|aom_codec_enc_init_ver|aom_codec_dec_init_ver)$' "$tmp/defined" || grep -E ' U aom_codec_dec_init_ver$' "$tmp/undefined"; then exit 1; fi
 if [ "$profile" = full ]; then
   flags=()
@@ -29,7 +31,7 @@ else
   if grep -E ' U aom_' "$tmp/undefined"; then exit 1; fi
 fi
 case "$mode" in
-  host) unset PS4_KIT_MODE; cc=clang-22; cxx=clang++-22; args=(-DCMAKE_C_COMPILER=clang-22 -DCMAKE_CXX_COMPILER=clang++-22);;
+  host) unset PS4_KIT_MODE; cc=clang-${llvm_major}; cxx=clang++-${llvm_major}; args=(-DCMAKE_C_COMPILER=clang-${llvm_major} -DCMAKE_CXX_COMPILER=clang++-${llvm_major});;
   debug|release) export PS4_KIT_MODE="$mode"; cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}");;
   *) exit 2;;
 esac
