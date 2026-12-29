@@ -8,7 +8,18 @@ mode=$1 sdk=$2 prefix=$3 openssl=$4 zstd=$5 brotli=$6 nghttp2=$7 idna=$8 fself=$
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/curl-profile"
 (cd "$prefix"; sha256sum --quiet -c share/curl-artifacts.sha256)
-cmp "$toolchain/curl-8.24.0-fd.patch" "$prefix/share/curl-8.24.0-fd.patch"
+version=$("$prefix/bin/curl-config" --version)
+version=${version#libcurl }
+case "$version" in 8.22.0|8.24.0) ;; *) exit 2 ;; esac
+cmp "$toolchain/curl-$version-fd.patch" "$prefix/share/curl-$version-fd.patch"
+if [[ "$version" == 8.22.0 ]]; then
+    cmp "$toolchain/../runtime/ps4-kit/socket.h" "$prefix/share/ps4-kit-socket.h"
+    cmp "$toolchain/curl-$version-security.series" "$prefix/share/curl-$version-security.series"
+    while IFS= read -r cve; do
+        [[ "$cve" =~ ^CVE-[0-9]{4}-[0-9]+$ ]]
+        cmp "$toolchain/curl-$version-$cve.patch" "$prefix/share/curl-$version-$cve.patch"
+    done < "$toolchain/curl-$version-security.series"
+fi
 cmp "$toolchain/../runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
 for pair in "openssl:$openssl" "zstd:$zstd" "brotli:$brotli" "nghttp2:$nghttp2" "tls:$idna"; do
     name=${pair%%:*}; root=${pair#*:}
@@ -40,10 +51,10 @@ else
 fi
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$openssl/lib/pkgconfig:$zstd/lib/pkgconfig:$brotli/lib/pkgconfig:$nghttp2/lib/pkgconfig:$idna/lib/pkgconfig:$zlibpc"
-pkg-config --exact-version=8.24.0 libcurl
+pkg-config --exact-version="$version" libcurl
 test "$(realpath "$(pkg-config --path libcurl)")" = "$(realpath "$prefix/lib/pkgconfig/libcurl.pc")"
 test "$("$prefix/bin/curl-config" --prefix)" = "$(realpath "$prefix")"
-test "$("$prefix/bin/curl-config" --version)" = "libcurl 8.24.0"
+test "$("$prefix/bin/curl-config" --version)" = "libcurl $version"
 "$prefix/bin/curl-config" --features | grep -Fx HTTP2
 "$prefix/bin/curl-config" --protocols | grep -Fx HTTPS
 "$prefix/bin/curl-config" --static-libs | grep -F "$prefix/lib/libcurl.a" | grep -F "$zliblib"
@@ -87,12 +98,12 @@ cp "$toolchain/test-libcurl.c" "$tmp/consumer/probe.c"
 cat > "$tmp/consumer/CMakeLists.txt" <<'EOF'
 cmake_minimum_required(VERSION 3.20)
 project(curl_consumer C)
-find_package(CURL 8.24.0 EXACT CONFIG REQUIRED PATHS "${CURL_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+find_package(CURL ${CURL_EXPECTED_VERSION} EXACT CONFIG REQUIRED PATHS "${CURL_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
 add_executable(probe probe.c)
 target_link_libraries(probe PRIVATE CURL::libcurl_static)
 target_link_options(probe PRIVATE -Wl,-t)
 EOF
-cmake -S "$tmp/consumer" -B "$tmp/build" -G Ninja "${args[@]}" "-DCURL_PREFIX=$prefix" \
+cmake -S "$tmp/consumer" -B "$tmp/build" -G Ninja "${args[@]}" "-DCURL_PREFIX=$prefix" "-DCURL_EXPECTED_VERSION=$version" \
     "-DCURL_OPENSSL_PREFIX=$openssl" "-DCURL_ZSTD_PREFIX=$zstd" "-DCURL_BROTLI_PREFIX=$brotli" \
     "-DCURL_NGHTTP2_PREFIX=$nghttp2" "-DCURL_IDNA_PREFIX=$idna" \
     "-DCURL_ZLIB_LIBRARY=$zliblib" "-DCURL_ZLIB_INCLUDE=$zlibinc"
@@ -118,5 +129,11 @@ if [ "$mode" = host ]; then
     timeout 10 "$tmp/http"
     timeout 10 "$tmp/h2" h2c "$tmp/cert.pem" "$tmp/key.pem"
     timeout 10 "$tmp/h2" tls "$tmp/cert.pem" "$tmp/key.pem"
+    if [[ "$version" == 8.22.0 ]]; then
+        pin=$(openssl x509 -in "$tmp/cert.pem" -pubkey -noout | openssl pkey -pubin -outform DER |
+            openssl dgst -sha256 -binary | openssl base64 -A)
+        [[ -n "$pin" ]]
+        timeout 10 "$tmp/h2" tls-provider "$tmp/cert.pem" "$tmp/key.pem" "sha256//$pin"
+    fi
 fi
 echo "libcurl $mode : consommation ordinaire ; aucun test console"

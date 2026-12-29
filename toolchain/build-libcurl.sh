@@ -5,6 +5,13 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
 llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 9 ] || [ "$#" = 10 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE OPENSSL ZSTD BROTLI NGHTTP2 IDNA OUTPUT [HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 openssl=$4 zstd=$5 brotli=$6 nghttp2=$7 idna=$8 out=$9
+version=${PS4_KIT_CURL_VERSION:-8.24.0}
+case "$version" in
+  8.24.0) source_sha=879678355aba249bff88332d297dae28c606dbd435720faa52d166c2abf15ef4; archive_name=curl-8.24.0.tar.gz ;;
+  8.22.0) source_sha=f7ef3ae8a22e521f289803fe93543eb64c329b58aa73a9e224dfd915a2a5f4f7; archive_name=curl-8.22.0.tar.xz ;;
+  *) echo "Version cURL non verrouillée" >&2; exit 2 ;;
+esac
+
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
 if [ "$mode" = host ]; then
     [ "$#" = 10 ] || exit 2
@@ -21,7 +28,7 @@ toolchain=$(cd "$(dirname "$0")" && pwd)
 runtime=$(cd "$toolchain/../runtime" && pwd)
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
-printf '%s  %s\n' 879678355aba249bff88332d297dae28c606dbd435720faa52d166c2abf15ef4 "$archive" | sha256sum -c -
+printf '%s  %s\n' "$source_sha" "$archive" | sha256sum -c -
 for pair in "openssl:$openssl" "zstd:$zstd" "brotli:$brotli" "nghttp2:$nghttp2" "tls:$idna"; do
     name=${pair%%:*}; root=${pair#*:}
     grep -Fx "$mode" "$root/share/$name-profile"
@@ -33,11 +40,24 @@ cmp "$out/zlib-identity" "$openssl/share/openssl-zlib.identity"
 zlibpc="$zlib/lib/pkgconfig"; zliblib="$zlib/lib/libz.a"; zlibinc="$zlib/include"
 zlibversion=$(sed -n 's/^version //p' "$out/zlib-identity")
 tar -xf "$archive" -C "$out"
-source="$out/curl-8.24.0"
+source="$out/curl-$version"
 prefix="$out/prefix"
 printf '%s  %s\n' 82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681 "$source/COPYING" | sha256sum -c -
-patch --fuzz=0 -p1 -d "$source" < "$toolchain/curl-8.24.0-fd.patch"
+patch --fuzz=0 -p1 -d "$source" < "$toolchain/curl-$version-fd.patch"
+security_patches=()
+if [[ "$version" == 8.22.0 ]]; then
+    while IFS= read -r cve; do
+        [[ "$cve" =~ ^CVE-[0-9]{4}-[0-9]+$ ]]
+        security_patches+=("$toolchain/curl-$version-$cve.patch")
+    done < "$toolchain/curl-$version-security.series"
+    for fix in "${security_patches[@]}"; do patch --fuzz=0 -p1 -d "$source" < "$fix"; done
+fi
 args=()
+profile_flags=()
+extra_cflags=""
+if [[ "$version" == 8.22.0 ]]; then
+    profile_flags+=(-DCURL_ENABLE_SMB=ON -DCURL_ENABLE_NTLM=ON)
+fi
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
     export CC=clang-${llvm_major} CXX=clang++-${llvm_major}
@@ -47,6 +67,9 @@ else
     export PS4_KIT_MODE="$mode"
     args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" -DHAVE_ACCEPT4=OFF -DHAVE_PIPE2=OFF -DHAVE_STROPTS_H=OFF -DCMAKE_DEBUG_POSTFIX=)
     build_type="${mode^}"
+    if [[ "$version" == 8.22.0 ]]; then
+        extra_cflags=" -DPS4_KIT_CURL_INET_FD_COMPAT=1"
+    fi
 fi
 test -s "$zliblib"
 export PKG_CONFIG_LIBDIR="$openssl/lib/pkgconfig:$zstd/lib/pkgconfig:$brotli/lib/pkgconfig:$nghttp2/lib/pkgconfig:$idna/lib/pkgconfig:$zlibpc"
@@ -56,10 +79,10 @@ for entry in "openssl:3.5.10" "libzstd:1.6.0" "libbrotlidec:1.2.1" "libbrotlicom
 done
 # Profil explicite : pas de backend TLS concurrent, de lib système implicite,
 # ni de protocole retiré de la version amont.
-cmake -S "$source" -B "$out/build" -G Ninja "${args[@]}" \
+cmake -S "$source" -B "$out/build" -G Ninja "${args[@]}" "${profile_flags[@]}" \
     -DCMAKE_BUILD_TYPE="$build_type" -DCMAKE_INSTALL_PREFIX="$prefix" \
     -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_INCLUDEDIR=include \
-    -DCMAKE_C_FLAGS="-I$runtime" -DCMAKE_FIND_PACKAGE_PREFER_CONFIG=ON \
+    -DCMAKE_C_FLAGS="-I$runtime$extra_cflags" -DCMAKE_FIND_PACKAGE_PREFER_CONFIG=ON \
     -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON -DBUILD_CURL_EXE=OFF \
     -DBUILD_LIBCURL_DOCS=OFF -DBUILD_MISC_DOCS=OFF -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF \
     -DCURL_USE_PKGCONFIG=OFF -DCURL_USE_CMAKECONFIG=ON \
@@ -88,7 +111,12 @@ done
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
 mkdir -p "$prefix/share/licenses"
 cp "$source/COPYING" "$prefix/share/licenses/curl-COPYING"
-cp "$toolchain/curl-8.24.0-fd.patch" "$prefix/share/"
+cp "$toolchain/curl-$version-fd.patch" "$prefix/share/"
+for fix in "${security_patches[@]}"; do cp "$fix" "$prefix/share/"; done
+if [[ "$version" == 8.22.0 ]]; then
+    cp "$runtime/ps4-kit/socket.h" "$prefix/share/ps4-kit-socket.h"
+    cp "$toolchain/curl-$version-security.series" "$prefix/share/"
+fi
 cp "$runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
 printf '%s\n' "$mode" > "$prefix/share/curl-profile"
 for pair in "openssl:$openssl" "zstd:$zstd" "brotli:$brotli" "nghttp2:$nghttp2" "tls:$idna"; do
@@ -96,11 +124,11 @@ for pair in "openssl:$openssl" "zstd:$zstd" "brotli:$brotli" "nghttp2:$nghttp2" 
     printf '%s  %s\n' "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)" "$name-artifacts.sha256"
 done > "$prefix/share/curl-dependencies.sha256"
 cp "$out/zlib-identity" "$prefix/share/curl-zlib.identity"
-cat > "$prefix/share/curl-source.sha256" <<'EOF'
-# https://curl.se/download/curl-8.24.0.tar.gz
-# Signature détachée : 27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2
-879678355aba249bff88332d297dae28c606dbd435720faa52d166c2abf15ef4  curl-8.24.0.tar.gz
-EOF
+{
+    printf '# https://curl.se/download/%s\n' "$archive_name"
+    printf '# Signature détachée : 27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2\n'
+    printf '%s  %s\n' "$source_sha" "$archive_name"
+} > "$prefix/share/curl-source.sha256"
 # La métadonnée amont contient des chemins de build et des libs transitives.
 # Remplacer par les fournisseurs exacts et garder la liste de capacités réelle.
 pc="$prefix/lib/pkgconfig/libcurl.pc"
@@ -110,8 +138,13 @@ done
 for feature in HTTP2 brotli zstd IDN IPv6 libz SSL; do
     grep '^supported_features=' "$pc" | grep -qw "$feature"
 done
-if grep '^supported_protocols=' "$pc" | grep -Eqw 'SMB|SMBS'; then
-    echo "Contrat amont incohérent : SMB retiré" >&2; exit 1
+if [[ "$version" == 8.22.0 ]]; then
+    for protocol in SMB SMBS; do grep '^supported_protocols=' "$pc" | grep -qw "$protocol"; done
+    grep '^supported_features=' "$pc" | grep -qw NTLM
+else
+    if grep '^supported_protocols=' "$pc" | grep -Eqw 'SMB|SMBS'; then
+        echo "Contrat amont incohérent : SMB retiré" >&2; exit 1
+    fi
 fi
 sed -i -e 's|^prefix=.*$|prefix=${pcfiledir}/../..|' -e 's|^exec_prefix=.*$|exec_prefix=${prefix}|' \
     -e 's|^libdir=.*$|libdir=${prefix}/lib|' -e 's|^includedir=.*$|includedir=${prefix}/include|' \
@@ -129,6 +162,6 @@ rm -f -- "$prefix/lib/cmake/CURL"/CURLTargets*.cmake "$prefix/lib/cmake/CURL"/Fi
     find . -type f ! -path './share/curl-artifacts.sha256' -print0 | sort -z | xargs -0 sha256sum > share/curl-artifacts.sha256
 )
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$PKG_CONFIG_LIBDIR"
-pkg-config --exact-version=8.24.0 libcurl
+pkg-config --exact-version="$version" libcurl
 pkg-config --static --cflags --libs libcurl
 printf 'Préfixe autonome curl : %s\n' "$prefix"
