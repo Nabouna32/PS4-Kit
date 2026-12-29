@@ -1,13 +1,13 @@
 # Intégrer PS4 Kit
 
-> Version : 1.26 | Dernière mise à jour : 2026-12-29 00:15 (Europe/Paris)
+> Version : 1.27 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
 ## 🖥️ Prérequis
 
 - **Hôte** : Linux ou WSL 2. Construire dans le système de fichiers Linux de WSL est nettement plus rapide que sur un lecteur Windows.
-- **Outils de base** : Clang/LLD/outils LLVM 22.1.2, Python 3.11+, CMake 3.24+, Ninja et pkg-config.
+- **Outils de base** : Clang/LLD/outils LLVM 23.1.8 dans le `PATH` (suivre le verrou SDK), Python 3.11+, CMake 3.24+, Ninja et pkg-config.
 - **Fabrication et packaging facultatifs** : définir OPENORBIS sur les ressources 0.5.4 et PKGTOOL sur la commande de packaging compatible. Ajouter create-fself au PATH.
 - **Graphisme/Mesa facultatifs** : glslangValidator ; Mesa requiert aussi Meson, Mako et PyYAML.
 - **Console (uniquement pour les essais autorisés)** : PS4 compatible homebrew avec serveur FTP. Port par défaut : 2121 ; réglage par `PS4_FTP_PORT`.
@@ -22,7 +22,7 @@ SDK=/chemin/export
 cmake -G Ninja -S samples/hello-orbis -B build/hello \
   -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" -DCMAKE_BUILD_TYPE=Release
 cmake --build build/hello
-llvm-readelf-22 -h build/hello/hello
+llvm-readelf-23 -h build/hello/hello
 ```
 
 | Besoin | Intégration |
@@ -35,7 +35,7 @@ Le résultat est un ELF Orbis. Son édition de liens ne vérifie ni le rendu ni 
 
 ## 🧩 Fonctionnalités
 
-- **Chaîne de compilation** : Clang 22 et libc++ 22 sur le runtime C OpenOrbis (musl), avec `-march=btver2` pour le processeur AMD Jaguar. Fichier CMake de toolchain et couche de compatibilité des en-têtes libc.
+- **Chaîne de compilation** : Clang et libc++ 23.1.8 sur le runtime C OpenOrbis (musl), avec `-march=btver2` pour le processeur AMD Jaguar. Fichier CMake de toolchain et couche de compatibilité des en-têtes libc.
 - **Runtime** : tas dlmalloc avec verrous, arènes par thread et tas de débordement ; E/S standard thread-safe ; couche fichiers avec appels `*at`, répertoire courant et normalisation des chemins ; DNS, interface facultative de partages SMB/NFS sous `/net` (non active par défaut ; le fournisseur NFS reste non promu) ; piles de threads à allocation différée ; priorités par nom, ordonnancement round-robin et protection contre la famine.
 - **Diagnostics** : journal de crash, profileur par échantillonnage, profileur des fonctions chaudes, dumps de threads et état noyau des threads. Chaque diagnostic peut être désactivé.
 - **Vulkan** : Mesa 26.0.8 avec RADV pour le GPU PS4 (GCN 1.1, Liverpool), patches PS4 et swapchain Vulkan sur VideoOut.
@@ -49,7 +49,7 @@ Le résultat est un ELF Orbis. Son édition de liens ne vérifie ni le rendu ni 
 
 Ce composant facultatif du Kit fournit les vecteurs, matrices et quaternions de [GLM](https://github.com/g-truc/glm/releases/tag/1.0.3). Le Kit utilise l’option MIT et conserve la notice complète dans `licenses/glm/copying.txt`. Conserver cette notice à la redistribution.
 
-Depuis le dépôt, définir `SDK` avec le chemin absolu de l’export LLVM 22. Placer [le ZIP officiel](https://github.com/g-truc/glm/releases/download/1.0.3/glm-1.0.3.zip) dans le cache indiqué. La [recette](../toolchain/install-port.py) vérifie le SHA-256 avant extraction.
+Depuis le dépôt, définir `SDK` avec le chemin absolu de l’export SDK vérifié. Placer [le ZIP officiel](https://github.com/g-truc/glm/releases/download/1.0.3/glm-1.0.3.zip) dans le cache indiqué. La [recette](../toolchain/install-port.py) vérifie le SHA-256 avant extraction.
 
 ```bash
 archive="$HOME/.cache/ps4-kit/glm-1.0.3.zip"

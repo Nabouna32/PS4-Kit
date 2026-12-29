@@ -1,8 +1,10 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.91 | Dernière mise à jour : 2026-12-29 19:33 (Europe/Paris)
+> Version : 1.92 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
+
+> Le nom du fichier est historique pour préserver les liens existants. Le guide décrit le SDK actif et non LLVM 22.
 
 ## 🔧 LLVM 23.1.8 qualifié et consommé
 
