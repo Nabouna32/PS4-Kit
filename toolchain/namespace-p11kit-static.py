@@ -7,9 +7,12 @@ import subprocess
 import sys
 import tempfile
 
+from pathlib import Path
+LLVM_MAJOR = dict(line.split("=", 1) for line in (Path(__file__).resolve().parents[1] / "toolchain/orbis-runtime.lock").read_text().splitlines() if line)["LLVM_VERSION"].split(".")[0]
+
 def defined(archive):
     result = subprocess.check_output(
-        ["llvm-nm-22", "--defined-only", "--extern-only", "--format=posix", str(archive)],
+        [f"llvm-nm-{LLVM_MAJOR}", "--defined-only", "--extern-only", "--format=posix", str(archive)],
         text=True,
     )
     symbols = {}
@@ -41,8 +44,8 @@ def namespace(archive, version_map, output):
     with tempfile.TemporaryDirectory() as tmp:
         path = pathlib.Path(tmp) / "symbols"
         path.write_text("".join(f"{key} {mapping[key]}\n" for key in sorted(mapping)))
-        subprocess.run(["llvm-objcopy-22", "--redefine-syms", str(path), str(archive), str(output)], check=True)
-    subprocess.run(["llvm-ranlib-22", str(output)], check=True)
+        subprocess.run([f"llvm-objcopy-{LLVM_MAJOR}", "--redefine-syms", str(path), str(archive), str(output)], check=True)
+    subprocess.run([f"llvm-ranlib-{LLVM_MAJOR}", str(output)], check=True)
     after = defined(output)
     expected = {mapping.get(key, key): kinds for key, kinds in before.items()}
     if expected != after:

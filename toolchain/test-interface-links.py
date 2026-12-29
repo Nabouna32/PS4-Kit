@@ -12,6 +12,8 @@ import subprocess
 import sys
 import tempfile
 
+LLVM_MAJOR = dict(line.split("=", 1) for line in (Path(__file__).resolve().parents[1] / "toolchain/orbis-runtime.lock").read_text().splitlines() if line)["LLVM_VERSION"].split(".")[0]
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -29,7 +31,7 @@ def symbols(sdk):
     actual = {p.name for p in (sdk / "lib").glob("*.so")}
     if len(names) != 422 or names != actual:
         raise ValueError(f"Inventaire inattendu : {len(actual)} interfaces, {sorted(names ^ actual)}")
-    output = run("llvm-nm-22", "--dynamic", "--defined-only", "-A", "--format=posix",
+    output = run(f"llvm-nm-{LLVM_MAJOR}", "--dynamic", "--defined-only", "-A", "--format=posix",
                  *(sdk / "lib" / n for n in sorted(names)))
     exports = {name: [] for name in sorted(names)}
     for line in output.splitlines():

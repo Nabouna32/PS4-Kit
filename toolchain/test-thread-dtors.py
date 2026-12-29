@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+LLVM_MAJOR = dict(line.split("=", 1) for line in (Path(__file__).resolve().parents[1] / "toolchain/orbis-runtime.lock").read_text().splitlines() if line)["LLVM_VERSION"].split(".")[0]
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -16,7 +18,7 @@ def run(*args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--host-cc", default="clang-22")
+    parser.add_argument("--host-cc", default=f"clang-{LLVM_MAJOR}")
     parser.add_argument("--openorbis", type=Path)
     parser.add_argument("--overlay", type=Path)
     args = parser.parse_args()
@@ -44,14 +46,14 @@ def main():
             if not args.overlay.is_dir():
                 parser.error("Missing kit overlay")
             obj = str(path / "thread_dtors.o")
-            run("clang-22", *flags, "--target=x86_64-pc-freebsd12-elf",
+            run(f"clang-{LLVM_MAJOR}", *flags, "--target=x86_64-pc-freebsd12-elf",
                 "-D_GNU_SOURCE", "-D__PS4__", "-D__ORBIS__", "-D__OPENORBIS__",
                 "-fshort-wchar", "-fPIC", "-march=btver2",
                 "--sysroot=" + str(args.openorbis.resolve()),
                 "-isystem", str(args.overlay.resolve()),
                 "-isystem", str((args.openorbis / "include").resolve()),
                 "-c", source, "-o", obj)
-            header = run("llvm-readelf-22", "-h", obj)
+            header = run(f"llvm-readelf-{LLVM_MAJOR}", "-h", obj)
             if "FreeBSD" not in header or "REL (Relocatable file)" not in header:
                 raise RuntimeError("Not a FreeBSD ELF relocatable object")
             print("PASS Orbis C object (not linked or executed)", flush=True)

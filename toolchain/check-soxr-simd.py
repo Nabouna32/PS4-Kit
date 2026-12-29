@@ -5,10 +5,12 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+LLVM_MAJOR = dict(line.split("=", 1) for line in (Path(__file__).resolve().parents[1] / "toolchain/orbis-runtime.lock").read_text().splitlines() if line)["LLVM_VERSION"].split(".")[0]
 if len(sys.argv) != 2:
     raise SystemExit("Usage: check-soxr-simd.py ARCHIVE")
 archive = Path(sys.argv[1]).resolve(strict=True)
-text = subprocess.check_output(["llvm-objdump-22", "-d", "--no-show-raw-insn",
+text = subprocess.check_output([f"llvm-objdump-{LLVM_MAJOR}", "-d", "--no-show-raw-insn",
     "--x86-asm-syntax=intel", str(archive)], text=True)
 members = set()
 avx = set()
