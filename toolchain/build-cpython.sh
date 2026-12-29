@@ -30,6 +30,8 @@ if [ "$mode" = host ]; then
     grep -Eq '^MACHDEP=[[:space:]]*linux' Makefile
 else
     grep -Eq '^MACHDEP=[[:space:]]*orbis' Makefile
+    grep -Fx "cpython-orbis-semaphore-patch $(sha256sum "$toolchain/cpython-3.14.11-orbis-semaphore.patch" | cut -d' ' -f1)" "$out/dependencies.txt"
+    "$build_python" -I -B "$toolchain/test-cpython-parking-lot.py" "$source" --cc "clang-${llvm_major}"
 fi
 libs=(libpython3.14.a Modules/_decimal/libmpdec/libmpdec.a
       Modules/_hacl/libHacl_HMAC.a Modules/_hacl/libHacl_Hash_{MD5,SHA1,SHA2,SHA3,BLAKE2}.a)
@@ -58,6 +60,12 @@ if grep -E ' [Tt] (PyInit__ctypes|PyInit__remote_debugging|PyInit__uuid|SSL_CTX_
 fi
 if [ "$mode" != host ]; then
     grep -Fx 'uname-contract unavailable-orbis' "$out/dependencies.txt"
+    # Le parking lot ne doit pas référencer les sémaphores POSIX Orbis refusés.
+    llvm-nm-${llvm_major} --undefined-only Python/parking_lot.o > "$out/python-parking-lot-undefined.txt"
+    if grep -Eq ' U sem_(clockwait|timedwait|wait|init|post|destroy)$' "$out/python-parking-lot-undefined.txt"; then
+        echo "Backend semaphore Orbis encore sélectionné" >&2; exit 1
+    fi
+    grep -Eq ' U pthread_cond_timedwait(_relative_np)?$' "$out/python-parking-lot-undefined.txt"
     grep -Fx '/* #undef HAVE_UNAME */' pyconfig.h
     llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libpython3.14.a" > "$out/python-undefined.txt"
     if grep -E ' U uname$' "$out/python-undefined.txt"; then
@@ -107,6 +115,7 @@ printf '%s\n' 'static-gil-no-dynamic-extensions' > "$prefix/share/cpython-capabi
 grep -E '^MODULE_[A-Z0-9_]+_STATE=' Makefile | sort > "$prefix/share/cpython-modules.txt"
 if [ "$mode" != host ]; then
     cp "$toolchain/cpython-3.14.11-orbis.patch" "$prefix/share/"
+    cp "$toolchain/cpython-3.14.11-orbis-semaphore.patch" "$prefix/share/"
 fi
 cat > "$prefix/share/cpython-source.sha256" <<'EOF'
 # https://www.python.org/downloads/release/python-31411/

@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-29 22:36 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -461,6 +461,10 @@ Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b
 Le Kit fournit le runtime générique [CPython 3.14.11](https://www.python.org/downloads/release/python-31411/) (maintenance du 8 décembre 2026). Archive officielle SHA-256 et identité Sigstore vérifiées ; notice CPython, documentation des logiciels incorporés, notices HACL* et mpdecimal conservées. Pas de sources tierces ni binaire commis dans Git. La branche 3.14 est conservée pour la compatibilité des applications existantes ; une migration 3.15 demande une qualification ABI séparée.
 
 Le [configure](../toolchain/configure-cpython.sh) utilise le LLVM verrouillé du Kit (23.1.8 pour la qualification #357 ci-dessous), les manifestes, profils et métadonnées des fournisseurs exacts : SQLite 3.55.0 VFS Orbis, OpenSSL 3.5.10, Expat 2.11.0, bzip2 1.0.8, XZ/liblzma 5.8.5, Zstandard 1.6.0, zlib 1.4 du SDK1bec123 et fournisseur hôte Kit 1.4 explicites, identité zlib comparée au fournisseur OpenSSL. Les anciens paquets b72030c/zlib 1.3 restent immuables. Libffi 3.8.3 appel-only est vérifiée mais non liée : _ctypes requiert des callbacks exécutables indisponibles. Le [patch Orbis](../toolchain/cpython-3.14.11-orbis.patch) identifie le triplet et adapte deux inclusions, conserve le GIL standard et l'ABI wchar_t 16 bits ; implémentation pthread des verrous sans présumer les sémaphores POSIX. Le [patch FD](../toolchain/cpython-3.14.11-fd-check.patch) active le contrôle POSIX opt-in précédent en hôte et cible : pas de cache de succès atomique entre descripteurs, relecture effective et propagation des erreurs de _Py_set_inheritable. Le header canonique Kit est consommé depuis la source versionnée lors du build, copié avec son empreinte et patch dans le manifeste ; le SDK exporté actif ne change pas. Aucun contournement de validation des fd, aucun chemin propre à une application.
+
+### 🧵 Synchronisation CPython Orbis (#605)
+
+Le 29/12 à 22:30, Kodi Debug `68b1014689` a subi une erreur fatale `_PySemaphore_PlatformWait` (EINVAL 22) à la relance ; une relance ultérieure réussit. Le profil cible définissait déjà `HAVE_BROKEN_POSIX_SEMAPHORES=1` pour `thread_pthread.h`, mais `pycore_semaphore.h` ne consultait pas cet indicateur. Le [correctif Orbis](../toolchain/cpython-3.14.11-orbis-semaphore.patch) applique le même contrat au parking lot et conserve le backend pthread amont (mutex + condition). Les erreurs inattendues de verrou/attente restent fatales et visibles, sans transformer EINVAL en timeout. Aucun changement de comportement hôte ni de profil Kodi. Le [témoin hôte](../toolchain/test-cpython-parking-lot.py) compile les fonctions CPython exactes et valide réveil avant attente, timeout, attente finie/infinie, destruction et injection EINVAL. Les deux sources de départ ont été comparées à l’archive verrouillée avant le delta incrémental. D/R : archive reconstruite, `parking_lot.o` n’importe plus les sémaphores POSIX, `pthread_cond_timedwait` est référencé ; qualification C/C++/CMake et chemin explicite (4 OELF par mode) réussie. Manifestes du candidat : Debug `8075cc331e0bca51c6b75c2c487feef0c1046a406ce817b0ddb3700baf05394b`, Release `18ba7ba9d1cfc42dbf003c781ae6d543ad09fbad9d628164463ad5bc240c6401`. Le SDK actif reste inchangé, la qualification consommateur Kodi et le retest matériel sont distincts et nécessaires.
 
 ### 📦 Préfixe et consommation
 

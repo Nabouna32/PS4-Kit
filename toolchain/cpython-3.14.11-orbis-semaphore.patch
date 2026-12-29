@@ -1,0 +1,52 @@
+--- a/Include/internal/pycore_semaphore.h
++++ b/Include/internal/pycore_semaphore.h
+@@ -23,6 +23,7 @@
+ #endif
+ 
+ #if (defined(_POSIX_SEMAPHORES) && (_POSIX_SEMAPHORES+0) != -1 && \
++        !defined(HAVE_BROKEN_POSIX_SEMAPHORES) && \
+         defined(HAVE_SEM_TIMEDWAIT))
+ #   define _Py_USE_SEMAPHORES
+ #   include <semaphore.h>
+--- a/Python/parking_lot.c
++++ b/Python/parking_lot.c
+@@ -191,8 +191,10 @@
+         res = Py_PARK_OK;
+     }
+ #else
+-    pthread_mutex_lock(&sema->mutex);
+-    int err = 0;
++    int err = pthread_mutex_lock(&sema->mutex);
++    if (err) {
++        _Py_FatalErrorFormat(__func__, "unexpected error from mutex lock: %d", err);
++    }
+     if (sema->counter == 0) {
+         if (timeout >= 0) {
+             struct timespec ts;
+@@ -212,17 +214,24 @@
+             err = pthread_cond_wait(&sema->cond, &sema->mutex);
+         }
+     }
++    if (err != 0 && err != ETIMEDOUT && err != EINTR) {
++        _Py_FatalErrorFormat(__func__,
++            "unexpected error from condition variable: %d", err);
++    }
+     if (sema->counter > 0) {
+         sema->counter--;
+         res = Py_PARK_OK;
+     }
+-    else if (err) {
++    else if (err == ETIMEDOUT) {
+         res = Py_PARK_TIMEOUT;
+     }
+     else {
+         res = Py_PARK_INTR;
+     }
+-    pthread_mutex_unlock(&sema->mutex);
++    err = pthread_mutex_unlock(&sema->mutex);
++    if (err) {
++        _Py_FatalErrorFormat(__func__, "unexpected error from mutex unlock: %d", err);
++    }
+ #endif
+     return res;
+ }
