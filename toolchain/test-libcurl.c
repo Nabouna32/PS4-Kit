@@ -24,14 +24,20 @@ int main(void)
         CURL_VERSION_ZSTD|CURL_VERSION_IDN|CURL_VERSION_IPV6|CURL_VERSION_LIBZ;
     if (curl_global_init(CURL_GLOBAL_DEFAULT)!=CURLE_OK) return 1;
     const curl_version_info_data *v=curl_version_info(CURLVERSION_NOW);
-    CHECK(v && !strcmp(v->version,"8.24.0") && v->version_num==LIBCURL_VERSION_NUM);
+    CHECK(v && !strcmp(v->version,LIBCURL_VERSION) && v->version_num==LIBCURL_VERSION_NUM);
     CHECK(v->ssl_version && strstr(v->ssl_version,"OpenSSL/3.5.10"));
     CHECK(v->brotli_version && !strcmp(v->brotli_version,"brotli/1.2.1"));
     CHECK(v->nghttp2_version && !strcmp(v->nghttp2_version,"1.72.0"));
     CHECK(v->zstd_version && !strcmp(v->zstd_version,"zstd/1.6.0"));
     CHECK(v->libidn && !strcmp(v->libidn,"2.3.8"));
     CHECK(protocol(v,"http") && protocol(v,"https") && protocol(v,"ftp") && protocol(v,"ftps"));
+#if LIBCURL_VERSION_NUM == 0x081600
+    CHECK(protocol(v,"smb") && protocol(v,"smbs") && (v->features & CURL_VERSION_NTLM));
+#elif LIBCURL_VERSION_NUM == 0x081800
     CHECK(!protocol(v,"smb") && !protocol(v,"smbs"));
+#else
+#error Unqualified curl version
+#endif
     CHECK((v->features & features)==features);
     CHECK(setlocale(LC_CTYPE,"C.UTF-8")!=NULL);
     url=curl_url();
@@ -51,6 +57,6 @@ done:
     if (host) curl_free(host);
     if (url) curl_url_cleanup(url);
     curl_global_cleanup();
-    if (!rc) puts("curl 8.24.0 : fournisseurs, protocoles, IDNA et multi/wakeup sans connexion");
+    if (!rc) puts("curl " LIBCURL_VERSION " : fournisseurs, protocoles, IDNA et multi/wakeup sans connexion");
     return rc;
 }
