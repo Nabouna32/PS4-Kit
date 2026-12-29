@@ -9,7 +9,7 @@ La sortie `#599 BEGIN` identifie le build. Sur Orbis, les mêmes lignes sont éc
 codes de retour et errno ; les deux extrémités sont vérifiées séparément.
 `#599 END` distingue les trois résultats. Un retour 0 de pipe2 sans les
 deux indicateurs vérifiés n'est pas un succès. La sonde n'effectue ni
-lecture ni écriture bloquante.
+lecture ni écriture bloquante. Sur Orbis uniquement, les tests complémentaires comparent les résultats POSIX et les codes bruts de `sceKernelFcntl` GETFD/SETFD sur un pipe, le fichier de diagnostic et un socket neuf non connecté. Aucun appel réseau distant, aucune substitution implicite.
 
 Le fournisseur cURL et ses dépendances sont les préfixes attestés du Kit
 (voir [contrat réseau](../../docs/network-contract.md)). La sonde est
