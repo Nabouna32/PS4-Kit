@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 7 ] || { echo "Usage : $0 MODE SDK ARCHIVE OUT JPEG LCMS2 ZLIB" >&2; exit 2; }
 mode=$1 sdk=$(realpath -e "$2") archive=$(realpath -e "$3") out=$4 jpeg=$(realpath -e "$5") lcms=$(realpath -e "$6") zlib=$(realpath -e "$7")
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -20,10 +22,10 @@ done
 cmp "$out/zlib.identity" "$jpeg/share/libjpeg-turbo-zlib.identity"
 grep -Fx 'version 1.4' "$out/zlib.identity"
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
-export LC_ALL=C AR=llvm-ar-22 RANLIB=llvm-ranlib-22 NM=llvm-nm-22
+export LC_ALL=C AR=llvm-ar-${llvm_major} RANLIB=llvm-ranlib-${llvm_major} NM=llvm-nm-${llvm_major}
 args=()
 case "$mode" in
- host) unset PS4_KIT_MODE; export CC=clang-22 CXX=clang++-22 CFLAGS="-O2 -g"; runtime="-lstdc++";;
+ host) unset PS4_KIT_MODE; export CC=clang-${llvm_major} CXX=clang++-${llvm_major} CFLAGS="-O2 -g"; runtime="-lstdc++";;
  debug|release) export PS4_KIT_MODE="$mode"; test "$zlib" = "$sdk"; "$sdk/bin/ps4-kit-cc" --verify-sdk
    export CC="$sdk/bin/ps4-kit-cc" CXX="$sdk/bin/ps4-kit-c++" CFLAGS="-O0 -g"
    if [ "$mode" = release ]; then export CFLAGS="-O2 -DNDEBUG"; fi
@@ -52,10 +54,10 @@ prefix="$out/prefix"
 mkdir -p "$prefix/lib/pkgconfig" "$prefix/lib/cmake/libraw" "$prefix/include/libraw" "$prefix/share/licenses"
 cp lib/.libs/libraw_r.a "$prefix/lib/"
 cp "$src"/libraw/*.h "$prefix/include/libraw/"
-if [ "$mode" = release ]; then llvm-strip-22 --strip-debug "$prefix/lib/libraw_r.a"; fi
-llvm-ranlib-22 "$prefix/lib/libraw_r.a"
-llvm-nm-22 --defined-only --extern-only "$prefix/lib/libraw_r.a" >"$out/defined"
-llvm-nm-22 --undefined-only "$prefix/lib/libraw_r.a" >"$out/undefined"
+if [ "$mode" = release ]; then llvm-strip-${llvm_major} --strip-debug "$prefix/lib/libraw_r.a"; fi
+llvm-ranlib-${llvm_major} "$prefix/lib/libraw_r.a"
+llvm-nm-${llvm_major} --defined-only --extern-only "$prefix/lib/libraw_r.a" >"$out/defined"
+llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libraw_r.a" >"$out/undefined"
 for symbol in libraw_init libraw_open_buffer libraw_unpack libraw_dcraw_process libraw_dcraw_make_mem_image libraw_close; do grep -E " [Tt] $symbol$" "$out/defined"; done
 for symbol in jpeg_mem_src cmsCreateTransform uncompress; do grep -E " U $symbol$" "$out/undefined"; done
 if grep -E ' [Tt] (jpeg_mem_src|cmsCreateTransform|uncompress)$' "$out/defined"; then exit 1; fi
