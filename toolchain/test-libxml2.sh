@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 4 ] || [ "$#" = 5 ]; } || { echo "Usage : $0 MODE SDK PREFIX CREATE_FSELF [HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$3 fself=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/libxml2-profile"
 (cd "$prefix"; sha256sum --quiet -c share/libxml2-artifacts.sha256)
 # Ne pas confondre chemins de débogage avec chemins runtime de catalogue.
-if llvm-strings-22 "$prefix/lib/libxml2.a" | grep -E 'file://[^ ]*/(xml|sgml)/catalog|/etc/(xml|sgml)/catalog'; then
+if llvm-strings-${llvm_major} "$prefix/lib/libxml2.a" | grep -E 'file://[^ ]*/(xml|sgml)/catalog|/etc/(xml|sgml)/catalog'; then
     echo "Catalogue implicite détecté" >&2; exit 1
 fi
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
@@ -23,8 +25,8 @@ fi
 zliblib="$zlib/lib/libz.a"; zlibinc="$zlib/include"; zlibpc="$zlib/lib/pkgconfig"
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    cc=clang-22; cxx=clang++-22
-    args=(-DCMAKE_C_COMPILER=clang-22)
+    cc=clang-${llvm_major}; cxx=clang++-${llvm_major}
+    args=(-DCMAKE_C_COMPILER=clang-${llvm_major})
 else
     case "$mode" in debug|release) ;; *) exit 2;; esac
     export PS4_KIT_MODE="$mode"

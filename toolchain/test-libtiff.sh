@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 9 ] || [ "$#" = 11 ]; } || { echo "Usage : $0 MODE SDK PREFIX ZLIB XZ ZSTD JPEG WEBP CREATE_FSELF [LERC LIBDEFLATE]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") zlib=$(realpath -e "$4") xz=$(realpath -e "$5") zstd=$(realpath -e "$6") jpeg=$(realpath -e "$7") webp=$(realpath -e "$8") fself=$9
 extra=(); compile_rich=(); link_rich=(); cmake_rich=(); profile=core
@@ -26,7 +28,7 @@ done
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 case "$mode" in
- host) unset PS4_KIT_MODE; cc=clang-22; cxx=clang++-22; args=(-DCMAKE_C_COMPILER=clang-22 -DCMAKE_CXX_COMPILER=clang++-22);;
+ host) unset PS4_KIT_MODE; cc=clang-${llvm_major}; cxx=clang++-${llvm_major}; args=(-DCMAKE_C_COMPILER=clang-${llvm_major} -DCMAKE_CXX_COMPILER=clang++-${llvm_major});;
  debug|release) export PS4_KIT_MODE="$mode"; cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}");;
  *) exit 2;;
 esac
