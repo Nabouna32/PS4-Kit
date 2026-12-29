@@ -1,6 +1,6 @@
 # Admission disque du Kit et des consommateurs
 
-> Version 0.6 | 2026-12-29 14:06 (Europe/Paris)
+> Version 0.7 | 2026-12-29 18:43 (Europe/Paris)
 
 ## Périmètre
 
@@ -16,6 +16,8 @@ Le pic est la taille apparente du sysroot (liens comptés séparément).
 La marge initiale de 5 Go couvre notamment les blocs et métadonnées.
 Cette estimation doit encore être calibrée. Aucune réservation système
 ne protège contre un autre programme ignorant le protocole.
+
+Le suivi du journal actif est désormais immédiat : lecture des blocs disponibles et flush à chaque bloc, sans attendre 64 Kio ni synchronisation disque à chaque ligne (#592).
 
 ## 📏 Budgets du Kit
 
