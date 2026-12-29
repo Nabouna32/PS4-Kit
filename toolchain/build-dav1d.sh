@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 4 ] || { echo "Usage : $0 MODE SDK ARCHIVE OUTPUT" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 out=$4
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
@@ -22,7 +24,7 @@ printf '%s  %s\n' dd92c3c2247c5651606fc23a5e2d6a1ebc5ace9a3e49cbde0e12f05ad1cb1e
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    export CC=clang-22 CXX=clang++-22
+    export CC=clang-${llvm_major} CXX=clang++-${llvm_major}
     build_type=release
 else
     # Le triplet FreeBSD ne change pas le typedef cpu_set_t de la libc Kit.
@@ -32,8 +34,8 @@ else
     cat > "$out/cross.ini" <<EOF
 [binaries]
 c = '$sdk/bin/ps4-kit-cc'
-ar = 'llvm-ar-22'
-strip = 'llvm-strip-22'
+ar = 'llvm-ar-${llvm_major}'
+strip = 'llvm-strip-${llvm_major}'
 pkg-config = '$sdk/bin/ps4-kit-pkg-config'
 [properties]
 needs_exe_wrapper = true
@@ -55,7 +57,7 @@ test -s "$prefix/lib/libdav1d.a"
 test -s "$prefix/include/dav1d/dav1d.h"
 grep -Fx '#define HAVE_ASM 1' "$out/build/config.h"
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
-llvm-nm-22 --defined-only "$prefix/lib/libdav1d.a" > "$out/defined.txt"
+llvm-nm-${llvm_major} --defined-only "$prefix/lib/libdav1d.a" > "$out/defined.txt"
 for symbol in dav1d_open dav1d_send_data dav1d_get_picture dav1d_set_cpu_flags_mask dav1d_get_cpu_flags_x86; do
     grep -E " T $symbol$" "$out/defined.txt"
 done

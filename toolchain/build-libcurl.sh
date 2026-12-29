@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 9 ] || [ "$#" = 10 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE OPENSSL ZSTD BROTLI NGHTTP2 IDNA OUTPUT [HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 openssl=$4 zstd=$5 brotli=$6 nghttp2=$7 idna=$8 out=$9
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
@@ -38,7 +40,7 @@ patch --fuzz=0 -p1 -d "$source" < "$toolchain/curl-8.24.0-fd.patch"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    export CC=clang-22 CXX=clang++-22
+    export CC=clang-${llvm_major} CXX=clang++-${llvm_major}
     build_type=Release
     args+=("-DZLIB_ROOT=$zlib")
 else

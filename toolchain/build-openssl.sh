@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 if [ "$#" != 5 ] && [ "$#" != 6 ]; then
     echo "Usage: $0 MODE SDK ARCHIVE OUTPUT RUNTIME_PREFIX [HOST_ZLIB_PREFIX]" >&2
     exit 2
@@ -34,7 +36,7 @@ source="$out/openssl-3.5.10"
 prefix="$out/prefix"
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    export CC=clang-22
+    export CC=clang-${llvm_major}
     target=linux-x86_64
     flags=--release
     test -s "$zlib/lib/libz.a"
@@ -54,7 +56,7 @@ EOF
     "$CC" -D_GNU_SOURCE -Werror=incompatible-pointer-types -c "$out/strerror.c" -o "$out/strerror.o"
     patch -d "$source" -p1 < "$toolchain/openssl-3.5.10-orbis-strerror.patch"
 fi
-export AR=llvm-ar-22 RANLIB=llvm-ranlib-22 NM=llvm-nm-22
+export AR=llvm-ar-${llvm_major} RANLIB=llvm-ranlib-${llvm_major} NM=llvm-nm-${llvm_major}
 (
     cd "$out/build"
     perl "$source/Configure" "$target" "$flags" --prefix="$runtime" --openssldir="$runtime" --libdir=lib \
