@@ -23,7 +23,7 @@ La commande vérifie la fin de vie des objets de thread et les informations d’
 
 L’aide des deux modes est accessible avec `./ps4-kit check --help`.
 
-Avec un export LLVM 22 déjà préparé :
+Avec un export PS4 Kit qualifié déjà préparé :
 
 ```bash
 ./ps4-kit check /chemin/vers/export
@@ -36,7 +36,7 @@ contrôle aussi la compilation et le lien d’un consommateur de l’export.
 
 ## 🎛️ Modes de compilation
 
-Un seul export LLVM 22 et une ABI commune pour toutes les applications. Recompiler le projet dans un dossier neuf par mode. Garder le même choix pour chaque compilation C/C++ et la liaison.
+Un seul export PS4 Kit et une ABI commune pour toutes les applications. Recompiler le projet dans un dossier neuf par mode. Garder le même choix pour chaque compilation C/C++ et la liaison.
 
 | Mode | Usage | Effet |
 |---|---|---|
@@ -59,7 +59,7 @@ Dans le code, utiliser `PS4_KIT_TRACE("message")` et `PS4_KIT_DEBUG_ONLY(mesurer
 
 Pour décoder de la vidéo AVC, voir [Videodec2 et la copie NV12](docs/videodec2.md).
 
-Le SDK utilise LLVM 22.1.2 pour toutes les applications. Choisis ensuite les fonctions graphiques nécessaires.
+Le SDK utilise le LLVM verrouillé (23.1.8 pour le nouvel export candidat). Choisis ensuite les fonctions graphiques nécessaires.
 
 [Premier exécutable](docs/profil-llvm22.md) · [Produire un SDK et migrer](docs/sdk-llvm22.md) · [Intégrer un port](docs/integration.md)
 

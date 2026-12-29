@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.89 | Dernière mise à jour : 2026-12-29 14:49 (Europe/Paris)
+> Version : 1.90 | Dernière mise à jour : 2026-12-29 17:16 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -11,7 +11,7 @@ Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant
 - Les deux archives officielles LLVM 23.1.8 (sources et hôte Linux x64) sont verrouillées et vérifiées. `toolchain/install-llvm-host.py` installe uniquement les outils nécessaires, leurs ressources Clang et informations partagées, sous garde disque ; environ 870 Mio sur le poste, sans sudo.
 - Le runtime candidat libc++, libc++abi et libunwind compile avec le wchar_t 16 bits. 82 objets ELF Orbis vérifiés, liaison C++ (chrono, exceptions, TLS, filesystem) réussie, unwind hôte validé, aucun autolink librt. Les identités exactes sont dans le [verrou de qualification](../toolchain/orbis-clock-runtime.lock.json), pas dans une copie de l'ancien résultat LLVM 22.
 - Le nouveau Kit exporte la version LLVM depuis son verrou ; CMake et le pilote SDK la vérifient. Kodi conserve la norme C++20 de son upstream ; C++23/26 sont des modes distincts du compilateur et ne doivent pas être imposés au produit.
-- Reste : Mesa et dépendances, export SDK complet, validation Kodi et promotion atomique. Après consommation qualifiée et vérification des autres utilisateurs éventuels, retirer LLVM 22 et les anciens préfixes devenus inutiles. Aucun test console ni publication à ce stade.
+- Mesa native 26.0.8 qualifiée (44 scénarios hôte), zlib 1.4 reconstruite et export candidat vérifié (2938 fichiers, 19 archives Mesa, 121 Mio). Les contrôles ABI C/C++ et de sélection du compilateur passent. Reste : validation consommateur Kodi et promotion atomique. Après consommation qualifiée et vérification des autres utilisateurs éventuels, retirer LLVM 22 et les anciens préfixes devenus inutiles. Aucun test console ni publication à ce stade.
 
 ## 🔁 Promotion vers le SDK unique
 
@@ -125,13 +125,13 @@ L'attestation additive établit l'identité des interfaces et archives antérieu
 
 ## 📦 Interfaces OpenOrbis
 
-L’export reprend les 422 bibliothèques de liaison de lib/*.so de l’archive OpenOrbis 0.5.4 verrouillée. Une collision avec une entrée du runtime exige des octets identiques. Chaque fichier est contrôlé par le manifeste. La présence d’une interface autorise la liaison, sans garantir les signatures, les droits ou la disponibilité sur console. Les archives statiques et objets de démarrage relèvent du runtime LLVM 22 et de contrôles distincts.
+L’export reprend les 422 bibliothèques de liaison de lib/*.so de l’archive OpenOrbis 0.5.4 verrouillée. Une collision avec une entrée du runtime exige des octets identiques. Chaque fichier est contrôlé par le manifeste. La présence d’une interface autorise la liaison, sans garantir les signatures, les droits ou la disponibilité sur console. Les archives statiques et objets de démarrage relèvent du runtime LLVM verrouillé et de contrôles distincts.
 
 [Compiler une application](profil-llvm22.md) · [Préparer Mesa](mesa-offscreen.md) · [VideoOut](mesa-native.md)
 
 ## 🔤 Limites du type wchar_t Orbis
 
-L'ABI LLVM 22 conserve `-fshort-wchar` (16 bits non signé). Les deux en-têtes OpenOrbis 0.5.4 verrouillés `stdint.h` et `wchar.h` sont adaptés dans les copies publiques `include/` et `libc-overlay/`, selon les limites du compilateur : WCHAR_MAX=65535 et WCHAR_MIN=0. L'ancien SDK 5b55519 annonçait 4294967295. `wint_t`, WINT_MAX et WEOF restent distincts et inchangés. Aucun changement de type, d'archive ni de recette du runtime qualifié.
+L'ABI du Kit conserve `-fshort-wchar` (16 bits non signé). Les deux en-têtes OpenOrbis 0.5.4 verrouillés `stdint.h` et `wchar.h` sont adaptés dans les copies publiques `include/` et `libc-overlay/`, selon les limites du compilateur : WCHAR_MAX=65535 et WCHAR_MIN=0. L'ancien SDK 5b55519 annonçait 4294967295. `wint_t`, WINT_MAX et WEOF restent distincts et inchangés. Aucun changement de type, d'archive ni de recette du runtime qualifié.
 
 Le [témoin](../toolchain/test-sdk-wchar-limits.py) via `python3 -B toolchain/test-sdk-wchar-limits.py "$SDK"` vérifie les ordres d'inclusion et chemins publics, C/C++ Debug/Release, numérique et largeur UTF16. L'audit runtime libc++/libc++abi/libunwind et Mesa n'identifie aucun usage fonctionnel des macros ; les sources verrouillées de préparation restent identiques. Les anciens exports sont conservés sans retag. Les consommateurs doivent requalifier le nouvel export, notamment les branches de préprocesseur Unicode. Aucun test console.
 
@@ -154,7 +154,7 @@ Pour migrer, générer un export séparé, vérifier son manifeste et recompiler
 
 ## Entrées
 
-Le [verrou du runtime](../toolchain/orbis-runtime.lock) identifie les archives LLVM 22.1.2
+Le [verrou du runtime](../toolchain/orbis-runtime.lock) identifie les archives LLVM verrouillées
 et OpenOrbis 0.5.4. Utiliser des chemins absolus et des sorties neuves.
 Le kit conserve les licences des composants tiers.
 
@@ -165,13 +165,13 @@ Le kit conserve les licences des composants tiers.
 ```
 
 La commande `build-runtime` choisit le contrat de métadonnées des fichiers
-d’Orbis pour LLVM 22, sans option graphique. Réutiliser un runtime déjà
+d’Orbis pour le LLVM verrouillé, sans option graphique. Réutiliser un runtime déjà
 compatible pour les itérations. Si le dossier provient d’une ancienne
 disposition, préparer un nouveau chemin ; ne pas mélanger ses archives.
 
 ## 🔄 Migrer une application
 
-PS4 Kit conserve un seul contrat de compilation. LLVM 22.1.2 utilise un `wchar_t` de 16 bits. Le champ `st_size` de `struct stat` commence à l’octet 72. [A05](https://github.com/Nabouna32/PS4-Kit/issues/168) a confirmé la taille d’un fichier par `stat`, `fstat` et la position de fin sur PS4.
+PS4 Kit conserve un seul contrat de compilation. LLVM 23.1.8 utilise un `wchar_t` de 16 bits. Le champ `st_size` de `struct stat` commence à l’octet 72. [A05](https://github.com/Nabouna32/PS4-Kit/issues/168) a confirmé la taille d’un fichier par `stat`, `fstat` et la position de fin sur PS4.
 
 1. Préparer un export dans une sortie neuve. Conserver les anciens artefacts isolés pour pouvoir revenir à leur révision.
 2. Retirer les sélections de LLVM 21. Recompiler les dépendances du port et retirer les anciennes surcharges de liaison `PS4_CRT1`, `PS4_APP_LDFLAGS`, `PS4_APP_LDFLAGS_END`, `PS4_RT_LIB` et `PS4_LINK_SCRIPT` avant de passer au pilote commun.
@@ -224,13 +224,13 @@ pas une preuve d’exécution sur console.
 
 ## Manipuler des plans NV12 linéaires
 
-L’export LLVM 22 contient les [en-têtes NV12](nv12.md) pour mesurer et
+L’export du Kit contient les [en-têtes NV12](nv12.md) pour mesurer et
 copier des plans déjà accessibles au CPU. Ils ne nécessitent aucune API
 graphique supplémentaire et ne chargent aucun décodeur.
 
 ## Compiler avec Autoconf
 
-L’export LLVM 22 fournit `ps4-kit-cc` et `ps4-kit-c++` pour les
+L’export du Kit fournit `ps4-kit-cc` et `ps4-kit-c++` pour les
 consommateurs qui ne passent pas par le fichier CMake. Les deux commandes
 utilisent les en-têtes et le runtime de leur propre SDK, avec
 `wchar_t` de 16 bits. CMake conserve le même profil. Les deux points d’entrée acceptent un lien
@@ -284,7 +284,7 @@ La compilation isolée ne démontre ni présence de bibliothèque ni droit d’a
 
 L’export local inclut les en-têtes SDL2 2.0.9, SDL2_image, FreeType 2.5.1 et stb, ainsi que les trois archives SDL. Les déclarations FreeType de cette distribution passent par `proto-include.h` et la liaison par `-lSceFreeType`. Voir le [test C et C++](../toolchain/test-openorbis-media.c) et les options de [liaison](../toolchain/check-runtime.sh). La compilation ne qualifie ni l’affichage ni les décodeurs sur console. Vérifier les licences et la sécurité des versions avant toute redistribution.
 
-Les archives crypt, resolv, rt, util et xnet sont vides en amont. Elles permettent les options de liaison historiques sans fournir de nouveau symbole. Conserver le démarrage, libc++ et les objets LLVM 22 du Kit. Ne pas injecter les anciens en-têtes C++ et libc++experimental dans ce runtime. Les exécutables hôtes, modèles et données de tests amont restent dans l’archive source.
+Les archives crypt, resolv, rt, util et xnet sont vides en amont. Elles permettent les options de liaison historiques sans fournir de nouveau symbole. Conserver le démarrage, libc++ et les objets du runtime LLVM du Kit. Ne pas injecter les anciens en-têtes C++ et libc++experimental dans ce runtime. Les exécutables hôtes, modèles et données de tests amont restent dans l’archive source.
 
 ### 🔍 Inventaire de la distribution
 
@@ -316,7 +316,7 @@ Les deux normes passent par la même chaîne LLVM. Les tests exécutent le conso
 
 ## 🧪 Vérifier chaque bibliothèque de liaison
 
-Avec LLVM 22.1.2, GNU readelf et create-fself (révision f2da6229684ce320f673c06fceac9c218f621788) dans le PATH, lancer depuis la racine du dépôt les commandes suivantes.
+Avec le LLVM verrouillé, GNU readelf et create-fself (révision f2da6229684ce320f673c06fceac9c218f621788) dans le PATH, lancer depuis la racine du dépôt les commandes suivantes.
 
 ```bash
 ./ps4-kit check-interfaces "$SDK" --jobs 4 > interfaces.tsv
