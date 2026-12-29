@@ -8,11 +8,14 @@
 #include <stdarg.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include <sys/socket.h>
+#include <stdint.h>
 #include <curl/curl.h>
 #include "ps4-kit/fd.h"
 
 #ifdef __ORBIS__
 extern int sceKernelDebugOutText(int, const char *);
+extern int32_t sceKernelFcntl(int32_t, int32_t, ...);
 static FILE *log_file;
 static int log_failed;
 #endif
@@ -49,6 +52,22 @@ static int fd_control(int fd, int command, int argument)
     return rc;
 }
 
+#ifdef __ORBIS__
+static void check_native(const char *kind, int fd)
+{
+    report("#599 NATIVE kind=%s\n", kind);
+    fd_control(fd, F_GETFD, 0);
+    int32_t kernel_get = sceKernelFcntl(fd, F_GETFD, 0);
+    report("#599 sceKernelFcntl GETFD=0x%08x\n", (unsigned)kernel_get);
+    fd_control(fd, F_SETFD, FD_CLOEXEC);
+    fd_control(fd, F_GETFD, 0);
+    int32_t kernel_set = sceKernelFcntl(fd, F_SETFD, FD_CLOEXEC);
+    int32_t kernel_after = sceKernelFcntl(fd, F_GETFD, 0);
+    report("#599 sceKernelFcntl SETFD=0x%08x GETFD_after=0x%08x\n",
+           (unsigned)kernel_set, (unsigned)kernel_after);
+}
+#endif
+
 static int check_pair(int atomic)
 {
     int fds[2] = {-1,-1};
@@ -76,6 +95,9 @@ static int check_pair(int atomic)
             if(fd_rc || nb_rc) bad = 1;
         }
     }
+#ifdef __ORBIS__
+    if(!atomic) check_native("pipe", fds[0]);
+#endif
     // Ne jamais lire ou écrire sur un pipe dont le contrat n'est pas prouvé.
     for(int i=0;i<2;++i) {
         errno=0;
@@ -132,6 +154,19 @@ int main(void)
     if(LIBCURL_VERSION_NUM!=0x081600) return 2;
     int checked=check_pair(0);
     int atomic=check_pair(1);
+#ifdef __ORBIS__
+    if(log_file) check_native("file", fileno(log_file));
+    errno=0;
+    int sock=socket(AF_INET, SOCK_STREAM, 0);
+    int sock_error=errno;
+    report("#599 socket result=%d errno=%d\n",sock>=0,sock_error);
+    if(sock>=0) {
+        check_native("socket",sock);
+        errno=0;
+        int closed=close(sock);
+        report("#599 socket close=%d errno=%d\n",closed,closed?errno:0);
+    }
+#endif
     int curl=check_curl();
     report("#599 END checked_pipe=%d pipe2=%d curl=%d\n",checked,atomic,curl);
 #ifdef __ORBIS__
