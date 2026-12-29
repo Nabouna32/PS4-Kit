@@ -142,6 +142,7 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
                     link.prepare.tree_digest(work / "host-inputs" / name / relative),
                     f"Extracted host inputs differ: {name}")
     for key, command in (("clang", [f"clang-{link.runtime.LLVM_MAJOR}", "--version"]),
+                         ("lld", [f"ld.lld-{link.runtime.LLVM_MAJOR}", "--version"]),
                          ("meson", ["meson", "--version"]),
                          ("ninja", ["ninja", "--version"]),
                          ("glslang", ["glslangValidator", "--version"]),
@@ -166,7 +167,7 @@ def build(work, runtime, c_inputs, jobs):
                       ("KIT", KIT), ("C_INPUTS", c_inputs)):
         require(not any(c in str(path) for c in ("'", "\\", "\n")), "Unsupported path")
         cross = cross.replace("@" + key + "@", str(path))
-    for key, name in (("CC", "clang"), ("CXX", "clang++"), ("AR", "llvm-ar"), ("STRIP", "llvm-strip")):
+    for key, name in (("CC", "clang"), ("CXX", "clang++"), ("AR", "llvm-ar"), ("STRIP", "llvm-strip"), ("LD", "ld.lld")):
         executable = shutil.which(f"{name}-{link.runtime.LLVM_MAJOR}")
         require(executable and os.path.isabs(executable), f"Missing LLVM tool: {name}")
         require(not any(c in executable for c in ("'", "\\", "\n")), "Unsupported tool path")

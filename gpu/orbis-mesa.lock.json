@@ -150,7 +150,8 @@
     "ninja": "1.13.2",
     "glslang": "Glslang Version: 11:16.2.0",
     "cmake": "cmake version 4.5.1",
-    "python": "Python 3.14.4"
+    "python": "Python 3.14.4",
+    "lld": "LLD 23.1.8 (https://github.com/llvm/llvm-project 8bd1f7f0e77138b8a5a310dd1d74e74510aa32a3) (compatible with GNU linkers)"
   },
   "options": [
     "-Dps4-orbis-offscreen=true",

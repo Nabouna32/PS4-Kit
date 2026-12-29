@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "offscreen_lock_sha256": "3af413def9c9e468e09ac9290654299c2808c4cbdd41a4b90cd631d999d45c50",
+  "offscreen_lock_sha256": "ab8767274154d4350f9a32a422a08a8377b8122f3388917f8ef2dd3e34d52b51",
   "base_tree": "2ffe8a0659c9aa182e502127e7e33c8a16c9992d",
   "patched_tree": "06a591d2fa9bed376c738d8455a70dab1b903e71",
   "reference_commit": "a2836980408bad785a2c06ccb76596f694ba1b48",
