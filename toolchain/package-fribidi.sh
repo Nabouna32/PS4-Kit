@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 2 ] || { echo "Usage : $0 MODE BUILD_OUTPUT" >&2; exit 2; }
 mode=$1 out=$(realpath -e "$2") prefix=$2/prefix
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -19,7 +21,7 @@ for generated in fribidi-unicode-version.h bidi-type.tab.i joining-type.tab.i ar
     test ! -f "$out/fribidi-1.0.18/lib/$generated"
 done
 grep -Fx '#define FRIBIDI_UNICODE_VERSION "18.0.0"' "$prefix/include/fribidi/fribidi-unicode-version.h"
-llvm-strings-22 "$prefix/lib/libfribidi.a" > "$out/archive-strings.txt"
+llvm-strings-${llvm_major} "$prefix/lib/libfribidi.a" > "$out/archive-strings.txt"
 grep -Fx '18.0.0' "$out/archive-strings.txt"
 if grep -Fx '14.0.0' "$out/archive-strings.txt"; then exit 1; fi
 (

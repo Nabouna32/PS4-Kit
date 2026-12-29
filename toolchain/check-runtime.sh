@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 cd "$(dirname "$0")/.."
 if (( $# > 1 )); then echo 'Usage: check-runtime.sh [SDK]' >&2; exit 2; fi
 for action in prepare inputs mesa export verify runtime; do ./ps4-kit "$action" --help >/dev/null; done
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 for lang in c c++; do
-    compiler="${HOST_CC:-clang-22}"
+    compiler="${HOST_CC:-clang-${llvm_major}}"
     standard=c11
-    if [[ $lang == c++ ]]; then compiler="${HOST_CXX:-clang++-22}"; standard=c++17; fi
+    if [[ $lang == c++ ]]; then compiler="${HOST_CXX:-clang++-${llvm_major}}"; standard=c++17; fi
     for api in pixels pcm; do
         "$compiler" -x "$lang" -std="$standard" -Wall -Wextra -Werror -Iruntime \
             -fsanitize=address,undefined -fno-sanitize-recover=all "toolchain/test-$api.c" -o "$tmp/$api"
@@ -17,49 +19,49 @@ for lang in c c++; do
         echo "PASS $api $lang"
     done
 done
-python3 -B toolchain/test-thread-dtors.py --host-cc "${HOST_CC:-clang-22}"
-"${HOST_CXX:-clang++-22}" -std=c++20 -Wall -Wextra -Werror \
+python3 -B toolchain/test-thread-dtors.py --host-cc "${HOST_CC:-clang-${llvm_major}}"
+"${HOST_CXX:-clang++-${llvm_major}}" -std=c++20 -Wall -Wextra -Werror \
     runtime/ps4_statvfs.cpp toolchain/test-statvfs.cpp -o "$tmp/statvfs"
 mkfifo "$tmp/statvfs-fifo"
 timeout 10 "$tmp/statvfs" "$tmp/statvfs-fifo"
 echo "PASS statvfs (dont tube nommé sans écrivain)"
-"${HOST_CC:-clang-22}" -std=c11 -Wall -Wextra -Werror -Iruntime toolchain/test-videodec2.c -o "$tmp/vd2"
+"${HOST_CC:-clang-${llvm_major}}" -std=c11 -Wall -Wextra -Werror -Iruntime toolchain/test-videodec2.c -o "$tmp/vd2"
 "$tmp/vd2"
 echo "PASS Videodec2 NV12 1080p, 1088 lignes et pas de 2048"
-"${HOST_CC:-clang-22}" -std=c11 -Wall -Wextra -Werror -Iruntime toolchain/test-capabilities.c -o "$tmp/caps"
+"${HOST_CC:-clang-${llvm_major}}" -std=c11 -Wall -Wextra -Werror -Iruntime toolchain/test-capabilities.c -o "$tmp/caps"
 "$tmp/caps"
-"${HOST_CC:-clang-22}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
+"${HOST_CC:-clang-${llvm_major}}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
     -fno-sanitize-recover=all toolchain/test-mdns.c -o "$tmp/mdns"
 timeout 10 "$tmp/mdns"
 echo "PASS mDNS ponctuel et UDP unicast en boucle locale"
-"${HOST_CC:-clang-22}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
+"${HOST_CC:-clang-${llvm_major}}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
     -fno-sanitize-recover=all toolchain/test-keyboard.c -o "$tmp/keyboard"
 "$tmp/keyboard"
 echo "PASS clavier simulé, perte de focus et reconnexion"
-"${HOST_CC:-clang-22}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
+"${HOST_CC:-clang-${llvm_major}}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
     -fno-sanitize-recover=all toolchain/test-lifecycle.c -o "$tmp/lifecycle"
 timeout 10 "$tmp/lifecycle"
 echo "PASS lifecycle"
-"${HOST_CC:-clang-22}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
+"${HOST_CC:-clang-${llvm_major}}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
     -fno-sanitize-recover=all toolchain/test-audio.c -o "$tmp/audio"
 timeout 10 "$tmp/audio"
 echo "PASS audio"
-"${HOST_CC:-clang-22}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
+"${HOST_CC:-clang-${llvm_major}}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
     -fno-sanitize-recover=all toolchain/test-volumes.c -o "$tmp/volumes"
 mkdir "$tmp/clé"
 timeout 10 "$tmp/volumes" "$tmp/clé"
 echo "PASS volumes"
 bash toolchain/test-fd-contract.sh "$@"
-"${HOST_CXX:-clang++-22}" -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all gpu/test-display.cpp -o "$tmp/display"
+"${HOST_CXX:-clang++-${llvm_major}}" -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all gpu/test-display.cpp -o "$tmp/display"
 "$tmp/display"
-"${HOST_CC:-clang-22}" -Iruntime -std=c11 -O1 -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-audio-mix.c -o "$tmp/mix"
+"${HOST_CC:-clang-${llvm_major}}" -Iruntime -std=c11 -O1 -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-audio-mix.c -o "$tmp/mix"
 timeout 15 "$tmp/mix"
 python3 -B toolchain/test-diff-orbis-sdk.py
 python3 -B toolchain/test-openorbis-coverage.py
 python3 -B toolchain/test-network-contract.py
 python3 -B toolchain/test-save-contract.py
 python3 -B toolchain/test-dialog-contract.py
-"${HOST_CC:-clang-22}" -std=c11 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-resource-budget.c -o "$tmp/resources"
+"${HOST_CC:-clang-${llvm_major}}" -std=c11 -Wall -Wextra -Werror -pthread -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-resource-budget.c -o "$tmp/resources"
 timeout 10 "$tmp/resources"
 if (( $# )); then
     PS4_KIT_MODE=debug "$1/bin/ps4-kit-cc" -DKIT_NATIVE toolchain/test-resource-budget.c -o "$tmp/native-resources"
@@ -89,7 +91,7 @@ fi
 printf media >"$tmp/standard-media"
 for standard in c++17 c++20; do
     flags=(-std="$standard" -Wall -Wextra -Werror)
-    "${HOST_CXX:-clang++-22}" "${flags[@]}" -fsanitize=address,undefined \
+    "${HOST_CXX:-clang++-${llvm_major}}" "${flags[@]}" -fsanitize=address,undefined \
         -fno-sanitize-recover=all toolchain/test-standard-cxx.cpp -o "$tmp/standard-host"
     timeout 10 "$tmp/standard-host" "$tmp/standard-media"
     if "$tmp/standard-host" "$tmp/absent"; then

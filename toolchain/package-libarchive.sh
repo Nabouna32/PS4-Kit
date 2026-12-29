@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 8 ] || [ "$#" = 9 ]; } || { echo "Usage : $0 MODE BUILD_OUTPUT ZLIB BZIP2 XZ ZSTD EXPAT OPENSSL [LZ4]" >&2; exit 2; }
 mode=$1 out=$(realpath -e "$2") prefix=$2/prefix; shift 2
 zlib=$1 bz=$2 xz=$3 zstd=$4 expat=$5 ssl=$6
@@ -48,7 +50,7 @@ else
     if grep -E '^#define HAVE_LIBLZ4 ' "$out/build/config.h"; then exit 1; fi
 fi
 # Interdit la fermeture qui contient des symboles de lancement de processus.
-llvm-nm-22 --undefined-only "$prefix/lib/libarchive.a" > "$out/undefined-symbols.txt"
+llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libarchive.a" > "$out/undefined-symbols.txt"
 if grep -E ' U (fork|vfork|waitpid|posix_spawnp|execve|execv|execvp|system|popen)$' "$out/undefined-symbols.txt"; then exit 1; fi
 test -z "$(grep -rlF "$out" "$prefix/lib/pkgconfig" "$prefix/lib/cmake" || true)"
 (
