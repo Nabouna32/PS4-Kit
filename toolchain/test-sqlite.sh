@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 if [ "$#" != 4 ]; then
     echo "Usage: $0 MODE SDK PREFIX CREATE_FSELF" >&2
     exit 2
@@ -41,7 +43,7 @@ with sqlite3.connect(sys.argv[1]) as db:
 print("Base synthétique créée par SQLite", sqlite3.sqlite_version)
 PY
     sha256sum "$out/older.sqlite" > "$out/older.sha256"
-    clang-22 -std=c11 -Wall -Wextra -Werror "${cflags[@]}" "$toolchain/test-sqlite-vfs.c" "${libs[@]}" -o "$out/vfs"
+    clang-${llvm_major} -std=c11 -Wall -Wextra -Werror "${cflags[@]}" "$toolchain/test-sqlite-vfs.c" "${libs[@]}" -o "$out/vfs"
     mkdir "$out/vfs-data"
     timeout 30 "$out/vfs" "$out/vfs-data"
 else
@@ -50,10 +52,10 @@ fi
 for lang in c cpp; do
     if [ "$lang" = c ]; then
         xlang=c; std=c11; driver="$sdk/bin/ps4-kit-cc"
-        [ "$mode" != host ] || driver=clang-22
+        [ "$mode" != host ] || driver=clang-${llvm_major}
     else
         xlang=c++; std=c++20; driver="$sdk/bin/ps4-kit-c++"
-        [ "$mode" != host ] || driver=clang++-22
+        [ "$mode" != host ] || driver=clang++-${llvm_major}
     fi
     name="$out/probe-$mode-$lang"
     "$driver" -std="$std" -x "$xlang" "${cflags[@]}" -c "$toolchain/test-sqlite.c" -o "$name.o"
@@ -63,7 +65,7 @@ for lang in c cpp; do
     if [ "$mode" = host ]; then
         timeout 30 "$name" "$out/$lang.sqlite" "$out/missing/$lang.sqlite" "$out/older.sqlite"
     else
-        llvm-nm-22 --defined-only "$name" > "$name.symbols"
+        llvm-nm-${llvm_major} --defined-only "$name" > "$name.symbols"
         for symbol in sqlite3_open_v2 sqlite3_exec sqlite3_prepare_v2 sqlite3session_changeset; do
             grep -E " T ${symbol}$" "$name.symbols"
         done
@@ -87,7 +89,7 @@ args=()
 if [ "$mode" != host ]; then
     args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
 else
-    args+=("-DCMAKE_C_COMPILER=clang-22")
+    args+=("-DCMAKE_C_COMPILER=clang-${llvm_major}")
 fi
 cmake -S "$out/consumer" -B "$out/build" -G Ninja "${args[@]}" "-DSQLITE_PREFIX=$prefix"
 cmake --build "$out/build"

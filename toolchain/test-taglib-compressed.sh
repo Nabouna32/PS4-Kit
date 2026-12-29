@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 5 ] || { echo "Usage : $0 MODE SDK PREFIX ZLIB CREATE_FSELF" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") zlib=$(realpath -e "$4") fself=$5
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -10,7 +12,7 @@ bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib" | cmp - "$prefix/share/
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 case "$mode" in
- host) unset PS4_KIT_MODE; cxx=clang++-22;;
+ host) unset PS4_KIT_MODE; cxx=clang++-${llvm_major};;
  debug|release) export PS4_KIT_MODE="$mode"; cxx="$sdk/bin/ps4-kit-c++";;
  *) exit 2;;
 esac
