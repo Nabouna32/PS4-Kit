@@ -1,6 +1,6 @@
 # Admission disque du Kit et des consommateurs
 
-> Version 0.5 | 2026-12-29 14:02 (Europe/Paris)
+> Version 0.6 | 2026-12-29 14:06 (Europe/Paris)
 
 ## Périmètre
 
@@ -191,9 +191,10 @@ Sept tests locaux vérifient ces mécanismes sur fixtures, et le
 29/12/2026 le garde réel windows-C (inode 52518) a effectivement
 retiré une réussite de 19 octets sous un quota de 10 et conservé
 un échec de 15 octets avec code 7. Aucun journal historique réel ni
-donnée personnelle supprimé. Branchement des commandes Kodi et Kit,
-entretien périodique des workspaces connus et sauvegarde des preuves
-synthétiques Git restent à livrer.
+donnée personnelle supprimé. Le sample kit-test emploie le gestionnaire
+pour CMake, Ninja et la commande de packaging sous le garde existant ;
+les recettes autonomes, l'entretien périodique des workspaces connus et
+la sauvegarde des preuves synthétiques Git restent à livrer.
 
 ## Vérification et suite
 
