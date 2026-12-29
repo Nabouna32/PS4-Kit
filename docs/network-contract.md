@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.23 | Dernière mise à jour : 2026-12-28 21:22 (Europe/Paris)
+> Version : 1.24 | Dernière mise à jour : 2026-12-29 18:22 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -309,6 +309,8 @@ Sur WSL : H/D/R RC0, C/C++/CMake 3/3 vérification API/version et AMF original, 
 Requalification #414 sur SDK 5b55519/zlib 1.4 et OpenSSL #402 : H/D/R RC0, C/C++/CMake 3/3 AMF/API avec ancre absente refusée avant socket, RTMP/RTMPS loopback handshake/connect+metadata 23 octets exacts et fermeture, six OELF D/R puis six depuis préfixes relocalisés. 17 fichiers D/R ; manifestes D 3e9896ef7772de8b3c898708498c45e3270b21054e9d3f45a6cd4ba21f77a06f et R eecfd4d8cf0d810ab95a2ba7308a21948f191c552803e8b2940f2ba232404580. Aucun changement de fonctionnalité ou de confiance, aucune promotion automatique.
 
 ## 🗃️ MariaDB Connector/C statique 3.4.12 — client SQL
+
+**Qualification LLVM 23.1.8 (#590)** : reconstruction Debug/Release sur le SDK actif d0dc74a (manifeste 5126c8466e5e6f4a20872db1af9e19cb9936f6bbb6ee5bb2a1bb117de8c33884), OpenSSL 3.5.10 actif et zstd 1.6.0 attesté ; tests C/C++/CMake et refus des fermetures divergentes réussis dans les deux modes. Journal synthétique SHA-256 61676b52bfda99e960bcf43e452a88f346fcb0e7070f390e89de0505e5a0bbc2. Le paquet actif cible est `ps4-kit-mariadb/active/<mode>`; aucun nouveau test SQL hôte ni console.
 
 [Fournisseur facultatif générique](../toolchain/build-mariadb.sh) pour les applications qui utilisent une base MariaDB/MySQL distante. [Source officielle 3.4.12](../toolchain/mariadb-connector-c.lock.json), SHA-256 publié exact et signature RSA vérifiée avec la clé `4C470FFFEFC4D3DC59778655CE1A3DD5E3C94F49` du keyserver public (confiance non certifiée localement), licence LGPL et notices des sources à préserver. Respecter les obligations de reliaison en statique et les licences de la fermeture. Aucun serveur, outil, binaire publié ni base utilisateur.
 
