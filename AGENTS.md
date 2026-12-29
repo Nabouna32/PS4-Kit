@@ -1,6 +1,6 @@
 # 🤖 AGENTS.md — Règles de travail de l'agent
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-22 11:18 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-29 10:45 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -163,6 +163,15 @@ Lire ce fichier intégralement. Le socle général est autonome ; la partie spé
 - Maintenir un seul SDK public, PS4 Kit. Utiliser LLVM 22.1.2, wchar_t 16 bits et la disposition Orbis validée par [A05](https://github.com/Nabouna32/PS4-Kit/issues/168). Suivre les [verrous du runtime](toolchain/orbis-runtime.lock) et le [guide de migration](docs/sdk-llvm22.md). Ne jamais mélanger des objets ou caches incompatibles.
 - Choisir les contrôles selon le changement : par exemple `python3 -B toolchain/test-compiler-selection.py "$SDK"`, `python3 -B toolchain/test-thread-dtors.py`, `python3 -B toolchain/test-orbis-runtime.py`, `python3 -B toolchain/test-orbis-link.py` ; vérifier leurs prérequis réels. Pour Mesa, suivre [la qualification hors écran](docs/mesa-offscreen.md) et les commandes/tests versionnés pertinents. Attribuer le test au SHA exact, au profil et aux artefacts. Ne pas imposer un build complet pour un changement purement documentaire.
 - Lire les protections et workflows réellement présents avant chaque fusion. La qualification locale pertinente est la référence ; aucune règle CI propre à un projet consommateur n'est implicitement importée. Aucun test non exécuté ne doit être déclaré réussi.
+
+### 💾 Rétention locale et consommation du SDK
+
+- Réutiliser le seul checkout Kit ; travailler sur sa branche dédiée, fusionner puis synchroniser `main`. Les tags, releases, SHA, recettes et verrous versionnés servent à retrouver les versions historiques. Ne pas conserver une installation ou un préfixe permanent par ancien commit.
+- Maintenir un seul export SDK précompilé actif à un emplacement stable convenu avec les consommateurs. Une promotion doit partir du `main` exact fusionné, construire uniquement ce qui est invalidé, qualifier l'export et son consommateur, puis remplacer l'ancien export de manière transactionnelle. Au plus un candidat temporaire de promotion ; ne jamais retaguer un préfixe, modifier le SDK pendant un build consommateur ni masquer une référence incompatible.
+- Garder le build incrémental et les bibliothèques nécessaires. `ccache` est facultatif : utiliser son plafond natif et son éviction automatique, avec un budget agrégé mesuré (5 à 10 Go au départ sur le poste de Benjamin) ; ne pas créer un cache artisanal ou une copie durable par version. Les préfixes et sorties générés invalidés sont retirés après remplacement qualifié et contrôle des références actives.
+- Avant une allocation lourde, vérifier sous verrou commun le budget disque réel de Windows et de WSL (sur le poste de Benjamin : avertissement sous 200 Go libres, refus sous 100 Go ou si le pic estimé plus la marge ne tient pas). Suivre le [contrat d'admission disque](scripts/disk-guard.md). Tant que le garde n'a pas été qualifié et activé sur la machine, faire ces contrôles explicitement ; ne pas déclarer la protection active.
+- Conserver les preuves dans Git (résultats, procédures, versions, empreintes et échecs pertinents), et seulement les artefacts nécessaires au candidat actif et à un retour arrière temporaire identifié. Les journaux générés sont bornés par âge et taille (7 à 14 jours, budget configurable), sauf échec pertinent non résolu ou preuve épinglée ; retirer les anciennes sorties sans référence après validation. Ne jamais purger des données utilisateur, des sources uniques, un SDK réellement consommé ou un verrou actif.
+- Les travaux et critères de qualification de cette politique sont dans [#579](https://github.com/Nabouna32/PS4-Kit/issues/579) et [Kodi-PS4 #898](https://github.com/Nabouna32/Kodi-PS4/issues/898). Les changements de compilateur restent soumis aux verrous et preuves de compatibilité ; adopter la dernière version stable compatible après qualification, pas uniquement en changeant un numéro.
 
 ### 🏗️ Architecture, provenance et licences
 
