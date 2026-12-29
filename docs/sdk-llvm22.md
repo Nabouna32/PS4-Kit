@@ -1,17 +1,17 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.90 | Dernière mise à jour : 2026-12-29 17:16 (Europe/Paris)
+> Version : 1.91 | Dernière mise à jour : 2026-12-29 19:33 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
-## 🔧 Migration LLVM 23.1.8 candidate
+## 🔧 LLVM 23.1.8 qualifié et consommé
 
-[Chantier #294](https://github.com/Nabouna32/PS4-Kit/issues/294) : LLVM 22.1.2 reste le SDK effectivement consommé par Kodi tant que la migration complète n'est pas qualifiée.
+[Chantier #294](https://github.com/Nabouna32/PS4-Kit/issues/294) clôturé : LLVM 23.1.8 est le compilateur de l'export actif et de Kodi.
 
 - Les deux archives officielles LLVM 23.1.8 (sources et hôte Linux x64) sont verrouillées et vérifiées. `toolchain/install-llvm-host.py` installe uniquement les outils nécessaires, leurs ressources Clang et informations partagées, sous garde disque ; environ 870 Mio sur le poste, sans sudo.
 - Le runtime candidat libc++, libc++abi et libunwind compile avec le wchar_t 16 bits. 82 objets ELF Orbis vérifiés, liaison C++ (chrono, exceptions, TLS, filesystem) réussie, unwind hôte validé, aucun autolink librt. Les identités exactes sont dans le [verrou de qualification](../toolchain/orbis-clock-runtime.lock.json), pas dans une copie de l'ancien résultat LLVM 22.
 - Le nouveau Kit exporte la version LLVM depuis son verrou ; CMake et le pilote SDK la vérifient. Kodi conserve la norme C++20 de son upstream ; C++23/26 sont des modes distincts du compilateur et ne doivent pas être imposés au produit.
-- Mesa native 26.0.8 qualifiée (44 scénarios hôte), zlib 1.4 reconstruite et export candidat vérifié (2938 fichiers, 19 archives Mesa, 121 Mio). Les contrôles ABI C/C++ et de sélection du compilateur passent. Reste : validation consommateur Kodi et promotion atomique. Après consommation qualifiée et vérification des autres utilisateurs éventuels, retirer LLVM 22 et les anciens préfixes devenus inutiles. Aucun test console ni publication à ce stade.
+- Mesa native 26.0.8 qualifiée (44 scénarios hôte), zlib 1.4 reconstruite et export candidat vérifié (2938 fichiers, 19 archives Mesa, 121 Mio). Les contrôles ABI C/C++ et de sélection du compilateur passent. Kodi #912 a qualifié le consommateur Debug et son stage non installable. Le compilateur hôte LLVM 22 obsolète a été retiré du poste ; la bibliothèque système libllvm22 reste installée pour Mesa. Aucun test console ni publication à ce stade.
 
 ## 🔁 Promotion vers le SDK unique
 
@@ -46,11 +46,17 @@ Ne retirer l'ancien export qu'après adoption effective et qualification
 de ses consommateurs. Une erreur de volume, de manifeste ou d'identité
 interdit toute copie/repli silencieux.
 
-Sur le poste de référence, Kodi utilise encore l'export c9cef58 et le
-chemin stable contient un export plus ancien ; aucune promotion réelle
-n'est effectuée par ce lot. La migration du verrou Kodi et des chemins
-de compilation, la qualification LLVM et la rétention du rollback
-restent suivies dans #579 et Kodi #898.
+Sur le poste de référence, l'export stable provient de Kit
+`d0dc74aec912b665e48d7f42728d1f94a653460d`, manifeste
+`5126c8466e5e6f4a20872db1af9e19cb9936f6bbb6ee5bb2a1bb117de8c33884`
+(2938 fichiers, 19 archives Mesa). Kodi [#912](https://github.com/Nabouna32/Kodi-PS4/pull/912)
+a migré le verrou, et [#913](https://github.com/Nabouna32/Kodi-PS4/pull/913)
+automatise la transition du préfixe et workspace après fusion consommateur.
+La promotion LLVM 23 a été réalisée ; aucun autre export SDK actif
+n'est nécessaire. Les preuves historiques ci-dessous ne sont pas
+retaguées. Les fournisseurs autonomes suivent le
+[contrat de promotion](fournisseurs.md#-préfixes-fournisseurs-actifs).
+La rétention complète reste suivie dans #579 et Kodi #898.
 
 ## ⏱️ Contrôles CMake
 
