@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 9 ] || [ "$#" = 10 ] || { echo "Usage : $0 MODE SDK PREFIX FT_BOOTSTRAP ZLIB BZIP2 PNG BROTLI CREATE_FSELF [TTF]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") ft=$(realpath -e "$4") zlib=$(realpath -e "$5") bzip2=$(realpath -e "$6") png=$(realpath -e "$7") brotli=$(realpath -e "$8") fself=$9
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -34,7 +36,7 @@ case "$mode" in
  host)
     [ "$#" = 10 ] || exit 2
     unset PS4_KIT_MODE
-    cc=clang-22; cxx=clang++-22; args=(-DCMAKE_C_COMPILER=clang-22)
+    cc=clang-${llvm_major}; cxx=clang++-${llvm_major}; args=(-DCMAKE_C_COMPILER=clang-${llvm_major})
     font=$(realpath -e "${10}")
     ;;
  debug|release)
