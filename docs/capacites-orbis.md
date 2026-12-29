@@ -1,10 +1,10 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-29 00:15 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
 
 ## 📌 Résumé
 
-Le [dernier export local qualifié c9cef58](sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) contient 422 fichiers de liaison `.so` à la racine de `lib/` (inventaire en lecture seule du 29 décembre 2026). Le manifeste de capacités v1 indique toujours `unknown` pour la disponibilité réelle AVC, réseau et sortie audio. La présence d'un fichier ou d'un symbole n'est pas une preuve d'exécution ou de droit d'accès.
+Le [export actif d0dc74a](sdk-llvm22.md#-promotion-vers-le-sdk-unique) contient 422 fichiers de liaison `.so` à la racine de `lib/` (inventaire en lecture seule du 29 décembre 2026 sur le SDK LLVM 23.1.8). Le manifeste de capacités v1 indique toujours `unknown` pour la disponibilité réelle AVC, réseau et sortie audio. La présence d'un fichier ou d'un symbole n'est pas une preuve d'exécution ou de droit d'accès.
 
 L'audit initial de [92ad830](https://github.com/Nabouna32/PS4-Kit/tree/92ad830) portait sur 12 interfaces exportées et onze témoins applicatifs liés dans les deux langages et modes. Il reste une preuve historique. L'export 9bb7939 a ensuite fait l'objet de [844 contrôles de liaison/conversion](sdk-llvm22.md#-vérifier-chaque-bibliothèque-de-liaison), un symbole par bibliothèque et mode. Ne pas attribuer automatiquement ces essais à une autre révision ; c9cef58 est un delta additif attesté de 1bec123, pas un nouvel essai console. Le [suivi #207](https://github.com/Nabouna32/PS4-Kit/issues/207) conserve les décisions initiales, [#282](https://github.com/Nabouna32/PS4-Kit/issues/282) la couverture restante ; les essais réels sont exclusivement dans la [grille permanente](a-tester.md).
 

@@ -1,6 +1,6 @@
 # 🖼️ Pixels, images et glyphes
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-29 00:12 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -34,7 +34,7 @@ Les refus précèdent toute écriture. Ordre des octets GRAY8, RGB8, RGBA8 ou BG
 
 ## 🧪 Références historiques sur PC
 
-Lancer `bash toolchain/test-images.sh` avec Clang 22, pkg-config et les bibliothèques de développement. Versions pkg-config observées sous Ubuntu 26.04, libpng 1.6.57, libjpeg 2.1.5 et freetype2 26.5.20. Le premier argument permet de choisir une police locale. La référence DejaVu Sans vient de fonts-dejavu-core (licence Bitstream Vera et ajouts DejaVu, voir /usr/share/doc/fonts-dejavu-core/copyright). Aucun fichier tiers embarqué.
+Lancer `bash toolchain/test-images.sh` avec Clang (version du verrou SDK), pkg-config et les bibliothèques de développement. Versions pkg-config observées sous Ubuntu 26.04, libpng 1.6.57, libjpeg 2.1.5 et freetype2 26.5.20. Le premier argument permet de choisir une police locale. La référence DejaVu Sans vient de fonts-dejavu-core (licence Bitstream Vera et ajouts DejaVu, voir /usr/share/doc/fonts-dejavu-core/copyright). Aucun fichier tiers embarqué.
 
 Le test génère un motif MIT de 64 × 64 pixels en mémoire. La limite de 4 096 pixels protège le tampon de sortie en gris, sans borner les allocations internes des bibliothèques.
 

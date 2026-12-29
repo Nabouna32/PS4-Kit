@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.33 | Dernière mise à jour : 2026-12-29 00:12 (Europe/Paris)
+> Version : 1.34 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
@@ -8,7 +8,7 @@ Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique
 
 ## 📊 État actuel du Kit
 
-**Préversion en sources, SDK binaire non publié.** Le dernier export local consommé par Kodi est **c9cef58** (LLVM 22.1.2 / OpenOrbis 0.5.4, zlib 1.4, 2927 fichiers). Il ajoute uniquement l’en-tête de session AVC à l’export historique **1bec123** (2926 fichiers inchangés). Les deux modes Debug/Release conservent une seule ABI, runtime, outils et Mesa identiques. Les limites wchar_t du compilateur et les en-têtes restent alignés. [Preuves et manifestes de l’export](sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) · [Compatibilité historique](sdk-llvm22.md#-compatibilité-bornée-du-correctif-wchar). Les paquets facultatifs restent distincts du sysroot : seuls les manifestes et combinaisons explicitement attestés peuvent être consommés ; les autres demandent une nouvelle qualification. Aucun SDK binaire distribué ni résultat matériel déduit des tests PC.
+**Préversion en sources, SDK binaire non publié.** L’export actif consommé par Kodi est **d0dc74a** (LLVM, Clang et libc++ 23.1.8 / OpenOrbis 0.5.4, zlib 1.4, 2938 fichiers et 19 archives Mesa). La version exacte, les manifestes, la qualification et la procédure de promotion sont maintenus dans le [guide SDK](sdk-llvm22.md#-llvm-2318-qualifié-et-consommé). Les mêmes ABI et contraintes `wchar_t` de 16 bits s’appliquent en Debug et Release. Les fournisseurs facultatifs restent distincts du sysroot et leurs qualifications ne sont pas automatiquement transférées à un autre export. Aucun résultat matériel n’est déduit d’un test PC.
 
 | Domaine | Disponible et qualifié hors console | Limites et guides |
 |---|---|---|

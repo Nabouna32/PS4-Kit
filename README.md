@@ -1,6 +1,6 @@
 # 🧰 PS4 Kit
 
-> Version : 1.17 | Dernière mise à jour : 2026-12-27 22:04 (Europe/Paris)
+> Version : 1.18 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
 
 SDK communautaire pour développer des applications C et C++ sur PlayStation 4 avec [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
 
@@ -13,7 +13,7 @@ Le Kit comprend un export de base reproductible et des fournisseurs facultatifs 
 
 ## 🧪 Premier contrôle sur PC
 
-Sous Linux ou WSL2, installe Python 3, Clang 22 et Clang++ 22. Aucun SDK Orbis ni aucune console ne sont nécessaires pour ce premier contrôle. À la racine du dépôt :
+Sous Linux ou WSL2, installe Python 3, Clang et Clang++ 23 (version du verrou SDK). Placer les outils LLVM verrouillés dans le `PATH` (voir [installation LLVM](docs/sdk-llvm22.md#-llvm-2318-qualifié-et-consommé)). Aucun SDK Orbis ni aucune console ne sont nécessaires pour ce premier contrôle. À la racine du dépôt :
 
 ```bash
 ./ps4-kit check

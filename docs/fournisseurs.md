@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-29 20:35 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -282,7 +282,7 @@ La [recette liblzma](../toolchain/build-liblzma.sh) fournit une bibliothèque de
 
 ### 📦 Préfixe et consommation
 
-Préparer Bash, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Construire un préfixe par profil host/debug/release, dans une sortie neuve ; aucun téléchargement ni modification du SDK n'est effectué.
+Préparer Bash, CMake, Ninja, LLVM (version du verrou SDK), pkg-config et l'archive verrouillée. Construire un préfixe par profil host/debug/release, dans une sortie neuve ; aucun téléchargement ni modification du SDK n'est effectué.
 
 ```bash
 ./toolchain/build-liblzma.sh "$MODE" "$SDK" "$XZ_ARCHIVE" "$OUTPUT"
@@ -315,7 +315,7 @@ Le contrat ELF amont prévoit quatre symboles de traces faibles optionnels `ZSTD
 
 ### 📦 Préfixe et consommation
 
-Préparer Bash, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Construire un préfixe par profil host/debug/release, dans une sortie neuve.
+Préparer Bash, CMake, Ninja, LLVM (version du verrou SDK), pkg-config et l'archive verrouillée. Construire un préfixe par profil host/debug/release, dans une sortie neuve.
 
 ```bash
 ./toolchain/build-zstd.sh "$MODE" "$SDK" "$ZSTD_ARCHIVE" "$OUTPUT"
@@ -354,7 +354,7 @@ SQLite conserve les options génériques TEMP_STORE=3 (temporaires en mémoire),
 
 ### 📦 Préfixe et consommation
 
-Préparer Bash, patch, unzip, OpenSSL pour l'empreinte SHA3, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Construire un paquet par profil host/debug/release, dans une sortie neuve.
+Préparer Bash, patch, unzip, OpenSSL pour l'empreinte SHA3, CMake, Ninja, LLVM (version du verrou SDK), pkg-config et l'archive verrouillée. Construire un paquet par profil host/debug/release, dans une sortie neuve.
 
 ```bash
 ./toolchain/build-sqlite.sh "$MODE" "$SDK" "$SQLITE_ARCHIVE" "$OUTPUT"
@@ -399,7 +399,7 @@ Les protections d'amplification d'entités et d'allocation sont disponibles : le
 
 ### 📦 Préfixe et consommation
 
-Préparer Bash, CMake, Ninja, LLVM 22, pkg-config, patch et archive verrouillée ; construire host/debug/release dans une sortie neuve.
+Préparer Bash, CMake, Ninja, LLVM (version du verrou SDK), pkg-config, patch et archive verrouillée ; construire host/debug/release dans une sortie neuve.
 
 ```bash
 ./toolchain/build-expat.sh "$MODE" "$SDK" "$EXPAT_ARCHIVE" "$OUTPUT"
@@ -430,7 +430,7 @@ La [recette bzip2](../toolchain/build-bzip2.sh) fournit la dernière stable offi
 
 ### 📦 Préfixe et consommation
 
-Préparer Bash, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Construire un paquet par profil host/debug/release, dans une sortie neuve.
+Préparer Bash, CMake, Ninja, LLVM (version du verrou SDK), pkg-config et l'archive verrouillée. Construire un paquet par profil host/debug/release, dans une sortie neuve.
 
 ```bash
 ./toolchain/build-bzip2.sh "$MODE" "$SDK" "$BZIP2_ARCHIVE" "$OUTPUT"
@@ -533,7 +533,7 @@ Le [fournisseur Brotli](../toolchain/build-brotli.sh) fournit l'encodeur, le dé
 
 ### 📦 Préfixe et consommation
 
-Préparer Bash, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Construire chaque profil dans un répertoire neuf hors export SDK actif, contrôles et métadonnées relocalisables.
+Préparer Bash, CMake, Ninja, LLVM (version du verrou SDK), pkg-config et l'archive verrouillée. Construire chaque profil dans un répertoire neuf hors export SDK actif, contrôles et métadonnées relocalisables.
 
 ```bash
 ./toolchain/build-brotli.sh "$MODE" "$SDK" "$BROTLI_ARCHIVE" "$OUTPUT"

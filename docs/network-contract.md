@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.28 | Dernière mise à jour : 2026-12-29 21:14 (Europe/Paris)
+> Version : 1.29 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -18,7 +18,7 @@ Le témoin [p11-kit](../toolchain/test-p11kit-static.sh) valide la composition l
 
 La nouvelle option Meson `ps4kit_static_trust` est désactivée par défaut ; seuls les deux nouveaux targets utilisent le macro dédié. Le module nommé exactement `ps4kit:trust` passe par le gestionnaire amont, sa configuration de confiance et son cycle d’initialisation/finalisation géré. Les autres chemins conservent le comportement amont ; un identifiant statique inconnu ou une adresse de serveur sur le module statique est refusé. L’entrée trust est nommée distinctement de C_GetFunctionList ; seul le constructeur du proxy initialise l’état commun. Le lien du témoin conserve explicitement ce constructeur.
 
-Préparer un export SDK vérifié, l’archive officielle p11-kit, deux préfixes distincts libtasn1 4.21.0 (hôte et Orbis, archive statique et pkg-config), Meson, Ninja, OpenSSL, patch, Clang/LLVM 22, asn1Parser et create-fself hôtes dans PATH.
+Préparer un export SDK vérifié, l’archive officielle p11-kit, deux préfixes distincts libtasn1 4.21.0 (hôte et Orbis, archive statique et pkg-config), Meson, Ninja, OpenSSL, patch, Clang/LLVM (version du verrou SDK), asn1Parser et create-fself hôtes dans PATH.
 
 ```bash
 bash toolchain/test-p11kit-static.sh "$SDK" "$P11_ARCHIVE" "$HOST_TASN1" "$ORBIS_TASN1"
@@ -38,7 +38,7 @@ L'autoconf amont peut détecter le symbole memfd_create de libc.a, alors que le 
 
 ### 📦 Préfixe et consommation
 
-Préparer Bash, autoconf/make, LLVM 22, CMake/Ninja, pkg-config et create-fself. Construire un paquet par profil host/debug/release, dans une sortie neuve.
+Préparer Bash, autoconf/make, LLVM (version du verrou SDK), CMake/Ninja, pkg-config et create-fself. Construire un paquet par profil host/debug/release, dans une sortie neuve.
 
 ```bash
 ./toolchain/build-libffi.sh "$MODE" "$SDK" "$LIBFFI_ARCHIVE" "$OUTPUT"
@@ -71,7 +71,7 @@ La [recette TLS autonome](../toolchain/build-tls-prefix.sh) compose GnuTLS **3.8
 
 ### 📦 Construire et consommer un préfixe
 
-- Requiert Bash, Meson, Ninja, LLVM 22, Python, GNU make, pkg-config, m4 et outils de compilation hôte. Préparer les sept archives exactes dans un répertoire, sans les décompresser.
+- Requiert Bash, Meson, Ninja, LLVM (version du verrou SDK), Python, GNU make, pkg-config, m4 et outils de compilation hôte. Préparer les sept archives exactes dans un répertoire, sans les décompresser.
 - Exécuter `toolchain/build-tls-prefix.sh MODE SDK ARCHIVES OUTPUT RUNTIME_PREFIX` avec chemins absolus, OUTPUT neuf. MODE = host, debug ou release ; pour host, RUNTIME_PREFIX = OUTPUT/prefix. Pour Orbis, RUNTIME_PREFIX est un chemin de données de l'application, par exemple /app0/ps4kit-tls. Le générateur ASN.1 est compilé et exécuté sur hôte, jamais sur Orbis. Le sous-script de composition GnuTLS reste interne à cette recette.
 - Le résultat compilable est OUTPUT/prefix ; `OUTPUT/work` contient les sources et constructions, pas les bibliothèques nécessaires au consommateur. Conserver un préfixe distinct par profil et par révision du Kit ; après vérification du manifeste, déplacer le préfixe cible dans un emplacement permanent hors du répertoire d'une application. Les fichiers de travail peuvent être retirés après obtention des preuves ; le préfixe cible n'en dépend pas. L'export SDK partagé n'est pas modifié.
 - Le consommateur inscrit **uniquement** PREFIX/lib/pkgconfig dans PKG_CONFIG_LIBDIR, vide PKG_CONFIG_PATH et utilise `pkg-config --static --cflags gnutls` et `pkg-config --static --libs gnutls` ; conserver les options whole-archive et entourer le lien statique par start-group/end-group. Les métadonnées sont relatives au préfixe ; le chemin de données PKCS#11 compilé reste absolu et distinct du préfixe de compilation.
@@ -102,7 +102,7 @@ La [recette libmicrohttpd](../toolchain/build-microhttpd.sh) fournit **GNU libmi
 
 ### 📦 Préparer le paquet et le consommateur
 
-- Préparer le SDK et le préfixe TLS du même profil, Clang/LLVM 22, GCC hôte, GNU make, pkg-config et l'archive verrouillée. Aucun téléchargement ni écriture de l'export SDK dans la recette.
+- Préparer le SDK et le préfixe TLS du même profil, Clang/LLVM (version du verrou SDK), GCC hôte, GNU make, pkg-config et l'archive verrouillée. Aucun téléchargement ni écriture de l'export SDK dans la recette.
 - La commande ci-dessous construit dans un répertoire neuf et produit `OUTPUT/prefix` avec archive, en-tête, notice, métadonnées pkg-config relatives et manifestes SHA-256 (profil, source et identité du préfixe TLS).
 - Conserver les préfixes TLS et MHD séparément, dans des emplacements pérennes distincts par version et profil. Vérifier leurs manifestes avant de déplacer le paquet, et relancer la qualification depuis le nouvel emplacement.
 
@@ -129,7 +129,7 @@ La recette cible BSD-x86_64 et garde les optimisations assembleur amont. L'[adap
 
 ### 📦 Construire et consommer
 
-Préparer Bash, Perl, make, LLVM 22, pkg-config, patch, l'archive verrouillée et le SDK (zlib déjà fourni). Depuis #402 le mode hôte exige le [préfixe zlib de qualification](../toolchain/build-host-zlib.sh) reconstruit depuis le verrou source 1.4, jamais le zlib hôte implicite. Le mode cible utilise uniquement le SDK vérifié ; [check-zlib-provider](../toolchain/check-zlib-provider.sh) identifie la version et les hashes archive/zlib.h/zconf.h. Les paquets précédents restent immuables et ne sont pas retaggés. Le préfixe de données de l'application (`RUNTIME_PREFIX`, par exemple `/app0/ps4kit-openssl`) reste distinct du préfixe de compilation.
+Préparer Bash, Perl, make, LLVM (version du verrou SDK), pkg-config, patch, l'archive verrouillée et le SDK (zlib déjà fourni). Depuis #402 le mode hôte exige le [préfixe zlib de qualification](../toolchain/build-host-zlib.sh) reconstruit depuis le verrou source 1.4, jamais le zlib hôte implicite. Le mode cible utilise uniquement le SDK vérifié ; [check-zlib-provider](../toolchain/check-zlib-provider.sh) identifie la version et les hashes archive/zlib.h/zconf.h. Les paquets précédents restent immuables et ne sont pas retaggés. Le préfixe de données de l'application (`RUNTIME_PREFIX`, par exemple `/app0/ps4kit-openssl`) reste distinct du préfixe de compilation.
 
 ```bash
 # Hôte : préparer zlib exactement depuis le verrou source, dans une sortie neuve.
@@ -174,7 +174,7 @@ Le [patch](../toolchain/libsmb2-7.0.0-security.patch) impose OpenSSL 3.5.10/RAND
 
 ### 📦 Préfixe et consommation
 
-Préparer Bash, patch, tar, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Préparer le fournisseur OpenSSL exact du même profil et le SDK. Depuis #404, l'identité zlib transitive #402 doit aussi correspondre ; hôte : préfixe zlib 1.4 source qualifié, cible : SDK vérifié. Sortie neuve, séparée du SDK actif :
+Préparer Bash, patch, tar, CMake, Ninja, LLVM (version du verrou SDK), pkg-config et l'archive verrouillée. Préparer le fournisseur OpenSSL exact du même profil et le SDK. Depuis #404, l'identité zlib transitive #402 doit aussi correspondre ; hôte : préfixe zlib 1.4 source qualifié, cible : SDK vérifié. Sortie neuve, séparée du SDK actif :
 
 ```bash
 # Cibles : ZLIB_PREFIX=$SDK, MODE=debug/release.
@@ -211,7 +211,7 @@ La [recette nghttp2](../toolchain/build-nghttp2.sh) fournit la bibliothèque HTT
 
 ### 📦 Préfixe et consommation
 
-Préparer Bash, CMake, Ninja, LLVM 22, pkg-config et l'archive verrouillée. Construire chaque profil dans un répertoire neuf et séparer les préfixes versionnés du SDK actif.
+Préparer Bash, CMake, Ninja, LLVM (version du verrou SDK), pkg-config et l'archive verrouillée. Construire chaque profil dans un répertoire neuf et séparer les préfixes versionnés du SDK actif.
 
 ```bash
 ./toolchain/build-nghttp2.sh "$MODE" "$SDK" "$NGHTTP2_ARCHIVE" "$OUTPUT"

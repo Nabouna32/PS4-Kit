@@ -7,7 +7,7 @@ if (( $# )); then shift; fi
 check_usage() {
     printf '%s\n' 'Usage : ./ps4-kit check [DOSSIER_SDK]' \
         'Sans argument : vérifier le runtime sur le PC hôte.' \
-        'Avec DOSSIER_SDK : vérifier aussi la compilation et la liaison avec un export LLVM 22.'
+        'Avec DOSSIER_SDK : vérifier aussi la compilation et la liaison avec un export SDK vérifié.'
 }
 case "$action" in
     build)
