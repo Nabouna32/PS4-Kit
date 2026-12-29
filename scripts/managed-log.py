@@ -193,8 +193,10 @@ def run(root, job, command, ttl_days, budget, pinned=()):
                 with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                       **kwargs) as child:
                     console = True
-                    while chunk := child.stdout.read(65536):
+                    # read1 ne bloque pas en attendant de remplir 64 Kio.
+                    while chunk := child.stdout.read1(65536):
                         stream.write(chunk)
+                        stream.flush()
                         if console:
                             try:
                                 sys.stdout.buffer.write(chunk)

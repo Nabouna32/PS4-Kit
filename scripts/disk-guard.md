@@ -17,6 +17,8 @@ La marge initiale de 5 Go couvre notamment les blocs et métadonnées.
 Cette estimation doit encore être calibrée. Aucune réservation système
 ne protège contre un autre programme ignorant le protocole.
 
+Le suivi du journal actif est désormais immédiat : lecture des blocs disponibles et flush à chaque bloc, sans attendre 64 Kio ni synchronisation disque à chaque ligne (#592).
+
 ## 📏 Budgets du Kit
 
 Même activation pour les commandes suivantes, avec une marge de 5 Go.

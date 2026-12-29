@@ -34,6 +34,36 @@ class LogTests(unittest.TestCase):
         self.assertIn(message, result.stdout)
         return json.loads((self.root / ("." + job + "-log.json")).read_text())
 
+    def test_small_output_visible_before_command_finishes(self):
+        release = self.root / "release"
+        code = ("from pathlib import Path; import sys,time; "
+                "print('ready', flush=True); "
+                "p=Path(sys.argv[1]); "
+                "exec('while not p.exists(): time.sleep(0.02)')")
+        proc = subprocess.Popen([sys.executable, "-B", SCRIPT, "--root", self.root,
+                                 "run", "build", "--", sys.executable, "-c", code, release],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=self.env)
+        active = self.root / "build.running.log"
+        deadline = time.monotonic() + 5
+        try:
+            while time.monotonic() < deadline:
+                if active.exists() and active.read_bytes() == b"ready\n":
+                    break
+                time.sleep(0.02)
+            self.assertEqual(active.read_bytes(), b"ready\n")
+            self.assertIsNone(proc.poll(), "La commande doit encore être active")
+        finally:
+            release.touch()
+            try:
+                stdout, stderr = proc.communicate(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.communicate()
+                raise
+        self.assertEqual(proc.returncode, 0, stderr)
+        self.assertIn(b"ready\n", stdout)
+        self.assertEqual((self.root / "build.log").read_bytes(), b"ready\n")
+
     def test_latest_failure_preserved_and_success_resolves(self):
         first = self.run_job("build", "first error", 7)
         self.assertEqual(first["status"], "failure")
