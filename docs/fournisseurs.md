@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-29 20:09 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-29 20:35 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -55,8 +55,17 @@ Le candidat devenu rollback n'est pas un nouveau cache permanent :
 ne pas préparer un autre candidat avant la qualification du
 consommateur, vérifier son verrou et sa liaison effective après fusion,
 puis retirer uniquement l'ancien paquet attesté et non référencé.
-Le script ne réalise aucune suppression ; le retrait coordonné reste
-suivi dans #579 et Kodi #898.
+L’échange réussi produit un unique reçu de transition, identifiant le
+rollback par ses manifestes et inode. Le consommateur appelle la
+rétention avec ses verrous sélectionnés, ses manifestes réellement
+liés et ses références actives (autres profils et fermetures).
+Le plan reste en lecture seule ; le retrait n’est admis qu’après
+vérification complète des deux inventaires, en main Kit synchronisée
+et sous le verrou commun hérité du consommateur. Les paquets non
+promus, références historiques, sources et versions alternatives
+ne sont jamais des candidats implicites. Un reçu manquant après
+interruption préserve les deux chemins. L’intégration du consommateur
+et ses preuves réelles restent suivies dans #579 et Kodi #898.
 
 Les sections suivantes conservent leurs titres, commandes et preuves historiques.
 

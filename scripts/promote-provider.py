@@ -9,6 +9,8 @@ from pathlib import Path, PurePosixPath
 import re
 import runpy
 import subprocess
+import shutil
+import tempfile
 
 KIT = Path(__file__).resolve().parents[1]
 SDK = runpy.run_path(str(KIT / "scripts/promote-sdk.py"))
@@ -103,18 +105,138 @@ def inspect(family, incoming, current):
                 incoming_files=incoming_count, current_files=previous_count)
 
 
+def receipt_path(family):
+    return family / ".provider-transition.json"
+
+
+def receipt(family):
+    require(family.is_absolute() and family.resolve() == family and family.is_dir()
+            and re.fullmatch(r"ps4-kit-[a-z0-9][a-z0-9-]*", family.name),
+            "Racine de fournisseur non canonique")
+    path = receipt_path(family)
+    if not present(path):
+        return None
+    digest(path)
+    data = json.loads(path.read_text())
+    require(data.get("schema_version") == 1 and data.get("family") == str(family),
+            "Reçu de fournisseur inconnu")
+    for key in ("active", "previous"):
+        require(isinstance(data.get(key), dict), "Manifestes du reçu absents")
+        parse_specs([f"{name}={value}" for name, value in data[key].items()])
+    require(set(data["active"]) == set(data["previous"]) and data["active"] != data["previous"]
+            and all(type(data.get(key)) is int and data[key] > 0
+                    for key in ("active_inode", "candidate_inode")), "Identité du reçu invalide")
+    return data
+
+
+def write_receipt(family, result):
+    path = receipt_path(family)
+    require(path.resolve() == path, "Reçu de fournisseur redirigé")
+    with tempfile.NamedTemporaryFile(mode="w", dir=family, delete=False) as out:
+        json.dump(result, out, sort_keys=True)
+        out.write("\n")
+        out.flush()
+        os.fsync(out.fileno())
+        temporary = Path(out.name)
+    try:
+        temporary.replace(path)
+        fd = os.open(family, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
+def rollback_identity(plan):
+    active, candidate = Path(plan["active"]), Path(plan["candidate"])
+    return dict(schema_version=1, family=str(active.parent), active=plan["incoming"],
+                previous=plan["current"], active_inode=active.stat().st_ino,
+                candidate_inode=candidate.stat().st_ino)
+
+
 def apply(plan):
     active = Path(plan["active"])
     # Refaire le contrôle complet avant le renommage, sous le garde commun.
     require(inspect(active.parent, plan["incoming"], plan["current"]) == plan,
             "Plan périmé")
     candidate = Path(plan["candidate"])
+    previous_receipt = receipt(active.parent)
+    if previous_receipt is not None:
+        # Seul l'échange inverse de la transaction connue est admis.
+        require(plan["current"] == previous_receipt["active"]
+                and plan["incoming"] == previous_receipt["previous"]
+                and active.stat().st_ino == previous_receipt["active_inode"]
+                and candidate.stat().st_ino == previous_receipt["candidate_inode"],
+                "Transaction de fournisseur précédente non résolue")
     SDK["exchange"](active, candidate, plan["current"] is not None)
     verify(active, plan["incoming"])
     if plan["current"] is not None:
         verify(candidate, plan["current"])
+        write_receipt(active.parent, rollback_identity(plan))
     return dict(plan, status="PROMOTED_NOT_CONSUMER_VALIDATED",
                 rollback=str(candidate) if plan["current"] is not None else None)
+
+
+def retirement_plan(family, selected, linked, references):
+    """Le consommateur fournit son verrou et ses preuves de liaison vérifiés.
+
+    Aucune découverte de générations historiques : seul le rollback identifié
+    par l'échange précédent est candidat au retrait.
+    """
+    transaction = receipt(family)
+    if transaction is None:
+        return None
+    active, candidate = family/"active", family/"candidate"
+    current, previous = transaction["active"], transaction["previous"]
+    require(active.stat().st_ino == transaction["active_inode"]
+            and candidate.stat().st_ino == transaction["candidate_inode"],
+            "Fournisseur remplacé depuis la promotion")
+    require(active.stat().st_dev == candidate.stat().st_dev == family.stat().st_dev,
+            "Volume du rollback différent")
+    # Les profils inchangés ne constituent pas une ancienne dépendance.
+    changed = {key: value for key, value in current.items() if previous.get(key) != value}
+    removed = {previous[key] for key in changed} - set(current.values())
+    if not set(current.values()) <= set(selected):
+        return None
+    # Une preuve réelle de consommation par sous-paquet changé est obligatoire.
+    packages = {key.split("/", 1)[1] for key in changed}
+    if not all(any(key.split("/", 1)[1] == package and value in linked
+                   for key, value in changed.items()) for package in packages):
+        return None
+    if any(str(candidate) in ref or any(value in ref for value in removed) for ref in references):
+        return None
+    verify(active, current)
+    count = verify(candidate, previous)
+    # Certains contrats transitifs épinglent les archives plutôt que le manifeste.
+    def artifact_hashes(root, specs):
+        return {line.split(" ", 1)[0] for name in specs
+                for line in (root/name).read_text().splitlines()}
+    obsolete = artifact_hashes(candidate, previous) - artifact_hashes(active, current)
+    if any(any(value in ref for value in obsolete) for ref in references):
+        return None
+    return dict(transaction=transaction, files=count)
+
+
+def retire(family, selected, linked, references, *, apply=False):
+    """Plan par défaut ; l'adaptateur doit conserver ses verrous consommateur."""
+    if apply:
+        require(os.environ.get("PS4_KIT_DISK_FD"), "Garde de volume héritée requise")
+        guard = runpy.run_path(str(KIT/"scripts/disk_guard.py"))
+        guard["acquire"](guard["volume"](family)[1])
+    plan = retirement_plan(family, selected, linked, references)
+    if plan is None or not apply:
+        return plan
+    SDK["repo_main"]()
+    require(shutil.rmtree.avoids_symlink_attacks, "Suppression sécurisée indisponible")
+    candidate = family/"candidate"
+    require(candidate.stat().st_ino == plan["transaction"]["candidate_inode"],
+            "Rollback remplacé après plan")
+    shutil.rmtree(candidate)
+    receipt_path(family).unlink()
+    return dict(plan, status="RETIRED")
 
 
 def main():
