@@ -4,10 +4,10 @@
  #include <cstring>
  #include "crossguid/guid.hpp"
  
-+#ifdef GUID_GETENTROPY
++#ifdef GUID_GETRANDOM
 +#include <cerrno>
 +#include <system_error>
-+#include <unistd.h>
++#include <sys/random.h>
 +#if defined(GUID_LIBUUID) || defined(GUID_CFUUID) || defined(GUID_WINDOWS) || defined(GUID_ANDROID)
 +#error "Select one CrossGUID backend"
 +#endif
@@ -16,18 +16,19 @@
  #ifdef GUID_LIBUUID
  #include <uuid/uuid.h>
  #endif
-@@ -279,6 +288,23 @@
+@@ -279,6 +288,24 @@
  }
  #endif
  
-+// Strict backend for platforms providing getentropy (including Orbis).
-+#ifdef GUID_GETENTROPY
++// Strict backend for platforms providing getrandom (including Orbis).
++#ifdef GUID_GETRANDOM
 +Guid newGuid()
 +{
 +    std::array<unsigned char, 16> data;
-+    if (::getentropy(data.data(), data.size()) != 0)
++    const ssize_t count = ::getrandom(data.data(), data.size(), 0);
++    if (count != static_cast<ssize_t>(data.size()))
 +    {
-+        const int error = errno;
++        const int error = count == -1 ? errno : EIO;
 +        throw std::system_error(error ? error : EIO, std::generic_category(),
 +                                "CrossGUID entropy unavailable");
 +    }
@@ -40,7 +41,7 @@
  // this is the mac and ios version
  #ifdef GUID_CFUUID
  Guid newGuid()
-@@ -396,7 +422,7 @@
+@@ -396,7 +423,7 @@
  namespace std
  {
  	template <>

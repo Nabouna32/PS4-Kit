@@ -6,9 +6,10 @@ mode=$1 sdk=$(realpath -e "$2") archive=$(realpath -e "$3") out=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
 for path in "$sdk" "$archive" "$out"; do [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || exit 2; done
 test ! -e "$out" && test ! -L "$out"
-read -r version commit sha notice patch_sha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j["version"],j["commit"],j["sha512"],j["license_sha256"],j["patch_sha256"])' "$toolchain/crossguid.lock.json")"
+read -r version commit sha notice patch_sha entropy_backend <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j["version"],j["commit"],j["sha512"],j["license_sha256"],j["patch_sha256"],j["entropy_backend"])' "$toolchain/crossguid.lock.json")"
 printf '%s  %s\n' "$sha" "$archive" | sha512sum -c -
-patch="$toolchain/crossguid-$version-getentropy.patch"
+[[ "$entropy_backend" == getrandom ]]
+patch="$toolchain/crossguid-$version-getrandom.patch"
 printf '%s  %s\n' "$patch_sha" "$patch" | sha256sum -c -
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
@@ -25,13 +26,13 @@ printf '%s  %s\n' "$notice" "$src/LICENSE" | sha256sum -c -
 grep -Fx "project(CrossGuid VERSION $version)" "$src/CMakeLists.txt"
 patch --directory="$src" -p1 --fuzz=0 < "$patch"
 # Un seul TU, pas de libuuid ni de postfix Debug différent du PC.
-"$cxx" -std=c++17 -Wall -Wextra -Werror -fPIC -DGUID_GETENTROPY "${flags[@]}" -I"$src/include" -c "$src/src/guid.cpp" -o "$out/guid.o"
+"$cxx" -std=c++17 -Wall -Wextra -Werror -fPIC -DGUID_GETRANDOM "${flags[@]}" -I"$src/include" -c "$src/src/guid.cpp" -o "$out/guid.o"
 prefix="$out/prefix"
 mkdir -p "$prefix/lib/pkgconfig" "$prefix/lib/cmake/crossguid" "$prefix/include/crossguid" "$prefix/share/licenses/crossguid"
 llvm-ar-22 rcsD "$prefix/lib/libcrossguid.a" "$out/guid.o"
 llvm-nm-22 -u "$prefix/lib/libcrossguid.a" > "$out/undefined-symbols.txt"
-grep -Eq ' U getentropy$' "$out/undefined-symbols.txt"
-! grep -Eq ' U (getrandom|uuid_generate)$' "$out/undefined-symbols.txt"
+grep -Eq ' U getrandom$' "$out/undefined-symbols.txt"
+! grep -Eq ' U (getentropy|uuid_generate)$' "$out/undefined-symbols.txt"
 cp "$src/include/crossguid/guid.hpp" "$prefix/include/crossguid/"
 cp "$src/LICENSE" "$prefix/share/licenses/crossguid/"
 cp "$toolchain/crossguid.lock.json" "$prefix/share/"
