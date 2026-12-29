@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.115 | Dernière mise à jour : 2026-12-29 00:12 (Europe/Paris)
+> Version : 1.116 | Dernière mise à jour : 2026-12-29 03:25 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -42,7 +42,7 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 - [ ] ⚪ **PCRE2** — Préparer le [témoin Unicode](fournisseurs.md#-pcre2-statique-1050--unicode-sans-jit) D/R : captures et offsets 8/16/32, groupes POSIX, non-correspondance normale, CONFIG_UNICODE=1 et CONFIG_JIT=0. Attendre code 0, relever temps/mémoire et version ; aucun JIT, test adversarial ou donnée utilisateur.
 - [ ] ⚪ **fstrcmp** — Préparer le [témoin comparaisons](fournisseurs.md#-fstrcmp-statique-07d001) D/R : scores identiques/partiels, deux vides=10000, octets NUL, wchar natif, C locale explicite et quatre threads x200 appels normaux. Attendre 0 ; qualifier séparément disponibilité locale UTF8/conversion multioctet et unités UTF16 sur PS4, observer erreur visible si indisponible. Relever temps/mémoire, aucune donnée utilisateur.
 - [ ] ⚪ **FlatBuffers** — Préparer le [témoin binaire](fournisseurs.md#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) C++ D/R, générer le header avec flatc hôte exact et le manifeste contrôlé. Attendre 0, entier64 >2^53, texte UTF8/vector/point et objet/FlexBuffers exacts ; relever temps, mémoire et version. Parser/flatc hôte uniquement ; aucun test matériel ni fichier utilisateur.
-- [ ] ⚪ **CrossGUID** — Lancer le [témoin UUID](../toolchain/test-crossguid.cpp) D/R contre le [paquet exact](fournisseurs.md#-crossguid-statique-023--uuid-v4). Attendre 1024 UUID valides, version 4, variante RFC, format, aller-retour et unicité observée, code 0. Relever uniquement compteurs/durée/erreurs, jamais les UUID réellement produits. Une exception d'entropie doit rester visible sans valeur de repli ; ne pas provoquer de panne système réelle. Aucun résultat matériel acquis.
+- [ ] ⚪ **CrossGUID** — Lancer le [témoin UUID](../toolchain/test-crossguid.cpp) D/R contre le [paquet exact](fournisseurs.md#-crossguid-statique-023--uuid-v4). Attendre 1024 UUID valides, version 4, variante RFC, format, aller-retour et unicité observée, code 0. Relever uniquement compteurs/durée/erreurs, jamais les UUID réellement produits. Utiliser le fournisseur getrandom exact et relever le contrat runtime sélectionné. Une exception d'entropie doit rester visible sans valeur de repli ; ne pas provoquer de panne système réelle. Aucun résultat matériel acquis.
 - [ ] ⚪ **nlohmann/json** — Lancer le [témoin C++17/20](fournisseurs.md#-nlohmannjson-3120-en-têtes-c) pour objets, tableaux, Unicode, JSON/CBOR/MessagePack, exceptions clé absente/type erroné. Code 0 attendu ; aucun essai console acquis.
 - [ ] ⚪ **UtfCpp** — Préparer le [témoin Unicode](fournisseurs.md#-utfcpp-421-header-only) C++ D/R ; attendre 6 points de code, UTF-8/16/32 et caractère non-BMP exacts, code 0. Noter version, temps et résultat.
 
