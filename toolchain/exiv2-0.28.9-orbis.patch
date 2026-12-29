@@ -101,3 +101,9 @@
  #elif defined(__FreeBSD__)
            "freebsd";
  #elif defined(__linux__)
+--- a/src/value.cpp
++++ b/src/value.cpp
+@@ -11,2 +11,3 @@
+ // + standard includes
++#include <ctime>
+ #include <sstream>
