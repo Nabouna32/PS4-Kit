@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 10 ] || [ "$#" = 11 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE OUT ZLIB BZIP2 XZ ZSTD EXPAT OPENSSL [LZ4]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$(realpath -e "$3") out=$4 zlib=$5 bz=$6 xz=$7 zstd=$8 expat=$9; shift 9; ssl=$1; shift
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -25,7 +27,7 @@ export PKG_CONFIG_LIBDIR="$archive_pc_path"
 args=()
 crypto_tail="$zlib/lib/libz.a;-pthread"
 case "$mode" in
- host) unset PS4_KIT_MODE; type=Release; args+=(-DCMAKE_C_COMPILER=clang-22 -DCMAKE_CXX_COMPILER=clang++-22 -DICONV_INCLUDE_DIR=/usr/include);;
+ host) unset PS4_KIT_MODE; type=Release; args+=(-DCMAKE_C_COMPILER=clang-${llvm_major} -DCMAKE_CXX_COMPILER=clang++-${llvm_major} -DICONV_INCLUDE_DIR=/usr/include);;
  debug|release) export PS4_KIT_MODE="$mode"; type=${mode^}; args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DICONV_INCLUDE_DIR=$sdk/include"); crypto_tail="$zlib/lib/libz.a;-lSceNet";;
  *) exit 2;;
 esac

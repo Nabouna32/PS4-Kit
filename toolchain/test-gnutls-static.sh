@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 if [ "$#" != 8 ]; then
     echo "Usage: $0 MODE SDK PREFIX CRYPTO_PREFIX ASN1_PREFIX UNISTRING_PREFIX IDN2_PREFIX CREATE_FSELF" >&2
     exit 2
@@ -28,7 +30,7 @@ if [ "$mode" = host ]; then
         openssl x509 -req -in "$out/$name-leaf.csr" -CA "$out/$name-root.pem" -CAkey "$out/$name-root.key" -CAcreateserial -days 1 -extfile "$out/extensions" -out "$out/$name-leaf.pem" >/dev/null 2>&1
     done
     cp "$out/trusted-root.pem" "$anchor"
-    clang-22 -std=c11 -Wall -Wextra -Werror "${cflags[@]}" "$toolchain/test-gnutls-static.c" -Wl,--start-group "${libs[@]}" -Wl,--end-group -o "$out/probe"
+    clang-${llvm_major} -std=c11 -Wall -Wextra -Werror "${cflags[@]}" "$toolchain/test-gnutls-static.c" -Wl,--start-group "${libs[@]}" -Wl,--end-group -o "$out/probe"
     args=("$out/trusted-leaf.pem" "$out/trusted-leaf.key" "$out/foreign-leaf.pem" "$out/foreign-leaf.key")
     env -i HOME="$out" PATH=/usr/bin:/bin LC_ALL=C "$out/probe" "${args[@]}"
     printf 'module: ps4kit:trust\ntrust-policy: no\ncritical: yes\n' > "$module"
@@ -41,7 +43,7 @@ elif [[ "$mode" = debug || "$mode" = release ]]; then
         name="$out/probe-$mode-$lang"
         "$driver" -std="$std" -x "$xlang" "${cflags[@]}" -c "$toolchain/test-gnutls-static.c" -o "$name.o"
         "$driver" "$name.o" -Wl,--start-group "${libs[@]}" -Wl,--end-group -o "$name"
-        llvm-nm-22 --defined-only "$name" > "$name.symbols"
+        llvm-nm-${llvm_major} --defined-only "$name" > "$name.symbols"
         for symbol in gnutls_certificate_set_x509_system_trust p11_kit_modules_load ps4kit_p11_internal_ps4kit_trust_get_function_list ps4kit_p11_internal__p11_kit_init; do
             grep -E " T ${symbol}$" "$name.symbols"
         done

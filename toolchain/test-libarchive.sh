@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 10 ] || [ "$#" = 11 ]; } || { echo "Usage : $0 MODE SDK PREFIX CREATE_FSELF ZLIB BZIP2 XZ ZSTD EXPAT OPENSSL [LZ4]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") fself=$4; shift 4
 zlib=$1 bz=$2 xz=$3 zstd=$4 expat=$5 ssl=$6
@@ -32,7 +34,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 case "$mode" in
  host)
-  unset PS4_KIT_MODE; cc=clang-22; cxx=clang++-22; args=(-DCMAKE_C_COMPILER=clang-22)
+  unset PS4_KIT_MODE; cc=clang-${llvm_major}; cxx=clang++-${llvm_major}; args=(-DCMAKE_C_COMPILER=clang-${llvm_major})
   python3 -B - "$tmp/sample.tar.gz" "$tmp/sample.xar" "$tmp/sample.tar" <<'PY'
 import io, tarfile, sys, struct, hashlib, zlib
 payload = "Archive synthétique originale : texte Unicode café.\n".encode()

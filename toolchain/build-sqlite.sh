@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 if [ "$#" != 4 ]; then
     echo "Usage: $0 MODE SDK ARCHIVE OUTPUT" >&2
     exit 2
@@ -24,7 +26,7 @@ patch --fuzz=0 -p1 -d "$source" < "$toolchain/sqlite-3.55.0-orbis-vfs.patch"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    export CC=clang-22 CXX=clang++-22
+    export CC=clang-${llvm_major} CXX=clang++-${llvm_major}
     build_type=Release
 else
     export PS4_KIT_MODE="$mode"
@@ -39,7 +41,7 @@ cmake --install "$out/build"
 test -s "$prefix/lib/libsqlite3.a"
 test -s "$prefix/include/sqlite3.h"
 test -s "$prefix/include/sqlite3ext.h"
-llvm-nm-22 --defined-only "$prefix/lib/libsqlite3.a" > "$out/sqlite-defined.txt"
+llvm-nm-${llvm_major} --defined-only "$prefix/lib/libsqlite3.a" > "$out/sqlite-defined.txt"
 if grep -E '[[:space:]]sqlite3_(load_extension|enable_load_extension)$' "$out/sqlite-defined.txt"; then
     echo "Chargement dynamique SQLite non qualifié : refus" >&2
     exit 1

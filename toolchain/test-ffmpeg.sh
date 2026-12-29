@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 9 ] || [ "$#" = 10 ] || [ "$#" = 11 ]; } || { echo "Usage : $0 MODE LICENSE_PROFILE SDK PREFIX OPENSSL DAV1D BZIP2 XZ CREATE_FSELF [FIXTURES [RICH_SPEC]]" >&2; exit 2; }
 mode=$1 license=$2 sdk=$3 prefix=$4 openssl=$5 dav1d=$6 bzip2=$7 xz=$8 fself=$9 fixtures=${10:-} rich_spec=${11:-}
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -18,8 +20,8 @@ cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"
 zlibpc="$sdk/lib/pkgconfig"; zliblib="$sdk/lib/libz.a"; zlibinc="$sdk/include"
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    args=(-DCMAKE_C_COMPILER=clang-22)
-    cc=clang-22; cxx=clang++-22
+    args=(-DCMAKE_C_COMPILER=clang-${llvm_major})
+    cc=clang-${llvm_major}; cxx=clang++-${llvm_major}
     zlibpc=/usr/lib/x86_64-linux-gnu/pkgconfig
     zliblib=/usr/lib/x86_64-linux-gnu/libz.a; zlibinc=/usr/include
 else

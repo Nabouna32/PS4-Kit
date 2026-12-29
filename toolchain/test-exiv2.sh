@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 6 ] || [ "$#" = 7 ] || [ "$#" = 8 ] || [ "$#" = 10 ]; } || { echo "Usage : $0 MODE SDK PREFIX BROTLI ZLIB CREATE_FSELF [FIXTURE_DIR] [rich EXPAT [XMP_SOURCE]]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") br=$(realpath -e "$4") zlib=$(realpath -e "$5") fself=$6
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -62,7 +64,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 case "$mode" in
  host)
    unset PS4_KIT_MODE
-   cxx=clang++-22; args=(-DCMAKE_CXX_COMPILER=clang++-22)
+   cxx=clang++-${llvm_major}; args=(-DCMAKE_CXX_COMPILER=clang++-${llvm_major})
    printf '%s  %s\n' b8958627fa830985ea6ff6e68d6d7ef06e06ea37340c50764df6449658068d5f "$fixture/tiny.tiff" b5d1a82782b2bb5cf58b7c5266ec375e20740fbdfbcdd64013d53a71003ce5d4 "$fixture/tiny.png" b4e541c3b41e3d0b9f581be6f04506d54dda0c78762d61afd61dd412a6ceb6ac "$fixture/tiny.jxl" | sha256sum -c -
    ;;
  debug|release)

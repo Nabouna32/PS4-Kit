@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 cd "$(dirname "$0")/.."
 sdk=$(realpath -e "${1:?SDK}")
 archive=$(realpath -e "${2:?Archive GLM}")
@@ -35,7 +37,7 @@ for prefix in "$port" "$tmp/relocated"; do
       dir="$tmp/$(basename "$prefix")-$platform-$std"
       if [[ $platform == host ]]; then
         unset PS4_KIT_MODE
-        flags=(-DCMAKE_CXX_COMPILER=clang++-22)
+        flags=(-DCMAKE_CXX_COMPILER=clang++-${llvm_major})
         buildtype=Debug
       else
         export PS4_KIT_MODE=$platform
@@ -47,7 +49,7 @@ for prefix in "$port" "$tmp/relocated"; do
       cmake --build "$dir"
       if [[ $platform == host ]]; then
         "$dir/kit-glm"
-        clang++-22 -std=c++"$std" "${cflags[@]}" samples/glm/main.cpp -o "$dir/pkg-probe"
+        clang++-${llvm_major} -std=c++"$std" "${cflags[@]}" samples/glm/main.cpp -o "$dir/pkg-probe"
         "$dir/pkg-probe"
       else
         OO_PS4_TOOLCHAIN="$sdk" "$convert" -in="$dir/kit-glm" -out="$dir/app.oelf" \

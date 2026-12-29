@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/../../toolchain/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 cd "$(dirname "$0")/../.."
 d=$(mktemp -d)
 trap 'rm -rf -- "$d"' EXIT
-"${HOST_CC:-clang-22}" -Wall -Wextra -Werror -I runtime -fsanitize=address,undefined \
+"${HOST_CC:-clang-${llvm_major}}" -Wall -Wextra -Werror -I runtime -fsanitize=address,undefined \
     samples/usb-check/main.c -o "$d/check"
 mkdir -p "$d/usb3" "$d/data" "$d/app0" "$d/mnt/usb0" "$d/mnt/usb7"
 touch "$d/mnt/usb1"
@@ -33,12 +35,12 @@ int __wrap_fstatvfs(int fd, struct statvfs *out) {
     return -1;
 }
 C
-"${HOST_CC:-clang-22}" -Wall -Wextra -Werror -I runtime samples/usb-check/main.c \
+"${HOST_CC:-clang-${llvm_major}}" -Wall -Wextra -Werror -I runtime samples/usb-check/main.c \
     "$d/deny.c" -Wl,--wrap=fstatvfs -o "$d/deny"
 "$d/deny" "$d" > "$d/denied"
 grep '^USB291 /data stat=0 .*open=0 close=0 capacity=-1 changed=0 fstat=0 space=1 ' "$d/denied"
 grep '^USB291 /usb3 stat=0 ' "$d/absent"
-"${HOST_CC:-clang-22}" -Wall -Wextra -Werror -fsanitize=address,undefined \
+"${HOST_CC:-clang-${llvm_major}}" -Wall -Wextra -Werror -fsanitize=address,undefined \
     samples/usb-check/test-exports.c -o "$d/exports"
 "$d/exports" > "$d/symbols"
 grep 'sceUsbStorageInit rc=00000000 present=1' "$d/symbols"
@@ -63,7 +65,7 @@ grep 'info=fffffffb index=0 valid=0' "$d/symbols"
 grep 'info=00000000 index=0 valid=0' "$d/symbols"
 grep 'skip=duplicate-id' "$d/symbols"
 if grep -q 'PRIVATE_TEST' "$d/symbols"; then exit 1; fi
-"${HOST_CC:-clang-22}" -Wall -Wextra -Werror -fsanitize=address,undefined \
+"${HOST_CC:-clang-${llvm_major}}" -Wall -Wextra -Werror -fsanitize=address,undefined \
     -fno-sanitize-recover=all samples/usb-check/test-directory.c -o "$d/dir"
 mkdir "$d/media"
 printf video >"$d/media/clip.mp4"

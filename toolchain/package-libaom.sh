@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 2 ] || { echo "Usage : $0 MODE BUILD_OUTPUT" >&2; exit 2; }
 mode=$1 out=$(realpath -e "$2")
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
@@ -20,7 +22,7 @@ fi
 toolchain=$(cd "$(dirname "$0")" && pwd)
 read -r version notice <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j["version"],j["license_sha256"])' "$toolchain/libaom.lock.json")"
 printf '%s  %s\n' "$notice" "$prefix/share/licenses/libaom/LICENSE" | sha256sum -c -
-llvm-ar-22 t "$prefix/lib/libaom.a" >"$out/package-members.txt"
+llvm-ar-${llvm_major} t "$prefix/lib/libaom.a" >"$out/package-members.txt"
 test -s "$out/package-members.txt"
 if [ "$mode" != host ] && grep -Ei 'avx2|avx512' "$out/package-members.txt"; then exit 1; fi
 if grep -Ev '^[a-zA-Z0-9_]+[.]((c|S|s|asm)[.])?(o|obj)$' "$out/package-members.txt"; then exit 1; fi

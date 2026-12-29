@@ -14,6 +14,8 @@ import tarfile
 
 HERE = Path(__file__).resolve().parent
 KIT = HERE.parent
+LLVM_VERSION = dict(line.split("=", 1) for line in (HERE / "orbis-runtime.lock").read_text().splitlines() if line)["LLVM_VERSION"]
+LLVM_MAJOR = LLVM_VERSION.split(".")[0]
 spec = importlib.util.spec_from_file_location("graphics", KIT / "gpu/qualify-mesa.py")
 graphics = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(graphics)
@@ -104,7 +106,7 @@ def export_ipv4_multicast(output):
 def payload_digest(path):
     # llvm-ar p emits member payloads in archive order, including duplicates.
     sha = hashlib.sha256()
-    with subprocess.Popen(["llvm-ar-22", "p", str(path)], stdout=subprocess.PIPE) as proc:
+    with subprocess.Popen([f"llvm-ar-{LLVM_MAJOR}", "p", str(path)], stdout=subprocess.PIPE) as proc:
         for chunk in iter(lambda: proc.stdout.read(1024 * 1024), b""):
             sha.update(chunk)
         require(proc.wait() == 0, f"Could not read archive payload: {path}")
@@ -118,11 +120,11 @@ def export_archive(source, dest, build_root, expected):
         copy_file(source, dest)
     else:
         members = [(source.parent / name).resolve() for name in
-                   run("llvm-ar-22", "t", str(source)).splitlines()]
+                   run(f"llvm-ar-{LLVM_MAJOR}", "t", str(source)).splitlines()]
         require(all(p.is_relative_to(build_root) and p.is_file() for p in members),
                 "Thin archive references external files")
-        subprocess.run(["llvm-ar-22", "qcD", str(dest), *map(str, members)], check=True)
-        run("llvm-ar-22", "sD", str(dest))
+        subprocess.run([f"llvm-ar-{LLVM_MAJOR}", "qcD", str(dest), *map(str, members)], check=True)
+        run(f"llvm-ar-{LLVM_MAJOR}", "sD", str(dest))
     actual = graphics.archive_identity(dest, dest.parent)
     require(not actual["thin"] and actual["orbis_objects"] == identity["orbis_objects"],
             f"Exported archive identity differs: {dest.name}")
@@ -226,7 +228,7 @@ def compile_variant(output, runtime, installed, mode, lib):
              f"-ffile-prefix-map={runtime}=/ps4-kit-orbis-runtime"]
     flags.append("-DPS4_KIT_" + mode.upper() + "=1")
     if mode == "release":
-        run("clang-22", *flags, "-c", str(KIT / "runtime/release-log.c"),
+        run(f"clang-{LLVM_MAJOR}", *flags, "-c", str(KIT / "runtime/release-log.c"),
             "-o", str(lib / "release-log.o"))
     if installed or mode == "release":
         presenter = KIT / "gpu/orbis-presenter"
@@ -234,23 +236,23 @@ def compile_variant(output, runtime, installed, mode, lib):
         for source in ("presenter.c", "videoout.cpp", "mesa_bridge.c"):
             obj = lib / (Path(source).stem + "-native.o")
             cpp = source.endswith(".cpp")
-            run("clang++-22" if cpp else "clang-22", *flags,
+            run(f"clang++-{LLVM_MAJOR}" if cpp else f"clang-{LLVM_MAJOR}", *flags,
                 "-isystem", str((runtime if installed else output) / "include"),
                 "-std=c++20" if cpp else "-std=c11", "-Wall", "-Wextra", "-Werror",
                 "-c", str(presenter / source), "-o", str(obj))
             objects.append(str(obj))
-        run("llvm-ar-22", "rcsD", str(lib / "libps4kit-presenter.a"), *objects)
+        run(f"llvm-ar-{LLVM_MAJOR}", "rcsD", str(lib / "libps4kit-presenter.a"), *objects)
         for obj in objects:
             Path(obj).unlink()
     units = ("ps4_net", "ps4_statvfs") if installed else ("ps4_statvfs",)
     for unit in units:
-        run("clang++-22", "-nostdinc++", "-isystem", str(sysroot / "include/c++/v1"),
+        run(f"clang++-{LLVM_MAJOR}", "-nostdinc++", "-isystem", str(sysroot / "include/c++/v1"),
             *flags, "-std=c++20", "-ffunction-sections", "-fdata-sections",
             "-c", str(KIT / "runtime" / (unit + ".cpp")),
             "-o", str(lib / (unit + ".o")))
     if not installed:
         obj = lib / "ps4_statvfs.o"
-        run("llvm-ar-22", "rcsD", str(lib / "libps4kit-volumes.a"), str(obj))
+        run(f"llvm-ar-{LLVM_MAJOR}", "rcsD", str(lib / "libps4kit-volumes.a"), str(obj))
         obj.unlink()
     for source, name, standard, extra in (
         ("ps4_runtime.cpp", "kit-core.o", "c++20",
@@ -260,7 +262,7 @@ def compile_variant(output, runtime, installed, mode, lib):
         ("ps4_dlmalloc.c", "kit-heap.o", "gnu11", []),
     ):
         obj = lib / name
-        run("clang++-22" if source.endswith(".cpp") else "clang-22",
+        run(f"clang++-{LLVM_MAJOR}" if source.endswith(".cpp") else f"clang-{LLVM_MAJOR}",
             *extra, *flags, "-std=" + standard, "-c", str(KIT / "runtime" / source),
             "-o", str(obj))
         require(graphics.link.runtime.read_elf(obj) == 1, "Invalid runtime object")
@@ -269,12 +271,12 @@ def compile_variant(output, runtime, installed, mode, lib):
     with tempfile.TemporaryDirectory(dir=output) as tmp:
         random_obj = Path(tmp) / "random.o"
         combined = Path(tmp) / "core.o"
-        run("clang-22", *flags, "-std=c11", "-c", str(KIT / "runtime/ps4_random.c"),
+        run(f"clang-{LLVM_MAJOR}", *flags, "-std=c11", "-c", str(KIT / "runtime/ps4_random.c"),
             "-o", str(random_obj))
-        run("ld.lld-22", "-r", str(core), str(random_obj), "-o", str(combined))
+        run(f"ld.lld-{LLVM_MAJOR}", "-r", str(core), str(random_obj), "-o", str(combined))
         # An application can provide getrandom. Otherwise use the Orbis fallback before libc.
-        run("llvm-objcopy-22", "--weaken-symbol=getrandom", str(combined), str(core))
-    defined = graphics.link.symbols(run("llvm-nm-22", "--defined-only", "--extern-only",
+        run(f"llvm-objcopy-{LLVM_MAJOR}", "--weaken-symbol=getrandom", str(combined), str(core))
+    defined = graphics.link.symbols(run(f"llvm-nm-{LLVM_MAJOR}", "--defined-only", "--extern-only",
                                          "--format=posix", str(core)))
     require(defined.get("getrandom") == "W" and defined.get("getentropy") == "T",
             "Incorrect Orbis entropy provider bindings")
@@ -359,7 +361,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     require(evidence["native_lock_sha256"] == digest(KIT / "gpu/orbis-mesa-native.lock.json")
             and evidence["mesa_tree"] == graphics.LOCK["mesa"]["patched_tree"],
             "Native proof does not match the locks")
-    runtime_proof = json.loads((KIT / "docs/evidence/orbis-runtime-link.json").read_text())["qualification"]
+    runtime_proof = json.loads((HERE / "orbis-clock-runtime.lock.json").read_text())
     header_lock = json.loads((HERE / "orbis-sdk-headers.lock.json").read_text())
     require(header_lock["runtime_lock_sha256"] == digest(HERE / "orbis-runtime.lock"),
             "Header lock runtime mismatch")
@@ -414,7 +416,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
             write_link_script(c_inputs / name, output / name)
         else:
             copy_file(c_inputs / name, output / name)
-    inet = subprocess.check_output(["llvm-ar-22", "p", output / "lib/libc.a", "inet_aton.lo"])
+    inet = subprocess.check_output([f"llvm-ar-{LLVM_MAJOR}", "p", output / "lib/libc.a", "inet_aton.lo"])
     require(inet.startswith(b"\x7fELF"), "Membre inet_aton.lo absent de la libc")
     (output / "lib/inet_aton.o").write_bytes(inet)
     extract_interfaces(archive, output, evidence)
@@ -431,8 +433,8 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
         require(digest(obj) == sha and graphics.link.runtime.read_elf(obj) == 1,
                 f"Native presenter object differs: {name}")
         objects.append(str(obj))
-    run("llvm-ar-22", "qcD", str(output / "lib" / "libps4kit-presenter.a"), *objects)
-    run("llvm-ar-22", "sD", str(output / "lib/libps4kit-presenter.a"))
+    run(f"llvm-ar-{LLVM_MAJOR}", "qcD", str(output / "lib" / "libps4kit-presenter.a"), *objects)
+    run(f"llvm-ar-{LLVM_MAJOR}", "sD", str(output / "lib/libps4kit-presenter.a"))
     compile_runtime(output, runtime)
     copy_file(HERE / "app-mode.cmake", output / "cmake/app-mode.cmake")
     for module in ("application.cmake", "check-oelf.cmake"):
@@ -471,11 +473,12 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
         target.chmod(0o755)
     copy_file(HERE / "verify-orbis-sdk.py", output / "bin/verify-orbis-sdk.py")
     copy_file(KIT / "LICENSE", output / "licenses/PS4Kit-LICENSE")
-    copy_file(runtime / "src/llvm-project-22.1.2.src/LICENSE.TXT",
+    copy_file(runtime / f"src/llvm-project-{LLVM_VERSION}.src/LICENSE.TXT",
               output / "licenses/LLVM-LICENSE")
     copy_tree(work / "mesa-stable/licenses", output / "licenses/Mesa")
     copy_file(work / "mesa-stable/docs/license.rst", output / "licenses/Mesa-license.rst")
     copy_file(work / ("zlib-" + graphics.LOCK["zlib"]["version"]) / "LICENSE", output / "licenses/zlib-LICENSE")
+    (output / "llvm-version.txt").write_text(LLVM_VERSION + "\n")
     metadata(output, archives)
     record = {"schema_version": 2,
               "kit_commit": run("git", "rev-parse", "HEAD").strip(),

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 5 ] || [ "$#" = 8 ] || { echo "Usage : $0 MODE SDK PREFIX DVDREAD CREATE_FSELF [FFMPEG DVDAUTHOR GENISOIMAGE]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$3 dvdread=$4 fself=$5 ffmpeg=${6:-} author=${7:-} generator=${8:-}
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -23,8 +25,8 @@ cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"
 args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    cc=clang-22; cxx=clang++-22
-    args=(-DCMAKE_C_COMPILER=clang-22)
+    cc=clang-${llvm_major}; cxx=clang++-${llvm_major}
+    args=(-DCMAKE_C_COMPILER=clang-${llvm_major})
     "$toolchain/make-test-dvd-fixture.sh" "$ffmpeg" "$author" "$generator" "$tmp"
 else
     case "$mode" in debug|release) ;; *) exit 2;; esac

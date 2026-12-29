@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 if [ "$#" != 5 ]; then
     echo "Usage: $0 MODE SDK PREFIX TLS_PREFIX CREATE_FSELF" >&2
     exit 2
@@ -35,7 +37,7 @@ cleanup() {
 }
 trap cleanup EXIT
 if [ "$mode" = host ]; then
-    clang-22 -std=c11 -Wall -Wextra -Werror "${cflags[@]}" "$toolchain/test-microhttpd.c" -Wl,--start-group "${libs[@]}" -Wl,--end-group -o "$out/probe"
+    clang-${llvm_major} -std=c11 -Wall -Wextra -Werror "${cflags[@]}" "$toolchain/test-microhttpd.c" -Wl,--start-group "${libs[@]}" -Wl,--end-group -o "$out/probe"
     # Certificats synthétiques strictement temporaires, aucune CA système.
     for name in trusted foreign; do
         openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=$name test CA" -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' -keyout "$out/$name.key" -out "$out/$name.pem" >/dev/null 2>&1
@@ -131,7 +133,7 @@ else
         name="$out/probe-$mode-$lang"
         "$driver" -std="$std" -x "$xlang" "${cflags[@]}" -c "$toolchain/test-microhttpd.c" -o "$name.o"
         "$driver" "$name.o" -Wl,--start-group "${libs[@]}" -Wl,--end-group -o "$name"
-        llvm-nm-22 --defined-only "$name" > "$name.symbols"
+        llvm-nm-${llvm_major} --defined-only "$name" > "$name.symbols"
         for symbol in MHD_start_daemon MHD_digest_auth_check3 gnutls_handshake ps4kit_p11_internal__p11_kit_init; do
             grep -E " T ${symbol}$" "$name.symbols"
         done

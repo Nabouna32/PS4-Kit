@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 8 ] || { echo "Usage : $0 MODE full|decode SDK ARCHIVE AOM|- DAV1D BUILD_OUTPUT PREFIX_NEUF" >&2; exit 2; }
 mode=$1 profile=$2 sdk=$(realpath -e "$3") archive=$(realpath -e "$4") aom=$5 dav=$6 out=$(realpath -e "$7") prefix=$8
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -28,8 +30,8 @@ else
 fi
 cmake --install "$out/build" --prefix "$prefix"
 test -s "$prefix/lib/libavif.a"
-llvm-nm-22 --defined-only "$prefix/lib/libavif.a" >"$out/defined.txt"
-llvm-nm-22 --undefined-only "$prefix/lib/libavif.a" >"$out/undefined.txt"
+llvm-nm-${llvm_major} --defined-only "$prefix/lib/libavif.a" >"$out/defined.txt"
+llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libavif.a" >"$out/undefined.txt"
 grep -E ' T avifDecoderReadMemory$' "$out/defined.txt"
 grep -E ' U dav1d_open$' "$out/undefined.txt"
 if grep -E ' [Tt] (dav1d_open|aom_codec_enc_init_ver|aom_codec_dec_init_ver)$' "$out/defined.txt"; then exit 1; fi

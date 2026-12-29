@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 8 ] || [ "$#" = 12 ]; } || { echo "Usage : $0 MODE UDFREAD FREETYPE FONTCONFIG EXPAT LIBXML2 OUTPUT ZLIB_PREFIX [HB BZIP2 PNG BROTLI]" >&2; exit 2; }
 mode=$1 udf=$2 ft=$3 fc=$4 expat=$5 xml=$6 out=$7 prefix=$7/prefix zlib=$8
 shift 8
@@ -11,8 +13,8 @@ for h in bluray.h bluray-version.h meta_data.h overlay.h; do test -s "$prefix/in
 source "$toolchain/libbluray-closure.sh"
 libbluray_closure "$mode" "$udf" "$ft" "$fc" "$expat" "$xml" "$zlib" "$@"
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
-llvm-nm-22 --defined-only "$prefix/lib/libbluray.a" > "$out/defined.txt"
-llvm-nm-22 --undefined-only "$prefix/lib/libbluray.a" > "$out/undefined.txt"
+llvm-nm-${llvm_major} --defined-only "$prefix/lib/libbluray.a" > "$out/defined.txt"
+llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libbluray.a" > "$out/undefined.txt"
 for symbol in bd_open_disc bd_open_stream bd_open_files bd_get_title_info bd_get_meta bd_read bd_seek bd_get_version; do
     grep -E " T $symbol$" "$out/defined.txt"
 done

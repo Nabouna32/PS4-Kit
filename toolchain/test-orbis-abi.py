@@ -54,10 +54,11 @@ def check(root):
     if manifest.get("schema_version") != 2:
         raise ValueError("Expected SDK manifest v2")
     subprocess.run(["python3", "-B", root / "bin/verify-orbis-sdk.py"], check=True)
+    llvm_major = (root / "llvm-version.txt").read_text().strip().split(".")[0]
     for lang in ("c", "c++"):
         for first in ("libc-overlay", "include"):
             second = "include" if first == "libc-overlay" else "libc-overlay"
-            subprocess.run(["clang-22", "--target=x86_64-pc-freebsd12-elf",
+            subprocess.run([f"clang-{llvm_major}", "--target=x86_64-pc-freebsd12-elf",
                             "--sysroot=" + str(root), "-fshort-wchar", "-D_GNU_SOURCE",
                             "-D__ORBIS__", "-isystem", root / first, "-isystem", root / second,
                             "-x", lang, "-fsyntax-only", "-"], input=SOURCE, text=True, check=True)

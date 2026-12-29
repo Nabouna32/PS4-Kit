@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 cd "$(dirname "$0")/.."
 sdk=$(realpath -e "$1")
 archive=$(realpath -e "$2")
@@ -30,12 +32,12 @@ for mode in debug release; do
     configure "$archive" "$build" "$build_type"
     ninja -C "$build" -n | grep 'no work to do' >/dev/null
     test -s "$build/licenses/SDL2_image.txt"
-    llvm-nm-22 --defined-only "$build/libps4kit_image.a" >"$tmp/symbols"
+    llvm-nm-${llvm_major} --defined-only "$build/libps4kit_image.a" >"$tmp/symbols"
     grep -q ' T IMG_LoadPNG_RW$' "$tmp/symbols"
     if (( ${#webp[@]} )); then
         test -s "$build/licenses/webp/COPYING"
         test -s "$build/licenses/webp/PATENTS"
-        llvm-nm-22 --defined-only "$build/libps4kit_webp.a" >"$tmp/webp-symbols"
+        llvm-nm-${llvm_major} --defined-only "$build/libps4kit_webp.a" >"$tmp/webp-symbols"
         grep -q ' T WebPDecodeRGBAInto$' "$tmp/webp-symbols"
         grep -q ' T WebPDemuxInternal$' "$tmp/webp-symbols"
     fi
@@ -55,7 +57,7 @@ cat >"$tmp/old-sdk/include/SDL2/SDL_version.h" <<'EOF'
 EOF
 touch "$tmp/old-sdk/lib/libSDL2.a"
 if cmake -G Ninja -S samples/image -B "$tmp/old-sdk-build" \
-    -DCMAKE_C_COMPILER=clang-22 -DCMAKE_CXX_COMPILER=clang++-22 \
+    -DCMAKE_C_COMPILER=clang-${llvm_major} -DCMAKE_CXX_COMPILER=clang++-${llvm_major} \
     -DPS4_KIT_ROOT="$tmp/old-sdk" -DSDL_IMAGE_ARCHIVE="$archive" \
     >"$tmp/old-sdk-error" 2>&1; then
     echo "SDL2_image a accepté SDL 2.0.8, inférieur au minimum 2.0.9" >&2

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 9 ] || [ "$#" = 10 ]; } || { echo "Usage : $0 MODE LICENSE_PROFILE SDK ARCHIVE OPENSSL DAV1D BZIP2 XZ OUTPUT [RICH_SPEC]" >&2; exit 2; }
 mode=$1 license=$2 sdk=$3 archive=$4 openssl=$5 dav1d=$6 bzip2=$7 xz=$8 out=$9
 rich_spec=${10:-}
@@ -34,7 +36,7 @@ cp "$toolchain/../runtime/ps4-kit/fd.h" "$source/ps4kit-fd.h"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    cc=clang-22; cxx=clang++-22
+    cc=clang-${llvm_major}; cxx=clang++-${llvm_major}
     zlibpc=/usr/lib/x86_64-linux-gnu/pkgconfig
     zliblib=/usr/lib/x86_64-linux-gnu/libz.a
     zlibinc=/usr/include
@@ -94,8 +96,8 @@ mkdir "$out/build"
 (
     cd "$out/build"
     "$source/configure" --prefix="$prefix" --libdir="$prefix/lib" --incdir="$prefix/include" \
-        "${args[@]}" --cc="$cc" --cxx="$cxx" --ld="$cc" --ar=llvm-ar-22 --ranlib=llvm-ranlib-22 \
-        --nm=llvm-nm-22 --strip=llvm-strip-22 --x86asmexe=nasm --host-cc=clang-22 --host-ld=clang-22 \
+        "${args[@]}" --cc="$cc" --cxx="$cxx" --ld="$cc" --ar=llvm-ar-${llvm_major} --ranlib=llvm-ranlib-${llvm_major} \
+        --nm=llvm-nm-${llvm_major} --strip=llvm-strip-${llvm_major} --x86asmexe=nasm --host-cc=clang-${llvm_major} --host-ld=clang-${llvm_major} \
         --pkg-config=/usr/bin/pkg-config --pkg-config-flags=--static \
         --extra-cflags="$cflags" --extra-cxxflags="$cflags" --extra-ldflags="$ldflags" \
         --enable-static --disable-shared --enable-pic --enable-runtime-cpudetect --enable-pthreads \

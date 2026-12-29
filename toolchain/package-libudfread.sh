@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 2 ] || { echo "Usage : $0 MODE OUTPUT" >&2; exit 2; }
 mode=$1 out=$2 prefix=$2/prefix source=$2/libudfread-1.2.0
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -8,7 +10,7 @@ test -s "$prefix/lib/libudfread.a"
 for h in udfread.h blockinput.h udfread-version.h; do test -s "$prefix/include/udfread/$h"; done
 grep -Fx '#define HAVE_PTHREAD_H 1' "$out/build/config.h"
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
-llvm-nm-22 --defined-only "$prefix/lib/libudfread.a" > "$out/defined.txt"
+llvm-nm-${llvm_major} --defined-only "$prefix/lib/libudfread.a" > "$out/defined.txt"
 for symbol in udfread_init udfread_open udfread_open_input udfread_close udfread_file_read udfread_file_seek udfread_read_blocks udfread_get_version; do
     grep -E " T $symbol$" "$out/defined.txt"
 done

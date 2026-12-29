@@ -21,7 +21,7 @@ class Coverage(unittest.TestCase):
             rows = [tuple(row) for row in csv.reader(stream, delimiter="\t")][1:]
         check(rows)
         for state, path, _ in rows:
-            if state in ("hors export", "hors runtime LLVM 22", "annexe stb"):
+            if state in ("hors export", "hors runtime LLVM du Kit", "annexe stb"):
                 self.assertEqual(api["excluded_state"](path), state, path)
         stubs = [row for row in rows if row[1].startswith("lib/") and row[1].endswith(".so")]
         self.assertEqual(len(stubs), 422)
@@ -49,7 +49,7 @@ class Coverage(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Famille OpenOrbis non qualifiée"):
                 compare(archive, record)
             self.assertEqual(api["excluded_state"]("samples/example.c"), "hors export")
-            self.assertEqual(api["excluded_state"]("include/c++/v1/old"), "hors runtime LLVM 22")
+            self.assertEqual(api["excluded_state"]("include/c++/v1/old"), "hors runtime LLVM du Kit")
             self.assertEqual(api["excluded_state"]("include/stb/tests/test.c"), "annexe stb")
             with self.assertRaisesRegex(ValueError, "non qualifiée"):
                 api["excluded_state"]("lib/new.a")

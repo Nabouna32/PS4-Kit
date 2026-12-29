@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 10 ] || [ "$#" = 11 ] || [ "$#" = 14 ] || [ "$#" = 15 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE MESON_SCRIPT UDFREAD FREETYPE FONTCONFIG EXPAT LIBXML2 OUTPUT [HOST_ZLIB_PREFIX] [HB BZIP2 PNG BROTLI]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 meson=$4 udf=$5 ft=$6 fc=$7 expat=$8 xml=$9 out=${10}
 shift 10
@@ -26,7 +28,7 @@ libbluray_closure "$mode" "$udf" "$ft" "$fc" "$expat" "$xml" "$zlib" "$@"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    export CC=clang-22 CXX=clang++-22
+    export CC=clang-${llvm_major} CXX=clang++-${llvm_major}
     build_type=release
 else
     export PS4_KIT_MODE="$mode"
@@ -57,8 +59,8 @@ if [ "$mode" != host ]; then
     cat > "$out/cross.ini" <<CROSS
 [binaries]
 c = '$sdk/bin/ps4-kit-cc'
-ar = 'llvm-ar-22'
-strip = 'llvm-strip-22'
+ar = 'llvm-ar-${llvm_major}'
+strip = 'llvm-strip-${llvm_major}'
 pkg-config = '/usr/bin/pkg-config'
 [properties]
 needs_exe_wrapper = true
@@ -82,6 +84,6 @@ test -s "$prefix/lib/libbluray.a"
 for feature in HAVE_FONTCONFIG HAVE_FT2 HAVE_LIBXML2 HAVE_LIBUDFREAD; do
     grep -Fx "#define $feature 1" "$out/build/config.h"
 done
-llvm-nm-22 --undefined-only "$prefix/lib/libbluray.a" > "$out/undefined.txt"
+llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libbluray.a" > "$out/undefined.txt"
 if grep -E ' U (dlopen|dlsym|dlclose|dladdr|getfsstat|getvfsstat)$' "$out/undefined.txt"; then exit 1; fi
 printf 'Préfixe de travail libbluray : %s\n' "$prefix"

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 # Construit un paquet statique isolé ; ne modifie jamais le SDK.
 if [ "$#" != 10 ]; then
     echo "Usage: $0 MODE SDK GNUTLS_TAR P11_TAR OUTPUT RUNTIME_PREFIX CRYPTO_PREFIX ASN1_PREFIX UNISTRING_PREFIX IDN2_PREFIX" >&2
@@ -40,15 +42,15 @@ export LC_ALL=C
 unset CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    export CC=clang-22 CFLAGS="-O2 -g"
+    export CC=clang-${llvm_major} CFLAGS="-O2 -g"
     meson_args+=(--buildtype=debug)
 else
-    export PS4_KIT_MODE="$mode" CC="$sdk/bin/ps4-kit-cc" CXX="$sdk/bin/ps4-kit-c++" AR=llvm-ar-22 RANLIB=llvm-ranlib-22 NM=llvm-nm-22
+    export PS4_KIT_MODE="$mode" CC="$sdk/bin/ps4-kit-cc" CXX="$sdk/bin/ps4-kit-c++" AR=llvm-ar-${llvm_major} RANLIB=llvm-ranlib-${llvm_major} NM=llvm-nm-${llvm_major}
     cat > "$out/cross.ini" <<EOF
 [binaries]
 c = '$sdk/bin/ps4-kit-cc'
-ar = 'llvm-ar-22'
-strip = 'llvm-strip-22'
+ar = 'llvm-ar-${llvm_major}'
+strip = 'llvm-strip-${llvm_major}'
 pkg-config = 'pkgconf'
 [properties]
 needs_exe_wrapper = true
@@ -71,7 +73,7 @@ cp "$p11src/common/"{pkcs11,pkcs11x}.h "$prefix/include/p11-kit/"
 cp "$p11src/p11-kit/"{p11-kit,deprecated,uri,iter,pin,remote}.h "$p11build/p11-kit/version.h" "$prefix/include/p11-kit/"
 (
 cd "$p11build"
-llvm-ar-22 -M <<EOF
+llvm-ar-${llvm_major} -M <<EOF
 CREATE $out/p11-combined.a
 ADDLIB p11-kit/libps4kit-p11.a
 ADDLIB trust/libps4kit-trust.a

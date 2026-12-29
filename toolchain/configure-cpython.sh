@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Préparer CPython statique, sans exécuter de programme Orbis.
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 if [ "$#" != 13 ]; then
     echo "Usage : $0 MODE SDK ARCHIVE BUILD_PYTHON OUTPUT OPENSSL EXPAT SQLITE BZIP2 LZMA ZSTD LIBFFI ZLIB_PREFIX" >&2
     exit 2
@@ -72,7 +74,7 @@ export py_cv_module__remote_debugging=n/a ac_cv_func_process_vm_readv=no
 # Aucun module natif dynamique : l'ABI de chargement Orbis n'est pas qualifiée.
 export ac_cv_func_dlopen=no ac_cv_lib_dl_dlopen=no DYNLOADFILE=dynload_stub.o
 if [ "$mode" = host ]; then
-    export CC=clang-22 CXX=clang++-22 AR=llvm-ar-22 RANLIB=llvm-ranlib-22
+    export CC=clang-${llvm_major} CXX=clang++-${llvm_major} AR=llvm-ar-${llvm_major} RANLIB=llvm-ranlib-${llvm_major}
     export CFLAGS="-O2 -g"
     export CPPFLAGS="-DPS4KIT_CPYTHON_FD_CHECK -I$runtime"
     zlibpc="$zlib/lib/pkgconfig"
@@ -85,7 +87,7 @@ else
     export ac_cv_func_uname=no
     printf 'uname-contract unavailable-orbis\n' >> "$out/dependencies.txt"
     export ac_cv_wchar_t_signed=no
-    export CC="$sdk/bin/ps4-kit-cc" CXX="$sdk/bin/ps4-kit-c++" AR=llvm-ar-22 RANLIB=llvm-ranlib-22
+    export CC="$sdk/bin/ps4-kit-cc" CXX="$sdk/bin/ps4-kit-c++" AR=llvm-ar-${llvm_major} RANLIB=llvm-ranlib-${llvm_major}
     export CFLAGS="-O0 -g"
     [ "$mode" != release ] || export CFLAGS="-O2 -DNDEBUG"
     # ABI wchar_t 16 bits non signé et implémentation pthread des verrous.

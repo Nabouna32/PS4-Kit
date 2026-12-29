@@ -6,11 +6,13 @@
     return 1
 }
 export PS4_TARGET="x86_64-pc-freebsd12-elf"
-if [[ ${CLANG_VER-22} != 22 ]]; then
-    echo "PS4 Kit exige LLVM 22" >&2
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+LLVM_MAJOR="${LLVM_VERSION%%.*}"
+if [[ ${CLANG_VER-$LLVM_MAJOR} != "$LLVM_MAJOR" ]]; then
+    echo "PS4 Kit exige LLVM $LLVM_VERSION" >&2
     return 1
 fi
-export CLANG_VER=22
+export CLANG_VER="$LLVM_MAJOR"
 export PS4_CC="clang-$CLANG_VER"
 export PS4_CXX="clang++-$CLANG_VER"
 export PS4_LD="ld.lld-$CLANG_VER"

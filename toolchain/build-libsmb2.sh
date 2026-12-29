@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 5 ] || [ "$#" = 6 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE OPENSSL_PREFIX OUTPUT [HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 openssl=$4 out=$5
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
@@ -33,7 +35,7 @@ patch --fuzz=0 -p1 -d "$source" < "$toolchain/libsmb2-7.0.0-security.patch"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    export CC=clang-22 CXX=clang++-22
+    export CC=clang-${llvm_major} CXX=clang++-${llvm_major}
     build_type=Release
     args+=("-DZLIB_ROOT=$zlib")
 else
@@ -53,8 +55,8 @@ test -s "$prefix/lib/libsmb2.a"
 test -s "$prefix/include/smb2/libsmb2-share-enum.h"
 grep -E '^#define LIBSMB2_SRVSVC_V2' "$prefix/include/smb2/libsmb2.h"
 grep -Fx '#define HAVE_OPENSSL 1' "$out/build/config.h"
-llvm-nm-22 --defined-only "$prefix/lib/libsmb2.a" > "$out/defined.txt"
-llvm-nm-22 --undefined-only "$prefix/lib/libsmb2.a" > "$out/undefined.txt"
+llvm-nm-${llvm_major} --defined-only "$prefix/lib/libsmb2.a" > "$out/defined.txt"
+llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libsmb2.a" > "$out/undefined.txt"
 for symbol in smb2_share_enum_async smb2_share_enum_sync smb2_get_libsmb2Version smb2_set_seal smb2_set_sign; do
     grep -E " T $symbol$" "$out/defined.txt"
 done

@@ -9,7 +9,7 @@ Cette sonde ouvre une socket UDP et rejoint le groupe local `239.255.0.42` sur l
 Sur Linux avec Clang 22 et une interface multicast active,
 
 ```bash
-clang-22 -std=gnu11 -Wall -Wextra -Werror samples/multicast-check/main.c -o multicast-check
+clang-23 -std=gnu11 -Wall -Wextra -Werror samples/multicast-check/main.c -o multicast-check
 ./multicast-check
 ```
 

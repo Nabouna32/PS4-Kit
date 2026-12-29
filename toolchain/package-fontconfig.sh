@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 4 ] || [ "$#" = 9 ]; } || { echo "Usage : $0 MODE FREETYPE EXPAT OUTPUT [HB ZLIB BZIP2 PNG BROTLI]" >&2; exit 2; }
 mode=$1 ft=$2 expat=$3 out=$4 prefix=$4/prefix
 shift 4
@@ -11,7 +13,7 @@ for h in fontconfig.h fcfreetype.h fcprivate.h; do test -s "$prefix/include/font
 source "$toolchain/fontconfig-closure.sh"
 fontconfig_closure "$mode" "$ft" "$expat" "$@"
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
-llvm-nm-22 --defined-only "$prefix/lib/libfontconfig.a" > "$out/defined.txt"
+llvm-nm-${llvm_major} --defined-only "$prefix/lib/libfontconfig.a" > "$out/defined.txt"
 for symbol in FcGetVersion FcConfigCreate FcConfigParseAndLoadFromMemory FcConfigBuildFonts FcFontMatch FcDirCacheRead; do
     grep -E " T $symbol$" "$out/defined.txt"
 done

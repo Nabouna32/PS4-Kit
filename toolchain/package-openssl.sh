@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Finaliser un staging OpenSSL déjà compilé et installé, sans reconstruire.
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 5 ] || { echo "Usage : $0 MODE SDK OUTPUT RUNTIME_PREFIX ZLIB_PREFIX" >&2; exit 2; }
 mode=$1 sdk=$2 out=$3 runtime=$4 zlib=$5
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
@@ -28,11 +30,11 @@ for name in openssl libssl libcrypto; do
 done
 # Les métadonnées déclarent le fournisseur zlib exact, pas le chemin de build.
 if [ "$mode" != host ]; then
-    llvm-readelf-22 --dyn-syms "$sdk/lib/libSceNet.so" | grep -E '[[:space:]]sceNetGetDnsInfo$'
+    llvm-readelf-${llvm_major} --dyn-syms "$sdk/lib/libSceNet.so" | grep -E '[[:space:]]sceNetGetDnsInfo$'
 fi
 python3 -B "$toolchain/relocate-openssl-zlib.py" "$prefix" "$zlib" "$mode" "$out/zlib-identity"
 test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
-llvm-strings-22 "$prefix/lib/libcrypto.a" > "$out/crypto-strings"
+llvm-strings-${llvm_major} "$prefix/lib/libcrypto.a" > "$out/crypto-strings"
 for name in engines-3 ossl-modules; do
     grep -Fx "$runtime/lib/$name" "$out/crypto-strings"
     if grep -F "$out/" "$out/crypto-strings" | grep -E "/$name$"; then

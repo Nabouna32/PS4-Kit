@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 5 ] || { echo "Usage : $0 MODE SDK PREFIX TINYXML2_PREFIX CREATE_FSELF" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") modern=$(realpath -e "$4") fself=$5
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -17,7 +19,7 @@ test "$(realpath "$(pkg-config --path tinyxml2)")" = "$modern/lib/pkgconfig/tiny
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 case "$mode" in
- host) unset PS4_KIT_MODE; cxx=clang++-22; args=(-DCMAKE_CXX_COMPILER=clang++-22);;
+ host) unset PS4_KIT_MODE; cxx=clang++-${llvm_major}; args=(-DCMAKE_CXX_COMPILER=clang++-${llvm_major});;
  debug|release) export PS4_KIT_MODE="$mode"; cxx="$sdk/bin/ps4-kit-c++"; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}");;
  *) exit 2;;
 esac

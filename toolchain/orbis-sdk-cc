@@ -1,19 +1,23 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# C/C++ driver for executables and objects from a local LLVM 22 SDK export.
+# C/C++ driver for executables and objects from a local LLVM SDK export.
 set -euo pipefail
 root=$(cd -P -- "$(dirname -- "$0")/.." && pwd)
 [[ -r "$root/sdk-manifest.json" ]] || { echo "PS4 Kit SDK manifest missing." >&2; exit 1; }
 
+read -r llvm_version < "$root/llvm-version.txt"
+[[ "$llvm_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "PS4 Kit LLVM version invalid." >&2; exit 1; }
+llvm_major="${llvm_version%%.*}"
+
 case "${0##*/}" in
-  ps4-kit-cc) cc=clang-22; cxx_flags=() ;;
-  ps4-kit-c++) cc=clang++-22; cxx_flags=(-nostdinc++ -isystem "$root/include/c++/v1") ;;
+  ps4-kit-cc) cc="clang-$llvm_major"; cxx_flags=() ;;
+  ps4-kit-c++) cc="clang++-$llvm_major"; cxx_flags=(-nostdinc++ -isystem "$root/include/c++/v1") ;;
   *) echo "Use ps4-kit-cc or ps4-kit-c++ from the SDK export." >&2; exit 64 ;;
 esac
 if [[ $# == 1 && "$1" == --verify-sdk ]]; then
   version=$("$cc" --version)
-  [[ "$version" == *"clang version 22.1.2 "* ]] || {
-    echo "PS4 Kit requires LLVM 22.1.2." >&2; exit 1;
+  [[ "$version" == *"clang version $llvm_version "* ]] || {
+    echo "PS4 Kit requires LLVM $llvm_version." >&2; exit 1;
   }
   exec python3 -B "$root/bin/verify-orbis-sdk.py" --output "$root"
 fi
@@ -48,7 +52,7 @@ base=(-include "$root/include/ps4-kit/diagnostics.h" "${mode_flags[@]}" --target
 if [[ "$plain" == true ]]; then
   exec "$cc" "${cxx_flags[@]}" "${base[@]}" "$@"
 fi
-ld=$(command -v ld.lld-22)
+ld=$(command -v "ld.lld-$llvm_major")
 wraps=()
 read -r -a wraps <<< "$(tr '\n' ' ' < "$root/link-wraps.txt")"
 exec "$cc" "${cxx_flags[@]}" "${base[@]}" -L"$lib" "$@" \

@@ -116,9 +116,9 @@
     }
   },
   "runtime": {
-    "llvm": "22.1.2",
+    "llvm": "23.1.8",
     "wchar_bits": 16,
-    "evidence": "docs/evidence/orbis-runtime-link.json",
+    "evidence": "toolchain/orbis-clock-runtime.lock.json",
     "openorbis_sha256": "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526"
   },
   "zlib": {
@@ -129,7 +129,7 @@
     "license_sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
     "signature_fingerprint": "5ED46A6721D365587791E2AA783FCD8E58BCAFBA",
     "outputs_sha256": {
-      "lib/libz.a": "0dc777ff8848a0c75e6466fa40f08d11c19c13f9a35fdb6ae4a00c95a39f4386",
+      "lib/libz.a": "2d1b8ba153e0e3ff8f5013b0063d12933871ce41b9a5c671bafa70544365a12f",
       "include/zlib.h": "2c404dcaa08709c2a129aea18f3dad4fb5acc5cb52ef12b6223bf8e78c195801",
       "include/zconf.h": "62f885c2cc83e6177a44b254f5a2e0f2f4e81c018c08bc6ade4f641b4fa13978"
     }
@@ -145,12 +145,13 @@
     }
   },
   "tools": {
-    "clang": "Ubuntu clang version 22.1.2 (1ubuntu1)",
+    "clang": "clang version 23.1.8 (https://github.com/llvm/llvm-project 8bd1f7f0e77138b8a5a310dd1d74e74510aa32a3)",
     "meson": "1.10.1",
     "ninja": "1.13.2",
     "glslang": "Glslang Version: 11:16.2.0",
     "cmake": "cmake version 4.5.1",
-    "python": "Python 3.14.4"
+    "python": "Python 3.14.4",
+    "lld": "LLD 23.1.8 (https://github.com/llvm/llvm-project 8bd1f7f0e77138b8a5a310dd1d74e74510aa32a3) (compatible with GNU linkers)"
   },
   "options": [
     "-Dps4-orbis-offscreen=true",

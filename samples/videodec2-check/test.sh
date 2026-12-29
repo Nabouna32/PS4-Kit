@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/../../toolchain/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 cd "$(dirname "$0")"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -316,7 +318,7 @@ bash generate.sh "$tmp" --keep-raw
 for variant in RELEASE DEBUG QUALIFICATION; do
     extra=()
     if [[ $variant == QUALIFICATION ]]; then extra=(-DPS4_KIT_DEBUG=1); fi
-    clang-22 "${extra[@]}" "-DPS4_KIT_$variant=1" -pthread -O2 -fsanitize=address,undefined -fno-sanitize-recover=all \
+    clang-${llvm_major} "${extra[@]}" "-DPS4_KIT_$variant=1" -pthread -O2 -fsanitize=address,undefined -fno-sanitize-recover=all \
         -Wall -Wextra -Werror -Wl,--wrap=socket,--wrap=bind,--wrap=sendto -I. -I../../runtime -I"$tmp" \
         -DBUILD_ID='"HOST"' "$tmp/mock.c" -o "$tmp/check"
     if [[ $variant != QUALIFICATION ]]; then

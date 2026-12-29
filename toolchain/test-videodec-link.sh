@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Offline link check only. No prototypes, module loading or firmware calls.
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 usage() { echo "Usage: $0 OPENORBIS_ARCHIVE [--videodec2]" >&2; exit 2; }
 (( $# >= 1 && $# <= 2 )) || usage
 archive=$1
@@ -28,8 +30,8 @@ cd "$tmp"
 # Keep relocations in a data table. There is deliberately no executable entry.
 echo '.section .data.rel.ro,"aw"' >imports.s
 printf ".quad sce${module}%s\n" "${symbols[@]}" >>imports.s
-clang-22 --target=x86_64-pc-freebsd12-elf -c imports.s -o imports.o
-link=(ld.lld-22 -m elf_x86_64 -shared --no-undefined imports.o)
+clang-${llvm_major} --target=x86_64-pc-freebsd12-elf -c imports.s -o imports.o
+link=(ld.lld-${llvm_major} -m elf_x86_64 -shared --no-undefined imports.o)
 if "${link[@]}" -o missing.so 2>missing.log; then
   echo "Unexpected link without $module" >&2
   exit 1

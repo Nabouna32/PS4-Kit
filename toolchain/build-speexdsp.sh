@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 4 ] || { echo "Usage : $0 MODE SDK ARCHIVE OUT" >&2; exit 2; }
 mode=$1 sdk=$(realpath -e "$2") archive=$(realpath -e "$3") out=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -15,10 +17,10 @@ printf '%s  %s\n' "$notice" "$src/COPYING" | sha256sum -c -
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
 export PKG_CONFIG_LIBDIR=/nonexistent
-export AR=llvm-ar-22 RANLIB=llvm-ranlib-22 NM=llvm-nm-22 STRIP=llvm-strip-22
+export AR=llvm-ar-${llvm_major} RANLIB=llvm-ranlib-${llvm_major} NM=llvm-nm-${llvm_major} STRIP=llvm-strip-${llvm_major}
 args=()
 case "$mode" in
- host) unset PS4_KIT_MODE; export CC=clang-22 CFLAGS="-O2 -fPIC";;
+ host) unset PS4_KIT_MODE; export CC=clang-${llvm_major} CFLAGS="-O2 -fPIC";;
  debug|release) export PS4_KIT_MODE="$mode"; export CC="$sdk/bin/ps4-kit-cc"
  args+=(--host=x86_64-unknown-freebsd12)
  if [ "$mode" = debug ]; then export CFLAGS="-g -O2 -fPIC"; else export CFLAGS="-O2 -fPIC"; fi;;

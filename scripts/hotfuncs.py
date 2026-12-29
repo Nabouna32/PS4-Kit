@@ -18,9 +18,12 @@ import struct
 import subprocess
 import tempfile
 
-MC = "llvm-mc-22"
-OBJDUMP = "llvm-objdump-22"
-OBJCOPY = "llvm-objcopy-22"
+from pathlib import Path
+LLVM_MAJOR = dict(line.split("=", 1) for line in (Path(__file__).resolve().parents[1] / "toolchain/orbis-runtime.lock").read_text().splitlines() if line)["LLVM_VERSION"].split(".")[0]
+
+MC = f"llvm-mc-{LLVM_MAJOR}"
+OBJDUMP = f"llvm-objdump-{LLVM_MAJOR}"
+OBJCOPY = f"llvm-objcopy-{LLVM_MAJOR}"
 
 
 def read_functions(path):

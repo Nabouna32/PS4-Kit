@@ -29,7 +29,10 @@ import re
 import subprocess
 import sys
 
-SYMBOLIZER = os.environ.get("PS4_SYMBOLIZER", "llvm-symbolizer-22")
+from pathlib import Path
+LLVM_MAJOR = dict(line.split("=", 1) for line in (Path(__file__).resolve().parents[1] / "toolchain/orbis-runtime.lock").read_text().splitlines() if line)["LLVM_VERSION"].split(".")[0]
+
+SYMBOLIZER = os.environ.get("PS4_SYMBOLIZER", f"llvm-symbolizer-{LLVM_MAJOR}")
 NM = SYMBOLIZER.replace("symbolizer", "nm")
 # libkernel entry points where a thread waits rather than works
 WAITS = {"_umtx_op", "nanosleep", "usleep", "sceKernelUsleep", "sceKernelNanosleep", "pthread_cond_wait",

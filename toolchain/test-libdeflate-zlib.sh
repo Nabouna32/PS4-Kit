@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 5 ] || { echo "Usage : $0 MODE SDK PREFIX ZLIB CREATE_FSELF" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") zlib=$(realpath -e "$4") fself=$5
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -8,7 +10,7 @@ grep -Fx "$mode" "$prefix/share/libdeflate-profile"
 (cd "$prefix"; sha256sum --quiet -c share/libdeflate-artifacts.sha256)
 case "$mode" in
  host)
-  unset PS4_KIT_MODE; cc=clang-22
+  unset PS4_KIT_MODE; cc=clang-${llvm_major}
   test "$(sha256sum "$zlib/share/zlib-artifacts.sha256" | cut -d' ' -f1)" = 12b4f40f8f69d10a7918c72d42a4e028ecb4332d43d3ad20eb9c6033052b482b
   (cd "$zlib"; sha256sum --quiet -c share/zlib-artifacts.sha256);;
  debug|release)

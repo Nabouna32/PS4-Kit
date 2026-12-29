@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 3 ] || [ "$#" = 4 ] || { echo "Usage : $0 MODE CONFIGURED_OUTPUT BUILD_PYTHON [PREFIX]" >&2; exit 2; }
 mode=$1 out=$(realpath -e "$2") build_python=$(realpath -e "$3")
 case "$mode" in host) unset PS4_KIT_MODE;; debug|release) export PS4_KIT_MODE="$mode";; *) exit 2;; esac
@@ -37,13 +39,13 @@ mkdir -p "$prefix/lib/pkgconfig" "$prefix/lib/cmake/PS4KitPython" "$prefix/share
     done
     echo SAVE
     echo END
-} | llvm-ar-22 -M
+} | llvm-ar-${llvm_major} -M
 # Le profil Release conserve tous les symboles de liaison mais pas DWARF.
 if [ "$mode" = release ]; then
-    llvm-strip-22 --strip-debug "$prefix/lib/libpython3.14.a"
+    llvm-strip-${llvm_major} --strip-debug "$prefix/lib/libpython3.14.a"
 fi
-llvm-ranlib-22 "$prefix/lib/libpython3.14.a"
-llvm-nm-22 --defined-only --extern-only "$prefix/lib/libpython3.14.a" > "$out/python-symbols.txt"
+llvm-ranlib-${llvm_major} "$prefix/lib/libpython3.14.a"
+llvm-nm-${llvm_major} --defined-only --extern-only "$prefix/lib/libpython3.14.a" > "$out/python-symbols.txt"
 for symbol in Py_InitializeFromConfig Py_FinalizeEx PyInit__sqlite3 PyInit__ssl PyInit__hashlib PyInit_pyexpat PyInit__elementtree PyInit__bz2 PyInit__lzma PyInit__zstd PyInit_zlib; do
     grep -E " [Tt] $symbol$" "$out/python-symbols.txt"
 done
@@ -53,7 +55,7 @@ fi
 if [ "$mode" != host ]; then
     grep -Fx 'uname-contract unavailable-orbis' "$out/dependencies.txt"
     grep -Fx '/* #undef HAVE_UNAME */' pyconfig.h
-    llvm-nm-22 --undefined-only "$prefix/lib/libpython3.14.a" > "$out/python-undefined.txt"
+    llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libpython3.14.a" > "$out/python-undefined.txt"
     if grep -E ' U uname$' "$out/python-undefined.txt"; then
         echo "Primitive uname Orbis non qualifiée encore référencée" >&2; exit 1
     fi

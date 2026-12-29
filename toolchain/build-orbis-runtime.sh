@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
-# Build the isolated LLVM 22 / wchar16 candidate. This is not a full SDK.
+# Build the isolated LLVM / wchar16 candidate. This is not a full SDK.
 set -Eeuo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 source "$HERE/orbis-runtime.lock"
@@ -10,7 +10,7 @@ python3 -B "$HERE/prepare-runtime.py" verify --output "$PSB"
 export OPENORBIS="$PSB/base"
 export PS4_SYSROOT="$PSB/sysroot"
 export PS4_KIT="$(dirname -- "$HERE")"
-export CLANG_VER=22
+export CLANG_VER="${LLVM_VERSION%%.*}"
 # Keep generated Python bytecode outside the immutable source inputs.
 export PYTHONDONTWRITEBYTECODE=1
 export JOBS="${JOBS:-8}"

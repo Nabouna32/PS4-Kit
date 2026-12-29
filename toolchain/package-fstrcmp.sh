@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 2 ] || { echo "Usage : $0 MODE BUILD_OUTPUT" >&2; exit 2; }
 mode=$1 out=$(realpath -e "$2") prefix=$2/prefix
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -8,7 +10,7 @@ case "$mode" in host|debug|release) ;; *) exit 2;; esac
 test -s "$prefix/lib/libfstrcmp.a"
 # L'archive libtool contient seulement les 17 unités de traduction amont.
 expected=$'string.o\ndowncase.o\nfmemcmp.o\nfmemcmpi.o\nfstrcasecmp.o\nfstrcasecmpi.o\nfstrcmp.o\nfstrcmpi.o\nfstrcoll.o\nfstrcolli.o\nfwcscmp.o\nfwcscmpi.o\nmbs_to_wcs.o\nnmalloc.o\nprogram_name.o\nversion.o\nversion_print.o'
-test "$(llvm-ar-22 t "$prefix/lib/libfstrcmp.a")" = "$expected"
+test "$(llvm-ar-${llvm_major} t "$prefix/lib/libfstrcmp.a")" = "$expected"
 mkdir -p "$prefix/share/licenses/fstrcmp" "$prefix/lib/cmake/fstrcmp"
 cp "$out/fstrcmp-0.7.D001/LICENSE" "$prefix/share/licenses/fstrcmp/"
 cp "$toolchain/fstrcmp.lock.json" "$toolchain"/fstrcmp-0.7.D001-*.patch "$prefix/share/"

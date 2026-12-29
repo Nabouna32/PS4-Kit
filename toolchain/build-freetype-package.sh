@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 4 ] || [ "$#" = 9 ] || [ "$#" = 10 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE OUTPUT [rich-bootstrap ZLIB BZIP2 PNG BROTLI | rich-final ZLIB BZIP2 PNG BROTLI HB]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 out=$4
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
@@ -55,7 +57,7 @@ EOF
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    args+=(-DCMAKE_C_COMPILER=clang-22 -DCMAKE_BUILD_TYPE=Release)
+    args+=(-DCMAKE_C_COMPILER=clang-${llvm_major} -DCMAKE_BUILD_TYPE=Release)
 else
     export PS4_KIT_MODE="$mode"
     args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
@@ -73,7 +75,7 @@ cmake --install "$out/build"
 test -s "$prefix/lib/libfreetype.a"
 test -s "$prefix/include/freetype2/ft2build.h"
 test -s "$prefix/share/licenses/freetype/docs/FTL.TXT"
-llvm-nm-22 --defined-only "$prefix/lib/libfreetype.a" > "$out/defined.txt"
+llvm-nm-${llvm_major} --defined-only "$prefix/lib/libfreetype.a" > "$out/defined.txt"
 for symbol in FT_Init_FreeType FT_New_Face FT_Load_Char FT_Library_Version FT_Get_Char_Index; do
     grep -E " T $symbol$" "$out/defined.txt"
 done
@@ -82,7 +84,7 @@ if grep -E ' [TDB] (inflate.*|deflate.*|crc32.*|adler32.*|zlibVersion|gz(open|re
     echo "Symboles zlib publics concurrents" >&2; exit 1
 fi
 if [[ "$feature" = rich-* ]]; then
-    llvm-nm-22 --undefined-only "$prefix/lib/libfreetype.a" > "$out/undefined.txt"
+    llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libfreetype.a" > "$out/undefined.txt"
     for symbol in inflate BZ2_bzDecompress png_read_info BrotliDecoderDecompress; do
         grep -E " U $symbol$" "$out/undefined.txt"
     done

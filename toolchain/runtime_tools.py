@@ -7,6 +7,7 @@ import subprocess
 
 HERE = Path(__file__).resolve().parent
 KIT = HERE.parent
+LLVM_MAJOR = dict(line.split("=", 1) for line in (HERE / "orbis-runtime.lock").read_text().splitlines() if line)["LLVM_VERSION"].split(".")[0]
 LIBRARIES = ("libc++.a", "libc++abi.a", "libunwind.a")
 
 
@@ -21,7 +22,7 @@ def digest(path):
 
 
 def read_elf(path):
-    header = run("llvm-readelf-22", "-h", str(path))
+    header = run(f"llvm-readelf-{LLVM_MAJOR}", "-h", str(path))
     count = header.count("REL (Relocatable file)")
     if not count or header.count("ELF64") != count or header.count("FreeBSD") != count:
         raise ValueError(f"Unexpected ELF identity: {path.name}")
@@ -29,7 +30,7 @@ def read_elf(path):
 
 
 def verify_exit_wrap(sdk, runtime_object, output):
-    runtime_symbols = run("llvm-nm-22", str(runtime_object))
+    runtime_symbols = run(f"llvm-nm-{LLVM_MAJOR}", str(runtime_object))
     if not any(line.split()[-2:] == ["T", "__wrap_exit"]
                for line in runtime_symbols.splitlines() if len(line.split()) >= 2):
         raise ValueError("Compiled runtime does not define __wrap_exit")
@@ -42,22 +43,22 @@ def verify_exit_wrap(sdk, runtime_object, output):
         raise ValueError(f"OpenOrbis libc archive is missing: {libc}")
     member = "__libc_start_main.lo"
     startup_bytes = subprocess.check_output(
-        ["llvm-ar-22", "p", str(libc), member], cwd=KIT, timeout=60)
+        [f"llvm-ar-{LLVM_MAJOR}", "p", str(libc), member], cwd=KIT, timeout=60)
     startup = output / "libc-start.o"
     startup.write_bytes(startup_bytes)
-    startup_header = run("llvm-readelf-22", "-h", str(startup))
+    startup_header = run(f"llvm-readelf-{LLVM_MAJOR}", "-h", str(startup))
     if "ELF64" not in startup_header or "REL (Relocatable file)" not in startup_header:
         raise ValueError("OpenOrbis CRT startup member is not an ELF64 relocatable object")
-    before = run("llvm-nm-22", "--undefined-only", str(startup)).split()
+    before = run(f"llvm-nm-{LLVM_MAJOR}", "--undefined-only", str(startup)).split()
     if "exit" not in before:
         raise ValueError("OpenOrbis __libc_start_main does not reference exit")
 
     wrapped = output / "libc-start-wrapped.o"
-    run("ld.lld-22", "-r", "--wrap=exit", "-o", str(wrapped), str(startup))
-    wrapped_header = run("llvm-readelf-22", "-h", str(wrapped))
+    run(f"ld.lld-{LLVM_MAJOR}", "-r", "--wrap=exit", "-o", str(wrapped), str(startup))
+    wrapped_header = run(f"llvm-readelf-{LLVM_MAJOR}", "-h", str(wrapped))
     if "ELF64" not in wrapped_header or "REL (Relocatable file)" not in wrapped_header:
         raise ValueError("Wrapped CRT startup is not an ELF64 relocatable object")
-    after = run("llvm-nm-22", "--undefined-only", str(wrapped)).split()
+    after = run(f"llvm-nm-{LLVM_MAJOR}", "--undefined-only", str(wrapped)).split()
     if "__wrap_exit" not in after or "exit" in after:
         raise ValueError("Linker --wrap=exit did not redirect the CRT exit reference")
 

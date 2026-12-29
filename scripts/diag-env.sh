@@ -64,7 +64,12 @@ diag_parse_args() {
         shift
     done
     PS4_FTP_PORT="${PS4_FTP_PORT:-2121}"
-    PS4_SYMBOLIZER="${PS4_SYMBOLIZER:-llvm-symbolizer-22}"
+    if [ -z "${PS4_SYMBOLIZER:-}" ]; then
+        local llvm_major
+        llvm_major=$(sed -n 's/^LLVM_VERSION=\([0-9]*\)\..*/\1/p' "$(dirname -- "${BASH_SOURCE[0]}")/../toolchain/orbis-runtime.lock")
+        [[ "$llvm_major" =~ ^[0-9]+$ ]] || { echo "Version LLVM du Kit absente" >&2; return 1; }
+        PS4_SYMBOLIZER="llvm-symbolizer-$llvm_major"
+    fi
     PS4_LOGS_DIR="${PS4_LOGS_DIR:-${PS4_BUILD_ROOT:+$PS4_BUILD_ROOT/logs}}"
     PS4_LOGS_DIR="${PS4_LOGS_DIR:-./logs}"
     PS4_ELF_DIR="${PS4_ELF_DIR:-${PS4_BUILD_ROOT:+$PS4_BUILD_ROOT/oelf}}"

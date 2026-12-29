@@ -45,11 +45,17 @@ def verify_inputs(runtime, inputs, archive, output):
         "verify", "--output", str(runtime))
     lock = link.prepare.lock_fields()
     require(digest(archive) == lock["OPENORBIS_SHA256"], "OpenOrbis archive differs")
-    proof = json.loads((KIT / "docs/evidence/orbis-runtime-link.json").read_text())["qualification"]
-    require(run("clang-22", "--version").splitlines()[0] == proof["runtime"]["compiler"],
+    proof = json.loads((KIT / "toolchain/orbis-clock-runtime.lock.json").read_text())
+    require(run(f"clang-{link.runtime.LLVM_MAJOR}", "--version").splitlines()[0] == proof["compiler"],
             "Target compiler differs from the qualified runtime")
-    require(run("clang++-22", "--version").splitlines()[0] == proof["runtime"]["compiler"],
+    require(run(f"clang++-{link.runtime.LLVM_MAJOR}", "--version").splitlines()[0] == proof["compiler"],
             "Target C++ compiler differs from the qualified runtime")
+    require(proof["schema_version"] == 3 and
+            proof["prepared_runtime"] == json.loads((runtime / "prepared.json").read_text()),
+            "Qualified runtime source differs")
+    for name, entry in proof["archives"].items():
+        require(digest(runtime / "sysroot/lib" / name) == entry["sha256"],
+                f"Qualified runtime archive differs: {name}")
     for name, sha in proof["openorbis_inputs"].items():
         require(digest(inputs / name) == sha, f"SDK link input differs: {name}")
     # Reuse only the public SDK interface from the hash-locked archive.
@@ -103,11 +109,11 @@ def test_target(runtime, inputs, video, output):
              "-O2", "-Wall", "-Wextra", "-Werror"]
     core, adapter, combined = (output / name for name in
                                ("presenter-orbis.o", "videoout-orbis.o", "presenter-combined.o"))
-    run("clang-22", *flags, "-std=c11", "-Wpedantic",
+    run(f"clang-{link.runtime.LLVM_MAJOR}", *flags, "-std=c11", "-Wpedantic",
         "-c", str(HERE / "presenter.c"), "-o", str(core))
-    run("clang++-22", "-nostdinc++", "-isystem", str(runtime / "sysroot/include/c++/v1"),
+    run(f"clang++-{link.runtime.LLVM_MAJOR}", "-nostdinc++", "-isystem", str(runtime / "sysroot/include/c++/v1"),
         *flags, "-std=c++20", "-c", str(HERE / "videoout.cpp"), "-o", str(adapter))
-    run("ld.lld-22", "-r", "-o", str(combined), str(core), str(adapter))
+    run(f"ld.lld-{link.runtime.LLVM_MAJOR}", "-r", "-o", str(combined), str(core), str(adapter))
     objects = {}
     for path in (core, adapter, combined):
         require(link.runtime.read_elf(path) == 1, "Expected one target object")
@@ -118,36 +124,36 @@ def test_target(runtime, inputs, video, output):
     fixture = output / "link-fixture.c"
     fixture.write_text("int main(void) { return 0; }\n")
     obj = output / "link-fixture.o"
-    run("clang-22", *flags, "-std=c11", "-c", str(fixture), "-o", str(obj))
+    run(f"clang-{link.runtime.LLVM_MAJOR}", *flags, "-std=c11", "-c", str(fixture), "-o", str(obj))
     elf = output / "presenter-link.elf"
-    run("ld.lld-22", "-m", "elf_x86_64", "-pie", "--no-undefined",
+    run(f"ld.lld-{link.runtime.LLVM_MAJOR}", "-m", "elf_x86_64", "-pie", "--no-undefined",
         "--script", str(inputs / "link.x"), "--eh-frame-hdr", "-L" + str(inputs / "lib"),
         "-L" + str(video.parent), "-o", str(elf), str(inputs / "lib/crt1.o"), str(obj),
         str(combined), "--start-group",
         *[str(inputs / "lib" / n) for n in link.C_ARCHIVES],
         "-lkernel", "-lSceLibcInternal", "-lSceSystemService", "-lSceVideoOut", "--end-group")
-    header = run("llvm-readelf-22", "-h", str(elf))
+    header = run(f"llvm-readelf-{link.runtime.LLVM_MAJOR}", "-h", str(elf))
     require(all(x in header for x in ("ELF64", "DYN (Shared object file)", "X86-64")),
             "Invalid target ELF")
-    dynamic = run("llvm-readelf-22", "-d", str(elf))
+    dynamic = run(f"llvm-readelf-{link.runtime.LLVM_MAJOR}", "-d", str(elf))
     needed = re.findall(r"Shared library: \[([^\]]+)\]", dynamic)
     require(set(needed) == set(INTERFACES) and len(needed) == len(INTERFACES)
             and "PIE" in dynamic and not re.search(r"\((RPATH|RUNPATH)\)", dynamic),
             "Unexpected target dependencies")
-    imports = link.symbols(run("llvm-nm-22", "--dynamic", "--undefined-only",
+    imports = link.symbols(run(f"llvm-nm-{link.runtime.LLVM_MAJOR}", "--dynamic", "--undefined-only",
                                "--format=posix", str(elf)))
-    providers = {name: link.symbols(run("llvm-nm-22", "--dynamic", "--defined-only",
+    providers = {name: link.symbols(run(f"llvm-nm-{link.runtime.LLVM_MAJOR}", "--dynamic", "--defined-only",
                                        "--extern-only", "--format=posix",
                                        str(video if name == video.name else inputs / "lib" / name)))
                  for name in INTERFACES}
     matches = link.import_map(imports, providers)
     require(all(matches.values()), "Unattributed dynamic imports")
     require(not any("sceKernelJit" in name for name in imports), "Unexpected JIT import")
-    exported = link.symbols(run("llvm-nm-22", "--defined-only", "--extern-only",
+    exported = link.symbols(run(f"llvm-nm-{link.runtime.LLVM_MAJOR}", "--defined-only", "--extern-only",
                                 "--format=posix", str(elf)))
     names = ["kp_videoout_" + name for name in ("start", "poll", "wait", "present", "stop", "error")]
     require(all(exported.get(name) == "T" for name in names), "Presenter implementation not linked")
-    return {"compiler": run("clang-22", "--version").splitlines()[0],
+    return {"compiler": run(f"clang-{link.runtime.LLVM_MAJOR}", "--version").splitlines()[0],
             "objects_sha256": objects, "videoout_interface_sha256": digest(video),
             "elf": {"sha256": digest(elf), "bytes": elf.stat().st_size,
                     "needed": needed, "imports": matches, "presenter_exports": names},

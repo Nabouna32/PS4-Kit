@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 6 ] || [ "$#" = 11 ]; } || { echo "Usage : $0 MODE SDK PREFIX FREETYPE EXPAT CREATE_FSELF [HB ZLIB BZIP2 PNG BROTLI]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$3 ft=$4 expat=$5 fself=$6
 shift 6
@@ -38,8 +40,8 @@ cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"
 args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    cc=clang-22; cxx=clang++-22
-    args=(-DCMAKE_C_COMPILER=clang-22)
+    cc=clang-${llvm_major}; cxx=clang++-${llvm_major}
+    args=(-DCMAKE_C_COMPILER=clang-${llvm_major})
     mkdir "$tmp/fonts" "$tmp/cache"
     cp /usr/share/fonts/truetype/dejavu/{DejaVuSans,DejaVuSerif}.ttf "$tmp/fonts/"
     printf '%s  %s\n' b4c632e3cdf9acc7f28758fb5a323c8524d7fc6660d46904d9b6cbe2809c419c "$tmp/fonts/DejaVuSans.ttf" a52c2a69dfc93d0b511b98c1019a57eb3d6a62d328bdf1387f00851b02e3a315 "$tmp/fonts/DejaVuSerif.ttf" > "$tmp/fonts.sha256"

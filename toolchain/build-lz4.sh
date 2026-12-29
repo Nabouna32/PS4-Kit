@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 4 ] || { echo "Usage : $0 MODE SDK ARCHIVE OUTPUT" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$(realpath -e "$3") out=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -16,7 +18,7 @@ export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
 args=()
 case "$mode" in
- host) unset PS4_KIT_MODE; type=Release; args+=(-DCMAKE_C_COMPILER=clang-22);;
+ host) unset PS4_KIT_MODE; type=Release; args+=(-DCMAKE_C_COMPILER=clang-${llvm_major});;
  debug|release) export PS4_KIT_MODE="$mode"; type=${mode^}; args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake");;
  *) exit 2;;
 esac
@@ -37,7 +39,7 @@ printf '%s\n' "$mode" > "$prefix/share/lz4-profile"
 sed -i -e 's|^prefix=.*$|prefix=${pcfiledir}/../..|' -e 's|^libdir=.*$|libdir=${prefix}/lib|' -e 's|^includedir=.*$|includedir=${prefix}/include|' "$prefix/lib/pkgconfig/liblz4.pc"
 mv "$prefix/lib/cmake/lz4/lz4Config.cmake" "$prefix/lib/cmake/lz4/lz4Config-upstream.cmake"
 cp "$toolchain/lz4Config.cmake" "$prefix/lib/cmake/lz4/"
-llvm-nm-22 --defined-only --extern-only "$prefix/lib/liblz4.a" > "$out/defined-symbols.txt"
+llvm-nm-${llvm_major} --defined-only --extern-only "$prefix/lib/liblz4.a" > "$out/defined-symbols.txt"
 if grep -E '[[:space:]]XXH[0-9_]' "$out/defined-symbols.txt"; then exit 1; fi
 test -z "$(grep -rlF "$out" "$prefix/lib/pkgconfig" "$prefix/lib/cmake" || true)"
 (

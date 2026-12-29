@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Serveur hôte éphémère, jamais installé, jamais exposé hors de loopback.
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 umask 077
 usage() {
     echo "Usage : $0 MARIADB_HOST OPENSSL_HOST ZLIB_HOST ZSTD_HOST DEB_DIR OUTPUT_NEUF [--probe-cxx SOURCE.cpp --include-dir DIR]" >&2
@@ -12,7 +14,7 @@ test "$(id -u)" -ne 0
 prefix=$(realpath -e "$1") ssl=$(realpath -e "$2") zlib=$(realpath -e "$3") zstd=$(realpath -e "$4") debs=$(realpath -e "$5") out=$6
 toolchain=$(cd "$(dirname "$0")" && pwd)
 shift 6
-compiler=clang-22
+compiler=clang-${llvm_major}
 probe_source="$toolchain/test-mariadb-sql-host.c"
 probe_flags=(-std=c17)
 if [ "$#" != 0 ]; then
@@ -22,7 +24,7 @@ if [ "$#" != 0 ]; then
     probe_source=$(realpath -e -- "$2") || usage
     probe_include=$(realpath -e -- "$4") || usage
     [[ -f "$probe_source" && "$probe_source" = *.cpp && -d "$probe_include" ]] || usage
-    compiler=clang++-22
+    compiler=clang++-${llvm_major}
     probe_flags=(-std=c++20 "-I$probe_include")
 fi
 [[ "$out" =~ ^/[a-zA-Z0-9._/-]+$ ]]

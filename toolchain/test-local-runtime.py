@@ -9,6 +9,8 @@ import struct
 import sys
 import tempfile
 
+LLVM_MAJOR = dict(line.split("=", 1) for line in (Path(__file__).resolve().parents[1] / "toolchain/orbis-runtime.lock").read_text().splitlines() if line)["LLVM_VERSION"].split(".")[0]
+
 tool = Path(__file__).with_name("export-sdk.py")
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--sdk", type=Path, required=True)
@@ -18,7 +20,7 @@ inherited = () if token is None else (int(token),)
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     # Force a compiler failure before retrying the exact same destination.
-    compiler = root / "clang++-22"
+    compiler = root / f"clang++-{LLVM_MAJOR}"
     compiler.write_text('#!/bin/sh\ntouch "$FAIL_MARKER"\nexit 1\n')
     compiler.chmod(0o700)
     failure = subprocess.run([sys.executable, "-B", tool, "runtime", "--sdk", sdk,
@@ -39,11 +41,11 @@ with tempfile.TemporaryDirectory() as tmp:
     script = root / "a/link.x"
     if script.read_bytes() != (root / "b/link.x").read_bytes():
         sys.exit("Non-reproducible linker script")
-    subprocess.run(["clang-22", "--target=x86_64-pc-freebsd12-elf", "-fdata-sections",
+    subprocess.run([f"clang-{LLVM_MAJOR}", "--target=x86_64-pc-freebsd12-elf", "-fdata-sections",
                     "-x", "c", "-", "-c", "-o", root / "tls.o"], check=True,
                    input=b"_Thread_local char ready = 1; _Thread_local char buffer[43];")
     elf = root / "tls.elf"
-    subprocess.run(["ld.lld-22", "-pie", "-e", "0", "-T", script, root / "tls.o",
+    subprocess.run([f"ld.lld-{LLVM_MAJOR}", "-pie", "-e", "0", "-T", script, root / "tls.o",
                     "-o", elf], check=True)
     data = elf.read_bytes()
     start, = struct.unpack_from("<Q", data, 32)
@@ -55,7 +57,7 @@ with tempfile.TemporaryDirectory() as tmp:
             or any(value % 32 for value in (offset, address, memsz)) or data[offset] != 1):
         sys.exit(f"Invalid Orbis PT_TLS: {tls}")
     print("PASS PT_TLS")
-    symbols = subprocess.check_output(["llvm-nm-22", "--defined-only", "--extern-only",
+    symbols = subprocess.check_output([f"llvm-nm-{LLVM_MAJOR}", "--defined-only", "--extern-only",
                                        root / "a/lib/ps4_statvfs.o"], text=True)
     if {line.split()[-1] for line in symbols.splitlines()} != {"__wrap_statvfs", "__wrap_fstatvfs"}:
         sys.exit("Unexpected filesystem exports")

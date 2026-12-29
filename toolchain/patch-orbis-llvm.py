@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Apply the PS4 Kit's libc compatibility rules to the locked LLVM 22 source.
+"""Apply the PS4 Kit's libc compatibility rules to the locked LLVM source.
 
 The upstream LLVM files remain under Apache-2.0 WITH LLVM-exception.
 Operate on a fresh extracted candidate, never on a shared upstream tree.

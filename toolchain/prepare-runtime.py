@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Prepare and verify an isolated, source-locked LLVM 22 runtime for PS4."""
+"""Prepare and verify an isolated, source-locked LLVM runtime for PS4."""
 import argparse
 import runpy
 import hashlib
@@ -11,7 +11,7 @@ import tarfile
 
 HERE = Path(__file__).resolve().parent
 LOCK = HERE / "orbis-runtime.lock"
-PATCHER = HERE / "patch-orbis-llvm22.py"
+PATCHER = HERE / "patch-orbis-llvm.py"
 
 
 def digest(path):

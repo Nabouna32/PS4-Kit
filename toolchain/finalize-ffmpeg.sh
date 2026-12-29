@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
 [ "$#" = 1 ] || { echo "Usage : $0 OUTPUT" >&2; exit 2; }
 out=$1 prefix=$1/prefix
 test ! -e "$prefix/share/ffmpeg-artifacts.sha256"
@@ -20,9 +21,9 @@ EOF
 # Configuration effective des composants, sans chemins locaux.
 cp "$out/build/config_components.h" "$prefix/share/ffmpeg-config-components.h"
 grep -E '^#define (CONFIG_(GPL|VERSION3|NONFREE|OPENSSL|LIBDAV1D|LIBAOM|LIBVPX|LIBOPUS|LIBVORBIS|LIBSOXR|LIBASS|ZLIB|BZLIB|LZMA|ICONV|RUNTIME_CPUDETECT)|HAVE_(X86ASM|PTHREADS)) ' "$out/build/config.h" > "$prefix/share/ffmpeg-config-profile"
-cat > "$prefix/share/ffmpeg-build-contract" <<'EOF'
+cat > "$prefix/share/ffmpeg-build-contract" <<EOF
 FFmpeg 9.1, static, explicit LGPLv3 or GPLv3, nonfree disabled, no autodetection.
-NASM 3.01, clang/LLVM 22, native HTTP(S)/OpenSSL, libdav1d, zlib, bzip2, xz, iconv, pthreads.
+NASM 3.01, clang/LLVM $LLVM_VERSION, native HTTP(S)/OpenSSL, libdav1d, zlib, bzip2, xz, iconv, pthreads.
 No CLI, libavdevice, libpostproc or libcurl transport. No guarantee of PS4 runtime.
 EOF
 if [ -e "$prefix/share/ffmpeg-feature-profile" ]; then

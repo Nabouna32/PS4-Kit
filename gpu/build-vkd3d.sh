@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # VKD3D 2.1 WineHQ (LGPL), compilation intégrale avec le Kit.
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/../toolchain/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 OUT=$(realpath "${1:?répertoire de travail neuf}")
 [[ ! -e $OUT/src ]] || { echo "Sources déjà présentes" >&2; exit 1; }
 case ${PS4_KIT_MODE:?mode requis} in debug|release) ;; *) exit 2 ;; esac
-PS4_CC="${SDK:?export LLVM 22}/bin/ps4-kit-cc"
-PS4_AR=llvm-ar-22
+PS4_CC="${SDK:?export PS4 Kit qualifié}/bin/ps4-kit-cc"
+PS4_AR=llvm-ar-${llvm_major}
 python3 -B "$SDK/bin/verify-orbis-sdk.py"
 printf '%s  %s\n' 7510146aff2adfb4ae07ab890701a607e5ff7c66e57100cfc9f630ec92eeda6a "${VKD3D_TARBALL:?archive WineHQ}" \
     80b93d4d792fe9195b38db8992370ea025302edc8d220e763a50e294c0d49f73 "${SPIRV_DEB:?paquet Ubuntu spirv-headers}" | sha256sum -c -
@@ -74,8 +76,8 @@ compile() {   # <archive> <defines> <sources...>
     for p in "${pids[@]}"; do wait "$p" || failed=1; done
     [ $failed = 0 ] || { echo "$lib: compile failed" >&2; exit 1; }
     for o in "${objs[@]}"; do
-        for sym in $RENAME; do "llvm-objcopy-22" --redefine-sym "$sym=vkd3d_utils_$sym" "$o"; done
-        for pair in ${REDIRECT:-}; do "llvm-objcopy-22" --redefine-sym "$pair" "$o"; done
+        for sym in $RENAME; do "llvm-objcopy-${llvm_major}" --redefine-sym "$sym=vkd3d_utils_$sym" "$o"; done
+        for pair in ${REDIRECT:-}; do "llvm-objcopy-${llvm_major}" --redefine-sym "$pair" "$o"; done
     done
     rm -f "$OUT/$lib"
     "$PS4_AR" rcs "$OUT/$lib" "${objs[@]}"

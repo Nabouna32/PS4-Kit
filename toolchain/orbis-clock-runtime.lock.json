@@ -1,72 +1,60 @@
 {
-  "schema_version": 2,
-  "unwind_members": {
-    "libunwind.cpp.o": {
-      "previous_sha256": "6b42573c9cb8779b2a3f12cb8c9ff6b1333efada4b612e463f048c5d86a99fba",
-      "rebuilt_sha256": "1b5aaf4a74d17c5e58f41a4889e30ab9dc873b8c15a2de4481870c04f5def768"
-    }
-  },
+  "schema_version": 3,
+  "llvm_version": "23.1.8",
+  "compiler": "clang version 23.1.8 (https://github.com/llvm/llvm-project 8bd1f7f0e77138b8a5a310dd1d74e74510aa32a3)",
   "prepared_runtime": {
     "schema_version": 1,
-    "lock_sha256": "82069bfb7a37df64ba0d020f6d2e349e213cb710f031b7e7ef5d7ea5e40dc343",
-    "patcher_sha256": "34670f90d22257f6253affd10b5a8989ec673a8932063288d57ea1e0185cb7db",
-    "llvm_archive_sha256": "62f2f13ff25b1bb28ea507888e858212d19aafb65e8e72b4a65ee0629ec4ae0c",
+    "lock_sha256": "341863f429081e00eba140a694914abbcad81f38f6e2f6a137aabeb30c1c2d56",
+    "patcher_sha256": "4c528f0967ef2caf291a841b64ea993ec52080027599e0e8eaef5014a8a385d1",
+    "llvm_archive_sha256": "3c29e3e3f31b01df916fabbbf3590bb1901e6e88f96daa1891f9722a33916433",
     "openorbis_archive_sha256": "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526",
     "wchar_bits": 16,
-    "llvm_source_tree_sha256": "24ad4e5f6ac0dd821bc064dd7436be5415be27c7ce118c1013c033c475bed340",
+    "llvm_source_tree_sha256": "3d15885f676ad9416d3590eab37599f24b5f35e4873654aab4adbfb4a2dda48a",
     "openorbis_headers_sha256": "1ab4006a6f773bcda86de98377d996f728c9948e50aa1a5f08bf72f8db1e1529"
   },
-  "previous_runtime_proof_sha256": "a6873ac373a74baa43d5012685875400a7d703fc9f9bb733c7e9ac4d0ac7cf39",
-  "previous_archives": {
-    "libc++.a": {
-      "sha256": "45660f7c84fec9efa2ad595dcea9b6dac77f15efa16d790901946ec55bee6e65",
-      "bytes": 2528666,
-      "orbis_objects": 54
-    },
-    "libc++abi.a": {
-      "sha256": "b260e94376c35166fe1e23ccdcdf34fa84f15e080d9af9cb6a3714de1b114e38",
-      "bytes": 718088,
-      "orbis_objects": 18
-    },
-    "libunwind.a": {
-      "sha256": "a0adcc8fad52d5262ac22fc0cde6e9a699995590c0737b2e86c05ed1ca117d26",
-      "bytes": 132342,
-      "orbis_objects": 9
-    }
-  },
+  "build_recipe_sha256": "bf880ab2f7a673b7fe7d9c95f08ba5c767cef6f81898c4ba3004e88056dac8f4",
   "archives": {
     "libc++.a": {
-      "sha256": "0f5ff5b74e46891902370270f7d83e76869a05052e3ce22daea39a8db2f12b5e",
-      "bytes": 2528514,
-      "orbis_objects": 54
+      "sha256": "58e5f16aa018f92178e10d32c5e821e016c7c77425ab8c0a74e70c65d0ac1fc6",
+      "bytes": 2554706,
+      "orbis_objects": 55,
+      "autolink_pthread": 6
     },
     "libc++abi.a": {
-      "sha256": "b260e94376c35166fe1e23ccdcdf34fa84f15e080d9af9cb6a3714de1b114e38",
-      "bytes": 718088,
-      "orbis_objects": 18
+      "sha256": "0c3eac524b3159f9baa5d630731f03ccdd0398ec235386c801790c580d0b2420",
+      "bytes": 723800,
+      "orbis_objects": 18,
+      "autolink_pthread": 3
     },
     "libunwind.a": {
-      "sha256": "4eaad57ab77c5e51c6b16c4feeedda7c8f0d9cd2db51ffe7d3be3a6da9fa5660",
-      "bytes": 132270,
-      "orbis_objects": 9
-    }
-  },
-  "changed_members": {
-    "chrono.cpp.o": {
-      "previous_sha256": "f972b1e48f94a799768d41ff2fa86a51da96fd7ea96c2363ed05e22f33ab40eb",
-      "rebuilt_sha256": "a5528344b6d8a5d0a8a6e262d31bdc4f47e5385e909d5a069f1ac176887d1b78",
-      "only_removed_section": ".deplibs:rt"
-    },
-    "operations.cpp.o": {
-      "previous_sha256": "350f4d78ec64a30b63cc9220cab1fe82842c29d04095edd08e23735fcb3143b6",
-      "rebuilt_sha256": "8196c8084c6c68eca5af5d0ed7aff8b99e2b6afb329f7db386c2cb85001c1b30",
-      "only_removed_section": ".deplibs:rt"
+      "sha256": "dc766918aa12cced295bf3fe8e8d608b00f7f1623b647ad9d50e083d4e681212",
+      "bytes": 132830,
+      "orbis_objects": 9,
+      "autolink_pthread": 1
     }
   },
   "header_trees_sha256": {
-    "include/c++": "13d0061274e53ce61a96ab1e33108e002b29f0a2a83bebcd087ac535f4301c54",
-    "libc-overlay": "35f96379e35a223c01e3773ea4a9f60192ad6df4ee40ca3a172c3c62bbebbeb9"
+    "include/c++": "4a1e3afc463314a9170e394e956168237bc7c67c0deca083b46f2c0ccaa67e72",
+    "libc-overlay": "095d2825e98152509fb3327c8f5ad20ebc6b2f0030b4ebcf5e3d5bd1ba52f56b"
   },
-  "build_recipe_sha256": "db780fbfb02371c4028b51bed9eb750609b37dc9cb262d814f36a6fb9d9b270c",
+  "openorbis_inputs": {
+    "link.x": "e52b4bf39ecf6db66c861d130fe89a67aec6e34c5af394faf60331a1655769c1",
+    "lib/crt1.o": "4173c4401c0b5d0a72c2641f712982bb38a78e346515278a32fa99d4bbf9dd86",
+    "lib/libc.a": "dd3f25830490bc0aab6a87a1bce890a502e2ec874ac8c3169e37210c4e49aef7",
+    "lib/libm.a": "f0a17a43c74d2fe5474fa2fd29c8f14799e777d7d75a2cc4d11c20a6e7b161c5",
+    "lib/libpthread.a": "f0a17a43c74d2fe5474fa2fd29c8f14799e777d7d75a2cc4d11c20a6e7b161c5",
+    "lib/libdl.a": "f0a17a43c74d2fe5474fa2fd29c8f14799e777d7d75a2cc4d11c20a6e7b161c5",
+    "lib/libclang_rt.builtins-x86_64.a": "fff0b4a5717e607bd9834e7349368a577d985022efb5868581786f89590d762f",
+    "lib/libkernel.so": "0b52fd74a9ec02eed0e03a691b087cc2910f0901d0bcdd643c5d666aaa76d9c3",
+    "lib/libSceLibcInternal.so": "bb320b5b16601bd3a9a4a7ed7f4a2e68bd0138373838264909f349aedb3558a3",
+    "lib/libSceSystemService.so": "1457f082897b416f9c1a8576f3ef8b7699e6eecd9300e25ee92efcd8fd28175d"
+  },
+  "qualification": {
+    "link_probe_sha256": "be637c4303342a38edcde5a406a6b7997f99c7a6035c5d83aaf49c6eec553380",
+    "link_probe_status": "PASSED",
+    "unwind_host_status": "PASSED",
+    "autolink": "PTHREAD_ONLY_NO_RT",
+    "independent_rebuild": "NOT_PERFORMED"
+  },
   "hardware_execution": "NOT_PERFORMED"
 }

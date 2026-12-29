@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 7 ] || { echo "Usage : $0 MODE SDK ARCHIVE OPENSSL ZLIB ZSTD OUTPUT" >&2; exit 2; }
 mode=$1 sdk=$(realpath -e "$2") archive=$(realpath -e "$3") openssl=$(realpath -e "$4") zlib=$(realpath -e "$5") zstd=$(realpath -e "$6") out=$7
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -25,7 +27,7 @@ export LC_ALL=C PKG_CONFIG_LIBDIR="$openssl/lib/pkgconfig:$zlib/lib/pkgconfig:$z
 pkg-config --exact-version=3.5.10 openssl
 pkg-config --exact-version=1.6.0 libzstd
 case "$mode" in
- host) unset PS4_KIT_MODE; type=Release; args=(-DCMAKE_C_COMPILER=clang-22 -DCMAKE_CXX_COMPILER=clang++-22);;
+ host) unset PS4_KIT_MODE; type=Release; args=(-DCMAKE_C_COMPILER=clang-${llvm_major} -DCMAKE_CXX_COMPILER=clang++-${llvm_major});;
  debug|release) export PS4_KIT_MODE="$mode"; type=${mode^}; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake");;
  *) exit 2;;
 esac

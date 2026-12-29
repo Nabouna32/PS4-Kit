@@ -13,6 +13,8 @@ import subprocess
 import tarfile
 import tempfile
 
+LLVM_MAJOR = dict(line.split("=", 1) for line in (Path(__file__).resolve().parents[1] / "toolchain/orbis-runtime.lock").read_text().splitlines() if line)["LLVM_VERSION"].split(".")[0]
+
 HERE = Path(__file__).resolve().parent
 VERIFY = runpy.run_path(str(HERE / "verify-orbis-sdk.py"))["verify"]
 LIBS = {"ogg": ["ogg"], "vorbis": ["vorbis", "vorbisenc", "vorbisfile"],
@@ -43,8 +45,8 @@ def compile_port(name, src, tmp, stage, deps, sdk, jobs, mode, pin):
     include = stage / "include"
     lib = stage / "lib"
     lib.mkdir(parents=True)
-    cc = "clang-22" if mode == "host" else sdk / "bin/ps4-kit-cc"
-    cxx = "clang++-22" if mode == "host" else sdk / "bin/ps4-kit-c++"
+    cc = f"clang-{LLVM_MAJOR}" if mode == "host" else sdk / "bin/ps4-kit-cc"
+    cxx = f"clang++-{LLVM_MAJOR}" if mode == "host" else sdk / "bin/ps4-kit-c++"
     env = os.environ
     for var in ("CC", "CXX", "CFLAGS", "CXXFLAGS", "CPPFLAGS", "LDFLAGS", "LIBS",
                 "PKG_CONFIG_PATH", "PKG_CONFIG_LIBDIR", "PKG_CONFIG_SYSROOT_DIR", "CPATH",
@@ -57,7 +59,7 @@ def compile_port(name, src, tmp, stage, deps, sdk, jobs, mode, pin):
         sources = [src / "src" / f"{n}.c" for n in ("info", "internal", "opusfile", "stream")]
         run(cc, "-fPIC", "-I", audio, "-I", deps["ogg"] / "include",
             "-I", src / "include", "-c", *sources, cwd=tmp)
-        run("llvm-ar-22", "rcs", lib / "libopusfile.a", *(s.with_suffix(".o").name for s in sources), cwd=tmp)
+        run(f"llvm-ar-{LLVM_MAJOR}", "rcs", lib / "libopusfile.a", *(s.with_suffix(".o").name for s in sources), cwd=tmp)
         (include / "opus").mkdir(parents=True)
         shutil.copyfile(src / "include/opusfile.h", include / "opus/opusfile.h")
     else:
@@ -130,7 +132,7 @@ def prepare(args):
         fcntl.flock(lock, fcntl.LOCK_EX)
         sdk_manifest = digest(sdk / "sdk-manifest.json")
         host_compilers = [subprocess.check_output([c, "--version"], text=True)
-                          for c in ("clang-22", "clang++-22")] if mode == "host" else []
+                          for c in (f"clang-{LLVM_MAJOR}", f"clang++-{LLVM_MAJOR}")] if mode == "host" else []
         base = [sdk_manifest, digest(Path(__file__)), digest(HERE / "xiph.lock.json"),
                 mode, host_compilers]
         ports = {}

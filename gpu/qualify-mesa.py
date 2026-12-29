@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT
 """Build/link locked offscreen or native graphics profiles; never execute target ELF."""
 import argparse
+import ast
+import configparser
 import hashlib
 import importlib.util
 import json
@@ -78,37 +80,50 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
         tree = subprocess.check_output(git + ["write-tree"], env=env, text=True).strip()
         require(tree == locked["patched_tree"], "Patch replay produced a different tree")
         if mesa_source is not None:
-            # Generated sources only. Never change the reference checkout.
-            prepared = Path(temp) / "sources"
-            subprocess.run(git + ["checkout-index", "--all", "--prefix=" + str(prepared) + "/"],
-                           env=env, check=True)
+            # One generated source tree from the private index, also with a
+            # bare reference repository. Do not copy it through a second tree.
+            generated = git + ["--work-tree=" + str(mesa)]
             if not mesa.exists():
-                shutil.copytree(prepared, mesa, symlinks=True)
-            require(link.prepare.tree_digest(mesa) == link.prepare.tree_digest(prepared),
-                    "Generated Mesa sources changed")
+                mesa.mkdir()
+                subprocess.run(generated + ["checkout-index", "--all", "--prefix=" + str(mesa) + "/"],
+                               env=env, check=True)
+            require(subprocess.run(generated + ["diff", "--no-ext-diff", "--quiet", "--"],
+                                   env=env).returncode == 0,
+                    "Generated Mesa tracked sources changed")
+            require(not subprocess.check_output(generated + ["ls-files", "--others", "-z"],
+                                                env=env),
+                    "Generated Mesa contains extra files")
 
     run("python3", "-B", str(KIT / "toolchain/prepare-runtime.py"),
         "verify", "--output", str(runtime))
-    proof = json.loads((KIT / LOCK["runtime"]["evidence"]).read_text())["qualification"]
-    clock_lock = json.loads((KIT / "toolchain/orbis-clock-runtime.lock.json").read_text())
-    require(clock_lock["previous_runtime_proof_sha256"] ==
-            digest(KIT / LOCK["runtime"]["evidence"]), "Historical runtime proof differs")
-    require(clock_lock["previous_archives"] == proof["runtime"]["archives"],
-            "Clock correction does not match the Mesa runtime")
-    require(clock_lock["prepared_runtime"] == json.loads((runtime / "prepared.json").read_text()),
-            "Clock runtime source differs")
-    require(clock_lock["build_recipe_sha256"] == digest(KIT / "toolchain/build-orbis-runtime.sh"),
-            "Clock runtime build recipe differs")
+    proof = json.loads((KIT / LOCK["runtime"]["evidence"]).read_text())
+    require(proof["schema_version"] == 3 and proof["llvm_version"] == LOCK["runtime"]["llvm"],
+            "Runtime qualification version differs")
+    qualification = proof["qualification"]
+    require(qualification["link_probe_status"] == "PASSED" and
+            qualification["unwind_host_status"] == "PASSED" and
+            qualification["autolink"] == "PTHREAD_ONLY_NO_RT",
+            "Runtime candidate qualification incomplete")
+    require(proof["prepared_runtime"] == json.loads((runtime / "prepared.json").read_text()),
+            "Qualified runtime source differs")
+    require(proof["build_recipe_sha256"] == digest(KIT / "toolchain/build-orbis-runtime.sh"),
+            "Qualified runtime build recipe differs")
     abi = json.loads((KIT / "toolchain/orbis-abi.lock.json").read_text())
+    headers = json.loads((KIT / "toolchain/orbis-sdk-headers.lock.json").read_text())
+    require(headers["schema_version"] == 2 and
+            headers["runtime_lock_sha256"] == digest(KIT / "toolchain/orbis-runtime.lock"),
+            "Runtime header lock differs")
+    require(abi["headers"] == headers["runtime_header_trees_sha256"] == proof["header_trees_sha256"],
+            "Runtime header identities differ")
     require(abi["prepare_sha256"] == digest(KIT / "toolchain/prepare-sysroot.sh"),
             "Unqualified sysroot recipe")
     for name, sha in abi["headers"].items():
         require(link.prepare.tree_digest(runtime / "sysroot" / name) == sha,
                 f"Unexpected ABI headers: {name}")
     archives = abi["archives"]
-    require(set(archives) == set(clock_lock["archives"]), "Runtime set differs")
+    require(set(archives) == set(proof["archives"]), "Runtime set differs")
     for name, sha in archives.items():
-        require(digest(runtime / "sysroot/lib" / name) == sha,
+        require(digest(runtime / "sysroot/lib" / name) == sha == proof["archives"][name]["sha256"],
                 f"Runtime archive differs: {name}")
     for name, sha in proof["openorbis_inputs"].items():
         require(digest(c_inputs / name) == sha, f"C input differs: {name}")
@@ -128,7 +143,8 @@ def verify_inputs(work, runtime, c_inputs, archive, mesa_source=None):
             require(link.prepare.tree_digest(Path(temp) / relative) ==
                     link.prepare.tree_digest(work / "host-inputs" / name / relative),
                     f"Extracted host inputs differ: {name}")
-    for key, command in (("clang", ["clang-22", "--version"]),
+    for key, command in (("clang", [f"clang-{link.runtime.LLVM_MAJOR}", "--version"]),
+                         ("lld", [f"ld.lld-{link.runtime.LLVM_MAJOR}", "--version"]),
                          ("meson", ["meson", "--version"]),
                          ("ninja", ["ninja", "--version"]),
                          ("glslang", ["glslangValidator", "--version"]),
@@ -153,6 +169,11 @@ def build(work, runtime, c_inputs, jobs):
                       ("KIT", KIT), ("C_INPUTS", c_inputs)):
         require(not any(c in str(path) for c in ("'", "\\", "\n")), "Unsupported path")
         cross = cross.replace("@" + key + "@", str(path))
+    for key, name in (("CC", "clang"), ("CXX", "clang++"), ("AR", "llvm-ar"), ("STRIP", "llvm-strip"), ("LD", "ld.lld")):
+        executable = shutil.which(f"{name}-{link.runtime.LLVM_MAJOR}")
+        require(executable and os.path.isabs(executable), f"Missing LLVM tool: {name}")
+        require(not any(c in executable for c in ("'", "\\", "\n")), "Unsupported tool path")
+        cross = cross.replace("@LLVM_" + key + "@", executable)
     cross_path = work / ("cross-native.ini" if NATIVE else "cross.ini")
     if NATIVE:
         include = f"'-I{KIT}/gpu/orbis-presenter', "
@@ -181,9 +202,25 @@ def build(work, runtime, c_inputs, jobs):
     setup = ["meson", "setup", str(dest), str(work / "mesa-stable"),
              "--cross-file", str(cross_path), "--wrap-mode=nodownload",
              *LOCK["options"]]
+    # Meson conserve les options des fichiers cross dans coredata lors d'une
+    # reconfiguration. Fournir explicitement les options de liaison actuelles
+    # et ne purger les sondes de configuration que si elles ont changé.
+    settings = configparser.ConfigParser(interpolation=None)
+    settings.read_string(cross)
+    expected_links = {name: ast.literal_eval(settings["built-in options"][name])
+                      for name in ("c_link_args", "cpp_link_args")}
+    setup.extend(f"-D{name}={value!r}" for name, value in expected_links.items())
+    def selected_links():
+        options = json.loads((dest / "meson-info/intro-buildoptions.json").read_text())
+        return {entry["name"]: entry["value"] for entry in options if entry["name"] in expected_links}
     if (dest / "build.ninja").exists():
         setup.append("--reconfigure")
+        if selected_links() != expected_links:
+            setup.append("--clearcache")
     subprocess.run(setup, env=env, check=True)
+    require(selected_links() == expected_links, "Meson retained outdated linker arguments")
+    link_majors = set(re.findall(r"ld[.]lld-([0-9]+)", (dest / "build.ninja").read_text()))
+    require(link_majors == {link.runtime.LLVM_MAJOR}, "Ninja retained outdated LLVM linker")
     subprocess.run(["ninja", "-C", str(dest), "-j", str(jobs), *LOCK["targets"]],
                    env=env, check=True)
 
@@ -192,8 +229,8 @@ def archive_identity(path, build_root):
     with path.open("rb") as stream:
         magic = stream.read(8)
     require(magic in (b"!<arch>\n", b"!<thin>\n"), f"Not an archive: {path.name}")
-    members = run("llvm-ar-22", "t", str(path)).splitlines()
-    headers = run("llvm-readelf-22", "-h", str(path))
+    members = run(f"llvm-ar-{link.runtime.LLVM_MAJOR}", "t", str(path)).splitlines()
+    headers = run(f"llvm-readelf-{link.runtime.LLVM_MAJOR}", "-h", str(path))
     require(len(members) > 0 and headers.count("REL (Relocatable file)") == len(members)
             and headers.count("ELF64") == len(members)
             and headers.count("FreeBSD") == len(members), f"Invalid target objects: {path.name}")
@@ -247,7 +284,7 @@ def qualify(work, runtime, c_inputs, archive, probe, output):
     def compile_source(source, name, extra_flags, standard="c11"):
         cpp = source.suffix == ".cpp"
         cpp_flags = ["-nostdinc++", "-isystem", str(sysroot / "include/c++/v1")] if cpp else []
-        run("clang++-22" if cpp else "clang-22", *cpp_flags, *flags, "-std=" + standard,
+        run(f"clang++-{link.runtime.LLVM_MAJOR}" if cpp else f"clang-{link.runtime.LLVM_MAJOR}", *cpp_flags, *flags, "-std=" + standard,
             *extra_flags, "-c", str(source), "-o", str(output / name))
         link.runtime.read_elf(output / name)
 
@@ -270,12 +307,12 @@ def qualify(work, runtime, c_inputs, archive, probe, output):
             native_objects.append(name)
         compile_source(presenter / "native_probe.c", "native-probe.o",
                        [*include, f'-DPROBE_BUILD_ID="{build_id}"'])
-    definitions = link.symbols(run("llvm-nm-22", "--defined-only", "--extern-only",
+    definitions = link.symbols(run(f"llvm-nm-{link.runtime.LLVM_MAJOR}", "--defined-only", "--extern-only",
                                    "--format=posix", str(output / "core.o")))
     wraps = sorted(n.removeprefix("__wrap_") for n in definitions if n.startswith("__wrap_"))
     target = output / "graphics.elf"
     paths = [str(build_root / name) for name in LOCK["targets"]]
-    command = ["ld.lld-22", "-m", "elf_x86_64", "-pie", "--no-undefined",
+    command = [f"ld.lld-{link.runtime.LLVM_MAJOR}", "-m", "elf_x86_64", "-pie", "--no-undefined",
                "--script", str(c_inputs / "link.x"), "--eh-frame-hdr", "-L" + str(c_inputs / "lib"),
                "-L" + str(interfaces), *[f"--wrap={fn}" for fn in wraps], "-o", str(target),
                str(c_inputs / "lib/crt1.o"), *[str(output / n) for n in
@@ -287,29 +324,29 @@ def qualify(work, runtime, c_inputs, archive, probe, output):
                "--end-group"]
     run(*command)
     def inspect(target):
-        header = run("llvm-readelf-22", "-h", str(target))
+        header = run(f"llvm-readelf-{link.runtime.LLVM_MAJOR}", "-h", str(target))
         require(all(x in header for x in ("ELF64", "DYN (Shared object file)", "X86-64")),
                 "Invalid graphics ELF")
-        dynamic = run("llvm-readelf-22", "-d", str(target))
+        dynamic = run(f"llvm-readelf-{link.runtime.LLVM_MAJOR}", "-d", str(target))
         needed = re.findall(r"Shared library: \[([^\]]+)\]", dynamic)
         names = (*link.INTERFACES, *extra)
         require(set(needed) == set(names) and len(needed) == len(names) and "PIE" in dynamic
                 and not re.search(r"\((RPATH|RUNPATH)\)", dynamic), "Unexpected dynamic dependencies")
-        imports = link.symbols(run("llvm-nm-22", "--dynamic", "--undefined-only",
+        imports = link.symbols(run(f"llvm-nm-{link.runtime.LLVM_MAJOR}", "--dynamic", "--undefined-only",
                                    "--format=posix", str(target)))
         require(not any("sceKernelJitCreate" in n or "__cxa_thread_atexit" in n for n in imports),
                 "Unexpected JIT or unresolved TLS import")
-        providers = {name: link.symbols(run("llvm-nm-22", "--dynamic", "--defined-only",
+        providers = {name: link.symbols(run(f"llvm-nm-{link.runtime.LLVM_MAJOR}", "--dynamic", "--defined-only",
                                            "--extern-only", "--format=posix",
                                            str((interfaces if name in extra else c_inputs / "lib") / name)))
                      for name in names}
         mapped = link.import_map(imports, providers)
         require(all(mapped.values()), 'Unattributed dynamic imports: ' + ', '.join(n for n, libs in mapped.items() if not libs))
-        tls = [line.strip() for line in run("llvm-readelf-22", "-lW", str(target)).splitlines()
+        tls = [line.strip() for line in run(f"llvm-readelf-{link.runtime.LLVM_MAJOR}", "-lW", str(target)).splitlines()
                if line.strip().startswith("TLS ")]
         require(len(tls) == 1, "Expected TLS program header")
         if NATIVE:
-            defined = run("llvm-nm-22", "--defined-only", "--format=posix", str(target))
+            defined = run(f"llvm-nm-{link.runtime.LLVM_MAJOR}", "--defined-only", "--format=posix", str(target))
             require(all(re.search(r"^" + re.escape(name) + r" [Tt] ", defined, re.M)
                         for name in ("eglCreateWindowSurface", "eglSwapBuffers",
                                      "wsi_orbis_create_surface", "orbis_swap_buffers",

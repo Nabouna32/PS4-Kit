@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 if [ "$#" != 4 ]; then
     echo "Usage: $0 MODE SDK ARCHIVE OUTPUT" >&2
     exit 2
@@ -25,7 +27,7 @@ patch --fuzz=0 -p1 -d "$source" < "$toolchain/expat-2.11.0-interface.patch"
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    export CC=clang-22 CXX=clang++-22
+    export CC=clang-${llvm_major} CXX=clang++-${llvm_major}
     build_type=Release
 else
     export PS4_KIT_MODE="$mode"
@@ -55,7 +57,7 @@ grep -Fx "prefix=$stage" "$pc"
 sed -i 's|^prefix=.*$|prefix=${pcfiledir}/../..|' "$pc"
 grep -Fx 'Cflags.private: -DXML_STATIC' "$pc"
 sed -i 's/^Cflags.private: -DXML_STATIC$/Cflags.private: -DXML_STATIC -DXML_DTD=1 -DXML_GE=1 -DXML_NS=1/' "$pc"
-llvm-nm-22 --undefined-only "$prefix/lib/libexpat.a" > "$out/expat-undefined.txt"
+llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libexpat.a" > "$out/expat-undefined.txt"
 grep -E '[[:space:]]getentropy$' "$out/expat-undefined.txt"
 mkdir -p "$prefix/share/licenses"
 printf '%s  %s\n' 31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87 "$source/COPYING" | sha256sum -c -

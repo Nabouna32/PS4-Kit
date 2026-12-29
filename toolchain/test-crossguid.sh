@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 4 ] || { echo "Usage : $0 MODE SDK PREFIX CREATE_FSELF" >&2; exit 2; }
 mode=$1 sdk=$(realpath -e "$2") prefix=$(realpath -e "$3") fself=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -16,7 +18,7 @@ read -r -a libs <<< "$(pkg-config --static --libs crossguid)"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 case "$mode" in
- host) unset PS4_KIT_MODE; cxx=clang++-22; args=(-DCMAKE_CXX_COMPILER=clang++-22);;
+ host) unset PS4_KIT_MODE; cxx=clang++-${llvm_major}; args=(-DCMAKE_CXX_COMPILER=clang++-${llvm_major});;
  debug|release)
    sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1 | cmp - "$prefix/share/crossguid-sdk-manifest.sha256"
    export PS4_KIT_MODE="$mode"; cxx="$sdk/bin/ps4-kit-c++"

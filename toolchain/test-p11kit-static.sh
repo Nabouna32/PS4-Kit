@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Qualification uniquement : aucune installation du module et aucun test console.
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 if (( $# != 4 )); then
     echo "Usage : $0 SDK ARCHIVE_P11_KIT PREFIXE_TASN1_HOTE PREFIXE_TASN1_ORBIS" >&2
     exit 2
@@ -64,13 +66,13 @@ for name in anchor foreign; do
 done
 cp "$tmp/anchor.pem" "$fixture/share/anchors/anchor.pem"
 
-PKG_CONFIG_PATH="$host/lib/pkgconfig" CC=clang-22 meson setup "$tmp/host" "$src" \
+PKG_CONFIG_PATH="$host/lib/pkgconfig" CC=clang-${llvm_major} meson setup "$tmp/host" "$src" \
     --prefix "$fixture" "${options[@]}" -Duser_config="$fixture/empty-user" \
     -Dtrust_paths="$fixture/share/anchors/anchor.pem" --buildtype=debug
 ninja -C "$tmp/host" -j2 "${targets[@]}"
-clang-22 -std=c11 -Wall -Wextra -Werror -I"$src" -I"$src/common" -I"$tmp/host" \
+clang-${llvm_major} -std=c11 -Wall -Wextra -Werror -I"$src" -I"$src/common" -I"$tmp/host" \
     -c "$probe" -o "$tmp/probe-host.o"
-link_probe "$tmp/host" clang-22 "$host" "$tmp/probe-host.o" "$tmp/probe-host" -ldl -pthread
+link_probe "$tmp/host" clang-${llvm_major} "$host" "$tmp/probe-host.o" "$tmp/probe-host" -ldl -pthread
 
 run_host() { env -i HOME="$tmp" PATH=/usr/bin:/bin LC_ALL=C "$tmp/probe-host" "$@"; }
 run_host "$tmp/anchor.der" "$tmp/foreign.der"
@@ -86,8 +88,8 @@ unset PKG_CONFIG_PATH
 cat > "$tmp/orbis.ini" <<EOF
 [binaries]
 c = '$sdk/bin/ps4-kit-cc'
-ar = 'llvm-ar-22'
-strip = 'llvm-strip-22'
+ar = 'llvm-ar-${llvm_major}'
+strip = 'llvm-strip-${llvm_major}'
 pkg-config = 'pkgconf'
 
 [properties]
@@ -115,7 +117,7 @@ for mode in debug release; do
         "$driver" -std="$std" -x "$xlang" -I"$src" -I"$src/common" -I"$build" \
             -c "$probe" -o "$name.o"
         link_probe "$build" "$driver" "$target" "$name.o" "$name"
-        llvm-nm-22 --defined-only "$name" > "$name.symbols"
+        llvm-nm-${llvm_major} --defined-only "$name" > "$name.symbols"
         grep -q ' T C_GetFunctionList$' "$name.symbols"
         grep -q ' T ps4kit_trust_get_function_list$' "$name.symbols"
         grep -q ' T _p11_kit_init$' "$name.symbols"

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 2 ] || { echo "Usage : $0 MODE BUILD_OUTPUT" >&2; exit 2; }
 mode=$1 out=$(realpath -e "$2") prefix=$2/prefix
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -10,11 +12,11 @@ grep -Fx '#define WEBP_USE_THREAD 1' "$out/build/src/webp/config.h"
 grep -Fx '#define WEBP_HAVE_SSE2 1' "$out/build/src/webp/config.h"
 grep -Fx '#define WEBP_HAVE_SSE41 1' "$out/build/src/webp/config.h"
 grep -Fx '#define WEBP_HAVE_AVX2 1' "$out/build/src/webp/config.h"
-llvm-nm-22 --defined-only "$prefix/lib/libwebp.a" >"$out/webp-defined.txt"
+llvm-nm-${llvm_major} --defined-only "$prefix/lib/libwebp.a" >"$out/webp-defined.txt"
 if grep -Eq ' [TDB] SharpYuvConvert$' "$out/webp-defined.txt"; then echo "SharpYUV dupliqué" >&2; exit 1; fi
-llvm-nm-22 --undefined-only "$prefix/lib/libwebp.a" >"$out/webp-undefined.txt"
+llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libwebp.a" >"$out/webp-undefined.txt"
 grep -Eq ' U SharpYuvConvert$' "$out/webp-undefined.txt"
-llvm-nm-22 --undefined-only "$prefix/lib/libsharpyuv.a" >"$out/sharpyuv-undefined.txt"
+llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libsharpyuv.a" >"$out/sharpyuv-undefined.txt"
 grep -Eq ' U pthread_mutex_lock$' "$out/sharpyuv-undefined.txt"
 mkdir -p "$prefix/share/licenses/libwebp"
 cp "$out/libwebp-1.6.0/"{COPYING,PATENTS,AUTHORS} "$prefix/share/licenses/libwebp/"

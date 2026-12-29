@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 4 ] || { echo "Usage : $0 MODE SDK ARCHIVE OUT" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$(realpath -e "$3") out=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -16,10 +18,10 @@ printf '%s  %s\n' "$license" "$src/LICENSE" "$patents" "$src/PATENTS" "$authors"
 patch -p1 --fuzz=0 -d "$src" <"$toolchain/libvpx-1.17.0-orbis.patch"
 export LC_ALL=C
 unset CC CXX LD AR AS STRIP CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
-export AR=llvm-ar-22 STRIP=llvm-strip-22
+export AR=llvm-ar-${llvm_major} STRIP=llvm-strip-${llvm_major}
 args=()
 case "$mode" in
- host) unset PS4_KIT_MODE; export CC=clang-22 CXX=clang++-22 LD=clang-22; args+=(--target=x86_64-linux-gcc);;
+ host) unset PS4_KIT_MODE; export CC=clang-${llvm_major} CXX=clang++-${llvm_major} LD=clang-${llvm_major}; args+=(--target=x86_64-linux-gcc);;
  debug|release) export PS4_KIT_MODE="$mode"; export CC="$sdk/bin/ps4-kit-cc" CXX="$sdk/bin/ps4-kit-c++" LD="$sdk/bin/ps4-kit-cc"
  test "$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)" = "$sdksha"
  args+=(--target=x86_64-orbis-gcc --disable-avx2 --disable-avx512)

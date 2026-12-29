@@ -3,7 +3,7 @@
 #include <string>
 
 extern "C" const char* greeting(void);
-static_assert(__clang_major__ == 22 && sizeof(wchar_t) == 2);
+static_assert(sizeof(wchar_t) == 2);
 
 int main()
 {

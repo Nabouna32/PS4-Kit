@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 4 ] || [ "$#" = 5 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE OUTPUT [HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 out=$4
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
@@ -32,7 +34,7 @@ patch --fuzz=0 -p1 -d "$source" < "$toolchain/libxml2-2.15.4-explicit-catalog.pa
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    args+=(-DCMAKE_C_COMPILER=clang-22 -DCMAKE_BUILD_TYPE=Release)
+    args+=(-DCMAKE_C_COMPILER=clang-${llvm_major} -DCMAKE_BUILD_TYPE=Release)
 else
     export PS4_KIT_MODE="$mode"
     args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
@@ -76,7 +78,7 @@ cmake --build "$out/build" --parallel "${JOBS:-2}"
 cmake --install "$out/build"
 test -s "$prefix/lib/libxml2.a"
 grep -Fx '#define HAVE_DECL_GETENTROPY 1' "$out/build/config.h"
-llvm-nm-22 --undefined-only "$prefix/lib/libxml2.a" > "$out/undefined.txt"
+llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libxml2.a" > "$out/undefined.txt"
 grep -E ' U getentropy$' "$out/undefined.txt"
 if grep -E ' U (dlopen|dlsym|dlclose)$' "$out/undefined.txt"; then exit 1; fi
 printf 'Préfixe de travail libxml2 : %s\n' "$prefix"

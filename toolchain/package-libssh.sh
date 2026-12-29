@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 4 ] || { echo "Usage : $0 MODE BUILD_OUTPUT OPENSSL ZLIB" >&2; exit 2; }
 mode=$1 out=$(realpath -e "$2") openssl=$(realpath -e "$3") zlib=$(realpath -e "$4")
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -16,8 +18,8 @@ for feature in WITH_SERVER WITH_EXEC WITH_INSECURE_NONE WITH_PCAP WITH_GSSAPI; d
 done
 test -s "$prefix/lib/libssh.a"
 test ! -e "$prefix/include/libssh/server.h"
-undefined=$(llvm-nm-22 -u "$prefix/lib/libssh.a")
-defined=$(llvm-nm-22 --defined-only --extern-only "$prefix/lib/libssh.a")
+undefined=$(llvm-nm-${llvm_major} -u "$prefix/lib/libssh.a")
+defined=$(llvm-nm-${llvm_major} --defined-only --extern-only "$prefix/lib/libssh.a")
 if grep -E '[[:space:]](fork|vfork|execve|execv|execvp|system|popen)$' <<< "$undefined" >/dev/null ||
    grep -E '[[:space:]](ssh_bind_listen|ssh_bind_accept|sftp_server_new)$' <<< "$defined" >/dev/null; then
     echo "Contrat client seul / sans processus invalide" >&2

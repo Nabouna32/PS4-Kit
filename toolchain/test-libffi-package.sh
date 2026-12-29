@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 4 ] || { echo "Usage: $0 MODE SDK PREFIX CREATE_FSELF" >&2; exit 2; }
 mode=$1
 sdk=$(realpath -e "$2")
@@ -22,8 +24,8 @@ pkg-config --exact-version=3.8.3 libffi
 test "$(realpath "$(pkg-config --path libffi)")" = "$prefix/lib/pkgconfig/libffi.pc"
 test "$(realpath "$(pkg-config --variable=libdir libffi)")" = "$prefix/lib"
 read -r -a flags <<< "$(pkg-config --static --cflags --libs libffi)"
-cc=clang-22
-cxx=clang++-22
+cc=clang-${llvm_major}
+cxx=clang++-${llvm_major}
 cmake_args=()
 defines=()
 if [ "$mode" = host ]; then
@@ -34,8 +36,8 @@ else
     export PS4_KIT_MODE="$mode"
     grep -Fx call-only "$prefix/share/libffi-capability"
     test -x "$fself"
-    llvm-nm-22 --defined-only "$prefix/lib/libffi.a" > "$tmp/defined"
-    llvm-nm-22 --undefined-only "$prefix/lib/libffi.a" > "$tmp/undefined"
+    llvm-nm-${llvm_major} --defined-only "$prefix/lib/libffi.a" > "$tmp/defined"
+    llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libffi.a" > "$tmp/undefined"
     if grep -Ei '[[:space:]](ffi_[^[:space:]]*closure[^[:space:]]*|ffi_tramp_[^[:space:]]*|ffi_call_go[^[:space:]]*|ffi_data_to_code_pointer|trampoline_code_table|mmap|mprotect|memfd_create)$' "$tmp/defined" "$tmp/undefined"; then
         exit 1
     fi

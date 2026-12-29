@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 if [ "$#" != 5 ]; then
     echo "Usage: $0 MODE SDK ARCHIVES OUTPUT RUNTIME_PREFIX" >&2
     exit 2
@@ -36,13 +38,13 @@ fi
 gnu_args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    export CC=clang-22 CXX=clang++-22 CFLAGS="-O2 -g"
+    export CC=clang-${llvm_major} CXX=clang++-${llvm_major} CFLAGS="-O2 -g"
 else
     export PS4_KIT_MODE="$mode" CC="$sdk/bin/ps4-kit-cc" CXX="$sdk/bin/ps4-kit-c++" CFLAGS="-O2 -g"
     [ "$mode" != debug ] || export CFLAGS="-O0 -g"
     gnu_args+=(--build="$(gcc -dumpmachine)" --host=x86_64-pc-freebsd12)
 fi
-export AR=llvm-ar-22 RANLIB=llvm-ranlib-22 NM=llvm-nm-22
+export AR=llvm-ar-${llvm_major} RANLIB=llvm-ranlib-${llvm_major} NM=llvm-nm-${llvm_major}
 export PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$deps/lib/pkgconfig"
 export CPPFLAGS="-I$deps/include" LDFLAGS="-L$deps/lib"
 build_dep() (
@@ -68,7 +70,7 @@ if [ "$mode" != host ]; then
     (
         cd "$work/host-tools/libtasn1-4.21.0"
         unset PS4_KIT_MODE
-        export CC=clang-22 CXX=clang++-22 CFLAGS="-O2" CPPFLAGS= LDFLAGS= PKG_CONFIG_LIBDIR="$work/host-tools/pkgconfig"
+        export CC=clang-${llvm_major} CXX=clang++-${llvm_major} CFLAGS="-O2" CPPFLAGS= LDFLAGS= PKG_CONFIG_LIBDIR="$work/host-tools/pkgconfig"
         ./configure --prefix="$work/host-tools" --enable-static --disable-shared --disable-doc
         make -j"$jobs"
     )

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 4 ] || { echo "Usage : $0 MODE INCLUDE LIBZ SDK (host : -)" >&2; exit 2; }
 mode=$1
 inc=$(realpath -e "$2")
@@ -16,9 +18,9 @@ check_trace() {
 }
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    cc=clang-22; cxx=clang++-22
+    cc=clang-${llvm_major}; cxx=clang++-${llvm_major}
     cargs=()
-    cmake_args=(-DCMAKE_C_COMPILER=clang-22 "-DZLIB_ROOT=$(dirname "$inc")")
+    cmake_args=(-DCMAKE_C_COMPILER=clang-${llvm_major} "-DZLIB_ROOT=$(dirname "$inc")")
 else
     case "$mode" in debug|release) ;; *) exit 2;; esac
     export PS4_KIT_MODE="$mode"

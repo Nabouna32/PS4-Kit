@@ -7,15 +7,17 @@
 #   gpu/host/build-mesa-host.sh          -> ~/ps4kit-build/build/mesa-host
 # Needs libdrm for the PC (HOST_LIBDRM, default Crema's ~/cemups4-build/host-radv/prefix).
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/../../toolchain/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 : "${PSB:?workspace hôte}"
-JOBS=${JOBS:-$(nproc)}"
+JOBS=${JOBS:-$(nproc)}
 SRC="$PSB/src/mesa"
 B="$PSB/build/mesa-host"
 LIBDRM="${HOST_LIBDRM:-$HOME/cemups4-build/host-radv/prefix}"
 export PATH="$PSB/host-tools/bin:$PSB/mesa-venv/bin:$PATH"
 export PKG_CONFIG_PATH="$LIBDRM/lib/x86_64-linux-gnu/pkgconfig"
-export CC=clang-22 CXX=clang++-22
+export CC=clang-${llvm_major} CXX=clang++-${llvm_major}
 [ -d "$SRC/.git" ] || { echo "no $SRC: préparer les sources Mesa verrouillées" >&2; exit 1; }
 
 if [ ! -f "$B/build.ninja" ]; then
