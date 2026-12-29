@@ -47,7 +47,9 @@ case "$action" in
             fi
             set -- "$sdk"
         fi
-        exec bash "$root/toolchain/check-runtime.sh" "$@" ;;
+        exec python3 -B "$root/scripts/disk_guard.py" --kit-build \
+            --dest "${TMPDIR:-/tmp}" --peak-bytes 1000000000 -- \
+            bash "$root/toolchain/check-runtime.sh" "$@" ;;
     prepare) exec python3 -B "$root/toolchain/prepare-runtime.py" prepare "$@" ;;
     build-runtime)
         [[ $# == 1 ]] || { echo "Usage: ./ps4-kit build-runtime PREPARED_WORKSPACE" >&2; exit 2; }

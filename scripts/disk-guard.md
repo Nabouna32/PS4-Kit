@@ -1,6 +1,6 @@
 # Admission disque du Kit et des consommateurs
 
-> Version 0.2 | 2026-12-29 10:30 (Europe/Paris)
+> Version 0.4 | 2026-12-29 13:44 (Europe/Paris)
 
 ## Périmètre
 
@@ -16,6 +16,39 @@ Le pic est la taille apparente du sysroot (liens comptés séparément).
 La marge initiale de 5 Go couvre notamment les blocs et métadonnées.
 Cette estimation doit encore être calibrée. Aucune réservation système
 ne protège contre un autre programme ignorant le protocole.
+
+## 📏 Budgets du Kit
+
+Même activation pour les commandes suivantes, avec une marge de 5 Go.
+Le garde vérifie aussi le volume des temporaires. Un refus rend le code 75.
+Les aides et la vérification seule restent libres.
+
+| Entrée | Pic estimé en octets |
+|---|---:|
+| prepare | taille décompressée XZ de LLVM + 500 000 000 |
+| runtime, kit-test | 500 000 000 par commande |
+| export | 500 000 000 + deux fois la taille des fichiers du commit Mesa si source fournie |
+| check | 1 000 000 000 |
+
+Sur Ubuntu-26.04, au commit bb9948b, le maximum observé par
+`du -sB1` dans un TMPDIR dédié pendant `PS4_KIT_DISK_GUARD=required ./ps4-kit check`
+atteint 20 983 808 octets (pause de 50 ms entre mesures, pics brefs possibles).
+Ce contrôle hôte ne couvre pas le mode avec SDK.
+
+Sur le même poste, au commit d7ee37e, le parcours
+`toolchain/export-sdk.py runtime --sdk <export Kodi c9cef58> --output <répertoire neuf>`
+sous admission obligatoire a réussi (verrou windows-C, même inode 52518,
+budget 500 Mo et marge 5 Go). Le maximum échantillonné toutes les 100 ms
+dans un TMPDIR dédié était de 389 120 octets alloués ; 17 entrées produites,
+ensemble de wrappers inchangé. Le temporaire a été retiré, le SDK actif
+n'a pas été modifié. Cette mesure couvre le runtime seul, pas l'export
+complet ni le contrôle avec SDK.
+
+Les sorties historiques kit-test 53903f8 occupent 123 691 008 octets
+en Debug et 110 678 016 en Release. Le répertoire SDK c9cef58 occupe
+126 291 968 octets. Ces tailles finales servent de repères uniquement.
+Mesurer les pics complets avant activation durable, y compris les temporaires
+et le stage de packaging. Les recettes autonomes restent à intégrer.
 
 ## Préparation de la machine
 

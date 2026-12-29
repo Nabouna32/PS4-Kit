@@ -119,6 +119,9 @@ def supervise(command, fd):
             signal.pthread_sigmask(signal.SIG_SETMASK, old)
             os.set_inheritable(fd, True)
             os.environ[TOKEN] = str(fd)
+            if command is None:
+                # Continuer le CLI Python dans le seul processus de travail.
+                return None
             os.execvp(command[0], command)
         target = worker
     else:
@@ -156,27 +159,66 @@ def supervise(command, fd):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--kit-build", action="store_true")
     parser.add_argument("--dest", required=True)
     budget = parser.add_mutually_exclusive_group(required=True)
     budget.add_argument("--peak-bytes", type=int)
     budget.add_argument("--copy-tree")
-    parser.add_argument("--margin-bytes", type=int, required=True)
+    parser.add_argument("--margin-bytes", type=int)
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     require(len(args.command) >= 2 and args.command[0] == "--", "commande manquante")
-    path, key = volume(args.dest)
-    fd = acquire(key)
-    require(volume(args.dest)[1] == key, "volume modifié")
+    if args.kit_build:
+        require(args.peak_bytes and args.margin_bytes is None, "budget Kit invalide")
+        admit_build(args.dest, args.peak_bytes, command=args.command[1:])
+        return
+    require(args.margin_bytes is not None, "marge manquante")
     peak = args.peak_bytes
     if args.copy_tree is not None:
-        peak = int(subprocess.check_output(
-            ["du", "-sb", "--count-links", "--", args.copy_tree]).split(b"\t", 1)[0])
+        def peak():
+            return int(subprocess.check_output(
+                ["du", "-sb", "--count-links", "--", args.copy_tree]).split(b"\t", 1)[0])
+    return supervise(args.command[1:], admit(args.dest, peak, args.margin_bytes))
+
+
+def admit(dest, peak, margin, extra=()):
+    path, key = volume(dest)
+    fd = acquire(key)
+    for target in (dest, *extra):
+        require(volume(target)[1] == key, "volume modifié ou destinations distinctes")
+    if callable(peak):
+        peak = peak()
     host = windows_free() if key == "windows-C" else shutil.disk_usage(path).free
-    check(host, shutil.disk_usage(path).free, peak, args.margin_bytes)
+    check(host, shutil.disk_usage(path).free, peak, margin)
     info = os.fstat(fd)
     print(f"Admission active — {key} dev={info.st_dev} inode={info.st_ino} "
-          f"groupe={info.st_gid} hôte={host}", file=sys.stderr)
-    return supervise(args.command[1:], fd)
+          f"groupe={info.st_gid} hôte={host} pic={peak} marge={margin}", file=sys.stderr)
+    return fd
+
+
+def admit_build(dest, peak, extra=(), command=None):
+    """Entrées Kit facultatives. Un FD hérité impose toujours la validation."""
+    try:
+        mode = os.environ.get("PS4_KIT_DISK_GUARD")
+        require(mode in (None, "required"), "PS4_KIT_DISK_GUARD invalide")
+        if mode is None and TOKEN not in os.environ:
+            print("Attention, admission disque inactive (voir scripts/disk-guard.md)",
+                  file=sys.stderr)
+            if command:
+                os.execvp(command[0], command)
+            return
+        temporary = os.path.abspath(os.environ.get("TMPDIR") or "/tmp")
+        require(Path(temporary).is_dir() and os.access(temporary, os.W_OK | os.X_OK), "TMPDIR inaccessible")
+        fd = admit(dest, peak, 5 * GB, (*extra, temporary))
+        # Éviter les replis de tempfile et des compilateurs sur un autre volume.
+        for name in ("TMPDIR", "TEMP", "TMP"):
+            os.environ[name] = temporary
+        result = supervise(command, fd)
+        if result is not None:
+            sys.exit(result)
+    except (OSError, ValueError, OverflowError, subprocess.SubprocessError) as error:
+        print(f"Admission refusée — {error}", file=sys.stderr)
+        sys.exit(75)
 
 
 if __name__ == "__main__":

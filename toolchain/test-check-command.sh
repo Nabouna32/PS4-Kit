@@ -5,6 +5,8 @@ root=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir "$tmp/toolchain" "$tmp/export SDK"
+mkdir "$tmp/scripts"
+cp "$root/scripts/disk_guard.py" "$tmp/scripts/"
 cp "$root/ps4-kit" "$tmp/ps4-kit"
 export RESULT="$tmp/result"
 cat > "$tmp/toolchain/check-runtime.sh" <<'STUB'

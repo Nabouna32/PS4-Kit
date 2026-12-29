@@ -13,6 +13,8 @@ tool = Path(__file__).with_name("export-sdk.py")
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--sdk", type=Path, required=True)
 sdk = parser.parse_args().sdk.resolve(strict=True)
+token = os.environ.get("PS4_KIT_DISK_FD")
+inherited = () if token is None else (int(token),)
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     # Force a compiler failure before retrying the exact same destination.
@@ -20,7 +22,7 @@ with tempfile.TemporaryDirectory() as tmp:
     compiler.write_text('#!/bin/sh\ntouch "$FAIL_MARKER"\nexit 1\n')
     compiler.chmod(0o700)
     failure = subprocess.run([sys.executable, "-B", tool, "runtime", "--sdk", sdk,
-                              "--output", root / "a"], capture_output=True,
+                              "--output", root / "a"], pass_fds=inherited, capture_output=True,
                              env=dict(os.environ, FAIL_MARKER=str(root / "failed"),
                                       PATH=str(root) + os.pathsep + os.environ["PATH"]))
     if not failure.returncode or not (root / "failed").exists():
@@ -29,7 +31,7 @@ with tempfile.TemporaryDirectory() as tmp:
         sys.exit("Partial runtime output after compilation failure")
     for name in ("a", "b"):
         subprocess.run([sys.executable, "-B", tool, "runtime", "--sdk", sdk,
-                        "--output", root / name], check=True)
+                        "--output", root / name], pass_fds=inherited, check=True)
     for obj in ("kit-core.o", "kit-heap.o", "kit-registry.o", "ps4_net.o", "ps4_statvfs.o",
                 "libps4kit-presenter.a"):
         if (root / "a/lib" / obj).read_bytes() != (root / "b/lib" / obj).read_bytes():
@@ -58,6 +60,6 @@ with tempfile.TemporaryDirectory() as tmp:
     if {line.split()[-1] for line in symbols.splitlines()} != {"__wrap_statvfs", "__wrap_fstatvfs"}:
         sys.exit("Unexpected filesystem exports")
     if subprocess.run([sys.executable, "-B", tool, "runtime", "--sdk", sdk,
-                       "--output", root / "a"], capture_output=True).returncode == 0:
+                       "--output", root / "a"], pass_fds=inherited, capture_output=True).returncode == 0:
         sys.exit("Overwrote previous output")
 print("Local runtime: five stable objects, VideoOut archive and two isolated statvfs exports")
