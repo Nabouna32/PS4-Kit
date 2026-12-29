@@ -33,6 +33,10 @@ mkdir -p "$out/build"
 printf 'fd-contract %s\n' "$(sha256sum "$runtime/ps4-kit/fd.h" | cut -d' ' -f1)" >> "$out/dependencies.txt"
 printf 'cpython-fd-patch %s\n' "$(sha256sum "$toolchain/cpython-3.14.11-fd-check.patch" | cut -d' ' -f1)" >> "$out/dependencies.txt"
 printf 'cpython-path-patch %s\n' "$(sha256sum "$toolchain/cpython-3.14.11-explicit-path.patch" | cut -d' ' -f1)" >> "$out/dependencies.txt"
+printf 'cpython-policy-patch %s\n' "$(sha256sum "$toolchain/cpython-3.14.11-orbis-fd-policy.patch" | cut -d' ' -f1)" >> "$out/dependencies.txt"
+printf 'cpython-policy-header %s\n' "$(sha256sum "$runtime/ps4-kit/cpython-fd-policy.h" | cut -d' ' -f1)" >> "$out/dependencies.txt"
+printf 'socket-contract %s\n' "$(sha256sum "$runtime/ps4-kit/socket.h" | cut -d' ' -f1)" >> "$out/dependencies.txt"
+
 verify_dep() {
     local dep=$1 root=$2 version=$3 pc=$4
     local profile="$root/share/$dep-profile" manifest="$root/share/$dep-artifacts.sha256"
@@ -144,6 +148,7 @@ tar -xf "$archive" -C "$out"
 source="$out/Python-3.14.11"
 printf '%s  %s\n' b0e25a78cffb43f4d92de8b61ccfa1f1f98ecbc22330b54b5251e7b6ba010231 "$source/LICENSE" | sha256sum -c -
 patch --fuzz=0 -p1 -d "$source" < "$toolchain/cpython-3.14.11-fd-check.patch"
+patch --fuzz=0 -p1 -d "$source" < "$toolchain/cpython-3.14.11-orbis-fd-policy.patch"
 patch --fuzz=0 -p1 -d "$source" < "$toolchain/cpython-3.14.11-explicit-path.patch"
 "$build_python" -I -B "$toolchain/test-cpython-path-config.py" "$source"
 args=()

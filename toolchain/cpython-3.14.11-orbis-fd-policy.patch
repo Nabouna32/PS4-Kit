@@ -1,0 +1,174 @@
+--- a/Python/fileutils.c
++++ b/Python/fileutils.c
+@@ -1,4 +1,7 @@
+ #include "Python.h"
++#ifdef PS4KIT_CPYTHON_FD_CHECK
++#  include "ps4kit_fd_policy.h"
++#endif
+ #ifdef PS4KIT_CPYTHON_FD_CHECK
+ #  include <ps4-kit/fd.h>
+ #endif
+@@ -1624,6 +1627,46 @@
+     return set_inheritable(fd, 0, 0, NULL);
+ }
+
++#ifdef PS4KIT_CPYTHON_FD_CHECK
++static Ps4KitPythonFdPolicy ps4kit_fd_policy = NULL;
++static void *ps4kit_fd_policy_data = NULL;
++
++int
++PyPS4Kit_SetFdCompatibilityPolicy(Ps4KitPythonFdPolicy policy, void *userdata)
++{
++    /* The embedding application configures this before initialization,
++       with no concurrent initialization or policy mutation. */
++    if (Py_IsInitialized()) {
++        errno = EBUSY;
++        return -1;
++    }
++    ps4kit_fd_policy = policy;
++    ps4kit_fd_policy_data = policy ? userdata : NULL;
++    return 0;
++}
++
++int
++_PyPS4Kit_SetNewFdNonInheritable(const Ps4KitPythonFdRequest *request)
++{
++    assert(request != NULL);
++    int saved = errno;
++    if (ps4_kit_fd_set_inheritable(request->fd, 0) == 0)
++        return 0;
++    const int failure = errno;
++    /* No Python exception has been raised yet. Do not mask errors from
++       other operations or claim that the inheritable bit was observed. */
++    if (ps4_kit_python_fd_allow_compatibility(request, failure,
++                                             ps4kit_fd_policy,
++                                             ps4kit_fd_policy_data)) {
++        errno = saved;
++        return 0;
++    }
++    errno = failure;
++    PyErr_SetFromErrno(PyExc_OSError);
++    return -1;
++}
++#endif
++
+ /* Set the inheritable flag of the specified file descriptor.
+    On success: return 0, on error: raise an exception and return -1.
+
+--- a/Modules/_io/fileio.c
++++ b/Modules/_io/fileio.c
+@@ -1,6 +1,9 @@
+ /* Author: Daniel Stutzbach */
+
+ #include "Python.h"
++#ifdef PS4KIT_CPYTHON_FD_CHECK
++#  include "ps4kit_fd_policy.h"
++#endif
+ #include "pycore_fileutils.h"     // _Py_BEGIN_SUPPRESS_IPH
+ #include "pycore_object.h"        // _PyObject_GC_UNTRACK()
+ #include "pycore_pyerrors.h"      // _PyErr_ChainExceptions1()
+@@ -459,6 +462,18 @@
+         fd_is_own = 1;
+
+ #ifndef MS_WINDOWS
++#ifdef PS4KIT_CPYTHON_FD_CHECK
++        if (opener == Py_None) {
++            /* Only a direct open of a newly owned fd is eligible. The
++               policy helper checks read-only flags and the exact error. */
++            const Ps4KitPythonFdRequest request = {
++                PS4_KIT_PYTHON_FD_READONLY_FILE, self->fd, name, flags, 0, 0, 0
++            };
++            if (_PyPS4Kit_SetNewFdNonInheritable(&request) < 0)
++                goto error;
++        }
++        else
++#endif
+         if (_Py_set_inheritable(self->fd, 0, atomic_flag_works) < 0)
+             goto error;
+ #endif
+--- a/Modules/socketmodule.c
++++ b/Modules/socketmodule.c
+@@ -106,6 +106,12 @@
+ #endif
+
+ #include "Python.h"
++#ifdef PS4KIT_CPYTHON_FD_CHECK
++#  include "ps4kit_fd_policy.h"
++#endif
++#ifdef __ORBIS__
++#  include <ps4-kit/socket.h>
++#endif
+ #include "pycore_capsule.h"       // _PyCapsule_SetTraverse()
+ #include "pycore_fileutils.h"     // _Py_set_inheritable()
+ #include "pycore_moduleobject.h"  // _PyModule_GetState
+@@ -805,13 +811,17 @@
+ #ifdef MS_WINDOWS
+     u_long arg;
+ #endif
+-#if !defined(MS_WINDOWS) \
++#if !defined(MS_WINDOWS) && !defined(__ORBIS__) \
+     && !((defined(HAVE_SYS_IOCTL_H) && defined(FIONBIO)))
+     int delay_flag, new_delay_flag;
+ #endif
+
+     Py_BEGIN_ALLOW_THREADS
+-#ifndef MS_WINDOWS
++#ifdef __ORBIS__
++    /* This is an Orbis socket operation, not a POSIX pipe/file flag. */
++    if (ps4_kit_socket_request_nonblocking(get_sock_fd(s), !block) < 0)
++        goto done;
++#elif !defined(MS_WINDOWS)
+ #if (defined(HAVE_SYS_IOCTL_H) && defined(FIONBIO))
+     block = !block;
+     if (ioctl(get_sock_fd(s), FIONBIO, (unsigned int *)&block) == -1)
+@@ -5824,7 +5834,21 @@
+             return -1;
+         }
+
+-        if (_Py_set_inheritable(fd, 0, atomic_flag_works) < 0) {
++        int inheritable_result;
++#ifdef PS4KIT_CPYTHON_FD_CHECK
++        if ((family == AF_INET || family == AF_INET6) &&
++            (type == SOCK_STREAM || type == SOCK_DGRAM)) {
++            const Ps4KitPythonFdRequest request = {
++                PS4_KIT_PYTHON_FD_NEW_SOCKET, fd, NULL, 0, family, type, proto
++            };
++            inheritable_result = _PyPS4Kit_SetNewFdNonInheritable(&request);
++        }
++        else
++#endif
++        {
++            inheritable_result = _Py_set_inheritable(fd, 0, atomic_flag_works);
++        }
++        if (inheritable_result < 0) {
+             SOCKETCLOSE(fd);
+             return -1;
+         }
+--- /dev/null
++++ b/Include/ps4kit_fd_policy.h
+@@ -0,0 +1,25 @@
++/* SPDX-License-Identifier: MIT */
++#ifndef Py_PS4KIT_FD_POLICY_H
++#define Py_PS4KIT_FD_POLICY_H
++#include "Python.h"
++#include <ps4-kit/cpython-fd-policy.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/* Optional embedding policy, configured by the application before Python
++   initialization, on a single thread. Passing NULL restores strict mode.
++   The callback and userdata must outlive the interpreter. No callback is
++   installed by default. This is a PS4 Kit static provider extension. */
++PyAPI_FUNC(int) PyPS4Kit_SetFdCompatibilityPolicy(
++    Ps4KitPythonFdPolicy policy, void *userdata);
++
++/* Internal: only direct FileIO open and newly created INET sockets. */
++PyAPI_FUNC(int) _PyPS4Kit_SetNewFdNonInheritable(
++    const Ps4KitPythonFdRequest *request);
++
++#ifdef __cplusplus
++}
++#endif
++#endif
