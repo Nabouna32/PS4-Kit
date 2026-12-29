@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.6 | Dernière mise à jour : 2026-12-29 22:36 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2026-12-30 00:31 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -904,6 +904,14 @@ CMake refuse profil, identité de manifestes, zlib ou SDK différent et cible co
 
 Qualification WSL 28 décembre 2026 : recette 63b05668242830b4b4a9c3b745c905ef5684bc8e, SDK c9cef58, H/D/R puis relocation et tests finaux RC0. Le [générateur](../toolchain/make-test-libraw-dng.py) crée une mire DNG originale 64×64 CFA Bayer sans entrée externe (SHA e27463930e4593ad699b476357ead99b0fa129f4015dc1ecb020cca7581b7283) ; ouverture mémoire, dimensions et deux échantillons exacts, développement RGB 8 bits 12288 octets (somme hôte 1717806), métadonnées synthétiques, libération, C/C++/CMake et deux contextes simultanés hôte PASS. Témoin positif hôte ASan/UBSan (appelant instrumenté ; archive LibRaw non instrumentée), aucune prétention de couverture exhaustive. Trois OELF par cible et phase, aucune exécution Orbis. Manifestes SHA-256 : Hôte f41e3687e53d3c6b95618627b23d140370aab01aae6c9f7007fa611c73df7106, Debug f2c1b26719e0a8893eb90ab21c4868a3877ec4bdc5a48415c95651e99db863f1, Release 8a459d422ab53aed99825b0b4a462d957c6f039b8671647d239104d8ad4746ad ; 21 fichiers chacun. Contrôle natif complet RC0. Les autres modèles, formats compressés DNG, gros volumes mémoire et performances restent non qualifiés ; aucun changement SDK actif ni promotion applicative.
 
+**Paquet actif LLVM 23.1.8 (30 décembre, SDK réseau 1813019).** LibRaw 0.22.3
+a été reconstruit uniquement pour son contrat CMake alors strict :
+Debug `1b06405418154e741d7e3166f964cbf2181cc27115d4219d69b4945f18d246b4`,
+Release `c4d4441cffd91267f56e5db5acbf273bd643e0d43f3fc3576c8900cc41251a43`.
+Les tests CMake/OELF D/R et la liaison Kodi Debug passent (#943).
+Le [nouveau contrat additif](sdk-llvm22.md#-évolution-additive-et-fournisseurs-613)
+évite cette reconstruction lorsque les mêmes archives sont compatibles.
+
 ## 🗺️ LERC statique 4.3.1 — compression raster numérique
 
 Source [officielle](../toolchain/lerc.lock.json) fixée au commit du tag v4.3.1 (signature du commit vérifiée API et SHA-256 de l'archive), Apache-2.0 LICENSE et NOTICE conservés. API C, implémentation C++17 statique PIC, sans autre bibliothèque codec. SDK1bec123 en cible.
@@ -1044,6 +1052,15 @@ Le profil cible exige le manifeste SDK exact (`PS4_KIT_ROOT` du pilote CMake) ; 
 Qualification H/D/R du backend getrandom [#577/#578](https://github.com/Nabouna32/PS4-Kit/pull/578) contre SDK c9cef58 : trois liens hôte C++17/C++20/CMake, chacun 1024 UUID v4 (format, variante, aller-retour, unicité observée ; pas une mesure de qualité d'entropie), six retours ordinaires simulés (EIO, ENOSYS, EINTR, errno absent, lecture courte, zéro) refusés sans UUID et un seul appel. 23 symboles publics T identiques à chaque profil du paquet précédent, en-tête inchangé. Six OELF D/R conformes (table dynamique), puis six après relocation, hôte répété. H/D/R 9/9 RC0, cinq refus CMake contrôlés. Archive référence getrandom, aucune dépendance getentropy/libuuid. Paquets immuables recette `5c1500c57096562e0a8952d961f040b849a9d9dd`, SDK c9cef58 manifeste `3c7613403c28191cb3048b694ef16b672512e534385aa51474cf69486c1eeac9`. Manifestes H `8adcf54daf5a4787371a1aea6dbf065b1731bcce0f84e074c92e5d7d603006de`, D `e040263ff86a5d79fee35daf90d629cc00adc9ce9701ebbda82a33442fed4f24` et R `f9fdd2e0da37783815ef06c1242c71c070bae3ab13848eb7d088c2bbac523291`. En-tête SHA-256 `9d1bd58aa7e5a65d9f868d396a4af9051ed2b809f6f9b5329cb6964a71fdf05d`. Pas de promotion SDK, ni de test PS4 réel : le lien ne garantit pas la disponibilité de l'entropie matérielle.
 
 **Historique, non consommé par la recette actuelle :** la [qualification getentropy #563](https://github.com/Nabouna32/PS4-Kit/pull/563) identifie le paquet `225e0929a25b72db714a2ee1283ac05fcf5d8675` conservé immuable (H/D/R c9cef58), avec les preuves exactes dans la révision [d621744](https://github.com/Nabouna32/PS4-Kit/blob/d621744e698c3e0e32dc8c59af201c0161c8dd29/docs/fournisseurs.md#-crossguid-statique-023--uuid-v4). Ne pas retaguer les artefacts : un consommateur doit choisir le nouveau manifeste et contrôler sa primitive runtime.
+
+**Paquet actif LLVM 23.1.8 (30 décembre, SDK réseau 1813019).**
+CrossGUID 0.2.3, tests C++17/C++20/CMake et OELF D/R réussis :
+Debug `c557ec2f735665ee062c40eff3318f1775cef22ab65f1eff04ffaa95e6f98176`,
+Release `acd8538eebc25228ef7c36509b138d3db32c57a0e17eeeb137a4f571afce1fea`.
+Le consommateur Kodi Debug a été lié. Le [contrat additif](sdk-llvm22.md#-évolution-additive-et-fournisseurs-613)
+permettra de conserver les anciennes archives sur un SDK compatible
+lorsque la nouvelle configuration du fournisseur sera empaquetée.
+
 
 ## 🔤 UtfCpp 4.2.1 header-only
 
