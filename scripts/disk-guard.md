@@ -1,6 +1,6 @@
 # Admission disque du Kit et des consommateurs
 
-> Version 0.6 | 2026-12-29 14:06 (Europe/Paris)
+> Version 0.7 | 2026-12-29 18:43 (Europe/Paris)
 
 ## Périmètre
 
