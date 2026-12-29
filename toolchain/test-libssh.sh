@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 6 ] || { echo "Usage : $0 MODE SDK PREFIX OPENSSL ZLIB CREATE_FSELF" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") ssl=$(realpath -e "$4") zlib=$(realpath -e "$5") fself=$6
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -20,7 +22,7 @@ test "$(realpath "$(pkg-config --path libssh)")" = "$prefix/lib/pkgconfig/libssh
 read -r -a cflags <<< "$(pkg-config --static --cflags libssh)"
 read -r -a libs <<< "$(pkg-config --static --libs libssh)"
 case "$mode" in
- host) unset PS4_KIT_MODE; cc=clang-22; cxx=clang++-22; args=(-DCMAKE_C_COMPILER=clang-22);;
+ host) unset PS4_KIT_MODE; cc=clang-${llvm_major}; cxx=clang++-${llvm_major}; args=(-DCMAKE_C_COMPILER=clang-${llvm_major});;
  debug) export PS4_KIT_MODE=debug; cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" -DCMAKE_BUILD_TYPE=Debug);;
  release) export PS4_KIT_MODE=release; cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" -DCMAKE_BUILD_TYPE=Release);;
  *) exit 2;;

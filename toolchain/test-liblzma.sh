@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 if [ "$#" != 4 ]; then
     echo "Usage: $0 MODE SDK PREFIX CREATE_FSELF" >&2
     exit 2
@@ -33,10 +35,10 @@ fi
 for lang in c cpp; do
     if [ "$lang" = c ]; then
         xlang=c; std=c11; driver="$sdk/bin/ps4-kit-cc"
-        [ "$mode" != host ] || driver=clang-22
+        [ "$mode" != host ] || driver=clang-${llvm_major}
     else
         xlang=c++; std=c++20; driver="$sdk/bin/ps4-kit-c++"
-        [ "$mode" != host ] || driver=clang++-22
+        [ "$mode" != host ] || driver=clang++-${llvm_major}
     fi
     name="$out/probe-$mode-$lang"
     "$driver" -std="$std" -x "$xlang" "${cflags[@]}" -c "$toolchain/test-liblzma.c" -o "$name.o"
@@ -44,7 +46,7 @@ for lang in c cpp; do
     if [ "$mode" = host ]; then
         "$name"
     else
-        llvm-nm-22 --defined-only "$name" > "$name.symbols"
+        llvm-nm-${llvm_major} --defined-only "$name" > "$name.symbols"
         for symbol in lzma_easy_buffer_encode lzma_stream_buffer_decode lzma_stream_encoder_mt lzma_stream_decoder_mt; do
             grep -E " T ${symbol}$" "$name.symbols"
         done
@@ -68,7 +70,7 @@ args=()
 if [ "$mode" != host ]; then
     args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
 else
-    args+=("-DCMAKE_C_COMPILER=clang-22")
+    args+=("-DCMAKE_C_COMPILER=clang-${llvm_major}")
 fi
 cmake -S "$out/consumer" -B "$out/build" -G Ninja "${args[@]}" "-DXZ_PREFIX=$prefix"
 cmake --build "$out/build"

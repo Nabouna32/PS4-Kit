@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 5 ] || [ "$#" = 7 ] || { echo "Usage : $0 MODE SDK PREFIX OPENSSL_PREFIX CREATE_FSELF [ARCHIVE_HOST ZLIB_HOST_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$3 openssl=$4 fself=$5
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -37,8 +39,8 @@ args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mo
 if [ "$mode" = host ]; then
     [ "$#" = 7 ] || { echo "Archive officielle et zlib explicite requises pour la qualification hôte" >&2; exit 2; }
     unset PS4_KIT_MODE
-    cc=clang-22; cxx=clang++-22
-    args=(-DCMAKE_C_COMPILER=clang-22 "-DZLIB_ROOT=$zlib")
+    cc=clang-${llvm_major}; cxx=clang++-${llvm_major}
+    args=(-DCMAKE_C_COMPILER=clang-${llvm_major} "-DZLIB_ROOT=$zlib")
     "$cc" -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror "${cflags[@]}" "$toolchain/test-libsmb2-entropy.c" \
       "${libs[@]}" -Wl,--wrap=RAND_bytes -o "$tmp/entropy"
     timeout 10 "$tmp/entropy"
