@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 5 ] || [ "$#" = 6 ]; } || { echo "Usage : $0 MODE SDK ARCHIVE LIBXML2 OUTPUT [HOST_ZLIB_PREFIX]" >&2; exit 2; }
 mode=$1 sdk=$2 archive=$3 xml=$4 out=$5
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
@@ -23,7 +25,7 @@ grep -Fx "$mode" "$xml/share/libxml2-profile"
 test -s "$xml/share/libxml2-2.15.4-explicit-catalog.patch"
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    args=(-DCMAKE_C_COMPILER=clang-22 -DCMAKE_BUILD_TYPE=Release)
+    args=(-DCMAKE_C_COMPILER=clang-${llvm_major} -DCMAKE_BUILD_TYPE=Release)
 else
     export PS4_KIT_MODE="$mode"
     args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")

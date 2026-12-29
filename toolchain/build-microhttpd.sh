@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 if [ "$#" != 5 ]; then
     echo "Usage: $0 MODE SDK ARCHIVE TLS_PREFIX OUTPUT" >&2
     exit 2
@@ -24,9 +26,9 @@ unset CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS
 args=()
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    export CC=clang-22 CFLAGS="-O2 -g"
+    export CC=clang-${llvm_major} CFLAGS="-O2 -g"
 else
-    export PS4_KIT_MODE="$mode" CC="$sdk/bin/ps4-kit-cc" CXX="$sdk/bin/ps4-kit-c++" AR=llvm-ar-22 RANLIB=llvm-ranlib-22 NM=llvm-nm-22 CFLAGS="-O2 -g"
+    export PS4_KIT_MODE="$mode" CC="$sdk/bin/ps4-kit-cc" CXX="$sdk/bin/ps4-kit-c++" AR=llvm-ar-${llvm_major} RANLIB=llvm-ranlib-${llvm_major} NM=llvm-nm-${llvm_major} CFLAGS="-O2 -g"
     [ "$mode" != debug ] || export CFLAGS="-O0 -g"
     args+=(--build="$(gcc -dumpmachine)" --host=x86_64-pc-freebsd12 --enable-epoll=no --enable-itc=socketpair --enable-poll=yes)
 fi
