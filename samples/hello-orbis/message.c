@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-#if !defined(__ORBIS__) || __clang_major__ != 22
-#error Expected the Orbis target and Clang 22
+#if !defined(__ORBIS__) || !defined(__clang__)
+#error Expected the Orbis target and Clang
 #endif
 const char* greeting(void)
 {
