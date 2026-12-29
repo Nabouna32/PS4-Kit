@@ -1,6 +1,6 @@
 # 🤖 AGENTS.md — Règles de travail de l'agent
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-29 10:45 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-29 19:35 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -168,6 +168,7 @@ Lire ce fichier intégralement. Le socle général est autonome ; la partie spé
 
 - Réutiliser le seul checkout Kit ; travailler sur sa branche dédiée, fusionner puis synchroniser `main`. Les tags, releases, SHA, recettes et verrous versionnés servent à retrouver les versions historiques. Ne pas conserver une installation ou un préfixe permanent par ancien commit.
 - Maintenir un seul export SDK précompilé actif à un emplacement stable convenu avec les consommateurs. Une promotion doit partir du `main` exact fusionné, construire uniquement ce qui est invalidé, qualifier l'export et son consommateur, puis remplacer l'ancien export de manière transactionnelle. Au plus un candidat temporaire de promotion ; ne jamais retaguer un préfixe, modifier le SDK pendant un build consommateur ni masquer une référence incompatible.
+- Les fournisseurs précompilés réutilisables suivent le [contrat des préfixes actifs](docs/fournisseurs.md#-préfixes-fournisseurs-actifs) : une fermeture par famille et profil, versions alternatives seulement sur besoin démontré, promotion atomique sous garde, aucune copie historique permanente.
 - Garder le build incrémental et les bibliothèques nécessaires. `ccache` est facultatif : utiliser son plafond natif et son éviction automatique, avec un budget agrégé mesuré (5 à 10 Go au départ sur le poste de Benjamin) ; ne pas créer un cache artisanal ou une copie durable par version. Les préfixes et sorties générés invalidés sont retirés après remplacement qualifié et contrôle des références actives.
 - Avant une allocation lourde, vérifier sous verrou commun le budget disque réel de Windows et de WSL (sur le poste de Benjamin : avertissement sous 200 Go libres, refus sous 100 Go ou si le pic estimé plus la marge ne tient pas). Suivre le [contrat d'admission disque](scripts/disk-guard.md). Tant que le garde n'a pas été qualifié et activé sur la machine, faire ces contrôles explicitement ; ne pas déclarer la protection active.
 - Conserver les preuves dans Git (résultats, procédures, versions, empreintes et échecs pertinents), et seulement les artefacts nécessaires au candidat actif et à un retour arrière temporaire identifié. Les journaux générés sont bornés par âge et taille (7 à 14 jours, budget configurable), sauf échec pertinent non résolu ou preuve épinglée ; retirer les anciennes sorties sans référence après validation. Ne jamais purger des données utilisateur, des sources uniques, un SDK réellement consommé ou un verrou actif.

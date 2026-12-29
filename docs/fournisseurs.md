@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-29 03:25 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-29 19:34 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -19,6 +19,44 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
 Autres fournisseurs et contrats : [réseau](network-contract.md), [audio et GLM](integration.md), [vidéo et disques](video-codecs.md), [zlib du SDK](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk). Les versions et profils historiques restent dans chaque fiche, sans retag ni promotion automatique.
+
+## 🔁 Préfixes fournisseurs actifs
+
+Sur le poste de référence, un fournisseur versionné est exposé sous
+`~/dev/toolchains/ps4-kit-<famille>/active/<profil>` (sous-paquets
+éventuels pour une fermeture telle que FreeType/HarfBuzz). Les recettes
+et verrous conservent les versions et empreintes ; une autre version
+seulement lorsqu'un consommateur l'exige reste explicitement distincte,
+sans dupliquer le SDK entier. Le profil hôte historique n'est pas
+remplacé implicitement par Debug/Release.
+
+Préparer la fermeture qualifiée dans `candidate`, frère de `active`,
+sur le même volume. Fournir tous les manifestes exacts déjà attestés
+par le lot Kit fusionné et le consommateur, sans réécrire leurs SHA :
+
+```bash
+python3 -B scripts/promote-provider.py --family "$FAMILY" \
+  --incoming "debug/share/brotli-artifacts.sha256=$NEW_DEBUG" \
+  --incoming "release/share/brotli-artifacts.sha256=$NEW_RELEASE" \
+  --current "debug/share/brotli-artifacts.sha256=$OLD_DEBUG" \
+  --current "release/share/brotli-artifacts.sha256=$OLD_RELEASE"
+```
+
+Le plan est en lecture seule. Ajouter `--apply` seulement après
+qualification du candidat et contrôle des consommateurs : le script
+vérifie main, la totalité des inventaires et la garde disque, puis
+échange en une opération atomique, sans recopier les archives. Le
+premier export utilise `--current absent`. Le rollback s'effectue
+avec les deux ensembles d'empreintes inversés ; aucun profil ou
+sous-paquet ne peut disparaître implicitement. Une erreur laisse
+les deux répertoires disponibles pour diagnostic.
+
+Le candidat devenu rollback n'est pas un nouveau cache permanent :
+ne pas préparer un autre candidat avant la qualification du
+consommateur, vérifier son verrou et sa liaison effective après fusion,
+puis retirer uniquement l'ancien paquet attesté et non référencé.
+Le script ne réalise aucune suppression ; le retrait coordonné reste
+suivi dans #579 et Kodi #898.
 
 Les sections suivantes conservent leurs titres, commandes et preuves historiques.
 
