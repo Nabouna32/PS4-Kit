@@ -14,6 +14,9 @@ case "$version" in 8.22.0|8.24.0) ;; *) exit 2 ;; esac
 cmp "$toolchain/curl-$version-fd.patch" "$prefix/share/curl-$version-fd.patch"
 if [[ "$version" == 8.22.0 ]]; then
     cmp "$toolchain/../runtime/ps4-kit/socket.h" "$prefix/share/ps4-kit-socket.h"
+    for cve in CVE-2026-92392 CVE-2026-111952 CVE-2026-111954; do
+        cmp "$toolchain/curl-$version-$cve.patch" "$prefix/share/curl-$version-$cve.patch"
+    done
 fi
 cmp "$toolchain/../runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
 for pair in "openssl:$openssl" "zstd:$zstd" "brotli:$brotli" "nghttp2:$nghttp2" "tls:$idna"; do

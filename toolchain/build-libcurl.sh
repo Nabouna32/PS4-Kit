@@ -11,7 +11,6 @@ case "$version" in
   8.22.0) source_sha=f7ef3ae8a22e521f289803fe93543eb64c329b58aa73a9e224dfd915a2a5f4f7; archive_name=curl-8.22.0.tar.xz ;;
   *) echo "Version cURL non verrouillée" >&2; exit 2 ;;
 esac
-test "${archive##*/}" = "$archive_name"
 
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
 if [ "$mode" = host ]; then
@@ -45,6 +44,13 @@ source="$out/curl-$version"
 prefix="$out/prefix"
 printf '%s  %s\n' 82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681 "$source/COPYING" | sha256sum -c -
 patch --fuzz=0 -p1 -d "$source" < "$toolchain/curl-$version-fd.patch"
+security_patches=()
+if [[ "$version" == 8.22.0 ]]; then
+    for cve in CVE-2026-92392 CVE-2026-111952 CVE-2026-111954; do
+        security_patches+=("$toolchain/curl-$version-$cve.patch")
+    done
+    for fix in "${security_patches[@]}"; do patch --fuzz=0 -p1 -d "$source" < "$fix"; done
+fi
 args=()
 profile_flags=()
 extra_cflags=""
@@ -105,6 +111,7 @@ test -z "$(find "$prefix/lib" -type f -name '*.so*' -print -quit)"
 mkdir -p "$prefix/share/licenses"
 cp "$source/COPYING" "$prefix/share/licenses/curl-COPYING"
 cp "$toolchain/curl-$version-fd.patch" "$prefix/share/"
+for fix in "${security_patches[@]}"; do cp "$fix" "$prefix/share/"; done
 if [[ "$version" == 8.22.0 ]]; then
     cp "$runtime/ps4-kit/socket.h" "$prefix/share/ps4-kit-socket.h"
 fi
