@@ -129,5 +129,11 @@ if [ "$mode" = host ]; then
     timeout 10 "$tmp/http"
     timeout 10 "$tmp/h2" h2c "$tmp/cert.pem" "$tmp/key.pem"
     timeout 10 "$tmp/h2" tls "$tmp/cert.pem" "$tmp/key.pem"
+    if [[ "$version" == 8.22.0 ]]; then
+        pin=$(openssl x509 -in "$tmp/cert.pem" -pubkey -noout | openssl pkey -pubin -outform DER |
+            openssl dgst -sha256 -binary | openssl base64 -A)
+        [[ -n "$pin" ]]
+        timeout 10 "$tmp/h2" tls-provider "$tmp/cert.pem" "$tmp/key.pem" "sha256//$pin"
+    fi
 fi
 echo "libcurl $mode : consommation ordinaire ; aucun test console"

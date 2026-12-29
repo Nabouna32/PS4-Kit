@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.26 | Dernière mise à jour : 2026-12-29 21:02 (Europe/Paris)
+> Version : 1.27 | Dernière mise à jour : 2026-12-29 21:07 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -285,7 +285,7 @@ SHA256 `f7ef3ae8a22e521f289803fe93543eb64c329b58aa73a9e224dfd915a2a5f4f7`,
 signature GPG vérifiée (empreinte publiée 27EDEAF22F3ABCEB50DB9A125CC908FDB71E12C2),
 notice SHA256 `82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681`.
 Cette série n'est pas recommandée comme version sûre : [38 avis amont](https://curl.se/docs/vuln-8.22.0.html),
-contre 62 pour 8.20.0. La LTS commerciale n'a pas été acquise. Le [suivi des 38 avis et commits officiels](../toolchain/curl-8.22.0-security.json) distingue 18 hors profil réel (backends/protocoles/CLI absents), 2 rétroportages compilés, 18 préparés (dont le changement de propriété du contexte fournisseur et le correctif CA adapté à ce changement), qualification de la série complète en attente ; les exclusions ne s'étendent pas à d'autres profils.
+contre 62 pour 8.20.0. La LTS commerciale n'a pas été acquise. Le [suivi des 38 avis et commits officiels](../toolchain/curl-8.22.0-security.json) distingue 18 hors profil réel (backends/protocoles/CLI absents), 20 rétroportages compilés (dont le changement de propriété du contexte fournisseur et le correctif CA adapté à ce changement), sans prétendre à une validation comportementale exhaustive ; les exclusions ne s'étendent pas à d'autres profils.
 
 - Le profil Orbis de compatibilité utilise le [contrat socket](../runtime/ps4-kit/socket.h)
   pour SO_NONBLOCK explicite. Seul EINVAL du contrôle CLOEXEC sur un
@@ -295,24 +295,32 @@ contre 62 pour 8.20.0. La LTS commerciale n'a pas été acquise. Le [suivi des 3
   pas une option de socket. Le [témoin hôte](../toolchain/test-curl-orbis-fd-compat.py)
   extrait les blocs réels et injecte le résultat des primitives : 8 cas UBSan
   réussis ; aucun socket réseau ou matériel testé.
-- Correctifs prioritaires intégrés aux sources : [CVE-2026-92392](https://curl.se/docs/CVE-2026-92392.html),
-  [CVE-2026-111952](https://curl.se/docs/CVE-2026-111952.html) et
-  [CVE-2026-111954](https://curl.se/docs/CVE-2026-111954.html). Les deux
-  premiers ont été adaptés aux structures exactes 8.22, le dernier
-  applique le correctif amont. L'audit des autres avis applicables
-  (notamment cycle de vie provider et TLS) et les tests réseau hôtes
-  exacts restent nécessaires avant adoption : aucun test de sécurité
-  hostile, aucune prétention de correction complète.
+- [Série des 20 correctifs](../toolchain/curl-8.22.0-security.series) : les
+  18 autres avis concernent des backends/protocoles/CLI absents du profil
+  Orbis verrouillé. Les rétroportages partent des commits de correction
+  officiels ; six nécessitent une adaptation par comparaison à trois voies
+  des blobs vérifiés, notamment propriété du contexte OpenSSL par connexion,
+  cache TLS par schéma, réentrance des sorties et pinning issu de la
+  configuration de connexion. Le correctif de cache CA utilise à nouveau
+  le contexte du fournisseur porté par la connexion. Les avertissements
+  de compilation amont `__FreeBSD_version` non défini restent visibles.
+  L'inventaire des avis ne garantit pas l'absence de vulnérabilité future
+  ou la correction comportementale exhaustive : les tests réseau hôtes
+  exacts et l'intégration Kodi restent impératifs.
 - WSL LLVM 23.1.8, SDK d0dc74a, OpenSSL 3.5.10, zlib 1.4, Brotli 1.2.1,
-  Zstd 1.6.0, nghttp2 1.72.0 et IDN2 2.3.8. Builds D/R puis recompilation
-  ciblée des trois fichiers corrigés (4 étapes Ninja maximum par mode ;
-  une reprise Debug après correction du contexte provider). Six OELF
-  C/C++/CMake et fermeture statique exacte réussis après les correctifs ;
-  HTTP/HTTPS, FTP/FTPS, SMB/SMBS, NTLM, IDN, HTTP/2 et compression
-  annoncés dans les métadonnées effectives. 28 artefacts attestés par mode,
-  manifestes D `0a773e05a440cc0115d60375f9825a4e4d62fae4b7ddc4231f89cca0bbde2492`,
-  R `570471db8a3a19d995dae2bd2f90cb7c2c058ae67ea5f8cd969840bf23e19ff9`.
-  Un candidat unique de 123 MiB environ, aucun export ni lock Kodi modifié.
+  Zstd 1.6.0, nghttp2 1.72.0 et IDN2 2.3.8. Builds D/R puis mise
+  à jour in situ de 32 sources/en-têtes, 109 étapes Ninja par mode
+  (invalidation des en-têtes internes, pas de nouveau SDK ni de compilation
+  des dépendances cible). Six OELF C/C++/CMake et fermeture statique exacte
+  réussis après les 20 rétroportages ; HTTP/HTTPS, FTP/FTPS, SMB/SMBS,
+  NTLM, IDN, HTTP/2 et compression dans les métadonnées effectives.
+  46 artefacts attestés par mode, manifestes D
+  `c5e2cea5d86661549e0d1e72b5f9777c5d25f9df3f509294854113505db77356`,
+  R `ab66f747b1e37344c12d8bed20e4955e5bb227ca34f58c84ac6188de32c104a0`.
+  Archives D `6430b0c3385aef13cafc79bffa6ad9812774d3aaf1497b0f9102bb4c5b823d14`,
+  R `452a18bd7e5e35b4233912d9d850c43e8cd9a1211571e2aec98e7c3c135f9ff4`.
+  Nouveau témoin hôte TLS multi + fournisseur intégré + pin légitime en cours
+  de qualification, aucun export ni lock Kodi modifié.
 
 Les résultats sont **logiciels de liaison**, pas une preuve d'exécution
 Orbis. Le candidat reste non promu tant que les avis applicables, le

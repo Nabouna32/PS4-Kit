@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "version": "8.22.0",
-  "checked_at": "2026-12-29 21:02 Europe/Paris",
+  "checked_at": "2026-12-29 21:07 Europe/Paris",
   "source": "https://curl.se/docs/vuln-8.22.0.json",
   "profile": "Orbis OpenSSL/HTTP2/SMB/NTLM; aucun CLI/HTTP3/GnuTLS/Schannel/SSH/GSSAPI",
   "advisories": [
@@ -10,8 +10,8 @@
       "severity": "Low",
       "upstream_fix": "f26b3ac90bb343fe426cab40ed775dd661248502",
       "advisory": "https://curl.se/docs/CVE-2026-125700.html",
-      "state": "backport-prepared",
-      "reason": "Série vérifiée sans fuzz sur copie sparse de la source candidate; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-125701",
@@ -42,8 +42,8 @@
       "severity": "Low",
       "upstream_fix": "20a80facfdec865c76daca9cab82aaf5a94530cd",
       "advisory": "https://curl.se/docs/CVE-2026-124333.html",
-      "state": "backport-prepared",
-      "reason": "Adapté à 8.22.0 avec comparaison 3 voies des fichiers amont vérifiés; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-124332",
@@ -75,7 +75,7 @@
       "upstream_fix": "acf8a65be79d0757f592f33662aea0d272b744f0",
       "advisory": "https://curl.se/docs/CVE-2026-111954.html",
       "state": "backport-built",
-      "reason": "Correctif source local; compilation D/R et liaison vérifiées, test comportemental dédié restant"
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-111953",
@@ -90,8 +90,8 @@
       "severity": "Medium",
       "upstream_fix": "2c5f9c8ac0168e6dee7b5738d331f5503cc730bc",
       "advisory": "https://curl.se/docs/CVE-2026-111952.html",
-      "state": "backport-prepared",
-      "reason": "Adapté à 8.22.0 avec comparaison 3 voies des fichiers amont vérifiés; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-111484",
@@ -106,16 +106,16 @@
       "severity": "Low",
       "upstream_fix": "5d4eaac8f222643a1a59f3567e0e58498388d4fe",
       "advisory": "https://curl.se/docs/CVE-2026-111950.html",
-      "state": "backport-prepared",
-      "reason": "Adapté à 8.22.0 avec comparaison 3 voies des fichiers amont vérifiés; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-111878",
       "severity": "Low",
       "upstream_fix": "ec0a5d1b060f63336efb93134635cf46ebda920a",
       "advisory": "https://curl.se/docs/CVE-2026-111878.html",
-      "state": "backport-prepared",
-      "reason": "Adapté à 8.22.0 avec comparaison 3 voies des fichiers amont vérifiés; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-111482",
@@ -130,24 +130,24 @@
       "severity": "Low",
       "upstream_fix": "7d64440abba37e3d8039fe663d3edc84f582ce92",
       "advisory": "https://curl.se/docs/CVE-2026-111481.html",
-      "state": "backport-prepared",
-      "reason": "Adapté à 8.22.0 avec comparaison 3 voies des fichiers amont vérifiés; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-111480",
       "severity": "Low",
       "upstream_fix": "e88cd7e106abda8404303879e09e2e4183b30bb7",
       "advisory": "https://curl.se/docs/CVE-2026-111480.html",
-      "state": "backport-prepared",
-      "reason": "Adapté à 8.22.0 avec comparaison 3 voies des fichiers amont vérifiés; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-107929",
       "severity": "Low",
       "upstream_fix": "d37d79df1e01066417aff0a9e6bc675edad3edba",
       "advisory": "https://curl.se/docs/CVE-2026-107929.html",
-      "state": "backport-prepared",
-      "reason": "Adapté à 8.22.0 avec comparaison 3 voies des fichiers amont vérifiés; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-107928",
@@ -162,8 +162,8 @@
       "severity": "Low",
       "upstream_fix": "7a6bd027d0de2b6857472d35da090ef60cc29f19",
       "advisory": "https://curl.se/docs/CVE-2026-94266.html",
-      "state": "backport-prepared",
-      "reason": "Série vérifiée sans fuzz sur copie sparse de la source candidate; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-94265",
@@ -179,15 +179,15 @@
       "upstream_fix": "8b0744af5b1b631da5b938ca31c3f9895ad5a321",
       "advisory": "https://curl.se/docs/CVE-2026-92392.html",
       "state": "backport-built",
-      "reason": "Correctif source local; compilation D/R et liaison vérifiées, test comportemental dédié restant"
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-92391",
       "severity": "Low",
       "upstream_fix": "d7546809d5bd548b69ec49fca26565c8f6f0d344",
       "advisory": "https://curl.se/docs/CVE-2026-92391.html",
-      "state": "backport-prepared",
-      "reason": "Série vérifiée sans fuzz sur copie sparse de la source candidate; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-92390",
@@ -202,32 +202,32 @@
       "severity": "Low",
       "upstream_fix": "63dd390fab905a239a97e2700532929343ebc4e9",
       "advisory": "https://curl.se/docs/CVE-2026-92389.html",
-      "state": "backport-prepared",
-      "reason": "Série vérifiée sans fuzz sur copie sparse de la source candidate; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-92388",
       "severity": "Low",
       "upstream_fix": "ba8f8a7f27a5c5e19e4ef212b90b35a93559163e",
       "advisory": "https://curl.se/docs/CVE-2026-92388.html",
-      "state": "backport-prepared",
-      "reason": "Série vérifiée sans fuzz sur copie sparse de la source candidate; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-92387",
       "severity": "Low",
       "upstream_fix": "753735af87f5c30cb6f60a70342f8bc4bc5fd5db",
       "advisory": "https://curl.se/docs/CVE-2026-92387.html",
-      "state": "backport-prepared",
-      "reason": "Série vérifiée sans fuzz sur copie sparse de la source candidate; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-92386",
       "severity": "Low",
       "upstream_fix": "445aa87e13f91c94bc742f54343a2eac924e1765",
       "advisory": "https://curl.se/docs/CVE-2026-92386.html",
-      "state": "backport-prepared",
-      "reason": "Série vérifiée sans fuzz sur copie sparse de la source candidate; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-86415",
@@ -242,8 +242,8 @@
       "severity": "Low",
       "upstream_fix": "2956af6c7451029fb12c12f8166dff211f930d52",
       "advisory": "https://curl.se/docs/CVE-2026-86414.html",
-      "state": "backport-prepared",
-      "reason": "Série vérifiée sans fuzz sur copie sparse de la source candidate; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-86413",
@@ -274,8 +274,8 @@
       "severity": "Low",
       "upstream_fix": "6ded3e594455d6f018fab5f2f5d916eb9bc4ef94",
       "advisory": "https://curl.se/docs/CVE-2026-86412.html",
-      "state": "backport-prepared",
-      "reason": "Série vérifiée sans fuzz sur copie sparse de la source candidate; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-86410",
@@ -290,16 +290,16 @@
       "severity": "Low",
       "upstream_fix": "08d50a791b3197a3d0a4fc2f778e243f5501c67e",
       "advisory": "https://curl.se/docs/CVE-2026-87863.html",
-      "state": "backport-prepared",
-      "reason": "Série vérifiée sans fuzz sur copie sparse de la source candidate; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-87862",
       "severity": "Low",
       "upstream_fix": "a1614c3bcf1593eb524b37792124357d97a5429c",
       "advisory": "https://curl.se/docs/CVE-2026-87862.html",
-      "state": "backport-prepared",
-      "reason": "Série vérifiée sans fuzz sur copie sparse de la source candidate; compilation et tests restent à faire"
+      "state": "backport-built",
+      "reason": "Correctif source exact ou adapté à 8.22; série compilée D/R et six liaisons Orbis, tests comportementaux spécifiques non exhaustifs"
     },
     {
       "cve": "CVE-2026-87861",

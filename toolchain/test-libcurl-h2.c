@@ -219,9 +219,11 @@ static size_t receive(char *p,size_t size,size_t count,void *arg)
     if(n>sizeof(r->data)-r->len) return 0;
     memcpy(r->data+r->len,p,n);r->len+=n;return n;
 }
-static int request(int tls,const char *cert)
+static int request(int tls,const char *cert,const char *pin,int provider)
 {
     CURL *easy=curl_easy_init();
+    CURLM *multi=NULL;
+    int attached=0;
     if(!easy) return 1;
     char url[128];struct received r={0};
     int n=snprintf(url,sizeof(url),"%s://127.0.0.1:%u/h2",tls?"https":"http",ntohs(port));
@@ -238,24 +240,50 @@ static int request(int tls,const char *cert)
         OPT(CURLOPT_CAINFO,cert);OPT(CURLOPT_SSL_VERIFYPEER,1L);OPT(CURLOPT_SSL_VERIFYHOST,2L);
         OPT(CURLOPT_SSLVERSION,CURL_SSLVERSION_TLSv1_3);
     }
-    CURLcode code=curl_easy_perform(easy);
+    CURLcode code=CURLE_FAILED_INIT;
+    if(provider) {
+        /* Ordinary validated TLS with a connection-owned built-in provider.
+           The easy handle is destroyed before the multi/connection pool. */
+        OPT(CURLOPT_SSLENGINE,"default");
+        OPT(CURLOPT_PINNEDPUBLICKEY,pin);
+        multi=curl_multi_init();
+        if(!multi || curl_multi_add_handle(multi,easy)!=CURLM_OK) goto out;
+        attached=1;
+        int running=0;
+        do {
+            if(curl_multi_perform(multi,&running)!=CURLM_OK) goto out;
+            if(running && curl_multi_poll(multi,NULL,0,500,NULL)!=CURLM_OK) goto out;
+        } while(running);
+        int queued=0;
+        CURLMsg *message;
+        while((message=curl_multi_info_read(multi,&queued))) {
+            if(message->msg==CURLMSG_DONE && message->easy_handle==easy)
+                code=message->data.result;
+        }
+    } else code=curl_easy_perform(easy);
     if(code!=CURLE_OK) {fprintf(stderr,"curl %s : %s\n",tls?"TLS":"h2c",curl_easy_strerror(code));goto out;}
     long status=0,version=0,verify=-1;
     if(curl_easy_getinfo(easy,CURLINFO_RESPONSE_CODE,&status) || status!=200 ||
        curl_easy_getinfo(easy,CURLINFO_HTTP_VERSION,&version) || version!=CURL_HTTP_VERSION_2_0 ||
        r.len!=sizeof(payload)-1 || memcmp(r.data,payload,r.len)) goto out;
     if(tls && (curl_easy_getinfo(easy,CURLINFO_SSL_VERIFYRESULT,&verify) || verify!=0)) goto out;
-    printf("curl %s : HTTP/2 200 Brotli, %zu octets exacts, vérification=%ld\n",tls?"TLS":"h2c",r.len,verify);
+    printf("curl %s : HTTP/2 200 Brotli, %zu octets exacts, vérification=%ld\n",
+           provider?"TLS provider + pin + multi":tls?"TLS":"h2c",r.len,verify);
     rc=0;
 out:
-    curl_easy_cleanup(easy);return rc;
+    if(attached && curl_multi_remove_handle(multi,easy)!=CURLM_OK) rc=1;
+    curl_easy_cleanup(easy);
+    if(multi && curl_multi_cleanup(multi)!=CURLM_OK) rc=1;
+    return rc;
 #undef OPT
 }
 int main(int argc,char **argv)
 {
-    if(argc!=4) return 1;
-    int tls=!strcmp(argv[1],"tls");
-    if(!tls && strcmp(argv[1],"h2c")) return 1;
+    if(argc<4) return 1;
+    int provider=!strcmp(argv[1],"tls-provider");
+    int tls=provider || !strcmp(argv[1],"tls");
+    if((provider && argc!=5) || (!provider && argc!=4) ||
+       (!tls && strcmp(argv[1],"h2c"))) return 1;
     signal(SIGPIPE,SIG_IGN);
     int listener=listener_local();
     if(listener<0) return 1;
@@ -269,7 +297,7 @@ int main(int argc,char **argv)
     close(listener);
     int rc=1;
     if(curl_global_init(CURL_GLOBAL_DEFAULT)==CURLE_OK) {
-        rc=request(tls,argv[2]);curl_global_cleanup();
+        rc=request(tls,argv[2],provider?argv[4]:NULL,provider);curl_global_cleanup();
     }
     if(rc) kill(child,SIGTERM);
     int status;
