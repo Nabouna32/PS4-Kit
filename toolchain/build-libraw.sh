@@ -82,6 +82,7 @@ PC
 # Le même fournisseur et la même archive pour les deux noms PC attendus.
 sed 's/^Name: libraw_r$/Name: libraw/' "$prefix/lib/pkgconfig/libraw_r.pc" >"$prefix/lib/pkgconfig/libraw.pc"
 cp "$toolchain/libraw-config.cmake" "$prefix/lib/cmake/libraw/libraw-config.cmake"
+cp "$toolchain/ps4-kit-sdk-compatibility.cmake" "$toolchain/verify-sdk-additive.py" "$prefix/lib/cmake/libraw/"
 cat >"$prefix/lib/cmake/libraw/libraw-config-version.cmake" <<PC
 set(PACKAGE_VERSION "$version")
 if(PACKAGE_FIND_VERSION STREQUAL PACKAGE_VERSION)

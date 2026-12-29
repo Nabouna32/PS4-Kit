@@ -59,6 +59,7 @@ if [ "$#" -ge 1 ]; then bash toolchain/test-cpython-fd-policy.sh "$1"; else bash
 "${HOST_CC:-clang-${llvm_major}}" -Iruntime -std=c11 -O1 -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-audio-mix.c -o "$tmp/mix"
 timeout 15 "$tmp/mix"
 python3 -B toolchain/test-diff-orbis-sdk.py
+python3 -B toolchain/test-sdk-additive.py
 python3 -B toolchain/test-openorbis-coverage.py
 python3 -B toolchain/test-network-contract.py
 python3 -B toolchain/test-save-contract.py

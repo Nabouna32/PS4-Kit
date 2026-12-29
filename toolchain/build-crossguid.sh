@@ -39,6 +39,7 @@ cp "$src/include/crossguid/guid.hpp" "$prefix/include/crossguid/"
 cp "$src/LICENSE" "$prefix/share/licenses/crossguid/"
 cp "$toolchain/crossguid.lock.json" "$prefix/share/"
 cp "$toolchain/crossguid-config.cmake" "$toolchain/crossguid-config-version.cmake" "$prefix/lib/cmake/crossguid/"
+cp "$toolchain/ps4-kit-sdk-compatibility.cmake" "$toolchain/verify-sdk-additive.py" "$prefix/lib/cmake/crossguid/"
 printf '%s\n' "$mode" > "$prefix/share/crossguid-profile"
 if [ "$mode" != host ]; then sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1 > "$prefix/share/crossguid-sdk-manifest.sha256"; fi
 cat > "$prefix/lib/pkgconfig/crossguid.pc" <<'PC'

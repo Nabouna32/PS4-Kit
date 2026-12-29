@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.92 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
+> Version : 1.94 | Dernière mise à jour : 2026-12-30 00:30 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -48,10 +48,17 @@ Ne retirer l'ancien export qu'après adoption effective et qualification
 de ses consommateurs. Une erreur de volume, de manifeste ou d'identité
 interdit toute copie/repli silencieux.
 
-Sur le poste de référence, l'export stable provient de Kit
+Sur le poste de référence, la première promotion LLVM 23.1.8 provenait de
 `d0dc74aec912b665e48d7f42728d1f94a653460d`, manifeste
 `5126c8466e5e6f4a20872db1af9e19cb9936f6bbb6ee5bb2a1bb117de8c33884`
-(2938 fichiers, 19 archives Mesa). Kodi [#912](https://github.com/Nabouna32/Kodi-PS4/pull/912)
+(2938 fichiers, 19 archives Mesa). L'export stable actuel est
+`18130193b2b641c16a3c2c5dcf303baec36ae74d`, manifeste
+`a4a758181037cbda4879d33ed1b176eed3801970b466e4ee7390fd145492e3ad`
+(2940 fichiers, mêmes 19 archives Mesa, 2938 fichiers identiques).
+Le [lot réseau #611](https://github.com/Nabouna32/PS4-Kit/issues/611)
+a qualifié le Kit et la liaison Debug de [Kodi #943](https://github.com/Nabouna32/Kodi-PS4/issues/943).
+Aucun PKG ni nouveau test PS4 à ce stade. Le rollback reste protégé
+jusqu'à intégration sur main et contrôle consommateur. Kodi [#912](https://github.com/Nabouna32/Kodi-PS4/pull/912)
 a migré le verrou, et [#913](https://github.com/Nabouna32/Kodi-PS4/pull/913)
 automatise la transition du préfixe et workspace après fusion consommateur.
 La promotion LLVM 23 a été réalisée ; aucun autre export SDK actif
@@ -59,6 +66,33 @@ n'est nécessaire. Les preuves historiques ci-dessous ne sont pas
 retaguées. Les fournisseurs autonomes suivent le
 [contrat de promotion](fournisseurs.md#-préfixes-fournisseurs-actifs).
 La rétention complète reste suivie dans #579 et Kodi #898.
+
+## 🧩 Évolution additive et fournisseurs (#613)
+
+L'identité de construction d'un fournisseur reste immuable. Les
+configurations CMake de CrossGUID, LibRaw et CPython admettent le SDK
+exact par défaut ; pour une évolution additive, le consommateur doit
+fournir le SHA-256 du nouveau manifeste (`PS4_KIT_EXPECTED_MANIFEST_SHA256`)
+et une preuve explicite (`PS4_KIT_ADDITIVE_PROOF`, chemin absolu,
+et `PS4_KIT_ADDITIVE_PROOF_SHA256`). Le [vérificateur](../toolchain/verify-sdk-additive.py)
+reconstitue le manifeste de construction octet par octet en ôtant
+uniquement les en-têtes Kit ajoutés attestés et en rétablissant son commit.
+Il contrôle aussi l'inventaire réel du SDK candidat. Aucune modification
+d'un fichier existant, du runtime, de l'ABI ou des archives ne bénéficie
+de ce raccourci. Les contrôles des profils, dépendances, zlib et licences
+restent applicables. Une preuve absente ou divergente arrête CMake.
+Qualification du 30 décembre : le [témoin des paquets](../toolchain/test-sdk-additive-packages.py)
+a utilisé les archives anciennes exactes de CrossGUID, LibRaw et CPython,
+sans les reconstruire ni modifier leurs manifestes. Le témoin temporaire
+rejoue uniquement les nouveaux fichiers CMake et lie le consommateur au
+SDK 1813019. Les six liaisons et conversions OELF Debug/Release passent ;
+sans preuve, les six configurations refusent l'ancien paquet. Les
+douze fixtures de refus/acceptation (dont six CMake) passent. Les
+[preuves et empreintes exactes](https://github.com/Nabouna32/PS4-Kit/issues/613)
+ne constituent pas une exécution PS4.
+Les recettes embarquent les deux fichiers de contrôle dans les futurs
+paquets ; les paquets actifs déjà qualifiés conservent leurs propres
+manifestes et ne sont pas reconstruits sans besoin.
 
 ## ⏱️ Contrôles CMake
 
