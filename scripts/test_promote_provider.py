@@ -1,5 +1,7 @@
 """Tests de promotion des fournisseurs, sans mutation du SDK du poste."""
 import hashlib
+import os
+from unittest.mock import patch
 from pathlib import Path
 import runpy
 import tempfile
@@ -92,6 +94,65 @@ class ProviderPromotionTests(unittest.TestCase):
         mf.write_text(sha + "  ../../outside\n")
         with self.assertRaises(ValueError):
             M["inspect"](self.family, {"debug/share/test-artifacts.sha256": M["digest"](mf)}, old)
+
+    def promoted(self):
+        old = self.package(self.active, b"old")
+        new = self.package(self.candidate, b"new")
+        M["apply"](M["inspect"](self.family, new, old))
+        return list(new.values()), list(old.values())
+
+    def test_retirement_requires_link_and_unreferenced_rollback(self):
+        new, old = self.promoted()
+        plan = M["retirement_plan"](self.family, new, new, [])
+        self.assertEqual(plan["files"], 2)
+        self.assertTrue(self.candidate.exists())
+        self.assertIsNone(M["retirement_plan"](self.family, [], new, []))
+        self.assertIsNone(M["retirement_plan"](self.family, new, [], []))
+        self.assertIsNone(M["retirement_plan"](self.family, new, new, old))
+        self.assertIsNone(M["retirement_plan"](self.family, new, new, [hashlib.sha256(b"old").hexdigest()]))
+        self.assertIsNone(M["retirement_plan"](self.family, new, new, [str(self.candidate)]))
+        with patch.dict(os.environ, {"PS4_KIT_DISK_FD": ""}):
+            with self.assertRaises(ValueError):
+                M["retire"](self.family, new, new, [], apply=True)
+        self.assertTrue(self.candidate.exists())
+
+    def test_retirement_applies_only_to_attested_rollback(self):
+        new, old = self.promoted()
+        guard = {"volume": lambda _: (None, "fixture"), "acquire": lambda _: None}
+        with patch.dict(os.environ, {"PS4_KIT_DISK_FD": "fixture"}), \
+                patch.object(runpy, "run_path", return_value=guard), \
+                patch.dict(M["SDK"], {"repo_main": lambda: "fixture-main"}):
+            result = M["retire"](self.family, new, new, [], apply=True)
+        self.assertEqual(result["status"], "RETIRED")
+        self.assertFalse(self.candidate.exists())
+        self.assertTrue(self.active.exists())
+        self.assertIsNone(M["retirement_plan"](self.family, new, new, []))
+
+    def test_retirement_preserves_unpromoted_candidate(self):
+        old = self.package(self.active, b"old")
+        new = self.package(self.candidate, b"new")
+        self.assertIsNone(M["retirement_plan"](self.family, list(new.values()), list(new.values()), []))
+        self.assertEqual(M["verify"](self.candidate, new), 2)
+        self.assertEqual(M["verify"](self.active, old), 2)
+
+    def test_retirement_refuses_tamper_and_unrelated_transaction(self):
+        new, old = self.promoted()
+        (self.candidate/"unexpected").write_text("preserve")
+        with self.assertRaises(ValueError):
+            M["retirement_plan"](self.family, new, new, [])
+        self.assertTrue((self.candidate/"unexpected").exists())
+
+    def test_retirement_preserves_profile_or_subpackage_without_link(self):
+        old, new = {}, {}
+        for mode in ("debug", "release"):
+            for name in ("first", "second"):
+                for dest, result, generation in ((self.active, old, b"old"), (self.candidate, new, b"new")):
+                    result.update(self.package(dest, mode.encode()+name.encode()+generation, mode, name))
+        M["apply"](M["inspect"](self.family, new, old))
+        linked = [v for k,v in new.items() if k.startswith("debug/")]
+        self.assertIsNone(M["retirement_plan"](self.family, linked, linked, []))
+        self.assertIsNone(M["retirement_plan"](self.family, list(new.values()), linked[:1], []))
+        self.assertEqual(M["retirement_plan"](self.family, list(new.values()), linked, [])["files"], 8)
 
     def test_first_export_refuses_existing_active(self):
         self.package(self.active, b"old")
