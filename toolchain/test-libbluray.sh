@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 9 ] || [ "$#" = 13 ] || [ "$#" = 17 ]; } || { echo "Usage : $0 MODE SDK PREFIX UDFREAD FREETYPE FONTCONFIG EXPAT LIBXML2 CREATE_FSELF [FFMPEG TSMUXER GENISOIMAGE HOST_ZLIB_PREFIX] [HB BZIP2 PNG BROTLI]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$3 udf=$4 ft=$5 fc=$6 expat=$7 xml=$8 fself=$9
 shift 9
@@ -45,8 +47,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 if [ "$fc_feature" = rich-final ]; then
     # Détecter les collisions de symboles globaux forts avant de lier le témoin.
-    llvm-nm-22 --defined-only --extern-only --format=posix "$prefix/lib/libbluray.a" | awk '$2 ~ /^[TDBCR]$/ {print $1}' | sort -u > "$tmp/bluray-symbols"
-    llvm-nm-22 --defined-only --extern-only --format=posix "$ft/lib/libfreetype.a" "$fc_hb"/lib/*.a "$fc/lib/libfontconfig.a" "$udf/lib/libudfread.a" "$xml/lib/libxml2.a" "$expat/lib/libexpat.a" "$zliblib" "$fc_bzip2/lib/libbz2.a" "$fc_png/lib/libpng16.a" "$fc_brotli"/lib/*.a | awk '$2 ~ /^[TDBCR]$/ {print $1}' | sort -u > "$tmp/closure-symbols"
+    llvm-nm-${llvm_major} --defined-only --extern-only --format=posix "$prefix/lib/libbluray.a" | awk '$2 ~ /^[TDBCR]$/ {print $1}' | sort -u > "$tmp/bluray-symbols"
+    llvm-nm-${llvm_major} --defined-only --extern-only --format=posix "$ft/lib/libfreetype.a" "$fc_hb"/lib/*.a "$fc/lib/libfontconfig.a" "$udf/lib/libudfread.a" "$xml/lib/libxml2.a" "$expat/lib/libexpat.a" "$zliblib" "$fc_bzip2/lib/libbz2.a" "$fc_png/lib/libpng16.a" "$fc_brotli"/lib/*.a | awk '$2 ~ /^[TDBCR]$/ {print $1}' | sort -u > "$tmp/closure-symbols"
     comm -12 "$tmp/bluray-symbols" "$tmp/closure-symbols" > "$tmp/symbol-collisions"
     test ! -s "$tmp/symbol-collisions"
 fi
@@ -54,8 +56,8 @@ cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"
 args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    cc=clang-22; cxx=clang++-22
-    args=(-DCMAKE_C_COMPILER=clang-22)
+    cc=clang-${llvm_major}; cxx=clang++-${llvm_major}
+    args=(-DCMAKE_C_COMPILER=clang-${llvm_major})
     mkdir "$tmp/home" "$tmp/cache"
     export HOME="$tmp/home" XDG_CACHE_HOME="$tmp/cache" XDG_DATA_HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/home"
     unset LIBBLURAY_PROPERTIES_ROOT FONTCONFIG_FILE FONTCONFIG_PATH XML_CATALOG_FILES
