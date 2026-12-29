@@ -7,7 +7,7 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/../../toolchain/orbis-runtime.lock"
 llvm_major="${LLVM_VERSION%%.*}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 : "${PSB:?workspace hôte}"
-JOBS=${JOBS:-$(nproc)}"
+JOBS=${JOBS:-$(nproc)}
 M="$PSB/build/mesa-host"
 B="$PSB/build/record-bench"
 mkdir -p "$B"
