@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" -le 3 ] || { echo "Usage : $0 [SDK [CREATE_FSELF [OUTPUT]]]" >&2; exit 2; }
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 printf probe > "$tmp/fixture"
 for lang in c cpp; do
-    compiler="${HOST_CC:-clang-22}"; std=c11; xlang=c
-    if [ "$lang" = cpp ]; then compiler="${HOST_CXX:-clang++-22}"; std=c++20; xlang=c++; fi
+    compiler="${HOST_CC:-clang-${llvm_major}}"; std=c11; xlang=c
+    if [ "$lang" = cpp ]; then compiler="${HOST_CXX:-clang++-${llvm_major}}"; std=c++20; xlang=c++; fi
     "$compiler" -std="$std" -D_GNU_SOURCE -Wall -Wextra -Werror -Iruntime -x "$xlang" \
       -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-fd-contract.c -o "$tmp/$lang"
     timeout 10 "$tmp/$lang" "$tmp/fixture"

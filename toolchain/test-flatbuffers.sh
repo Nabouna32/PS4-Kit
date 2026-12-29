@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 5 ] || { echo "Usage : $0 MODE SDK PREFIX HOST_PREFIX CREATE_FSELF" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") host=$(realpath -e "$4") fself=$5
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -33,7 +35,7 @@ sha256sum "$binary"
 case "$mode" in
  host)
    test "$prefix" = "$host"; unset PS4_KIT_MODE
-   cxx=clang++-22; args=(-DCMAKE_CXX_COMPILER=clang++-22); macro=(-DPS4KIT_TEST_FB_PARSER);;
+   cxx=clang++-${llvm_major}; args=(-DCMAKE_CXX_COMPILER=clang++-${llvm_major}); macro=(-DPS4KIT_TEST_FB_PARSER);;
  debug|release)
    export PS4_KIT_MODE="$mode"; test -z "$(pkg-config --static --libs flatbuffers)"
    cxx="$sdk/bin/ps4-kit-c++"; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}"); macro=();;

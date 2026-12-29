@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 11 ] || [ "$#" = 12 ]; } || { echo "Usage : $0 MODE SDK PREFIX CREATE_FSELF OPENSSL EXPAT SQLITE BZIP2 XZ ZSTD ZLIB_PREFIX [explicit-paths]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") fself=$4 openssl=$5 expat=$6 sqlite=$7 bzip2=$8 xz=$9 zstd=${10} zlib_root=$(realpath -e "${11}"); zlib="$zlib_root/lib/libz.a"
 path_profile=${12:-core}
@@ -30,7 +32,7 @@ unset PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
 if grep -Fx 'uname-contract unavailable-orbis' "$prefix/share/cpython-dependencies.txt"; then
     [ "$mode" != host ]
     grep -Fx '/* #undef HAVE_UNAME */' "$prefix/include/python3.14/pyconfig.h"
-    llvm-nm-22 --undefined-only "$prefix/lib/libpython3.14.a" > "$tmp/python-undefined.txt"
+    llvm-nm-${llvm_major} --undefined-only "$prefix/lib/libpython3.14.a" > "$tmp/python-undefined.txt"
     if grep -E ' U uname$' "$tmp/python-undefined.txt"; then exit 1; fi
 fi
 pcroot="$sdk/lib/pkgconfig"
@@ -39,11 +41,11 @@ cxx="$sdk/bin/ps4-kit-c++"
 args=(-DCMAKE_TOOLCHAIN_FILE="$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}" "-DPS4KitPython_SDK=$sdk")
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    cc=clang-22
-    cxx=clang++-22
+    cc=clang-${llvm_major}
+    cxx=clang++-${llvm_major}
     pcroot="$zlib_root/lib/pkgconfig"
     grep -Fx "zlib-host 1.4 $(sha256sum "$zlib" | cut -d' ' -f1)" "$prefix/share/cpython-dependencies.txt"
-    args=(-DCMAKE_C_COMPILER=clang-22 "-DPS4KitPython_HOST_ZLIB_ROOT=$zlib_root")
+    args=(-DCMAKE_C_COMPILER=clang-${llvm_major} "-DPS4KitPython_HOST_ZLIB_ROOT=$zlib_root")
     openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
         -addext subjectAltName=DNS:localhost -keyout "$tmp/tls.key" -out "$tmp/tls.crt" > "$tmp/tls-generate.log" 2>&1
 else

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 if [ "$#" != 4 ]; then
     echo "Usage: $0 MODE SDK PREFIX CREATE_FSELF" >&2
     exit 2
@@ -44,10 +46,10 @@ run_host() {
 for lang in c cpp; do
     if [ "$lang" = c ]; then
         xlang=c; std=c11; driver="$sdk/bin/ps4-kit-cc"
-        [ "$mode" != host ] || driver=clang-22
+        [ "$mode" != host ] || driver=clang-${llvm_major}
     else
         xlang=c++; std=c++20; driver="$sdk/bin/ps4-kit-c++"
-        [ "$mode" != host ] || driver=clang++-22
+        [ "$mode" != host ] || driver=clang++-${llvm_major}
     fi
     name="$out/probe-$mode-$lang"
     extra=(); extra_link=()
@@ -62,8 +64,8 @@ for lang in c cpp; do
     if [ "$mode" = host ]; then
         run_host "$name"
     else
-        llvm-nm-22 --defined-only "$name" > "$name.symbols"
-        llvm-nm-22 --defined-only "$prefix/lib/libexpat.a" > "$out/expat-archive.symbols"
+        llvm-nm-${llvm_major} --defined-only "$name" > "$name.symbols"
+        llvm-nm-${llvm_major} --defined-only "$prefix/lib/libexpat.a" > "$out/expat-archive.symbols"
         for symbol in XML_Parse XML_ParseBuffer XML_ResumeParser XML_SetHashSalt16Bytes XML_SetAllocTrackerMaximumAmplification; do
             grep -E " T ${symbol}$" "$out/expat-archive.symbols"
         done
@@ -94,7 +96,7 @@ args=()
 if [ "$mode" != host ]; then
     args+=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
 else
-    args+=("-DCMAKE_C_COMPILER=clang-22" "-DEXPAT_HOST_TEST=ON")
+    args+=("-DCMAKE_C_COMPILER=clang-${llvm_major}" "-DEXPAT_HOST_TEST=ON")
 fi
 cmake -S "$out/consumer" -B "$out/build" -G Ninja "${args[@]}" "-DEXPAT_PREFIX=$prefix"
 cmake --build "$out/build"

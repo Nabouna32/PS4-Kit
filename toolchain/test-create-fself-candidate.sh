@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 set -Eeuo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
+llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 4 ] || { echo "Usage : $0 SDK SYNTHETIC_ELF OLD_TOOL CANDIDATE_PREFIX" >&2; exit 2; }
 sdk=$(realpath -e "$1") input=$(realpath -e "$2") old=$(realpath -e "$3") candidate=$(realpath -e "$4")
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -21,7 +23,7 @@ rc=0
 python3 -B "$toolchain/check-oelf-dynamic.py" "$tmp/old.oelf" || rc=$?
 test "$rc" = 1
 python3 -B "$toolchain/check-oelf-dynamic.py" "$tmp/new.oelf"
-llvm-readelf-22 -l -W "$tmp/new.oelf" >/dev/null 2>"$tmp/warnings"
+llvm-readelf-${llvm_major} -l -W "$tmp/new.oelf" >/dev/null 2>"$tmp/warnings"
 test ! -s "$tmp/warnings"
 python3 -B - "$tmp/old.oelf" "$tmp/new.oelf" <<'PY'
 import struct
