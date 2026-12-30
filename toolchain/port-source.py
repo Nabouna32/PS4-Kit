@@ -19,7 +19,7 @@ from urllib.request import build_opener, HTTPSHandler, HTTPRedirectHandler, Requ
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "toolchain"
-SOURCES = ("glm", "tomlplusplus", "earcut", *runpy.run_path(str(TOOLS/"port-qualify.py"))["PROVIDERS"])
+SOURCES = ("glm", "tomlplusplus", "earcut", "fast-float", *runpy.run_path(str(TOOLS/"port-qualify.py"))["PROVIDERS"])
 MAX_BYTES = 256 * 1024 * 1024
 TIMEOUT = 15
 DEADLINE = 120

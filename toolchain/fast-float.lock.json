@@ -1,0 +1,67 @@
+{
+  "version": "9.0.2",
+  "commit": "59cafef0c72a1d341484d89675eb97ef39efb370",
+  "url": "https://codeload.github.com/fastfloat/fast_float/tar.gz/59cafef0c72a1d341484d89675eb97ef39efb370",
+  "sha256": "29478fa10fcfadbba4e5a649d977287ff6a1a0f1f048fb8205c648df3fc93164",
+  "release": "https://github.com/fastfloat/fast_float/releases/tag/v9.0.2",
+  "license": "MIT OR Apache-2.0 OR BSL-1.0",
+  "commit_signature_verified": false,
+  "files": {
+    "AUTHORS": {
+      "blob": "60c9425823208d8fe9400445ffcd648cc03480fe",
+      "sha256": "ed249424bce4e318fa190dd6d8becf60cfc37287132ad3f89e16e0f28d878dcf"
+    },
+    "CONTRIBUTORS": {
+      "blob": "4b705554c064299c99452484cf2ea332a0b9e28e",
+      "sha256": "32fadf79865946e5decc1ed89dd6aa509bd922ff54f85a47a0c94667dc282d17"
+    },
+    "LICENSE-APACHE": {
+      "blob": "26f4398f24999c3908a11653e3b5ba6f9d681123",
+      "sha256": "097a889aa954d04e088b790b10a4014d6189561d0a6013935a73ce3d4ddaaf06"
+    },
+    "LICENSE-BOOST": {
+      "blob": "127a5bc39ba030c7cb99cc0aedc4f280ffe27310",
+      "sha256": "8d8291caf1cee26d23acf3eb67c9f9a2d58f1c681b16a4fbe8cbfb9e3c0b5a9b"
+    },
+    "LICENSE-MIT": {
+      "blob": "2fb2a37ad7fda521092c8b7b16911176c3f8a81b",
+      "sha256": "e562f3f974ced7e69dd1db77b820b36bcf8f30377f1aa105723fba449c53c4e6"
+    },
+    "include/fast_float/ascii_number.h": {
+      "blob": "655d983b50601de4be766c2336b6093bd87a4288",
+      "sha256": "9db01e447c333cbabd9fb16a3c2cb78b2df4e6f4d6a3dfb2a75cfdfb6b042c6c"
+    },
+    "include/fast_float/bigint.h": {
+      "blob": "0001091d7dca5801fef7c19baf57da456c7f3bc0",
+      "sha256": "b1a701f115afe92e18d39ddc847f8d0a14028466fbe5e60f21ff69307ee74298"
+    },
+    "include/fast_float/constexpr_feature_detect.h": {
+      "blob": "6751afecd6bbea2819b8d5b4eb012642c41da670",
+      "sha256": "2dd2dc5f98a8f1a78813e62d47e82a19ebe42af726356723d60f6eb387c6dd38"
+    },
+    "include/fast_float/decimal_to_binary.h": {
+      "blob": "0dbc995dd4939f14213fbf9ff1c7d7c76837f302",
+      "sha256": "d9fdec8e0be092aab9f9dd0d3837ea131b4a4e9ea30facc3841fcb0ca1285ee3"
+    },
+    "include/fast_float/digit_comparison.h": {
+      "blob": "f89977e9aded4d5d995df278ed883d9e8e3883a2",
+      "sha256": "6d41d0d43e533e8941e3e20bca865f92d86b0d48adf62677b2c29105eb2430de"
+    },
+    "include/fast_float/fast_float.h": {
+      "blob": "3b0fe23088ff5b26735395da0d2d5889e25e3594",
+      "sha256": "941d20f71dda1ad170fc333a0203f65800d84c946fd06a2263cfe2bd57303c75"
+    },
+    "include/fast_float/fast_table.h": {
+      "blob": "69f9b2c9245f63dc57884807391377e754b2bf99",
+      "sha256": "c18e0a0a2513215730557cc1dd53541cacd72855ddc0287934e78b364f989edb"
+    },
+    "include/fast_float/float_common.h": {
+      "blob": "8b55fd7ec7ab4e67dde5e39be3749943470515d3",
+      "sha256": "22c50556f68cc497a3ecd90bddee4ffc39613db9e9c6f58aedbd6317ef883c82"
+    },
+    "include/fast_float/parse_number.h": {
+      "blob": "a1c47a8d7a010ac90fcdae2b0a585ef3455cc7e7",
+      "sha256": "12e903dacee31ccc3c49b11dbd807099b8df8d14a343be41c5efd146109a842e"
+    }
+  }
+}

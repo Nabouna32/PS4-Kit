@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.51 | Dernière mise à jour : 2026-12-31 00:11 (Europe/Paris)
+> Version : 1.52 | Dernière mise à jour : 2026-12-31 00:33 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -14,7 +14,7 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Polices et sous-titres | [FreeType](#-freetype-2150-facultatif) · [Fontconfig](#-fontconfig-statique-2182) · [libass](#-libass-statique-0175--rendu-ass-riche) · [libunibreak](#-libunibreak-statique-801--unicode-1700) · [FriBidi](#-fribidi-statique-1018--unicode-1800) |
 | Métadonnées | [Exiv2](#-exiv2-statique-0289) · [TagLib](#-taglib-statique-232) |
 | Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
-| Données SQL/XML/JSON/YAML/TOML/CBOR et configuration | [libcbor](#-libcbor-0152--sérialisation-binaire-cbor) · [toml++](#-toml-353--configuration-toml-header-only) · [LibYAML](#-libyaml-027-statique--analyse-et-émission-yaml) · [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
+| Données SQL/XML/JSON/YAML/TOML/CBOR et configuration | [fast_float](#-fast_float-902--lecture-numérique-c) · [libcbor](#-libcbor-0152--sérialisation-binaire-cbor) · [toml++](#-toml-353--configuration-toml-header-only) · [LibYAML](#-libyaml-027-statique--analyse-et-émission-yaml) · [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
 | Géométrie, SIMD et traitement d'images | [meshoptimizer](#-meshoptimizer-13--optimisation-de-maillages-3d) · [Earcut](#-earcut-325--triangulation-de-polygones) · [Highway](#-highway-140-statique--simd-jaguar) · [libyuv](#-libyuv-2000--conversion-et-mise-à-léchelle) |
 | Codes matriciels | [qrcodegen](#-qrcodegen-180--génération-de-qr-codes) |
 | Hachage non cryptographique | [xxHash](#-xxhash-084-statique--hachage-rapide) |
@@ -23,6 +23,43 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
 Autres fournisseurs et contrats : [réseau](network-contract.md), [libnfs 5.0.2](network-contract.md#-libnfs-502--compatibilité-kodi-piers-660), [audio et GLM](integration.md), [vidéo et disques](video-codecs.md), [zlib du SDK](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk). Les versions et profils historiques restent dans chaque fiche, sans retag ni promotion automatique.
+
+## 🔢 fast_float 9.0.2 · Lecture numérique C++
+
+Fournisseur facultatif pour lire des nombres en C++ (entiers, float/double,
+décimaux, notation scientifique et hexadécimale), indépendant du séparateur
+de la locale. La bibliothèque amont est header-only et expose des erreurs
+et un pointeur de fin ; le consommateur doit vérifier les deux si toute
+l'entrée doit être un nombre. Pas de changement de libc++, de Kodi, ni de
+runtime supplémentaire.
+
+| Élément | Contrat |
+|---|---|
+| Source | [v9.0.2](https://github.com/fastfloat/fast_float/releases/tag/v9.0.2), commit `59cafef0c72a1d341484d89675eb97ef39efb370` |
+| Licence | MIT OU Apache-2.0 OU BSL-1.0 ; les trois notices et crédits sont conservés |
+| CMake | `find_package(FastFloat 9.0.2 EXACT CONFIG REQUIRED)`, `FastFloat::fast_float` |
+| pkg-config | `fast-float = 9.0.2`, en-têtes seulement |
+
+[Verrou source](../toolchain/fast-float.lock.json) : archive de commit
+(184 696 octets, SHA-256 `29478fa10fcfadbba4e5a649d977287ff6a1a0f1f048fb8205c648df3fc93164`),
+neuf en-têtes et cinq notices/crédits vérifiés par blob Git et SHA-256.
+Commit non signé ; aucune fixture amont installée.
+
+```bash
+./ps4-kit source fast-float --archive "$ARCHIVE" --download
+./ps4-kit port fast-float --archive "$ARCHIVE" --output "$CANDIDATE/common" --check-only
+./ps4-kit port fast-float --archive "$ARCHIVE" --output "$CANDIDATE/common"
+python3 -B toolchain/test-fast-float.py "$SDK" "$CANDIDATE/common"
+```
+
+Qualification sur SDK actif 368109b / LLVM 23.1.8 : deux exécutions hôte
+C++17/20 avec ASan/UBSan, précision IEEE (arrondi pair, minimum subnormal,
+maximum fini, zéro signé), dépassements numériques, chaîne partielle,
+entier et caractères UTF-16 ; quatre liaisons Orbis Debug/Release C++17/20
+avec structure OELF contrôlée. Pas de mesure de performance, couverture
+exhaustive ou exécution PS4 revendiquée. Le paquet commun contient 20
+fichiers (manifeste `c6649fad2a949249c4cbd4494c79505bb3a4f9bfe75cb348fdd87209d26c08cf`).
+Promotion active prévue après intégration du lot ; aucun doublon par mode.
 
 ## 📐 meshoptimizer 1.3 · Optimisation de maillages 3D
 

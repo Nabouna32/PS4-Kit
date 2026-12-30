@@ -55,9 +55,10 @@ def common_specs(specs):
                 "Un seul paquet header-only common, sans autre profil")
 
 
-# Les paquets historiques utilisent les noms de métadonnées CMake/PC
+# Certains paquets utilisent les noms de métadonnées CMake/PC
 # amont, distincts de leur label Kit. Liste fermée, uniquement du texte.
 COMMON_METADATA = {
+    "fast-float": {"FastFloatConfig.cmake", "FastFloatConfigVersion.cmake"},
     "nlohmann-json": {
         "lib/pkgconfig/nlohmann_json.pc",
         "share/cmake/nlohmann_json/nlohmann_jsonConfig.cmake",
