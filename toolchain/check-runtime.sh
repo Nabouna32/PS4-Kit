@@ -68,6 +68,10 @@ for scenario in normal recursive concurrent private once attr type init destroy 
     ASAN_OPTIONS=detect_stack_use_after_return=0 timeout 10 "$tmp/stdio-lock" "$scenario"
 done
 echo "PASS stdio lock errors and recursion"
+"${HOST_CXX:-clang++-${llvm_major}}" -std=c++20 -Wall -Wextra -Werror -Iruntime \
+    -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-clock-fast.cpp -o "$tmp/clock-fast"
+python3 -B toolchain/test-clock-wrapper.py
+"$tmp/clock-fast"
 # Pointer-compare à O0 : à O2 LLVM peut transformer une comparaison
 # d'adresses entières valide en comparaison de pointeurs LLVM instrumentée.
 # Conserver aussi une exécution optimisée ASan/UBSan, sans ce faux positif.
