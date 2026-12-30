@@ -190,6 +190,25 @@ class InfoTests(unittest.TestCase):
             self.assertEqual(entry["sdk_identity"], "not_recorded")
             self.assertEqual(entry["logical_bytes"], report["logical_bytes"])
 
+    def test_redirected_family_is_not_followed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            sdk = base / "ps4-kit"
+            shutil.copytree(self.root, sdk)
+            other = base / "unrelated"
+            other.mkdir()
+            (base / "ps4-kit-redirect").symlink_to(other, target_is_directory=True)
+            self.assertEqual(API["discover_provider_layouts"](sdk),
+                             {"active": [], "without_active": [], "redirected": ["redirect"]})
+            cmd = [sys.executable, "-B", str(Path(__file__).with_name("sdk-info.py")),
+                   str(sdk), "--all-providers", "--json"]
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            report = json.loads(result.stdout)
+            self.assertEqual(report["provider_errors"][0]["family"], "redirect")
+            self.assertIsNone(report["active_logical_bytes"])
+            self.assertEqual(report["provider_families_without_active"], [])
+
     def test_direct_host_and_discovery(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp).resolve()
@@ -200,12 +219,15 @@ class InfoTests(unittest.TestCase):
             (base / "ps4-kit-old/candidate").mkdir(parents=True)
             info = API["inspect_provider"](sdk, "openssl-host", self.digest)
             self.assertEqual(info["packages"][0]["profile"], "host")
-            self.assertEqual(API["discover_providers"](sdk), ["openssl-host"])
+            (base / "ps4-kit-not-a-directory").write_text("outside")
+            self.assertEqual(API["discover_provider_layouts"](sdk),
+                             {"active": ["openssl-host"], "without_active": ["old"], "redirected": []})
             cmd = [sys.executable, "-B", str(Path(__file__).with_name("sdk-info.py")),
                    str(sdk), "--all-providers", "--json"]
             good = subprocess.run(cmd, capture_output=True, text=True)
             self.assertEqual(good.returncode, 0, good.stderr)
             totals = json.loads(good.stdout)
+            self.assertEqual(totals["provider_families_without_active"], ["old"])
             self.assertEqual(totals["active_logical_bytes"],
                              totals["logical_bytes"] + info["logical_bytes"])
             broken = base / "ps4-kit-broken/active"
