@@ -1,6 +1,6 @@
 # 🎮 Manettes, clavier, souris et Bluetooth sur Orbis
 
-> Version : 1.9 | Dernière mise à jour : 2026-12-30 14:33 (Europe/Paris)
+> Version : 1.10 | Dernière mise à jour : 2026-12-30 14:41 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -63,7 +63,7 @@ ps4_kit_pad_update(&state, &changes, 0, 0, NULL, 2);
 
 La [sonde Pad standard](../samples/pad-status-check/README.md) distingue clic tactile, contacts bornés et champs de mouvement finis. Hôte ASan/UBSan et ELF D/R validés ; ⚪ données physiques non observées. Aucune activation de capteurs ou modification de réglage.
 
-Le contrat générique `<ps4-kit/pad_sensors.h>` partage désormais la validation de la sonde avec toutes les applications C/C++ : `ps4_kit_touch_status` distingue explicitement contact invalide, bornes indisponibles et relevé valide (0 à 2 contacts). Les identifiants sont opaques ; aucune position ou geste n’est inventé. `ps4_kit_motion_status` distingue vecteur invalide (−1), fini nul (0) et fini non nul (1), même avec fast-math. Le consommateur choisit le traitement et appelle ces fonctions uniquement après lecture native réussie. Hôte C11/C++17 ASan/UBSan, avec et sans fast-math : 🟢 ; sonde réutilisant le contrat liée Debug/Release avec le SDK actif et cet en-tête candidat : 🟢. Adoption de l’export et observations matérielles : ⚪.
+Le contrat générique `<ps4-kit/pad_sensors.h>` partage désormais la validation de la sonde avec toutes les applications C/C++ : `ps4_kit_touch_status` distingue explicitement contact invalide, bornes indisponibles et relevé valide (0 à 2 contacts). Les identifiants sont opaques ; aucune position ou geste n’est inventé. `ps4_kit_motion_status` distingue vecteur invalide (−1), fini nul (0) et fini non nul (1), même avec fast-math. Le consommateur choisit le traitement et appelle ces fonctions uniquement après lecture native réussie. Hôte C11/C++17 ASan/UBSan, avec et sans fast-math : 🟢 ; sonde réutilisant le contrat liée Debug/Release avec le SDK actif et cet en-tête candidat : 🟢. L’export actif 34ef602 contient le contrat (2 947 fichiers vérifiés). La [sonde](../samples/pad-status-check/README.md) compilée normalement contre cet export est liée D/R : 🟢. Les observations matérielles restent ⚪.
 
 ## ⌨️ Dialogue de saisie système · #619
 
