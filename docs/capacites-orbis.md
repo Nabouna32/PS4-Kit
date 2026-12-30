@@ -1,10 +1,10 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.9 | Dernière mise à jour : 2026-12-30 09:06 (Europe/Paris)
+> Version : 1.10 | Dernière mise à jour : 2026-12-30 12:39 (Europe/Paris)
 
 ## 📌 Résumé
 
-Le [export actif 1813019](sdk-llvm22.md#-promotion-vers-le-sdk-unique) contient 422 fichiers de liaison `.so` à la racine de `lib/` (inventaire en lecture seule du 29 décembre 2026 sur le SDK LLVM 23.1.8). Le manifeste de capacités v1 indique toujours `unknown` pour la disponibilité réelle AVC, réseau et sortie audio. La présence d'un fichier ou d'un symbole n'est pas une preuve d'exécution ou de droit d'accès.
+L’[export actif 958be85](sdk-llvm22.md#-promotion-vers-le-sdk-unique) contient 422 fichiers de liaison `.so` à la racine de `lib/` (inventaire vérifié le 30 décembre 2026 sur le SDK LLVM 23.1.8). Le manifeste de capacités v1 indique toujours `unknown` pour la disponibilité réelle AVC, réseau et sortie audio. La présence d'un fichier ou d'un symbole n'est pas une preuve d'exécution ou de droit d'accès.
 
 L'audit initial de [92ad830](https://github.com/Nabouna32/PS4-Kit/tree/92ad830) portait sur 12 interfaces exportées et onze témoins applicatifs liés dans les deux langages et modes. Il reste une preuve historique. L'export 9bb7939 a ensuite fait l'objet de [844 contrôles de liaison/conversion](sdk-llvm22.md#-vérifier-chaque-bibliothèque-de-liaison), un symbole par bibliothèque et mode. Ne pas attribuer automatiquement ces essais à une autre révision ; c9cef58 est un delta additif attesté de 1bec123, pas un nouvel essai console. Le [suivi #207](https://github.com/Nabouna32/PS4-Kit/issues/207) conserve les décisions initiales, [#282](https://github.com/Nabouna32/PS4-Kit/issues/282) la couverture restante ; les essais réels sont exclusivement dans la [grille permanente](a-tester.md).
 
@@ -120,7 +120,7 @@ int rc = ps4_kit_firmware_info(&info, &status);
 
 - Un retour natif non nul vaut `EIO` et garde le code original ; le code numérique nul vaut `EINVAL`. Aucun écrasement de la sortie en cas d'échec obligatoire.
 - Une étiquette absente, non terminée ou mal formée reste indisponible (`has_label=0`, `label_error=EINVAL`) même si le code numérique est valide. Aucun repli inventé, aucune journalisation. Le contrat de fournisseur générique #657 exige un terminateur réellement écrit : un tampon partiel n’est plus complété implicitement par des zéros. L’initialisation de la structure native reste inchangée. Ancien défaut reproduit ; huit longueurs (0 à 7 octets) testées en plus du témoin existant, ASan/UBSan C11/C++20. Liaisons Orbis D/R C/C++ avec en-tête candidat et SDK 1813019 : 789 712/790 696 et 763 920/763 968 octets. Pas de nouvel essai console.
-- Qualification #608 : tests hôte C11/C++20 sous ASan/UBSan, liens Orbis C/C++ Debug/Release avec l'export 1813019 et LLVM 23.1.8, import exact vérifié. Recette d'export et contrôles natifs intégrés ; **pas encore dans le SDK actif**, puis consommation par Kodi à effectuer. Noyau/températures restent distincts et non qualifiés.
+- Qualification #608 : tests hôte C11/C++20 sous ASan/UBSan, liens Orbis C/C++ Debug/Release avec l'export 1813019 et LLVM 23.1.8, import exact vérifié. Recette d'export et contrôles natifs intégrés ; présents dans l’export actif 958be85 ; le helper firmware générique reste à consommer par Kodi. Noyau/températures restent distincts et non qualifiés.
 
 ## 🧠 Capacité mémoire du titre · #636
 
@@ -142,4 +142,4 @@ if (ps4_kit_flexible_memory(&flexible, &status) == 0) {
 
 Le parcours direct observe des intervalles disjoints alignés sur 16 Kio ; 64 intervalles en attente, au plus 256 requêtes. En cas d'erreur native, de valeur incohérente ou de budget épuisé, la sortie reste inchangée : aucune somme partielle n'est présentée. `status.native_rc`, `validation_error`, `queries` et `empty_ranges` séparent les résultats. Un résultat n'est pas atomique ; la mémoire peut évoluer durant les relevés. Le cache et la présentation relèvent de l'application. Un retour flexible réussi avec zéro octet reste une mesure valide.
 
-✅ Hôte C11/C++20 sous ASan/UBSan, cas fragmentés et bornes ; quatre liens Orbis D/R avec SDK 1813019 et les en-têtes candidats, imports exacts. ⚪ Nouveau SDK à exporter et consommateur Kodi #961 à migrer (supprimer alors son parcours local). Aucun relevé matériel de cette nouvelle API n'a été exécuté.
+✅ Hôte C11/C++20 sous ASan/UBSan, cas fragmentés et bornes ; quatre liens Orbis D/R avec SDK 1813019 et les en-têtes candidats, imports exacts. ✅ Export actif 958be85 et adoption du pool direct par [Kodi #991](https://github.com/Nabouna32/Kodi-PS4/pull/991), commit fusionné `2b852212` : parcours et déclarations locaux supprimés, 26 cas avec le vrai en-tête du Kit, 26 avec le double du contrat, lien Kodi Debug et CI réussis. La mémoire flexible reste une mesure indépendante et n’est pas assimilée à la RAM globale. ⚪ Aucun relevé matériel de cette nouvelle API n’a été exécuté.
