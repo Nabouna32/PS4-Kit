@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.49 | Dernière mise à jour : 2026-12-30 23:53 (Europe/Paris)
+> Version : 1.50 | Dernière mise à jour : 2026-12-31 00:08 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -15,7 +15,7 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Métadonnées | [Exiv2](#-exiv2-statique-0289) · [TagLib](#-taglib-statique-232) |
 | Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
 | Données SQL/XML/JSON/YAML/TOML/CBOR et configuration | [libcbor](#-libcbor-0152--sérialisation-binaire-cbor) · [toml++](#-toml-353--configuration-toml-header-only) · [LibYAML](#-libyaml-027-statique--analyse-et-émission-yaml) · [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
-| SIMD et traitement d'images | [Earcut](#-earcut-325--triangulation-de-polygones) · [Highway](#-highway-140-statique--simd-jaguar) · [libyuv](#-libyuv-2000--conversion-et-mise-à-léchelle) |
+| Géométrie, SIMD et traitement d'images | [meshoptimizer](#-meshoptimizer-13--optimisation-de-maillages-3d) · [Earcut](#-earcut-325--triangulation-de-polygones) · [Highway](#-highway-140-statique--simd-jaguar) · [libyuv](#-libyuv-2000--conversion-et-mise-à-léchelle) |
 | Codes matriciels | [qrcodegen](#-qrcodegen-180--génération-de-qr-codes) |
 | Hachage non cryptographique | [xxHash](#-xxhash-084-statique--hachage-rapide) |
 | C++ et texte | [fmt statique](#-fmt-statique-1221) · [spdlog](#-spdlog-statique-1170--fermeture-fmt-compilée) · [PCRE2](#-pcre2-statique-1050--unicode-sans-jit) · [fstrcmp](#-fstrcmp-statique-07d001) · [FlatBuffers](#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) · [CrossGUID](#-crossguid-statique-023--uuid-v4) · [UtfCpp](#-utfcpp-421-header-only) · [utf8proc](#-utf8proc-2120--unicode-18) |
@@ -23,6 +23,52 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
 Autres fournisseurs et contrats : [réseau](network-contract.md), [libnfs 5.0.2](network-contract.md#-libnfs-502--compatibilité-kodi-piers-660), [audio et GLM](integration.md), [vidéo et disques](video-codecs.md), [zlib du SDK](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk). Les versions et profils historiques restent dans chaque fiche, sans retag ni promotion automatique.
+
+## 📐 meshoptimizer 1.3 · Optimisation de maillages 3D
+
+Bibliothèque C/C++ pour remapper les sommets, améliorer leur localité de
+cache et compresser les indices et sommets (notamment glTF). Utile aux
+applications 3D Orbis ; pas de nouvelle dépendance imposée à Kodi.
+
+| Interface | Contrat |
+|---|---|
+| Archive | `lib/libmeshoptimizer.a`, `include/meshoptimizer.h` |
+| pkg-config | `meshoptimizer = 1.3`, `-lmeshoptimizer -lc++ -lm` avec `--static` sur Orbis |
+| CMake | `find_package(meshoptimizer 1.3 EXACT CONFIG REQUIRED)`, `meshoptimizer::meshoptimizer` |
+| Profil | Statique PIC, CPU Jaguar `-march=btver2`, Debug/Release, témoin hôte |
+
+[Version officielle v1.3](https://github.com/zeux/meshoptimizer/releases/tag/v1.3),
+MIT, commit `9e1f07b159d3cb777f1c67ed31fc11fd117986f4`.
+[Verrou](../toolchain/meshoptimizer.lock.json) : SHA-256 de l'archive
+et 24 blobs officiels (sources C++, en-tête, CMake et notice) vérifiés.
+Exclusion des exemples, modèles, outils gltfpack, JavaScript et dépendances
+optionnelles. Les chemins de débogage de la recette sont remappés ; aucun
+chemin de build temporaire dans les archives ni métadonnées.
+
+```bash
+./ps4-kit source meshoptimizer --archive "$ARCHIVE" --download
+./ps4-kit port meshoptimizer --sdk "$SDK" --archive "$ARCHIVE" --output "$CANDIDATE"
+```
+
+🟢 **Qualification logicielle (#785).** Hôte C/C++17 : six sommets
+originaux ramenés à quatre sans changer les deux triangles, réordonnancement
+préservant les triangles, encodage/décodage bit à bit des sommets et de la
+séquence d'indices, codec d'indices préservant les triangles orientés.
+Quatre liaisons Orbis C/C++17 Debug/Release et deux liaisons supplémentaires
+avec le pilote SDK et les flags pkg-config statiques ; tables dynamiques
+et symboles liés contrôlés. Contrôle complémentaire de l'absence des
+instructions hors Jaguar recherchées, sans garantie exhaustive du jeu
+d'instructions. Aucun test matériel ni benchmark de rendu sur PS4.
+
+| Mode | Fichiers | Octets | SHA-256 du manifeste |
+|---|---:|---:|---|
+| debug | 12 | 1305489 | `7678734cbada4cbbc89fc6de50afae7dcae032e91c41a690c14fd31c4525aeef` |
+| release | 12 | 454365 | `e002dbeda8e115ef015b20484afe0790df7176856d9af30c6554927ab97253cc` |
+
+Candidat D/R séparé de l'export SDK, promotion après fusion et contrôle.
+Les fonctions testées ne constituent pas une qualification de tous les
+codecs/maillages ou des entrées non validées ; l'application borne ses
+entrées et ressources. Conserver la notice MIT à la redistribution.
 
 ## 📐 Earcut 3.2.5 · Triangulation de polygones
 
