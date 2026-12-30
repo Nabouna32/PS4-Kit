@@ -30,8 +30,8 @@ typedef int (*Ps4KitDirectRead)(void *context, int64_t begin, int64_t end,
                                 size_t alignment, int64_t *base, uint64_t *length);
 typedef int (*Ps4KitFlexibleRead)(void *context, uint64_t *available);
 
-// Bounded partitioning of the title pool. The provider reports a free range
-// inside the requested interval, or no space; a range need not be the largest
+// Bounded partitioning of the title pool. The provider reports a maximal free
+// range inside the requested interval, or no space; it need not be the largest
 // globally. No allocation or contents access. This is not an atomic snapshot.
 // On any mandatory failure, *out remains unchanged; do not publish partial sums.
 static inline int ps4_kit_direct_memory_with(uint64_t total, Ps4KitDirectRead read,
