@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.34 | Dernière mise à jour : 2026-12-30 22:01 (Europe/Paris)
+> Version : 1.35 | Dernière mise à jour : 2026-12-30 22:15 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -16,12 +16,60 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
 | Données SQL/XML/JSON/YAML/TOML et configuration | [toml++](#-toml-353--configuration-toml-header-only) · [LibYAML](#-libyaml-027-statique--analyse-et-émission-yaml) · [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
 | SIMD et traitement d'images | [Highway](#-highway-140-statique--simd-jaguar) · [libyuv](#-libyuv-2000--conversion-et-mise-à-léchelle) |
+| Codes matriciels | [qrcodegen](#-qrcodegen-180--génération-de-qr-codes) |
 | Hachage non cryptographique | [xxHash](#-xxhash-084-statique--hachage-rapide) |
 | C++ et texte | [fmt statique](#-fmt-statique-1221) · [spdlog](#-spdlog-statique-1170--fermeture-fmt-compilée) · [PCRE2](#-pcre2-statique-1050--unicode-sans-jit) · [fstrcmp](#-fstrcmp-statique-07d001) · [FlatBuffers](#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) · [CrossGUID](#-crossguid-statique-023--uuid-v4) · [UtfCpp](#-utfcpp-421-header-only) |
 | Audio : compatibilité SRC | [Libsamplerate](#-libsamplerate-022-statique--conversion-de-fréquence) |
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
 Autres fournisseurs et contrats : [réseau](network-contract.md), [libnfs 5.0.2](network-contract.md#-libnfs-502--compatibilité-kodi-piers-660), [audio et GLM](integration.md), [vidéo et disques](video-codecs.md), [zlib du SDK](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk). Les versions et profils historiques restent dans chaque fiche, sans retag ni promotion automatique.
+
+## 📱 qrcodegen 1.8.0 · génération de QR codes
+
+[Fournisseur officiel Project Nayuki](https://www.nayuki.io/page/qr-code-generator-library),
+[dernière release 1.8.0](https://github.com/nayuki/QR-Code-generator/releases/tag/v1.8.0),
+MIT : générer des matrices QR à partir de texte ou d'octets, par exemple
+un lien d'aide, un code d'appairage ou des données locales. L'API C est
+utilisable en C++ par le même en-tête, sans allocation dynamique ; les
+deux buffers sont fournis par l'application (maximum
+`qrcodegen_BUFFER_LEN_MAX`). Versions 1 à 40, quatre niveaux ECC,
+masque explicite ou automatique ; aucun décodeur, caméra, affichage,
+connexion réseau ni extension Kodi imposée.
+
+| Accès | Sélection |
+|---|---|
+| Bibliothèque | `lib/libqrcodegen.a`, `include/qrcodegen.h` |
+| pkg-config | `qrcodegen = 1.8.0`, `-lqrcodegen` |
+| CMake | `find_package(qrcodegen 1.8.0 EXACT CONFIG REQUIRED)`, `qrcodegen::qrcodegen` |
+
+[Verrou source](../toolchain/qrcodegen.lock.json) : commit
+720f62b, archive codeload 193 400 octets SHA-256
+d80795686f3e58448c7b76830bb5c40847b7eaae1996c28f0422a029b66c2bb0,
+tag annoté non attesté signé ; deux blobs C, notice MIT du README et
+référence Python vérifiés par SHA-256 et identifiant Git. Arbre officiel
+de 73 entrées, aucune fixture musicale ; aucun demo ni générateur
+externe compilé ou livré. La [recette](../toolchain/build-qrcodegen.sh)
+extrait uniquement les sources attestées, le fournisseur est statique
+et relocalisable. La notice amont reste incluse dans l'en-tête
+et dans le dossier share/licenses/qrcodegen.
+
+~~~bash
+./ps4-kit port qrcodegen --sdk "$SDK" --archive "$QRCODEGEN_ARCHIVE" --output "$CANDIDAT"
+~~~
+
+🟢 Qualification logicielle H/D/R : [témoin C/C++](../toolchain/test-qrcodegen.c)
+exécuté sur hôte, deux liens Orbis par profil et tables ELF vérifiées.
+Cinq matrices originales (texte, URL fictive, binaire avec zéro,
+numérique, 2 953 octets en version 40) identiques au témoin Python
+officiel ; 2 954 octets en version 40 et texte trop long en version 1
+refusés. Les symboles de génération et restitution sont réellement liés,
+aucun import malloc/calloc/realloc/free dans l'archive C. CMake et
+pkg-config relocalisés. Manifestes D
+`8e5d15fd985778d48ec67d19c5dc40ee3cbccc39397910ff52409ab97a24e90b`
+et R
+`216cfddd12cebc60e9db5119d7141b1f9e2cfd08cb89b265f8f12f53141d0855`
+sur SDK 368109b. Candidat D/R hors SDK ; promotion après fusion.
+Aucun OELF, empaquetage ou exécution matérielle.
 
 ## 🗂️ toml++ 3.5.3 · configuration TOML header-only
 

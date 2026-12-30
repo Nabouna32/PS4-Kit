@@ -1,0 +1,29 @@
+{
+  "version": "1.8.0",
+  "commit": "720f62bddb7226106071d4728c292cb1df519ceb",
+  "url": "https://codeload.github.com/nayuki/QR-Code-generator/tar.gz/720f62bddb7226106071d4728c292cb1df519ceb",
+  "sha256": "d80795686f3e58448c7b76830bb5c40847b7eaae1996c28f0422a029b66c2bb0",
+  "license": "MIT",
+  "release": "https://github.com/nayuki/QR-Code-generator/releases/tag/v1.8.0",
+  "tag_object": "7ad95cedd8464a87f82221283612732ae4f3f305",
+  "tag_signature_verified": false,
+  "files": {
+    "c/qrcodegen.c": {
+      "blob": "861704426a9ed38723b7089de8579c6f332ab600",
+      "sha256": "300eff07ee25baaa7578f20284411638154716379437391e7e689c0e6ce81403"
+    },
+    "c/qrcodegen.h": {
+      "blob": "6bbc15762a8af18c792a344632e2e538974df1a0",
+      "sha256": "e82df4bff37d18b5863b9e7486fe6bda1b6cda8c3b9ecebfec473907265cb589"
+    },
+    "Readme.markdown": {
+      "blob": "66292b4b93bdd968738066827f8cb91e66ffe170",
+      "sha256": "0f8441b248157c13e43c8963ffe1af9eabb3287e24871303c8b16395b6cb7a01"
+    },
+    "python/qrcodegen.py": {
+      "blob": "5d84c39ef49cc92b60f029e53ca7d158b9f7da19",
+      "sha256": "b089855caf16185c61421ea4927c1b213cf9468940d71fa8ab11ef83662dcc84"
+    }
+  },
+  "provenance": "Arbre officiel de 73 entrées, aucune fixture musicale ; sources C et notice seules compilées/livrées ; référence Python seulement pour les tests."
+}
