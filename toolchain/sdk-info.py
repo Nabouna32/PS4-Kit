@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import runpy
 import shlex
+import shutil
 import stat
 
 VERIFY = runpy.run_path(str(Path(__file__).with_name("verify-orbis-sdk.py")))
@@ -63,6 +64,14 @@ def inspect(root, *, expected_manifest=None, expected_commit=None):
         targets = sorted(set(re.findall(
             r"(?m)^[ \t]*add_library\((PS4Kit::[A-Za-z0-9_+.-]+)[ \t]+[^\n]*\)[ \t]*$",
             content.decode("utf-8"))))
+    core_pc = {}
+    for name in sorted(files):
+        path = root / name
+        if path.parent not in (root / "lib/pkgconfig", root / "share/pkgconfig") or path.suffix != ".pc":
+            continue
+        if path.stem in core_pc or path.resolve() != path or sha(path.read_bytes()) != files[name]["sha256"]:
+            raise ValueError("Métadonnée pkg-config SDK ambiguë ou modifiée")
+        core_pc[path.stem] = str(path)
     if manifest.is_symlink() or manifest.read_bytes() != raw:
         raise ValueError("Manifeste modifié pendant la consultation")
     return {
@@ -83,6 +92,7 @@ def inspect(root, *, expected_manifest=None, expected_commit=None):
         "static_archives": sorted(p for p in files if p.startswith("lib/") and p.endswith(".a")),
         "link_modules": sorted(p for p in files if p.startswith("lib/") and p.endswith(".so")),
         "cmake_targets_declared": targets,
+        "pkg_config_files": core_pc,
         "capabilities": record.get("capabilities", {}).get("features", {}),
         "target_execution": "NOT_PERFORMED",
     }
@@ -237,11 +247,10 @@ def inspect_provider(sdk, family, sdk_identity):
             "target_execution": "NOT_PERFORMED"}
 
 
-def cmake_arguments(providers, mode, sdk_identity):
-    """Sélectionner uniquement les fichiers CMake attestés du profil demandé."""
+def target_packages(providers, mode):
+    """Sélection explicite commune à CMake et pkg-config."""
     if mode not in ("debug", "release") or not providers:
         raise ValueError("Fournisseurs explicites et profil Debug/Release requis")
-    selected, flags, names = [], [], set()
     for provider in providers:
         packages = [entry for entry in provider["packages"] if entry["profile"] in (mode, "common")]
         if not provider["inventory_verified"] or not packages:
@@ -250,30 +259,75 @@ def cmake_arguments(providers, mode, sdk_identity):
             identity = entry["sdk_identity"]
             if identity != "matches" and not (entry["profile"] == "common" and identity == "not_recorded"):
                 raise ValueError(f"Identité SDK non qualifiée : {provider['family']} {entry['profile']}")
-            configs = entry["cmake_config_files"]
-            if not configs:
-                raise ValueError(f"Configuration CMake absente : {provider['family']} / {entry['name']}")
-            package_args = []
-            for config in configs:
-                path = Path(config)
-                if not path.is_absolute() or path.resolve() != path or not path.is_file():
-                    raise ValueError("Configuration CMake redirigée ou absente")
-                suffix = "-config.cmake" if path.name.endswith("-config.cmake") else "Config.cmake"
-                if not path.name.endswith(suffix):
-                    raise ValueError("Nom de configuration CMake invalide")
-                name = path.name.removesuffix(suffix)
-                if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*", name) or name.casefold() in names:
-                    raise ValueError(f"Configuration CMake ambiguë : {name}")
-                names.add(name.casefold())
-                arg = f"-D{name}_DIR={path.parent}"
-                package_args.append(arg)
-                flags.append(arg)
-            selected.append({"family": provider["family"], "name": entry["name"],
-                             "profile": entry["profile"], "version": entry["version"],
-                             "manifest_sha256": entry["manifest_sha256"],
-                             "sdk_identity": identity, "args": package_args})
+            yield provider["family"], entry
+
+
+def cmake_arguments(providers, mode, sdk_identity):
+    """Sélectionner uniquement les fichiers CMake attestés du profil demandé."""
+    selected, flags, names = [], [], set()
+    for family, entry in target_packages(providers, mode):
+        identity = entry["sdk_identity"]
+        configs = entry["cmake_config_files"]
+        if not configs:
+            raise ValueError(f"Configuration CMake absente : {family} / {entry['name']}")
+        package_args = []
+        for config in configs:
+            path = Path(config)
+            if not path.is_absolute() or path.resolve() != path or not path.is_file():
+                raise ValueError("Configuration CMake redirigée ou absente")
+            suffix = "-config.cmake" if path.name.endswith("-config.cmake") else "Config.cmake"
+            if not path.name.endswith(suffix):
+                raise ValueError("Nom de configuration CMake invalide")
+            name = path.name.removesuffix(suffix)
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*", name) or name.casefold() in names:
+                raise ValueError(f"Configuration CMake ambiguë : {name}")
+            names.add(name.casefold())
+            arg = f"-D{name}_DIR={path.parent}"
+            package_args.append(arg)
+            flags.append(arg)
+        selected.append({"family": family, "name": entry["name"],
+                         "profile": entry["profile"], "version": entry["version"],
+                         "manifest_sha256": entry["manifest_sha256"],
+                         "sdk_identity": identity, "args": package_args})
     return {"schema_version": 1, "mode": mode, "sdk_manifest_sha256": sdk_identity,
             "args": flags, "packages": selected, "target_execution": "NOT_PERFORMED"}
+
+
+def pkg_config_command(info, mode):
+    """Préparer une commande statique sans héritage des chemins pkg-config hôte."""
+    modules, dirs, selected = {}, [], []
+    def add(files):
+        for name, location in sorted(files.items()):
+            path = Path(location)
+            if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*", name)
+                    or path.name != name + ".pc" or not path.is_absolute()
+                    or path.resolve() != path or not path.is_file()
+                    or any(char in str(path.parent) for char in (":", "\n", "\r"))):
+                raise ValueError("Métadonnée pkg-config redirigée, absente ou chemin ambigu")
+            if name in modules:
+                raise ValueError(f"Module pkg-config ambigu : {name}")
+            modules[name] = str(path)
+            if str(path.parent) not in dirs:
+                dirs.append(str(path.parent))
+    add(info["pkg_config_files"])
+    for family, entry in target_packages(info["optional_providers"], mode):
+        pc = entry["pkg_config_files"]
+        if not pc:
+            raise ValueError(f"Métadonnée pkg-config absente : {family} / {entry['name']}")
+        add(pc)
+        selected.append({"family": family, "name": entry["name"], "profile": entry["profile"],
+                         "version": entry["version"], "manifest_sha256": entry["manifest_sha256"],
+                         "sdk_identity": entry["sdk_identity"], "modules": sorted(pc)})
+    pkg_config = shutil.which("pkg-config")
+    env = shutil.which("env")
+    if not pkg_config or not env:
+        raise ValueError("Outils hôte env et pkg-config requis")
+    command = [str(Path(env).resolve(strict=True)), "-i",
+               "PKG_CONFIG_LIBDIR=" + ":".join(dirs),
+               str(Path(pkg_config).resolve(strict=True)), "--static"]
+    return {"schema_version": 1, "mode": mode, "sdk_manifest_sha256": info["manifest_sha256"],
+            "args": command, "search_dirs": dirs, "modules": modules, "packages": selected,
+            "target_execution": "NOT_PERFORMED"}
 
 
 def main():
@@ -285,13 +339,16 @@ def main():
                         help="Vérifier aussi un fournisseur actif facultatif ; répétable")
     selection.add_argument("--all-providers", action="store_true",
                            help="Découvrir et vérifier tous les fournisseurs actifs")
-    parser.add_argument("--cmake-args", choices=("debug", "release"),
-                        help="Arguments CMake attestés des --provider explicites, par profil")
+    operation = parser.add_mutually_exclusive_group()
+    operation.add_argument("--cmake-args", choices=("debug", "release"),
+                           help="Arguments CMake attestés des --provider explicites, par profil")
+    operation.add_argument("--pkg-config-args", choices=("debug", "release"),
+                           help="Commande pkg-config statique isolée des --provider explicites")
     VERIFY["add_pin_options"](parser)
     args = parser.parse_args()
     try:
-        if args.cmake_args and (args.all_providers or not args.provider):
-            raise ValueError("--cmake-args exige un ou plusieurs --provider explicites")
+        if (args.cmake_args or args.pkg_config_args) and (args.all_providers or not args.provider):
+            raise ValueError("La génération d’arguments exige un ou plusieurs --provider explicites")
         info = inspect(args.sdk, expected_manifest=args.expect_manifest_sha256,
                        expected_commit=args.expect_kit_commit)
         if len(set(args.provider)) != len(args.provider):
@@ -315,8 +372,9 @@ def main():
             info["provider_errors"] = errors
             info["active_logical_bytes"] = (None if errors else info["logical_bytes"] +
                 sum(p["logical_bytes"] for p in info["optional_providers"]))
-        if args.cmake_args:
-            result = cmake_arguments(info["optional_providers"], args.cmake_args, info["manifest_sha256"])
+        if args.cmake_args or args.pkg_config_args:
+            result = (cmake_arguments(info["optional_providers"], args.cmake_args, info["manifest_sha256"])
+                      if args.cmake_args else pkg_config_command(info, args.pkg_config_args))
             if args.json:
                 print(json.dumps(result, indent=2, ensure_ascii=False))
             else:

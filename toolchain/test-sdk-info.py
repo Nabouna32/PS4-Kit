@@ -26,6 +26,7 @@ class InfoTests(unittest.TestCase):
             "lib/libexample.a": "archive",
             "lib/debug/libextra.a": "debug",
             "lib/libSceExample.so": "module",
+            "lib/pkgconfig/example.pc": "Version: 1.0",
         }.items():
             f = self.root / name
             f.parent.mkdir(parents=True, exist_ok=True)
@@ -40,7 +41,8 @@ class InfoTests(unittest.TestCase):
     def test_inventory(self):
         info = API["inspect"](self.root, expected_manifest=self.digest,
                               expected_commit="a"*40)
-        self.assertEqual(info["file_count"], 6)
+        self.assertEqual(info["file_count"], 7)
+        self.assertEqual(info["pkg_config_files"], {"example": str(self.root / "lib/pkgconfig/example.pc")})
         expected = sum(p.stat().st_size for p in self.root.rglob("*")
                        if p.is_file() and p != self.manifest)
         self.assertEqual(info["file_bytes"], expected)
@@ -157,6 +159,54 @@ class InfoTests(unittest.TestCase):
         debug_path.symlink_to(Path(release["cmake_config_files"][0]))
         with self.assertRaisesRegex(ValueError,"redirigée"):
             API["cmake_arguments"](providers[:1], "debug", self.digest)
+
+    def test_pkg_config_command_isolated(self):
+        def entry(name, profile, identity="matches", module=None):
+            folder = self.root / f"{name} with spaces" / profile
+            folder.mkdir(parents=True, exist_ok=True)
+            module = module or name
+            pc = folder / (module + ".pc")
+            pc.write_text(f"Name: {module}\nDescription: fixture\nVersion: 1.0\n")
+            return {"profile": profile, "name": name, "version": "1.0",
+                    "sdk_identity": identity, "manifest_sha256": self.digest,
+                    "pkg_config_files": {module: str(pc)}}
+        def provider(name, *entries):
+            return {"family": name, "inventory_verified": True, "packages": list(entries)}
+        debug = entry("library", "debug")
+        release = entry("library", "release")
+        common = entry("headers", "common", "not_recorded")
+        core = entry("core", "common")["pkg_config_files"]
+        info = {"manifest_sha256": self.digest, "pkg_config_files": core,
+                "optional_providers": [provider("lib", debug, release), provider("headers", common)]}
+        for mode, package in (("debug", debug), ("release", release)):
+            report = API["pkg_config_command"](info, mode)
+            self.assertEqual(report["modules"], {**core, **package["pkg_config_files"], **common["pkg_config_files"]})
+            self.assertEqual(report["args"][1], "-i")
+            self.assertEqual(report["args"][2], "PKG_CONFIG_LIBDIR=" + ":".join(report["search_dirs"]))
+            self.assertEqual(report["args"][-1], "--static")
+            self.assertEqual([p["profile"] for p in report["packages"]], [mode, "common"])
+            other = release if mode == "debug" else debug
+            self.assertNotIn(str(Path(other["pkg_config_files"]["library"]).parent),
+                             report["search_dirs"])
+        bad = [
+            provider("host", entry("host", "host")),
+            provider("differs", entry("differs", "debug", "differs")),
+            provider("unknown", entry("unknown", "debug", "not_recorded")),
+            provider("missing", {**debug, "pkg_config_files": {}}),
+            provider("duplicate", entry("duplicate", "debug", module="core")),
+            provider("colon", entry("bad:path", "debug", module="bad")),
+            provider("newline", entry("bad" + chr(10) + "path", "debug", module="bad")),
+        ]
+        for item in bad:
+            with self.subTest(family=item["family"]), self.assertRaises(ValueError):
+                API["pkg_config_command"]({**info, "optional_providers": [item]}, "debug")
+        with self.assertRaises(ValueError):
+            API["pkg_config_command"]({**info, "optional_providers": []}, "debug")
+        pc = Path(debug["pkg_config_files"]["library"])
+        pc.unlink()
+        pc.symlink_to(Path(release["pkg_config_files"]["library"]))
+        with self.assertRaisesRegex(ValueError, "redirigée"):
+            API["pkg_config_command"](info, "debug")
 
     @staticmethod
     def package(base, name, profile):
