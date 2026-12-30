@@ -1,6 +1,6 @@
 # 🧭 Informations système et découverte SSDP Orbis
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-29 23:53 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-30 06:35 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -69,4 +69,4 @@ Journal dédié 1096 octets, SHA256 `313652e8b380e030bfa851a660d360bd683a162fa9c
 | statvfs | 🔴 /data et /app0 rc0 mais unité et compteurs nuls, /user ENOENT. ELF sonde utilise statvfs libc (pas __wrap_statvfs) ; ne pas attribuer ce résultat à la voie wrapper Kodi. |
 
 ### ⏭️ Suite
-Fournir au Kit un contrat générique de snapshot NetCtl de l'interface active, distinct de getifaddrs exhaustif ; exposer firmware rapporté et MAC dans les consommateurs, sans valeurs fictives. Pour SSDP, qualifier le client via ports automatiques et le groupe multicast, séparer réception de notifications/serveur. Qualifier séparément le wrapper statvfs et les limitations système. Aucune substitution implicite ni modification des permissions.
+Le Kit fournit les contrats génériques [snapshot NetCtl](../../docs/network-contract.md) et [firmware rapporté](../../docs/capacites-orbis.md#-firmware-rapporté). Le second est qualifié hors console avec les sources actuelles, en attente d'export et de consommation Kodi ; ne pas assimiler cette qualification au PKG historique ci-dessus. Pour SSDP, qualifier le client via ports automatiques et le groupe multicast, séparer réception de notifications/serveur. Qualifier séparément le wrapper statvfs et les limitations système. Aucune substitution implicite ni modification des permissions.

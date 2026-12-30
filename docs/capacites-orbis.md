@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-30 00:26 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-30 06:35 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -98,3 +98,22 @@ Ps4KitCapabilityV1 video = ps4_kit_query_v1(PS4_KIT_VIDEO_AVC, 0, 0);
 5. Invalider les résultats à `expires_ms` (maximum 10 secondes) ou immédiatement si `withdrawn` vaut 1. Pour annuler, marquer `cancelled` avant le prochain appel et interrompre l’attente réseau côté transport. Sérialiser ces accès.
 
 **Preuves**. Tests ASan/UBSan hors réseau externe, noms compressés, paquets tronqués, retrait, expiration et échange UDP unicast sur boucle locale. Le témoin utilise deux ports automatiques et une réponse synthétique. Le test sur PS4 avec un répondant autorisé reste suivi dans [#212](https://github.com/Nabouna32/PS4-Kit/issues/212). Maintenir les annonces désactivées.
+
+## 🧭 Firmware rapporté
+
+Le contrat C/C++ `<ps4-kit/firmware.h>` expose le code numérique et, si elle est valide, l'étiquette textuelle retournée par `sceKernelGetSystemSwVersion`. Il contrôle la taille de l'ABI (40 octets) et ne traduit pas un numéro de firmware en version de noyau. La [sonde platform-check](../samples/platform-check/README.md#-résultats-matériels--29122026-2352-europeparis) a effectivement observé un code valide sur la PS4 de Benjamin ; le nouvel en-tête n'a pas encore été exécuté sur la console.
+
+```c
+#include <ps4-kit/firmware.h>
+
+Ps4KitFirmwareInfo info;
+Ps4KitFirmwareStatus status;
+int rc = ps4_kit_firmware_info(&info, &status);
+// rc == 0 : info.version est rapporté par le firmware.
+// info.has_label : info.label est une chaîne numérique pointée valide.
+// rc != 0 : info reste inchangé ; status.native_rc indique le code natif.
+```
+
+- Un retour natif non nul vaut `EIO` et garde le code original ; le code numérique nul vaut `EINVAL`. Aucun écrasement de la sortie en cas d'échec obligatoire.
+- Une étiquette absente, non terminée ou mal formée reste indisponible (`has_label=0`, `label_error=EINVAL`) même si le code numérique est valide. Aucun repli inventé, aucune journalisation.
+- Qualification #608 : tests hôte C11/C++20 sous ASan/UBSan, liens Orbis C/C++ Debug/Release avec l'export 1813019 et LLVM 23.1.8, import exact vérifié. Recette d'export et contrôles natifs intégrés ; **pas encore dans le SDK actif**, puis consommation par Kodi à effectuer. Noyau/températures restent distincts et non qualifiés.
