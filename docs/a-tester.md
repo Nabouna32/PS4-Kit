@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.130 | Dernière mise à jour : 2026-12-30 22:15 (Europe/Paris)
+> Version : 1.131 | Dernière mise à jour : 2026-12-30 22:38 (Europe/Paris)
 
 ## 🧩 Modules applicatifs #573
 
@@ -72,6 +72,7 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 #### Images, polices, métadonnées et sous-titres
 
 - [ ] ⚪ **qrcodegen 1.8.0 (#752)** — Exécuter le [témoin C/C++](../toolchain/test-qrcodegen.c) dans une application de qualification autorisée. Attendre cinq matrices synthétiques exactes, capacité maximale et deux refus, résultat 0. Ne pas encoder de code utilisateur ou secret ; pas de caméra ni validation du rendu graphique revendiquée. Hôte et liaison D/R qualifiés ; aucun essai réel.
+- [ ] ⚪ **utf8proc 2.12.0 (#756)** — Exécuter le [témoin C/C++](../toolchain/test-utf8proc.c) dans une application autorisée : Unicode 18, normalisation, casse, graphèmes, octets invalides et libération. Attendre code 0 ; données synthétiques seulement. Hôte et liaisons D/R qualifiés ; aucun essai réel.
 
 - [ ] ⚪ **Fontconfig riche final** — Reprendre le [témoin Fontconfig](fournisseurs.md#-fontconfig-statique-2182) avec paire finale FreeType/HarfBuzz, deux polices DejaVu autorisées, fichier config et cache explicitement dédiés. Attendre deux fontes, sélection U+00E9, cache, fichiers inchangés et refus sans config explicite. Noter version, temps et résultat en D/R, aucune utilisation de bootstrap.
 - [ ] ⚪ **Fontconfig — témoin initial** — Préparer le [témoin Fontconfig](fournisseurs.md#-fontconfig-statique-2182) C/C++ D/R avec deux fontes DejaVu autorisées copiées sous le dossier applicatif et cache writable dédié. Attendre code 0 : config absente refusée, fichier et mémoire, deux fontes et sélection U+00E9, cache relu. Adapter les chemins et vérifier le comportement lstat/readlink/mmap sur Orbis sans toucher aux données utilisateur.

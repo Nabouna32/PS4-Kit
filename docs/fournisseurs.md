@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.37 | Dernière mise à jour : 2026-12-30 22:29 (Europe/Paris)
+> Version : 1.38 | Dernière mise à jour : 2026-12-30 22:38 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -18,11 +18,62 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | SIMD et traitement d'images | [Highway](#-highway-140-statique--simd-jaguar) · [libyuv](#-libyuv-2000--conversion-et-mise-à-léchelle) |
 | Codes matriciels | [qrcodegen](#-qrcodegen-180--génération-de-qr-codes) |
 | Hachage non cryptographique | [xxHash](#-xxhash-084-statique--hachage-rapide) |
-| C++ et texte | [fmt statique](#-fmt-statique-1221) · [spdlog](#-spdlog-statique-1170--fermeture-fmt-compilée) · [PCRE2](#-pcre2-statique-1050--unicode-sans-jit) · [fstrcmp](#-fstrcmp-statique-07d001) · [FlatBuffers](#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) · [CrossGUID](#-crossguid-statique-023--uuid-v4) · [UtfCpp](#-utfcpp-421-header-only) |
+| C++ et texte | [fmt statique](#-fmt-statique-1221) · [spdlog](#-spdlog-statique-1170--fermeture-fmt-compilée) · [PCRE2](#-pcre2-statique-1050--unicode-sans-jit) · [fstrcmp](#-fstrcmp-statique-07d001) · [FlatBuffers](#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) · [CrossGUID](#-crossguid-statique-023--uuid-v4) · [UtfCpp](#-utfcpp-421-header-only) · [utf8proc](#-utf8proc-2120--unicode-18) |
 | Audio : compatibilité SRC | [Libsamplerate](#-libsamplerate-022-statique--conversion-de-fréquence) |
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
 Autres fournisseurs et contrats : [réseau](network-contract.md), [libnfs 5.0.2](network-contract.md#-libnfs-502--compatibilité-kodi-piers-660), [audio et GLM](integration.md), [vidéo et disques](video-codecs.md), [zlib du SDK](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk). Les versions et profils historiques restent dans chaque fiche, sans retag ni promotion automatique.
+
+## 🌐 utf8proc 2.12.0 · Unicode 18
+
+[Version officielle 2.12.0](https://github.com/JuliaStrings/utf8proc/releases/tag/v2.12.0),
+bibliothèque C de normalisation NFC/NFD/NFKC, pliage de casse, validation UTF-8
+et segmentation des graphèmes. Complément de l'encodage UtfCpp et des limites
+de lignes de libunibreak ; pas de remplacement imposé à Kodi ni changement
+des règles des noms de fichiers du système. Les transformations Unicode ne
+constituent pas à elles seules une politique d'identité ou de sécurité.
+
+| Interface | Sélection |
+|---|---|
+| Archive | `lib/libutf8proc.a`, `include/utf8proc.h` |
+| pkg-config | `libutf8proc = 2.12.0`, `-lutf8proc`, `-DUTF8PROC_STATIC` |
+| CMake | `find_package(utf8proc 2.12.0 EXACT CONFIG REQUIRED)`, `utf8proc::utf8proc` |
+
+[Verrou source](../toolchain/utf8proc.lock.json) : commit
+`79cdd5ab40c79afa559f689ffc13b76812dee1ac` (signature vérifiée par GitHub),
+archive 208 097 octets, SHA-256
+`e8fadfcd531d65525cbef157b866c5408e2e3f0d7c0f3aefb0bce01a7a08e35d`.
+Les 53 blobs de l'arbre officiel ont été comparés à l'archive, huit fichiers
+nécessaires sont verrouillés. Notice MIT et licence des données Unicode
+telle que distribuée par l'amont (copyright 1991–2007) incluse dans
+`share/licenses/utf8proc/LICENSE.md`. Le tableau Unicode n'est pas modifié.
+
+La [recette](../toolchain/build-utf8proc.sh) utilise le CMake statique amont
+hors arborescence, sans téléchargement des tests Unicode pendant la
+compilation. Le PC amont expose des chemins absolus et une définition
+d'export ; seul le PC installé est remplacé par le [contrat statique
+relocalisable](../toolchain/libutf8proc.pc), cohérent avec la cible CMake amont.
+
+```bash
+./ps4-kit port utf8proc --sdk "$SDK" --archive "$UTF8PROC_ARCHIVE" --output "$CANDIDAT"
+```
+
+🟢 **Qualification logicielle (#756)** : hôte Clang 23.1.8, exécution
+C/C++ des témoins : Unicode 18, NFC/NFD, casse de Straße, NUL explicite,
+CHARBOUND+COMPOSE et +DECOMPOSE, refus UTF-8 invalide, graphèmes et
+libération avec `utf8proc_free`. Les deux consommateurs Orbis Debug et
+Release lient réellement les symboles map/free/grapheme et leurs tables
+dynamiques sont cohérentes. CMake/pkg-config vérifiés dans les trois modes.
+SDK actif 368109b, aucune modification du sysroot.
+
+| Profil | Taille archive | SHA-256 manifeste |
+|---|---:|---|
+| Debug | 386 388 octets | `988c72c101d14ec6c8e5677bdb149ff19724adab1f5acf8e7d2287b91ae8a1ed` |
+| Release | 361 164 octets | `cad9bcbf68b48897753a25f75996533a8f725a8e387bd0af68efcda426e8b66f` |
+
+⚪ Exécution PS4 non effectuée ; le [témoin](../toolchain/test-utf8proc.c)
+reste disponible pour une application de qualification autorisée.
+Promotion du candidat sous garde après fusion, aucun consommateur Kodi modifié.
 
 ## 📱 qrcodegen 1.8.0 · génération de QR codes
 
