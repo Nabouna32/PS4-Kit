@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.96 | Dernière mise à jour : 2026-12-30 06:45 (Europe/Paris)
+> Version : 1.97 | Dernière mise à jour : 2026-12-30 08:05 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -18,6 +18,14 @@ Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant
 ### 📌 Export réellement consommé
 
 Contrôle du 30/12/2026 : le manifeste de l'export actif et le [verrou du consommateur Kodi](https://github.com/Nabouna32/Kodi-PS4/blob/b3d89ee08b48ec9c9832477743afcadbf1cd5799/toolchain/ps4-kit-orbis.lock.json) concordent sur Kit `18130193b2b641c16a3c2c5dcf303baec36ae74d`, LLVM 23.1.8 et SHA-256 du manifeste `a4a758181037cbda4879d33ed1b176eed3801970b466e4ee7390fd145492e3ad` (2940 fichiers). Le lot NetCtl #612 ajoute deux interfaces par rapport au candidat LLVM de référence ; [Kodi #944](https://github.com/Nabouna32/Kodi-PS4/pull/944) a adopté son identité exacte et qualifié sa liaison Debug. Le `main` du Kit peut contenir des changements ultérieurs non exportés : ne pas confondre son SHA, un export actif attesté et un résultat matériel.
+
+## 🧪 Opérations mémoire SIMD du runtime (#645)
+
+Les cinq fonctions SSE2 existantes `memcpy`, `memmove`, `memset`, `memcmp`, `bcmp` restent le même fournisseur générique pour les applications et Mesa. `memmove` traite taille zéro et adresses identiques avant calcul, compare les adresses entières sur l’ABI x86-64, et ne compare plus des pointeurs d’objets distincts (opération non définie en C). Les boucles bornent leur index par soustraction ; aucun chargement hors de la plage requise. Pas de modification de l’ABI ni de remplacement du chemin SIMD par une copie lente.
+
+[Contrôle hôte](../toolchain/test-string-simd.c) : 37 tailles × 256 couples d'alignements, tous les chevauchements de 0 à 257 octets et décalage −32 à +32, 128 positions de premier octet divergent, deux allocations distinctes et pages de garde (tailles jusqu'à 257 et page entière), comparaison à la libc. Les cinq symboles sont renommés uniquement sur hôte pour ne pas interposer les fonctions des sanitizers. ASan/UBSan à O0 avec `pointer-compare` (ancien code échoue avec `invalid-pointer-pair`, nouveau passe), puis à O2 sans `pointer-compare` (LLVM peut réécrire une comparaison entière valide en comparaison de pointeurs LLVM instrumentée). O2 conserve ASan/UBSan et les pages gardées. Les tests sont intégrés à `ps4-kit check`.
+
+Objets cible LLVM 23.1.8 Debug 11 224 et Release 3 152 octets, cinq symboles publics exacts et seule référence externe au mode runtime correspondant. Aucun export actif ni consommateur relinké ; qualifier avec la prochaine construction du runtime. Aucun gain de performance mesuré ni essai matériel revendiqué.
 
 ## 🔁 Promotion vers le SDK unique
 
