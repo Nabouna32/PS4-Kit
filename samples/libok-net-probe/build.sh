@@ -52,18 +52,21 @@ for variant in normal privileged; do
             --native "$d/$variant/module-$module_name.oelf"
     done
     elevate=0
+    skip_modules=0
     title_id=KITN00618
     title="PS4 Kit - Probe normal"
     label=LIBOKNORM0000001
     if [[ "$variant" == privileged ]]; then
         elevate=1
+        skip_modules=1
         title_id=KITP00618
         title="PS4 Kit - Probe prive"
         label=LIBOKPRIV0000001
     fi
     "$SDK/bin/ps4-kit-cc" -std=gnu11 -Wall -Wextra -Werror "$PS4_KIT_MODE_FLAG" \
-        -DPROBE_ELEVATE="$elevate" -Isamples/libok-net-probe/libok \
-        samples/libok-net-probe/main.c "$d/libok.a" -o "$d/$variant/probe.elf"
+        -DPROBE_ELEVATE="$elevate" -DPROBE_SKIP_MODULES="$skip_modules" \
+        -Isamples/libok-net-probe/libok samples/libok-net-probe/main.c \
+        "$d/libok.a" -o "$d/$variant/probe.elf"
     if readelf -dW "$d/$variant/probe.elf" | grep -Fq '[libok'; then
         echo "La bibliothèque libok doit être liée statiquement." >&2
         exit 1
@@ -72,5 +75,5 @@ for variant in normal privileged; do
         --eboot "$d/$variant/stage/eboot.bin" --paid 0x3800000000000055
     cp samples/kit-test/sce_sys/icon0.png "$d/$variant/stage/sce_sys/"
     GP4_FILES_MODE=1 NO_RIGHT_SPRX=1 bash scripts/make-pkg.sh \
-        "$d/$variant/stage" "$title_id" "$title" 01.02 "$label" "$d/$variant/out"
+        "$d/$variant/stage" "$title_id" "$title" 01.03 "$label" "$d/$variant/out"
 done

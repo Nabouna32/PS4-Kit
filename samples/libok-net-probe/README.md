@@ -1,15 +1,15 @@
 # 🔬 Sonde réseau, stockage et PRX Orbis
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-30 03:20 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-30 03:54 (Europe/Paris)
 
 ## 📌 Résumé
 
-Deux PKG exécutent les mêmes essais, avec et sans élévation persistante par sys_init_net_caps().
-La sonde compare UDP/1900 et UDP/5353, charge un PRX depuis /app0 puis une copie dans /data, et teste USB et /app0.
-Le montage USB utilise toujours sys_mount_in_sandbox() ; le cas de branchement à chaud demande une manipulation pendant le délai indiqué.
+La sonde compare UDP/1900, UDP/5353, le contexte Orbis et l’accès à une clé USB déjà détectée.
+La variante privilégiée 01.03 saute le chargement PRX après l’arrêt de la console observé avec la variante 01.02.
+Le montage USB appelle sys_mount_in_sandbox() ; aucun débranchement de la clé n’est demandé.
 
 > [!WARNING]
-> La variante privilégiée conserve les identifiants et capacités appliqués par libok jusqu’à la fin du processus. Les deux PKG sont réservés à la console personnelle de qualification.
+> La variante privilégiée conserve les identifiants et capacités appliqués par libok jusqu’à la fin du processus. La 01.02 a été suivie d’un arrêt de la console au moment où le code allait appeler le chargeur PRX. La cause exacte n’est pas isolée ; la 01.03 saute cet appel.
 
 ## 🔧 Variantes
 
@@ -25,11 +25,11 @@ Les deux binaires lient statiquement les sources libok pour lire le contexte et 
 - UDP : socket, SO_REUSEADDR, bind, IP_ADD_MEMBERSHIP et fermeture pour SSDP 239.255.255.250:1900 et mDNS 224.0.0.251:5353.
 - mDNS : répétition avec SO_REUSEPORT pour tester le conflit de port observé. La sonde consigne chaque retour et errno ; elle ne présume pas que cette option résout le conflit.
 - Contexte : valeurs avant/après, UID/GID, capacités et conservation de node, cdir, rdir, jdir.
-- PRX : chargement du module original depuis /app0/sce_module/libKitProbeApp0.prx, résolution et appel de ps4kit_module_probe, puis déchargement. Une seconde copie, au nom de module distinct, est écrite dans /data et testée séparément.
-- USB : délai de 20 secondes avant sys_mount_in_sandbox("/mnt/usb0", "usb0"), puis énumération, lecture d’un octet et écritures des rapports.
+- PRX : uniquement dans la variante normale, chargement depuis /app0, résolution/appel/déchargement, puis copie dans /data et essai de chargement. La variante privilégiée 01.03 saute toute cette phase.
+- USB : sys_mount_in_sandbox("/mnt/usb0", "usb0"), puis énumération, lecture d’un octet et écritures des rapports sur la clé déjà détectée.
 - /app0 : ouverture et fstat.
 
-La version précédente de la sonde PRX avait retourné 0x80020016 (EINVAL). Son artefact avait plusieurs segments RELRO et des plages de chargement superposées, incompatibles avec le convertisseur utilisé. La nouvelle source du module inclut le paramètre de module attendu et passe le contrôle de disposition avant conversion. Cela ne prouve pas encore que le noyau acceptera le chargement : seuls les essais réels pourront le dire.
+La version précédente de la sonde PRX avait retourné 0x80020016 (EINVAL). Son artefact avait plusieurs segments RELRO et des plages de chargement superposées, incompatibles avec le convertisseur utilisé. La nouvelle source du module inclut le paramètre de module attendu et passe le contrôle de disposition avant conversion. Chargement PRX normal vérifié sur console ; le cas privilégié reste à investiguer.
 
 Les journaux détaillés sont écrits sur stderr, dans /data/probe_result.txt et dans les fichiers de rapport propres à chaque variante. Si le montage et l’écriture USB réussissent, des copies sont aussi enregistrées sous /usb0.
 
@@ -41,35 +41,42 @@ Le script construit les deux variantes, compile le PRX avec le CRT OpenOrbis ép
 
 Vérifications effectuées pour cette révision :
 
-- Compilation debug des variantes normale et privilégiée : PASS.
-- Contrôle de disposition du module ELF et des deux OELF : PASS, segments non superposés et un RELRO.
-- pkg_validate sur les deux PKG : PASS.
-- Extraction PFS : PASS ; les deux packages contiennent eboot.bin, les deux modules PRX et leurs métadonnées.
-- Test matériel de ces nouveaux PKG : en attente.
+- Compilation debug des variantes normale et privilégiée 01.03 : PASS.
+- Contrôle de disposition ELF/OELF : PASS, segments non superposés.
+- Création des deux PKG : PASS avec le PkgTool corrigé du checkout Kodi.
+- PKG privilégié 01.03 transféré par FTP puis relu : SHA-256 local et distant identiques.
+- Exécution réelle privilégiée 01.03 : terminée, retour à l’accueil, rapport FTP récupéré.
 
 Le PKG OpenOrbis fourni directement échouait ici faute de bibliothèque SSL utilisable. La construction a été faite avec le PkgTool fixe du projet; aucune modification de l’environnement système n’a été nécessaire.
 
-## 📊 Résultats matériels précédents
+## 📊 Résultats matériels
 
-| Contrôle | Résultat observé |
-| --- | --- |
-| sys_init_net_caps() | Retour 0 ; UID/GID à 0, capacités privilégiées présentes et chemins inchangés |
-| SSDP 239.255.255.250:1900 | Socket, bind et adhésion multicast réussissent avant et après |
-| mDNS 224.0.0.251:5353 | Bind avant : EACCES (13) ; après : EADDRINUSE (48) ; adhésion non atteinte |
-| USB après redémarrage | Montage réussi, 10 entrées au premier passage, lecture d’un octet et écriture du rapport réussies |
-| USB avant redémarrage | Racine vide ; écriture du rapport refusée avec EACCES (13) |
-| /app0 | Ouverture et fstat réussis |
+### Variante normale 01.02
 
-Ces résultats valident l’accès à une clé déjà détectée après le redémarrage. Ils ne valident pas encore l’insertion physique pendant que Kodi ou la sonde tourne. L’essai SO_REUSEPORT et les chargements PRX de cette révision restent à exécuter sur console.
+- SSDP 239.255.255.250:1900 : socket, bind et adhésion multicast réussissent.
+- mDNS 224.0.0.251:5353 : bind refusé avec EACCES (13), avec et sans SO_REUSEPORT.
+- PRX /app0 : chargement, résolution, appel et déchargement réussis.
+- PRX copié dans /data : chargement refusé avec EACCES (13).
+- USB déjà détectée après redémarrage : montage, énumération, lecture d’un octet et écritures de rapport réussis.
+
+### Variante privilégiée 01.02
+
+- sys_init_net_caps() retourne 0 ; UID/GID, capacités, type de processus et sonyctx sont confirmés privilégiés ; les chemins restent inchangés.
+- SSDP réussit.
+- mDNS : bind seul renvoie EADDRINUSE (48) ; avec SO_REUSEPORT, bind et adhésion multicast réussissent.
+- Klog s’arrête après mDNS, à l’entrée de la phase de chargement PRX. Aucun retour de sceKernelLoadStartModule() n’est journalisé ; la console a ensuite été retrouvée éteinte.
+- Le chargeur est le déclencheur probable, car c’est l’appel suivant dans le code, mais la trace ne prouve pas si le blocage vient du chargeur ou du contexte privilégié.
+
+### Variante privilégiée 01.03
+
+- Le chargement PRX est sauté. La sonde termine avec libok-net-probe end status=complete et revient à l’accueil.
+- SSDP réussit ; mDNS bind + adhésion réussissent avec SO_REUSEPORT, après élévation.
+- sys_mount_in_sandbox(/mnt/usb0, usb0) retourne 0 ; /usb0 s’ouvre, 12 entrées sont listées et un octet est lu.
+- /app0 s’ouvre et fstat réussit.
+- Le rapport détaillé a été récupéré par FTP. Les tests de branchement à chaud restent hors périmètre.
 
 ## 🎮 Procédure sur PS4
 
-Installer les deux PKG. Pour chacun, lancer Klog avant l’application. Pour vérifier le branchement à chaud, retirer la clé avant le lancement, démarrer la sonde, puis la rebrancher pendant les 20 secondes annoncées dans Klog. L’application retourne ensuite à l’accueil.
+La variante privilégiée 01.03 a déjà été lancée et son rapport récupéré. Ne pas relancer la 01.02 privilégiée, qui a précédé l’arrêt de la console. La variante normale 01.03 a été construite, mais n’a pas été lancée sur la console.
 
-Récupérer /data/probe_result_normal.txt et /data/probe_result_privileged.txt via FTP et comparer :
-- les codes de chargement PRX depuis /app0 et /data;
-- le résultat du bind mDNS avec et sans SO_REUSEPORT;
-- le montage, l’énumération, la lecture et les écritures USB;
-- la présence ou l’absence d’élévation persistante dans chaque contexte.
-
-La sonde ne conclut pas sur le téléchargement et l’installation d’un dépôt Kodi : elle qualifie d’abord le chargeur Orbis sur un module original minimal.
+La sonde qualifie les appels socket et l’accès disque ; elle ne valide pas à elle seule le fonctionnement complet d’UPnP/mDNS dans Kodi ni le chargement dynamique d’extensions Kodi.

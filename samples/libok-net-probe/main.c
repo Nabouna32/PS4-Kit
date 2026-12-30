@@ -20,6 +20,9 @@
 #ifndef PROBE_ELEVATE
 #define PROBE_ELEVATE 0
 #endif
+#ifndef PROBE_SKIP_MODULES
+#define PROBE_SKIP_MODULES 0
+#endif
 #if PROBE_ELEVATE
 #define PROBE_VARIANT "persistent_privileged"
 #define VARIANT_DATA_REPORT_PATH "/data/probe_result_privileged.txt"
@@ -144,6 +147,7 @@ close_socket:
     log_call(phase, label, "close", result, error);
 }
 
+#if !PROBE_SKIP_MODULES
 static void copy_module_to_data(void)
 {
     const char* source_path = "/app0/sce_module/libKitProbeData.prx";
@@ -262,6 +266,7 @@ static void check_modules(void)
     check_module("copied_user_data", "/data/probe_libKitProbeData.prx");
 }
 
+#endif
 static void check_disk_context(const char* phase, const struct sys_ctx* expected)
 {
     struct sys_ctx current;
@@ -450,10 +455,13 @@ int main(void)
     check_multicast("after", "239.255.255.250", 1900, 0);
     check_multicast("after", "224.0.0.251", 5353, 0);
     check_multicast("after", "224.0.0.251", 5353, 1);
+#if PROBE_SKIP_MODULES
+    log_message("phase=module skipped=1 reason=privileged_load_hang_observed_v102\n");
+#else
     check_modules();
+#endif
 
-    log_message("phase=disk step=usb_hotplug_wait seconds=20 action=insert_usb_now\n");
-    sleep(20);
+    log_message("phase=disk step=usb_state require_attached=1 hotplug_test=0\n");
     errno = 0;
     int mount_result = sys_mount_in_sandbox("/mnt/usb0", "usb0");
     int mount_errno = mount_result != 0 ? errno : 0;
