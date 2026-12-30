@@ -1,6 +1,6 @@
 # 🎮 Manettes, clavier, souris et Bluetooth sur Orbis
 
-> Version : 1.8 | Dernière mise à jour : 2026-12-30 13:47 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-30 14:33 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -61,7 +61,9 @@ ps4_kit_pad_update(&state, &changes, 0, 0, NULL, 2);
 
 ## 🎮 Pavé tactile et mouvement · #217
 
-La [sonde Pad standard](../samples/pad-status-check/README.md) distingue clic tactile, contacts bornés et champs de mouvement finis. Hôte ASan/UBSan et ELF D/R validés ; ⚪ données physiques non observées. Aucune activation de capteurs ou modification de réglage. Après preuve, le contrat générique pourra exposer les données réellement disponibles, sans déduire des gestes ou des unités absents.
+La [sonde Pad standard](../samples/pad-status-check/README.md) distingue clic tactile, contacts bornés et champs de mouvement finis. Hôte ASan/UBSan et ELF D/R validés ; ⚪ données physiques non observées. Aucune activation de capteurs ou modification de réglage.
+
+Le contrat générique `<ps4-kit/pad_sensors.h>` partage désormais la validation de la sonde avec toutes les applications C/C++ : `ps4_kit_touch_status` distingue explicitement contact invalide, bornes indisponibles et relevé valide (0 à 2 contacts). Les identifiants sont opaques ; aucune position ou geste n’est inventé. `ps4_kit_motion_status` distingue vecteur invalide (−1), fini nul (0) et fini non nul (1), même avec fast-math. Le consommateur choisit le traitement et appelle ces fonctions uniquement après lecture native réussie. Hôte C11/C++17 ASan/UBSan, avec et sans fast-math : 🟢 ; sonde réutilisant le contrat liée Debug/Release avec le SDK actif et cet en-tête candidat : 🟢. Adoption de l’export et observations matérielles : ⚪.
 
 ## ⌨️ Dialogue de saisie système · #619
 

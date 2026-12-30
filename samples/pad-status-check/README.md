@@ -1,6 +1,6 @@
 # 🎮 Sonde tactile et mouvement Pad (#217)
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-30 07:43 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-30 14:33 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -28,7 +28,7 @@ SDK actif `1813019`, LLVM 23.1.8, ID du source et CMake concaténés `d26169a242
 
 ```bash
 clang -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \
-  samples/pad-status-check/main.c -o "$B/pad-host"
+  -Iruntime samples/pad-status-check/main.c -o "$B/pad-host"
 "$B/pad-host"
 cmake -S samples/pad-status-check -B "$B/debug" -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" -DCMAKE_BUILD_TYPE=Debug \
@@ -44,6 +44,8 @@ cmake --build "$B/debug"
 | Matériel | ⚪ Aucun PKG, transfert ou exécution |
 
 Les deux ELF importent les cinq fonctions Pad (`Init`, `Open`, `GetControllerInformation`, `ReadState`, `Close`) et deux fonctions UserService (`Initialize`, `GetInitialUser`). Aucun appel d'activation de capteurs, radio, batterie, vibration ou lumière. Release ne trace pas, employer Debug pour le relevé matériel.
+
+Le nouveau contrat SDK [pad_sensors.h](../../runtime/ps4-kit/pad_sensors.h) est utilisé par cette sonde. Contrôle hôte C/C++ et liaison D/R sur SDK actif ab8e701 avec l’en-tête candidat : PASS. Les preuves binaires ci-dessus restent celles de la version historique ; aucun nouvel essai console. Pour compiler normalement ce source en croisé, utiliser un export contenant cet en-tête.
 
 ## 🎮 Procédure console
 

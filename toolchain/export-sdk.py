@@ -36,7 +36,7 @@ REQUIRED_STUBS = ("libSceUsbStorage.so", "libSceUsbStorageAux.so", "libSceKeyboa
 PUBLIC_RUNTIME_HEADERS = frozenset((
     "audio.h", "avc_session.hpp", "capabilities.h", "diagnostics.h", "fd.h",
     "firmware.h", "ime.hpp", "keyboard.h", "lifecycle.h", "mdns.h", "memory.h",
-    "mixer.h", "mouse.h", "mouse_events.h", "network_info.h", "pad.h", "pcm.h", "pixels.h",
+    "mixer.h", "mouse.h", "mouse_events.h", "network_info.h", "pad.h", "pad_sensors.h", "pcm.h", "pixels.h",
     "socket.h", "videodec2.h", "volumes.h",
 ))
 # Export distinct du fournisseur CPython, avec son propre manifeste.
