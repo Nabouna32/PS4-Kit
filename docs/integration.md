@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.38 | Dernière mise à jour : 2026-12-30 18:13 (Europe/Paris)
+> Version : 1.39 | Dernière mise à jour : 2026-12-30 18:19 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -63,11 +63,43 @@ Depuis le checkout du Kit, créer un répertoire neuf (le parent doit déjà exi
     cd /chemin/projets/MonApp
     export PS4_KIT_SDK=/chemin/export
     cmake --preset debug
-    cmake --build build/debug
+    cmake --build --preset debug
 
 Le projet comprend CMake, deux sources C/C++, des presets Debug et Release, la notice MIT du modèle et un .gitignore. Il référence le SDK externe par PS4_KIT_SDK : aucun téléchargement, SDK copié ou chemin personnel. Le mode Release ne crée build/release que si demandé explicitement ; le SDK exige des dossiers distincts par mode. Refus explicite des destinations existantes, redirigées ou situées dans un export SDK.
 
 Qualification du modèle indépendant sur LLVM 23.1.8 et SDK 34ef602 : trois actions C/C++/liaison en Debug, trois en Release, puis aucun travail Ninja dans les deux profils. ELF x86-64 inspectés ; aucun PKG, aucune exécution sur PS4. Le dossier temporaire de qualification a été retiré.
+
+### 🧩 Exemple : deux fournisseurs dans une même application
+
+Le modèle fournit aussi les presets de construction : cmake --build --preset debug
+ou cmake --build --preset release. Les fichiers de configuration restent au sein
+des fournisseurs actifs et ne sont pas copiés dans l’application.
+
+Ajouter au CMakeLists.txt (après la déclaration de ps4_app) :
+
+~~~cmake
+find_package(tomlplusplus 3.5.3 EXACT CONFIG REQUIRED)
+find_package(xxHash 0.8.4 EXACT CONFIG REQUIRED)
+target_link_libraries(ps4_app PRIVATE tomlplusplus::tomlplusplus xxHash::xxhash)
+~~~
+
+Consulter d’abord ps4-kit info pour ces deux fournisseurs. Exemple de chemins
+actifs frères du SDK, en Debug :
+
+~~~bash
+cmake --preset debug \
+  -Dtomlplusplus_DIR="$PS4_KIT_SDK-tomlplusplus/active/common" \
+  -DxxHash_DIR="$PS4_KIT_SDK-xxhash/active/debug/lib/cmake/xxHash"
+cmake --build --preset debug
+~~~
+
+En Release, remplacer les deux occurrences de debug par release ; le profil
+common de toml++ ne change pas. Les chemins CMake exacts évitent de mélanger les
+profils ou les bibliothèques hôte. Qualification combinée sur SDK 368109b :
+ELF Debug 2 951 584 octets et Release 1 855 696 octets, symbole XXH64 réellement
+lié, aucun travail Ninja au second passage. Script de qualification réutilisable
+toolchain/test-app-providers.py ; aucun PKG ni exécution console.
+
 
 ## 🩺 Diagnostiquer son environnement
 
