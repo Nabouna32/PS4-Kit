@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.15 | Dernière mise à jour : 2026-12-30 18:13 (Europe/Paris)
+> Version : 1.16 | Dernière mise à jour : 2026-12-30 18:31 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -195,6 +195,26 @@ et verrous conservent les versions et empreintes ; une autre version
 seulement lorsqu'un consommateur l'exige reste explicitement distincte,
 sans dupliquer le SDK entier. Le profil hôte historique n'est pas
 remplacé implicitement par Debug/Release.
+
+Pour introduire le chemin actif d'un fournisseur historique déjà attesté,
+sans reconstruction, utiliser scripts/promote-provider-layout.py avec
+--family, --source-build (commit de fabrication d'origine), et un
+--incoming MANIFEST=SHA256 par profil. Sans --apply, le plan vérifie
+l'inventaire complet de la source, son volume et l'absence de candidat
+ou d'actif. Avec --apply, le garde disque, main fusionné propre et
+l'ascendance du commit de fabrication sont requis. Une copie transitoire
+de tous les fichiers attestés, avec leurs dates, est vérifiée puis
+promue via le mécanisme standard. Aucun marqueur ni manifeste n'est
+réécrit ; la source historique reste intacte pour les consommateurs
+existants. Un paquet avec fichiers étrangers ou logs hors manifeste
+est refusé et nécessite un lot de classification distinct. Après
+validation du consommateur réel et actualisation de ses références, le
+retrait historique doit suivre une décision attestée séparée.
+
+Premier plan vérifié : microhttpd 1.0.11, fabrication 206ebe3,
+Debug/Release, 16 fichiers, 3 131 868 octets. L'identité de fermeture
+TLS/MHD et la preuve de compatibilité LLVM du consommateur restent
+inchangées. Ce plan ne produit pas de nouvel export SDK ni de PKG.
 
 Préparer la fermeture qualifiée dans `candidate`, frère de `active`,
 sur le même volume. Fournir tous les manifestes exacts déjà attestés
