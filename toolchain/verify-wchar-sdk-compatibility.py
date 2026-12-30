@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Attestation bornée des exports et paquets intacts, sans retag."""
-import hashlib
 import json
 from pathlib import Path
-import subprocess
+from historical_provider_layout import verify_manifest
 import sys
 from importlib.util import module_from_spec, spec_from_file_location
 
@@ -32,9 +31,5 @@ for key, paths in actual.items():
     print(f"{key}: {', '.join(paths)}")
 root = Path(sys.argv[3]).resolve(strict=True)
 for path, expected in lock["packages"].items():
-    manifest = root / path
-    if hashlib.sha256(manifest.read_bytes()).hexdigest() != expected:
-        raise SystemExit(f"Manifeste non attesté : {path}")
-    prefix = manifest.parent.parent if manifest.parent.name == "share" else manifest.parent
-    subprocess.run(["sha256sum", "--quiet", "-c", str(manifest)], cwd=prefix, check=True)
+    verify_manifest(root, path, expected)
 print(f"{len(lock['packages'])} manifestes et leurs fichiers intègres")

@@ -31,13 +31,16 @@ prefix() {
 import json,sys
 from pathlib import Path
 toolchain,root=map(Path,sys.argv[1:3])
+sys.path.insert(0,str(toolchain))
+from historical_provider_layout import resolve_manifest
 name,mode=sys.argv[3:]
 prior=json.loads((toolchain/'wchar-sdk-compatibility.json').read_text())['packages']
 extra=json.loads((toolchain/'avc-sdk-compatibility.json').read_text())['additional_packages']
-matches=[root/p for p in (prior | extra) if Path(p).parts[0]=='ps4-kit-'+name and Path(p).parts[2]==mode and Path(p).parent.name=='share']
+packages=prior | extra
+matches=[p for p in packages if Path(p).parts[0]=='ps4-kit-'+name and Path(p).parts[2]==mode and Path(p).parent.name=='share']
 if len(matches)!=1:
  raise SystemExit(f"Préfixe ambigu ou absent : {name} {mode}")
-print(matches[0].parent.parent)
+print(resolve_manifest(root,matches[0],packages[matches[0]]).parent.parent)
 PY
 }
 run_test() {

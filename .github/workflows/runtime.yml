@@ -23,6 +23,8 @@ jobs:
         run: python3 -B scripts/test_promote_sdk.py -v
       - name: Tester la promotion atomique des fournisseurs sur fixtures
         run: python3 -B scripts/test_promote_provider.py -v
+      - name: Vérifier les relocalisations des attestations historiques
+        run: python3 -B toolchain/test-historical-provider-layout.py -v
       - name: Tester la rétention des journaux gérés
         run: python3 -B scripts/test_managed_log.py -v
       - name: Tester les logs kit-test avec des outils simulés

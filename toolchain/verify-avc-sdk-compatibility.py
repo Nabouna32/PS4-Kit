@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import runpy
-import subprocess
+from historical_provider_layout import verify_manifest
 import sys
 
 toolchain = Path(__file__).resolve().parent
@@ -37,12 +37,6 @@ additional = lock["additional_packages"]
 if packages.keys() & additional.keys():
     raise SystemExit("Manifeste dupliqué")
 for relative, expected in (packages | additional).items():
-    manifest = root / relative
-    if not manifest.is_file() or manifest.is_symlink() or not manifest.resolve(strict=True).is_relative_to(root):
-        raise SystemExit(f"Chemin de manifeste non attesté : {relative}")
-    if digest(manifest) != expected:
-        raise SystemExit(f"Manifeste non attesté : {relative}")
-    prefix = manifest.parent.parent if manifest.parent.name == "share" else manifest.parent
-    subprocess.run(["sha256sum", "--quiet", "-c", str(manifest)], cwd=prefix, check=True)
+    verify_manifest(root, relative, expected)
 print(f"Delta AVC exact : {actual['unchanged_files']} fichiers inchangés, un en-tête ajouté")
 print(f"{len(packages)} manifestes hérités + {len(additional)} additionnels et leurs fichiers intègres")

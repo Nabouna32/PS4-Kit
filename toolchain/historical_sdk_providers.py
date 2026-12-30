@@ -2,19 +2,20 @@
 """Matrice commune des témoins historiques ; les appelants vérifient leur verrou SDK."""
 from pathlib import Path
 import subprocess
+from historical_provider_layout import resolve_manifest
 
 toolchain = Path(__file__).resolve().parent
 
 def run(root, sdk, fself, packages, modes, archives_only=False, cdio_image=None):
     def prefix(package, profile, subprefix=None):
-        matches = [root / path for path in packages
+        matches = [path for path in packages
                    if Path(path).parts[0] == "ps4-kit-" + package
                    and (profile is None or profile in Path(path).parts)
                    and (subprefix is None or subprefix in Path(path).parts[3:])
                    and Path(path).parent.name == "share"]
         if len(matches) != 1:
             raise SystemExit(f"Préfixe ambigu ou absent : {package} {profile} {subprefix}")
-        return matches[0].parent.parent
+        return resolve_manifest(root, matches[0], packages[matches[0]]).parent.parent
 
     def test(name, *args):
         print(f"Relier {mode}: {name}", flush=True)
