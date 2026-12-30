@@ -4,6 +4,7 @@
 
 #include <arpa/inet.h>
 #include <errno.h>
+#include <dirent.h>
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <stdarg.h>
@@ -111,6 +112,98 @@ close_socket:
     log_call(phase, label, "close", result, error);
 }
 
+static void check_disk_context(const char* phase, const struct sys_ctx* expected)
+{
+    struct sys_ctx current;
+    memset(&current, 0, sizeof(current));
+    errno = 0;
+    int result = sys_get_ctx(&current);
+    int error = result != 0 ? errno : 0;
+    log_message("phase=%s step=sys_get_ctx rc=%d errno=%d uid=%u ruid=%u svuid=%u rgid=%u svgid=%u sceProcCap=%016llx sceProcType=%016llx sonyctx=%016llx node=%016llx cdir=%016llx rdir=%016llx jdir=%016llx\n",
+                phase, result, error, current.uid, current.ruid, current.svuid,
+                current.rgid, current.svgid, (unsigned long long)current.sceProcCap,
+                (unsigned long long)current.sceProcType, (unsigned long long)current.sonyctx,
+                (unsigned long long)current.node, (unsigned long long)current.cdir,
+                (unsigned long long)current.rdir, (unsigned long long)current.jdir);
+    if (result == 0 && expected)
+        log_message("phase=%s context_check uid_zero=%d caps_privileged=%d node_unchanged=%d cdir_unchanged=%d rdir_unchanged=%d jdir_unchanged=%d\n",
+                    phase, current.uid == 0,
+                    current.sceProcCap == 0xffffffffffffffff &&
+                    current.sceProcType == 0x3801000000000013 &&
+                    current.sonyctx == 0xffffffffffffffff,
+                    current.node == expected->node, current.cdir == expected->cdir,
+                    current.rdir == expected->rdir, current.jdir == expected->jdir);
+}
+
+static void check_usb_contents(void)
+{
+    errno = 0;
+    DIR* directory = opendir("/usb0");
+    int error = directory ? 0 : errno;
+    log_message("phase=disk path=/usb0 step=opendir rc=%d errno=%d\n",
+                directory ? 0 : -1, error);
+    if (!directory)
+        return;
+
+    int entries = 0;
+    int read_tested = 0;
+    struct dirent* entry;
+    for (;;)
+    {
+        errno = 0;
+        entry = readdir(directory);
+        error = entry ? 0 : errno;
+        if (!entry)
+        {
+            log_message("phase=disk path=/usb0 step=readdir_end rc=%d errno=%d entries=%d\n",
+                        error == 0 ? 0 : -1, error, entries);
+            break;
+        }
+        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
+            continue;
+
+        entries++;
+        if (read_tested)
+            continue;
+
+        char file_path[1024];
+        int path_length = snprintf(file_path, sizeof(file_path), "/usb0/%s", entry->d_name);
+        if (path_length < 0 || (size_t)path_length >= sizeof(file_path))
+        {
+            log_message("phase=disk path=/usb0 step=entry_path rc=-1 errno=%d\n", ENAMETOOLONG);
+            read_tested = 1;
+            continue;
+        }
+
+        struct stat status;
+        errno = 0;
+        int result = stat(file_path, &status);
+        error = result != 0 ? errno : 0;
+        log_message("phase=disk path=%s step=stat rc=%d errno=%d\n",
+                    file_path, result, error);
+        if (result != 0 || !S_ISREG(status.st_mode))
+            continue;
+
+        errno = 0;
+        int file = open(file_path, O_RDONLY);
+        error = file < 0 ? errno : 0;
+        log_message("phase=disk path=%s step=open_readonly rc=%d errno=%d\n",
+                    file_path, file, error);
+        if (file >= 0)
+        {
+            unsigned char byte;
+            errno = 0;
+            ssize_t count = read(file, &byte, sizeof(byte));
+            error = count < 0 ? errno : 0;
+            log_message("phase=disk path=%s step=read_one_byte rc=%d errno=%d\n",
+                        file_path, (int)count, error);
+            close(file);
+        }
+        read_tested = 1;
+    }
+    closedir(directory);
+}
+
 static void check_app0(void)
 {
     errno = 0;
@@ -206,6 +299,15 @@ int main(void)
     int mount_errno = mount_result != 0 ? errno : 0;
     log_message("phase=after path=/mnt/usb0 target=/usb0 step=sys_mount_in_sandbox rc=%d errno=%d\n",
                 mount_result, mount_errno);
+    check_disk_context("disk_before_reassert", &after);
+    errno = 0;
+    int disk_caps_result = sys_init_net_caps();
+    int disk_caps_errno = disk_caps_result != 0 ? errno : 0;
+    log_message("phase=disk step=sys_init_net_caps rc=%d errno=%d\n",
+                disk_caps_result, disk_caps_errno);
+    check_disk_context("disk_after_reassert", &after);
+    if (mount_result == 0)
+        check_usb_contents();
     check_app0();
 
     log_message("libok-net-probe end status=complete\n");
