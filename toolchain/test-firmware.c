@@ -20,6 +20,16 @@ static int read_info(void *context, uint32_t *version,
     return fixture->rc;
 }
 
+// Ce fournisseur écrit exactement n octets, sans compléter le tampon.
+static int read_partial(void *context, uint32_t *version,
+                        char label[PS4_KIT_FIRMWARE_LABEL_SIZE])
+{
+    const size_t n = *(const size_t *)context;
+    *version = 0x11008001u;
+    memcpy(label, "11.008", n);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     (void)argc; (void)argv;
@@ -73,6 +83,16 @@ int main(int argc, char **argv)
     assert(!strcmp(f.label, "12.02") && f.label[6] == 0);
     assert(ps4_kit_firmware_label(NULL, f.label) == EINVAL);
     assert(ps4_kit_firmware_label(f.label, NULL) == EINVAL);
+    for (size_t n = 0; n <= sizeof("11.008"); ++n) {
+        assert(!ps4_kit_firmware_info_with(read_partial, &n, &info, &status));
+        assert(info.version == 0x11008001u);
+        if (n == sizeof("11.008")) {
+            assert(info.has_label && !strcmp(info.label, "11.008") && !status.label_error);
+        } else {
+            assert(!info.has_label && status.label_error == EINVAL);
+            for (unsigned j = 0; j < sizeof(info.label); ++j) assert(info.label[j] == 0);
+        }
+    }
     puts("PASS firmware reported code, optional text, status, bounded parsing");
     return 0;
 }
