@@ -51,6 +51,23 @@ echo "PASS audio"
 mkdir "$tmp/clé"
 timeout 10 "$tmp/volumes" "$tmp/clé"
 echo "PASS volumes"
+# Pointer-compare à O0 : à O2 LLVM peut transformer une comparaison
+# d'adresses entières valide en comparaison de pointeurs LLVM instrumentée.
+# Conserver aussi une exécution optimisée ASan/UBSan, sans ce faux positif.
+for opt in 0 2; do
+    sanitizers=address,undefined
+    pairs=0
+    if [[ $opt == 0 ]]; then sanitizers+=,pointer-compare; pairs=2; fi
+    "${HOST_CC:-clang-${llvm_major}}" -std=c11 -O"$opt" -Wall -Wextra -Werror -fno-builtin \
+        -fsanitize="$sanitizers" -fno-sanitize-recover=all \
+        -Dmemcmp=ps4_test_memcmp -Dbcmp=ps4_test_bcmp -Dmemcpy=ps4_test_memcpy \
+        -Dmemmove=ps4_test_memmove -Dmemset=ps4_test_memset \
+        -c runtime/ps4_string.c -o "$tmp/string-simd.o"
+    "${HOST_CC:-clang-${llvm_major}}" -std=c11 -O"$opt" -Wall -Wextra -Werror \
+        -fsanitize="$sanitizers" -fno-sanitize-recover=all \
+        toolchain/test-string-simd.c "$tmp/string-simd.o" -o "$tmp/string-simd"
+    ASAN_OPTIONS=detect_invalid_pointer_pairs="$pairs" "$tmp/string-simd"
+done
 "${HOST_CC:-clang-${llvm_major}}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
     -fno-sanitize-recover=all toolchain/test-volumes-partial.c -o "$tmp/volumes-partial"
 "$tmp/volumes-partial"

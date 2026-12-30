@@ -1,8 +1,10 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.115 | Dernière mise à jour : 2026-12-30 07:51 (Europe/Paris)
+> Version : 1.116 | Dernière mise à jour : 2026-12-30 08:05 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
+
+- [Mémoire SIMD #645](docs/sdk-llvm22.md#-opérations-mémoire-simd-du-runtime-645) : `memmove` sans comparaison de pointeurs d’objets distincts, bornes par soustraction, tests ASan/UBSan et pages protégées ; chemin SSE2 conservé.
 
 - [statvfs #643](docs/volumes.md#fournisseur-natif-statvfs-643) : validation du relevé natif avant conversion, sortie préservée sur erreur, contrôles hôte et liaison D/R.
 

@@ -107,7 +107,7 @@ static inline void copy_forward(unsigned char* d, const unsigned char* s, size_t
   // Aligned stores from the first 16-byte boundary after d (the head store covers the start).
   size_t i = 16 - ((uintptr_t)d & 15);
   store16(d, head);
-  for (; i + 32 <= n; i += 32)
+  for (; n - i >= 32; i += 32)
   {
     const __m128i v0 = load16(s + i), v1 = load16(s + i + 16);
     _mm_store_si128((__m128i*)(d + i), v0);
@@ -127,17 +127,23 @@ PS4_STRING void* memmove(void* dst, const void* src, size_t n)
 {
   unsigned char* d = (unsigned char*)dst;
   const unsigned char* s = (const unsigned char*)src;
-  if (d + n <= s || s + n <= d)
+  if (!n || d == s)
+    return dst;
+  // Relational comparison of pointers into distinct C objects is undefined.
+  // The target has a flat x86-64 address space; compare integer addresses and
+  // subtract only in the known direction, without computing wrapping ends.
+  const uintptr_t da = (uintptr_t)d, sa = (uintptr_t)s;
+  if ((da < sa && sa - da >= n) || (da > sa && da - sa >= n))
   {
     copy_forward(d, s, n);
     return dst;
   }
-  if (d < s)
+  if (da < sa)
   {
     // Overlapping, dst below src: forward, each block loaded before its store (later blocks lie
     // above everything stored so far).
     size_t i = 0;
-    for (; i + 16 <= n; i += 16)
+    for (; n - i >= 16; i += 16)
       store16(d + i, load16(s + i));
     for (; i < n; i++)
       d[i] = s[i];
@@ -167,7 +173,7 @@ PS4_STRING void* memset(void* dst, int c, size_t n)
   const __m128i v = _mm_set1_epi8((char)c);
   store16(p, v);
   store16(p + n - 16, v);
-  for (size_t i = 16 - ((uintptr_t)p & 15); i + 16 <= n; i += 16)
+  for (size_t i = 16 - ((uintptr_t)p & 15); n - i >= 16; i += 16)
     _mm_store_si128((__m128i*)(p + i), v);
   return dst;
 }
