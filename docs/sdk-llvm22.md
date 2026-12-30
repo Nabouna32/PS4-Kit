@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.100 | Dernière mise à jour : 2026-12-30 11:48 (Europe/Paris)
+> Version : 1.101 | Dernière mise à jour : 2026-12-30 13:47 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -199,7 +199,7 @@ L'attestation additive établit l'identité des interfaces et archives antérieu
 
 ## 📚 Inventaire des en-têtes publics · #649
 
-Le répertoire `runtime/ps4-kit` possède désormais un inventaire exhaustif dans `toolchain/export-sdk.py` : **20 en-têtes publics**, dont la souris expérimentale, et `cpython-fd-policy.h` privé au fournisseur CPython (copié dans son propre préfixe et attesté par son manifeste). Tout nouveau fichier doit être classé explicitement ; fichier absent, non classé, lien ou collision en sortie bloque la copie. Le sample Mouse consomme `PS4Kit::Mouse` depuis le package CMake, sans dépendance au chemin source. La cible centralise les trois bibliothèques nécessaires au sample, et `libSceMouse.so` est contrôlé à l'export. Le candidat ne donne pas une preuve matérielle de la souris.
+Le répertoire `runtime/ps4-kit` possède désormais un inventaire exhaustif dans `toolchain/export-sdk.py` : **21 en-têtes publics**, dont la souris expérimentale et ses transitions génériques (#665), et `cpython-fd-policy.h` privé au fournisseur CPython (copié dans son propre préfixe et attesté par son manifeste). Tout nouveau fichier doit être classé explicitement ; fichier absent, non classé, lien ou collision en sortie bloque la copie. Le sample Mouse consomme `PS4Kit::Mouse` depuis le package CMake, sans dépendance au chemin source. La cible centralise les trois bibliothèques nécessaires au sample, et `libSceMouse.so` est contrôlé à l'export. Le candidat ne donne pas une preuve matérielle de la souris.
 
 [Contrôle hôte](../toolchain/test-sdk-public-headers.py) : comparaison octet par octet des 20 en-têtes, cinq refus et métadonnées CMake. Liaison du sample via fixture de métadonnées/header et SDK réel 1813019 : Debug 792 360 et Release 763 288 octets, quatre imports Mouse et trois bibliothèques vérifiés. `test-app-modes.sh` ajoute ce consommateur aux futurs contrôles d'export. Aucun troisième SDK ni nouvel export actif créé.
 

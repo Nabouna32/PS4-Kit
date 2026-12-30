@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-#include <ps4-kit/mouse.h>
+#include <ps4-kit/mouse_events.h>
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>

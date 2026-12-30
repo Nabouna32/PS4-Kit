@@ -1,6 +1,6 @@
 # 🎮 Manettes, clavier, souris et Bluetooth sur Orbis
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-30 13:42 (Europe/Paris)
+> Version : 1.8 | Dernière mise à jour : 2026-12-30 13:47 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -89,7 +89,7 @@ L’export actif 958be85 expose `<ps4-kit/mouse.h>` et `PS4Kit::Mouse`, qui cent
 
 ### Transitions génériques de souris · #663
 
-`Ps4KitMouseSnapshot` conserve un état par périphérique/contexte et `ps4_kit_mouse_update` produit fronts pressé/relâché, deltas signés des deux axes et molettes, connexion/déconnexion. Le numéro de séquence strictement croissant est attribué par le consommateur ; le champ natif timestamp n’est pas interprété. Un relevé vide ou une erreur de lecture ne provoque aucune déconnexion implicite. Les valeurs d’un relevé déconnecté sont ignorées et les boutons sont relâchés une seule fois ; un relevé invalide ou dupliqué laisse état et résultat inchangés. Aucun mapping des boutons ou déplacement écran imposé. La sonde existante compte les fronts observés sans ajouter de contrôle HID/radio.
+Le nouvel en-tête public `<ps4-kit/mouse_events.h>` étend le relevé existant sans modifier `mouse.h` (#665). `Ps4KitMouseSnapshot` conserve un état par périphérique/contexte et `ps4_kit_mouse_update` produit fronts pressé/relâché, deltas signés des deux axes et molettes, connexion/déconnexion. Le numéro de séquence strictement croissant est attribué par le consommateur ; le champ natif timestamp n’est pas interprété. Un relevé vide ou une erreur de lecture ne provoque aucune déconnexion implicite. Les valeurs d’un relevé déconnecté sont ignorées et les boutons sont relâchés une seule fois ; un relevé invalide ou dupliqué laisse état et résultat inchangés. Aucun mapping des boutons ou déplacement écran imposé. La sonde existante compte les fronts observés sans ajouter de contrôle HID/radio.
 
 Ce contrat est testé sur hôte indépendamment du comportement réel de la souris. L’ABI native reste candidate et aucun fonctionnement matériel ni intégration Kodi n’est revendiqué. Tests à mener avec la sonde #213, puis consommation Kodi après qualification.
 

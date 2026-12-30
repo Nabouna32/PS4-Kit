@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix="kit-public-headers-") as temporary:
     copy_headers(source, out)
     headers = out / "include/ps4-kit"
     assert {p.name for p in headers.iterdir()} == public
-    assert "mouse.h" in public and private == {"cpython-fd-policy.h"}
+    assert {"mouse.h", "mouse_events.h"} <= public and private == {"cpython-fd-policy.h"}
     for name in public:
         assert (headers / name).read_bytes() == (source / name).read_bytes()
     assert not (headers / "cpython-fd-policy.h").exists()
