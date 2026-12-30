@@ -1,6 +1,6 @@
 # 🔄 Cycle de vie des ressources
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-21 09:57 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-30 05:41 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -25,6 +25,17 @@ Initialiser `Ps4KitSession s = {resources, count, 0, PS4_KIT_IDLE, 0, 0};`. Gard
 | PS4_KIT_STOPPED | Fermeture définitive, répétition sans effet |
 
 La transition renvoie 1 sur succès et 0 sur refus ou erreur. Inspecter phase, acquire_error et release_error. Une libération incertaine bloque les dépendances restantes et toute nouvelle transition. Conserver les contextes concernés et diagnostiquer le code natif. Aucun second essai automatique.
+
+## 🛑 Fermeture d'une application · #621
+
+Le runtime applicatif conserve le contrat historique de sortie : demander au shell la fermeture avec son API applicative existante, attendre la fin du processus, puis terminer sans teardown CRT si le shell ne le fait pas. Un processus local explicitement configuré ne ferme pas l'application entière.
+
+En Debug seulement, deux diagnostics bornés distinguent le retour de l'appel au shell (`exit: shell returned rc=…`) du repli après expiration (`exit: shell timeout; ending process with _exit(…)`). Si le processus est terminé pendant l'appel, l'absence du premier marqueur est possible. Aucun retour synchrone ne démontre à lui seul un arrêt normal ou un crash.
+
+- [x] Compilation ciblée Debug/Release de `43a41bb0` avec LLVM 23.1.8 et SDK actif ; symboles `ps4_kit_exit` et `__wrap_exit` présents dans les deux objets ; marqueurs présents en Debug uniquement.
+- [ ] Essai réel coordonné avec [Kodi #924](https://github.com/Nabouna32/Kodi-PS4/issues/924) : quitter le candidat, corréler les marqueurs au retour menu et à la fin du processus ; rechercher une erreur fatale éventuelle. Le code Syscore 0x80aa001a n'est pas encore interprété.
+
+Aucune modification de la séquence de terminaison, du délai ni des droits. Le SDK actif reste inchangé à ce stade.
 
 ## 🧪 Essai PS4 différé · #211
 

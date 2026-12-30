@@ -2986,12 +2986,19 @@ __attribute__((noreturn)) void ps4_kit_exit(int status) {
         ps4_boot_trace(line);
     }
     fflush(nullptr);  // the logs' last lines
-    sceSystemServiceLoadExec("exit", nullptr);
+    const int shellResult = sceSystemServiceLoadExec("exit", nullptr);
+    // Keep the existing termination contract. The return code alone does not
+    // prove whether the shell ends the process, so report it only in Debug.
+    if (kDiagnostics)
+        heapLog("exit: shell returned rc=%d (0x%08x)", shellResult,
+                static_cast<unsigned>(shellResult));
     // The shell ends the process within moments; until it does, nothing else may run teardown.
     for (int i = 0; i < 100; i++) {
         struct timespec ts{0, 100'000'000};
         nanosleep(&ts, nullptr);
     }
+    if (kDiagnostics)
+        heapLog("exit: shell timeout; ending process with _exit(%d)", status);
     _exit(status);  // the shell never came: end without the teardown
 }
 
