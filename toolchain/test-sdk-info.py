@@ -117,6 +117,47 @@ class InfoTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     API["inspect_provider"](sdk, family, "1"*64)
 
+    def test_cmake_arguments_select_mode_and_common(self):
+        def entry(name, profile, identity="matches"):
+            folder = self.root/name/profile
+            folder.mkdir(parents=True, exist_ok=True)
+            config = folder/(name+"Config.cmake")
+            config.write_text("not executed")
+            return {"profile": profile, "name": name, "version": "1.0",
+                    "sdk_identity": identity, "manifest_sha256": "a"*64,
+                    "cmake_config_files": [str(config)]}
+        debug = entry("Example", "debug")
+        release = entry("Example", "release")
+        common = entry("Header", "common", "not_recorded")
+        providers = [{"family":"example","inventory_verified":True,"packages":[debug,release]},
+                     {"family":"header","inventory_verified":True,"packages":[common]}]
+        for mode, chosen in (("debug",debug),("release",release)):
+            result = API["cmake_arguments"](providers, mode, self.digest)
+            self.assertEqual(result["args"], [f"-DExample_DIR={Path(chosen['cmake_config_files'][0]).parent}",
+                                               f"-DHeader_DIR={Path(common['cmake_config_files'][0]).parent}"])
+            self.assertEqual(result["packages"][0]["profile"], mode)
+        for identity in ("not_recorded","differs"):
+            debug["sdk_identity"] = identity
+            with self.assertRaisesRegex(ValueError,"Identité SDK"):
+                API["cmake_arguments"](providers, "debug", self.digest)
+        debug["sdk_identity"] = "matches"
+        common["cmake_config_files"] = debug["cmake_config_files"]
+        with self.assertRaisesRegex(ValueError,"ambiguë"):
+            API["cmake_arguments"](providers, "debug", self.digest)
+        common["cmake_config_files"] = []
+        with self.assertRaisesRegex(ValueError,"absente"):
+            API["cmake_arguments"](providers, "debug", self.digest)
+        with self.assertRaisesRegex(ValueError,"Profil cible"):
+            API["cmake_arguments"]([{"family":"host","inventory_verified":True,
+                "packages":[entry("host","host")]}],"debug",self.digest)
+        with self.assertRaises(ValueError):
+            API["cmake_arguments"]([], "debug", self.digest)
+        debug_path = Path(debug["cmake_config_files"][0])
+        debug_path.unlink()
+        debug_path.symlink_to(Path(release["cmake_config_files"][0]))
+        with self.assertRaisesRegex(ValueError,"redirigée"):
+            API["cmake_arguments"](providers[:1], "debug", self.digest)
+
     @staticmethod
     def package(base, name, profile):
         for relative, content in {"lib/libfixture.a": "archive",

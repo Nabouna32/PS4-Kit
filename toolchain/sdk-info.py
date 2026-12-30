@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import runpy
+import shlex
 import stat
 
 VERIFY = runpy.run_path(str(Path(__file__).with_name("verify-orbis-sdk.py")))
@@ -236,6 +237,45 @@ def inspect_provider(sdk, family, sdk_identity):
             "target_execution": "NOT_PERFORMED"}
 
 
+def cmake_arguments(providers, mode, sdk_identity):
+    """Sélectionner uniquement les fichiers CMake attestés du profil demandé."""
+    if mode not in ("debug", "release") or not providers:
+        raise ValueError("Fournisseurs explicites et profil Debug/Release requis")
+    selected, flags, names = [], [], set()
+    for provider in providers:
+        packages = [entry for entry in provider["packages"] if entry["profile"] in (mode, "common")]
+        if not provider["inventory_verified"] or not packages:
+            raise ValueError(f"Profil cible indisponible : {provider['family']}")
+        for entry in packages:
+            identity = entry["sdk_identity"]
+            if identity != "matches" and not (entry["profile"] == "common" and identity == "not_recorded"):
+                raise ValueError(f"Identité SDK non qualifiée : {provider['family']} {entry['profile']}")
+            configs = entry["cmake_config_files"]
+            if not configs:
+                raise ValueError(f"Configuration CMake absente : {provider['family']} / {entry['name']}")
+            package_args = []
+            for config in configs:
+                path = Path(config)
+                if not path.is_absolute() or path.resolve() != path or not path.is_file():
+                    raise ValueError("Configuration CMake redirigée ou absente")
+                suffix = "-config.cmake" if path.name.endswith("-config.cmake") else "Config.cmake"
+                if not path.name.endswith(suffix):
+                    raise ValueError("Nom de configuration CMake invalide")
+                name = path.name.removesuffix(suffix)
+                if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*", name) or name.casefold() in names:
+                    raise ValueError(f"Configuration CMake ambiguë : {name}")
+                names.add(name.casefold())
+                arg = f"-D{name}_DIR={path.parent}"
+                package_args.append(arg)
+                flags.append(arg)
+            selected.append({"family": provider["family"], "name": entry["name"],
+                             "profile": entry["profile"], "version": entry["version"],
+                             "manifest_sha256": entry["manifest_sha256"],
+                             "sdk_identity": identity, "args": package_args})
+    return {"schema_version": 1, "mode": mode, "sdk_manifest_sha256": sdk_identity,
+            "args": flags, "packages": selected, "target_execution": "NOT_PERFORMED"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk", type=Path)
@@ -245,9 +285,13 @@ def main():
                         help="Vérifier aussi un fournisseur actif facultatif ; répétable")
     selection.add_argument("--all-providers", action="store_true",
                            help="Découvrir et vérifier tous les fournisseurs actifs")
+    parser.add_argument("--cmake-args", choices=("debug", "release"),
+                        help="Arguments CMake attestés des --provider explicites, par profil")
     VERIFY["add_pin_options"](parser)
     args = parser.parse_args()
     try:
+        if args.cmake_args and (args.all_providers or not args.provider):
+            raise ValueError("--cmake-args exige un ou plusieurs --provider explicites")
         info = inspect(args.sdk, expected_manifest=args.expect_manifest_sha256,
                        expected_commit=args.expect_kit_commit)
         if len(set(args.provider)) != len(args.provider):
@@ -271,6 +315,13 @@ def main():
             info["provider_errors"] = errors
             info["active_logical_bytes"] = (None if errors else info["logical_bytes"] +
                 sum(p["logical_bytes"] for p in info["optional_providers"]))
+        if args.cmake_args:
+            result = cmake_arguments(info["optional_providers"], args.cmake_args, info["manifest_sha256"])
+            if args.json:
+                print(json.dumps(result, indent=2, ensure_ascii=False))
+            else:
+                print(shlex.join(result["args"]))
+            return
         if args.json:
             print(json.dumps(info, indent=2, ensure_ascii=False))
         else:
