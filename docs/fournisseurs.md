@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.22 | Dernière mise à jour : 2026-12-30 19:40 (Europe/Paris)
+> Version : 1.23 | Dernière mise à jour : 2026-12-30 19:43 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -357,12 +357,25 @@ n'est inventée et leurs empreintes restent dans les verrous consommateurs.
 | UDFRead 1.2.0 | 797c0cf (#373) | 24 | 240 424 |
 
 114 fichiers, 2 682 258 octets logiques ; six manifestes de cible
-inchangés, source historique conservée en attente du retrait qualifié.
+inchangés. Les sources historiques ont été conservées jusqu'à la
+qualification du retrait ci-dessous.
 [Le consommateur Kodi #1045](https://github.com/Nabouna32/Kodi-PS4/pull/1045)
 a vérifié le préfixe et les trois sondes Orbis, puis lié son ELF Debug sur
 SDK 368109b : 10 actions Ninja, aucune recompilation des bibliothèques
 précompilées. Les preuves exactes sont dans son guide workflow. Aucun
 accès au lecteur physique ni support CSS ajouté, aucun test console.
+
+Retrait réel #719 après fusion Kodi #1045 (main 8e51faba) et
+Kit #722 (main 6e894a0), le 30/12/2026, 19:43. Sous garde de volume
+et verrou workspace, état/ELF Debug exacts revérifiés sans recompilation,
+trois archives réellement liées depuis le préfixe consommateur, 1 284
+métadonnées vérifiées (graphe, préfixes, configurations fournisseurs
+et autres dépôts concernés). Aucun ancien chemin opérationnel ; les
+seules trois copies D/R versionnées du tableau ont été retirées,
+114 fichiers identiques à active, 2 682 258 octets logiques.
+Les six manifestes historiques ont ensuite été relus et intégralement
+vérifiés via les chemins actifs, sans réécriture des verrous. Les autres
+versions, le SDK et les candidats PKG restent intacts.
 
 ### 🧾 Relire une attestation historique après migration (#721)
 
