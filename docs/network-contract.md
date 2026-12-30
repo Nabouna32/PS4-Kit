@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.33 | Dernière mise à jour : 2026-12-30 00:26 (Europe/Paris)
+> Version : 1.34 | Dernière mise à jour : 2026-12-30 05:50 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -11,7 +11,7 @@ Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion
 
 ## 🔗 Snapshot IPv4 NetCtl (#611)
 
-L’[interface générique](../runtime/ps4-kit/network_info.h) lit une configuration IPv4 active, non une liste exhaustive. L’appelant reste propriétaire de NetCtl. Adresse et masque contigu sont obligatoires, diffusion calculée uniquement pour les préfixes <31 ; adresse MAC facultative validée (jamais journalisée). Les retours natifs restent distincts de la validation, sortie intacte sur erreur obligatoire. Aucun flag multicast inventé. Tests hôte C/C++ ASan/UBSan et liens Orbis D/R avec SDK d0dc74a réussis ; le helper est présent dans l'export stable décrit dans le [guide SDK](sdk-llvm22.md#-promotion-vers-le-sdk-unique), contrôlé par le check complet. La liaison Kodi Debug a réussi ; son utilisation pour SSDP et les informations système reste à intégrer et à retester.
+L’[interface générique](../runtime/ps4-kit/network_info.h) lit une configuration IPv4 active, non une liste exhaustive. L’appelant reste propriétaire de NetCtl. Adresse et masque contigu sont obligatoires, diffusion calculée uniquement pour les préfixes <31 ; adresse MAC facultative validée (jamais journalisée). Les retours natifs restent distincts de la validation, sortie intacte sur erreur obligatoire. Aucun flag multicast inventé. Tests hôte C/C++ ASan/UBSan et liens Orbis D/R avec SDK d0dc74a réussis ; le helper est présent dans l'export stable décrit dans le [guide SDK](sdk-llvm22.md#-promotion-vers-le-sdk-unique), contrôlé par le check complet. Le consommateur Kodi a adopté l’export 1813019 ([#944](https://github.com/Nabouna32/Kodi-PS4/pull/944)) et intégré l’adaptation SSDP ([#945](https://github.com/Nabouna32/Kodi-PS4/pull/945)). La découverte UPnP réelle n’est pas encore qualifiée. Dans le candidat privé 01.03 de [Kodi #951](https://github.com/Nabouna32/Kodi-PS4/pull/951), la MAC a été affichée en console ; aucun identifiant divulgué.
 
 ## 🧪 Hôte
 `python3 -B toolchain/test-network-contract.py` utilise Python 3 et OpenSSL 3 (essai local 3.14 et 3.5.5). Écoutes limitées au loopback. Adresses numériques via getaddrinfo sans requête DNS. Connexion IPv6 puis fermeture, HTTP et TLS en IPv4. Certificats temporaires, refus du mauvais nom, de la confiance absente et de l’expiration. Le client annule une requête bloquée et borne les délais.
