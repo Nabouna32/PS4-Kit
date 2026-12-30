@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.34 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
+> Version : 1.35 | Dernière mise à jour : 2026-12-30 05:50 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
@@ -8,7 +8,7 @@ Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique
 
 ## 📊 État actuel du Kit
 
-**Préversion en sources, SDK binaire non publié.** L’export actif consommé par Kodi est **d0dc74a** (LLVM, Clang et libc++ 23.1.8 / OpenOrbis 0.5.4, zlib 1.4, 2938 fichiers et 19 archives Mesa). La version exacte, les manifestes, la qualification et la procédure de promotion sont maintenus dans le [guide SDK](sdk-llvm22.md#-llvm-2318-qualifié-et-consommé). Les mêmes ABI et contraintes `wchar_t` de 16 bits s’appliquent en Debug et Release. Les fournisseurs facultatifs restent distincts du sysroot et leurs qualifications ne sont pas automatiquement transférées à un autre export. Aucun résultat matériel n’est déduit d’un test PC.
+**Préversion en sources, SDK binaire non publié.** L’export actif consommé par Kodi est **1813019** (LLVM, Clang et libc++ 23.1.8 / OpenOrbis 0.5.4, zlib 1.4, 2940 fichiers). La version exacte, les manifestes, la qualification et la procédure de promotion sont maintenus dans le [guide SDK](sdk-llvm22.md#-export-réellement-consommé). Les mêmes ABI et contraintes `wchar_t` de 16 bits s’appliquent en Debug et Release. Les fournisseurs facultatifs restent distincts du sysroot et leurs qualifications ne sont pas automatiquement transférées à un autre export. Aucun résultat matériel n’est déduit d’un test PC.
 
 | Domaine | Disponible et qualifié hors console | Limites et guides |
 |---|---|---|
@@ -21,11 +21,11 @@ Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique
 | Réseau | TLS OpenSSL/GnuTLS, libmicrohttpd HTTPS, HTTP/2, SMB2/3, curl moderne, RTMP/RTMPS, libssh client, MariaDB Connector/C | [Contrats réseau](network-contract.md) ; SQL/TLS hôte isolé, libssh liaison/PKI sans transfert réel, aucun service par défaut ; NFS reste non promu. |
 | Données et compression | SQLite VFS, XML/XSLT, JSON/plist, DOM XML, formats structurés, archives, compression zlib/XZ/BZip2/Brotli/Zstd/LZ4/LZO/libdeflate | [Fournisseurs](fournisseurs.md) ; formats et dépendances par profil, fermeture vérifiée, versions exactes dans les guides. |
 | Bibliothèques C++ | fmt/spdlog, bibliothèques de chaînes/Unicode, PCRE2, FlatBuffers, GLM 1.0.3 (en-têtes) et CrossGUID (UUID v4) | [Fournisseurs](fournisseurs.md), [GLM](integration.md#-glm-103-en-c17-et-c20), [CrossGUID](fournisseurs.md#-crossguid-statique-023--uuid-v4) ; JIT et sinks réseau non qualifiés désactivés, génération de schémas avec outil correspondant. |
-| Python | CPython 3.14.11 statique (nouveau paquet c9cef58, chemins PyConfig explicites et uname), libffi pour les appels, bibliothèque standard et dépendances, ZIP cinq formats | [Fournisseurs](fournisseurs.md), [CPython](fournisseurs.md#-cpython-statique-31411-338) ; extensions natives dynamiques et closures non exposées, contrat runtime [#357](https://github.com/Nabouna32/PS4-Kit/issues/357) bloque encore la promotion du runtime consommateur. |
+| Python | CPython 3.14.11 statique (nouveau paquet c9cef58, chemins PyConfig explicites et uname), libffi pour les appels, bibliothèque standard et dépendances, ZIP cinq formats | [Fournisseurs](fournisseurs.md), [CPython](fournisseurs.md#-cpython-statique-31411-338) ; extensions natives dynamiques et closures non exposées, le contrat runtime [#357](https://github.com/Nabouna32/PS4-Kit/issues/357) a été qualifié côté logiciel et Kodi a adopté CPython 3.14.11 ([#916](https://github.com/Nabouna32/Kodi-PS4/pull/916)) ; limites des extensions natives et validation réelle distinctes. |
 
 **Comment lire cet état :** « qualifié hors console » indique les preuves hôtes et/ou liaisons Orbis D/R documentées pour chaque fournisseur ; ce n'est pas une garantie de fonctionnement sur PS4. Les [changements](../CHANGELOG.md) et les guides spécialisés donnent les versions et recettes exactes, la [grille permanente](a-tester.md) conserve les essais matériels à réaliser et leurs résultats. Ne pas dupliquer ces inventaires dans les descriptions générales.
 
-**Priorités ouvertes :** [contrat descripteurs/socket Python](https://github.com/Nabouna32/PS4-Kit/issues/357), [limites SMB/NFS](https://github.com/Nabouna32/PS4-Kit/issues/301), [compléter les capacités optiques](https://github.com/Nabouna32/PS4-Kit/issues/368), [interfaces protégées officiellement accessibles](https://github.com/Nabouna32/PS4-Kit/issues/335), [couverture OpenOrbis](https://github.com/Nabouna32/PS4-Kit/issues/282) et [préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149). La [future mise à niveau LLVM](https://github.com/Nabouna32/PS4-Kit/issues/294) reste une évaluation, pas une substitution du socle actuel. Aucune utilisation de LibJbc : [mécanisme optionnel retiré des nouveaux exports](https://github.com/Nabouna32/PS4-Kit/pull/400). Aucun contournement de protection.
+**Priorités ouvertes :** [limites SMB/NFS](https://github.com/Nabouna32/PS4-Kit/issues/301), [compléter les capacités optiques](https://github.com/Nabouna32/PS4-Kit/issues/368), [interfaces protégées officiellement accessibles](https://github.com/Nabouna32/PS4-Kit/issues/335), [couverture OpenOrbis](https://github.com/Nabouna32/PS4-Kit/issues/282) et [préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149). La [migration LLVM 23.1.8](https://github.com/Nabouna32/PS4-Kit/issues/294) est terminée ; maintenir le contrôle des évolutions sans reconstruire les versions historiques. Aucune utilisation de LibJbc : [mécanisme optionnel retiré des nouveaux exports](https://github.com/Nabouna32/PS4-Kit/pull/400). Aucun contournement de protection.
 
 Mettre à jour cette vue lorsque l'état d'un domaine change ; conserver les résultats, paramètres et versions détaillés dans le guide canonique concerné.
 
@@ -37,7 +37,7 @@ Mettre à jour cette vue lorsque l'état d'un domaine change ; conserver les ré
 | Examiner les volumes en lecture seule | [Guide applicatif](volumes.md) |
 | Mesurer les files audio | [Guide applicatif](audio.md) |
 | Gérer suspension et reprise | [Guide applicatif](lifecycle.md) |
-| Gérer les entrées | [Clavier, souris et Bluetooth](entrees-orbis.md) |
+| Gérer les entrées | [Entrées et manettes](entrees-orbis.md) |
 | Intégrer le SDK à une application | [CMake et OpenOrbis](integration.md) |
 | Choisir les fournisseurs facultatifs | [Catalogue par domaine](fournisseurs.md) |
 | Compiler avec PS4 Kit | [Premier exécutable](profil-llvm22.md) · [Construire un export](sdk-llvm22.md) |

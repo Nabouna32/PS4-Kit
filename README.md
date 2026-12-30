@@ -1,6 +1,6 @@
 # 🧰 PS4 Kit
 
-> Version : 1.18 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
+> Version : 1.19 | Dernière mise à jour : 2026-12-30 05:50 (Europe/Paris)
 
 SDK communautaire pour développer des applications C et C++ sur PlayStation 4 avec [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
 
@@ -59,7 +59,7 @@ Dans le code, utiliser `PS4_KIT_TRACE("message")` et `PS4_KIT_DEBUG_ONLY(mesurer
 
 Pour décoder de la vidéo AVC, voir [Videodec2 et la copie NV12](docs/videodec2.md).
 
-Le SDK utilise le LLVM verrouillé (23.1.8 pour le nouvel export candidat). Choisis ensuite les fonctions graphiques nécessaires.
+Le SDK actif utilise LLVM 23.1.8. Voir [l’identité de l’export consommé](docs/sdk-llvm22.md#-export-réellement-consommé) pour distinguer l’export qualifié et les évolutions du dépôt. Choisis ensuite les fonctions graphiques nécessaires.
 
 [Premier exécutable](docs/profil-llvm22.md) · [Produire un SDK et migrer](docs/sdk-llvm22.md) · [Intégrer un port](docs/integration.md)
 

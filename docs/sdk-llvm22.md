@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.94 | Dernière mise à jour : 2026-12-30 00:30 (Europe/Paris)
+> Version : 1.95 | Dernière mise à jour : 2026-12-30 05:51 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -14,6 +14,10 @@ Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant
 - Le runtime candidat libc++, libc++abi et libunwind compile avec le wchar_t 16 bits. 82 objets ELF Orbis vérifiés, liaison C++ (chrono, exceptions, TLS, filesystem) réussie, unwind hôte validé, aucun autolink librt. Les identités exactes sont dans le [verrou de qualification](../toolchain/orbis-clock-runtime.lock.json), pas dans une copie de l'ancien résultat LLVM 22.
 - Le nouveau Kit exporte la version LLVM depuis son verrou ; CMake et le pilote SDK la vérifient. Kodi conserve la norme C++20 de son upstream ; C++23/26 sont des modes distincts du compilateur et ne doivent pas être imposés au produit.
 - Mesa native 26.0.8 qualifiée (44 scénarios hôte), zlib 1.4 reconstruite et export candidat vérifié (2938 fichiers, 19 archives Mesa, 121 Mio). Les contrôles ABI C/C++ et de sélection du compilateur passent. Kodi #912 a qualifié le consommateur Debug et son stage non installable. Le compilateur hôte LLVM 22 obsolète a été retiré du poste ; la bibliothèque système libllvm22 reste installée pour Mesa. Aucun test console ni publication à ce stade.
+
+### 📌 Export réellement consommé
+
+Contrôle du 30/12/2026 : le manifeste de l'export actif et le [verrou du consommateur Kodi](https://github.com/Nabouna32/Kodi-PS4/blob/b3d89ee08b48ec9c9832477743afcadbf1cd5799/toolchain/ps4-kit-orbis.lock.json) concordent sur Kit `18130193b2b641c16a3c2c5dcf303baec36ae74d`, LLVM 23.1.8 et SHA-256 du manifeste `a4a758181037cbda4879d33ed1b176eed3801970b466e4ee7390fd145492e3ad` (2940 fichiers). Le lot NetCtl #612 ajoute deux interfaces par rapport au candidat LLVM de référence ; [Kodi #944](https://github.com/Nabouna32/Kodi-PS4/pull/944) a adopté son identité exacte et qualifié sa liaison Debug. Le `main` du Kit peut contenir des changements ultérieurs non exportés : ne pas confondre son SHA, un export actif attesté et un résultat matériel.
 
 ## 🔁 Promotion vers le SDK unique
 
