@@ -202,7 +202,10 @@ sans reconstruction, utiliser scripts/promote-provider-layout.py avec
 --incoming MANIFEST=SHA256 par profil. Sans --apply, le plan vérifie
 l'inventaire complet de la source, son volume et l'absence de candidat
 ou d'actif. Avec --apply, le garde disque, main fusionné propre et
-l'ascendance du commit de fabrication sont requis. Une copie transitoire
+l'ascendance du commit de fabrication sont requis. Une fabrication sur
+une branche fusionnée en squash est acceptée avec --merged-pr NUMÉRO
+uniquement si le commit source est ancêtre de la tête de cette PR
+fusionnée vers main et que le commit de fusion est ancêtre de main. Une copie transitoire
 de tous les fichiers attestés, avec leurs dates, est vérifiée puis
 promue via le mécanisme standard. Aucun marqueur ni manifeste n'est
 réécrit ; la source historique reste intacte pour les consommateurs
@@ -214,8 +217,8 @@ validation du consommateur réel et actualisation de ses références, le
 retrait historique doit suivre une décision attestée séparée.
 
 Plans vérifiés : microhttpd 1.0.11, fabrication 206ebe3,
-Debug/Release, 16 fichiers, 3 131 868 octets ; pugixml 1.16, fa9357a,
-Host/Debug/Release, 42 fichiers, 2 003 481 octets ; fermeture TLS,
+Debug/Release, 16 fichiers, 3 131 868 octets (PR #340) ; pugixml 1.16,
+fa9357a, Host/Debug/Release, 42 fichiers, 2 003 481 octets (PR #429) ; fermeture TLS,
 da67dc9, Debug/Release, 334 fichiers, 93 182 526 octets, cinq notes
 historiques explicitement conservées à la source. L'identité de fermeture
 TLS/MHD et la preuve de compatibilité LLVM du consommateur restent

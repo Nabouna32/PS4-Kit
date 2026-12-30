@@ -31,6 +31,18 @@ class ProviderPromotionTests(unittest.TestCase):
         manifest.write_text(hashlib.sha256(data).hexdigest() + "  ./lib/libtest.a\n")
         return {manifest.relative_to(root).as_posix(): M["digest"](manifest)}
 
+    def test_squash_record_preserves_old_build_identity(self):
+        revision, head, accepted = "a"*40, "b"*40, "c"*40
+        record = {"state": "MERGED", "baseRefName": "main",
+                  "headRefOid": head, "mergeCommit": {"oid": accepted}}
+        edges = {(revision, head), (accepted, "HEAD")}
+        L["verify_squash_record"](record, revision, lambda a,b: (a,b) in edges)
+        for altered in (dict(record, state="OPEN"), dict(record, baseRefName="test"),
+                        dict(record, headRefOid="d"*40),
+                        dict(record, mergeCommit={"oid": "d"*40})):
+            with self.assertRaises(ValueError):
+                L["verify_squash_record"](altered, revision, lambda a,b: (a,b) in edges)
+
     def test_exact_legacy_layout_preserves_source_and_timestamps(self):
         revision = "a"*40
         source = self.family / revision
