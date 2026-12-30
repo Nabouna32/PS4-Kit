@@ -1,6 +1,6 @@
 # 🎮 Manettes, clavier, souris et Bluetooth sur Orbis
 
-> Version : 1.6 | Dernière mise à jour : 2026-12-30 08:13 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2026-12-30 13:42 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -81,11 +81,17 @@ static ps4kit::ime::Dialog dialog;
 auto result = dialog.show(user, u"Café", u"Texte", pump, commit);
 ```
 
-🟢 [Sonde IME 01.02](a-tester.md#-ime-619) : édition accentuée et annulation confirmées sur PS4 par Benjamin ; revue #620, huit résultats hôtes sous ASan/UBSan et liens Orbis D/R du composant. 🟢 Le consommateur CMake `samples/ime-edit` utilise la cible exportée ; liens Debug/Release contrôlés avec le metadata candidat et le SDK 1813019, quatre bibliothèques nécessaires présentes. ⚪ En-tête et cible fusionnés mais pas encore dans l’export actif 1813019 ; le sample requiert le prochain SDK (pas de répertoire source temporaire permanent). Les parcours Kodi autres que le test utilisateur attribué à 01.06, notamment météo et masquage natif, restent à qualifier. Ne pas publier de texte saisi.
+🟢 [Sonde IME 01.02](a-tester.md#-ime-619) : édition accentuée et annulation confirmées sur PS4 par Benjamin ; revue #620, huit résultats hôtes sous ASan/UBSan et liens Orbis D/R du composant. 🟢 Le consommateur CMake `samples/ime-edit` utilise la cible exportée ; liens Debug/Release contrôlés avec le metadata candidat et le SDK 1813019, quatre bibliothèques nécessaires présentes. 🟢 En-tête et cible disponibles dans le SDK actif 958be85, consommés par Kodi. Les parcours Kodi autres que le test utilisateur attribué à 01.06, notamment météo et masquage natif, restent à qualifier. Ne pas publier de texte saisi.
 
 ## 🖱️ Cible souris candidate · #649
 
-Le prochain export expose `<ps4-kit/mouse.h>` et `PS4Kit::Mouse`, qui centralise `SceMouse`, `SceSysmodule`, `SceUserService`. Le sample [mouse-check](../samples/mouse-check/README.md) la consomme sans chemin vers les sources du Kit. L’absence de la cible dans l’export 1813019 reste explicite. Les signatures et la fermeture restent à vérifier en réel avant l’intégration Kodi.
+L’export actif 958be85 expose `<ps4-kit/mouse.h>` et `PS4Kit::Mouse`, qui centralise `SceMouse`, `SceSysmodule`, `SceUserService`. Le sample [mouse-check](../samples/mouse-check/README.md) la consomme sans chemin vers les sources du Kit. L’ancienne référence 1813019 ne contenait pas cette cible. Les signatures et la fermeture restent à vérifier en réel avant l’intégration Kodi.
+
+### Transitions génériques de souris · #663
+
+`Ps4KitMouseSnapshot` conserve un état par périphérique/contexte et `ps4_kit_mouse_update` produit fronts pressé/relâché, deltas signés des deux axes et molettes, connexion/déconnexion. Le numéro de séquence strictement croissant est attribué par le consommateur ; le champ natif timestamp n’est pas interprété. Un relevé vide ou une erreur de lecture ne provoque aucune déconnexion implicite. Les valeurs d’un relevé déconnecté sont ignorées et les boutons sont relâchés une seule fois ; un relevé invalide ou dupliqué laisse état et résultat inchangés. Aucun mapping des boutons ou déplacement écran imposé. La sonde existante compte les fronts observés sans ajouter de contrôle HID/radio.
+
+Ce contrat est testé sur hôte indépendamment du comportement réel de la souris. L’ABI native reste candidate et aucun fonctionnement matériel ni intégration Kodi n’est revendiqué. Tests à mener avec la sonde #213, puis consommation Kodi après qualification.
 
 ## 🧪 Essai à autoriser dans #213
 
