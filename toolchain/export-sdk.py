@@ -27,8 +27,41 @@ inventory, verify = verifier.inventory, verifier.verify
 wchar_spec = importlib.util.spec_from_file_location("wchar_limits", HERE / "wchar-limits.py")
 wchar_limits = importlib.util.module_from_spec(wchar_spec)
 wchar_spec.loader.exec_module(wchar_limits)
-REQUIRED_STUBS = ("libSceUsbStorage.so", "libSceUsbStorageAux.so", "libSceKeyboard.so", "libSceVideodec2.so", "libSceNet.so", "libSceNetCtl.so", "libSceAudioOut.so", "libScePad.so",
+REQUIRED_STUBS = ("libSceUsbStorage.so", "libSceUsbStorageAux.so", "libSceKeyboard.so", "libSceMouse.so", "libSceVideodec2.so", "libSceNet.so", "libSceNetCtl.so", "libSceAudioOut.so", "libScePad.so",
          "libSceUserService.so", "libSceSysmodule.so", "libSceGnmDriver.so", "libSceVideoOut.so")
+
+
+# Classer chaque en-tête du répertoire runtime avant un export : ne pas
+# oublier un nouveau contrat et ne pas livrer implicitement un détail privé.
+PUBLIC_RUNTIME_HEADERS = frozenset((
+    "audio.h", "avc_session.hpp", "capabilities.h", "diagnostics.h", "fd.h",
+    "firmware.h", "ime.hpp", "keyboard.h", "lifecycle.h", "mdns.h", "memory.h",
+    "mixer.h", "mouse.h", "network_info.h", "pad.h", "pcm.h", "pixels.h",
+    "socket.h", "videodec2.h", "volumes.h",
+))
+# Export distinct du fournisseur CPython, avec son propre manifeste.
+PRIVATE_PROVIDER_HEADERS = frozenset(("cpython-fd-policy.h",))
+
+
+def copy_runtime_headers(source, output):
+    require(source.is_dir() and not source.is_symlink(), "Invalid runtime header directory")
+    entries = {p.name: p for p in source.iterdir()}
+    expected = PUBLIC_RUNTIME_HEADERS | PRIVATE_PROVIDER_HEADERS
+    require(not PUBLIC_RUNTIME_HEADERS & PRIVATE_PROVIDER_HEADERS, "Overlapping header classes")
+    require(set(entries) == expected,
+            f"Unclassified/missing runtime headers: extra={sorted(set(entries)-expected)} "
+            f"missing={sorted(expected-set(entries))}")
+    require(all(p.is_file() and not p.is_symlink() for p in entries.values()),
+            "Invalid runtime header input")
+    include = output / "include"
+    target = include / "ps4-kit"
+    require(not output.is_symlink() and not include.is_symlink() and not target.is_symlink(),
+            "Redirected public header directory")
+    for name in PUBLIC_RUNTIME_HEADERS:
+        dest = target / name
+        require(not dest.exists() and not dest.is_symlink(), f"Duplicate export path: {dest}")
+    for name in sorted(PUBLIC_RUNTIME_HEADERS):
+        copy_file(entries[name], target / name)
 
 
 def write_link_script(source, target):
@@ -344,6 +377,12 @@ def metadata(output, archives):
               '    INTERFACE_INCLUDE_DIRECTORIES "@{_ps4kit_root}/include"',
               '    INTERFACE_LINK_LIBRARIES "-lSceKeyboard;-lSceSysmodule;-lSceUserService")',
               "endif()",
+              "if(NOT TARGET PS4Kit::Mouse)",
+              "  add_library(PS4Kit::Mouse INTERFACE IMPORTED)",
+              '  set_target_properties(PS4Kit::Mouse PROPERTIES',
+              '    INTERFACE_INCLUDE_DIRECTORIES "@{_ps4kit_root}/include"',
+              '    INTERFACE_LINK_LIBRARIES "-lSceMouse;-lSceSysmodule;-lSceUserService")',
+              "endif()",
               "if(NOT TARGET PS4Kit::Ime)",
               "  add_library(PS4Kit::Ime INTERFACE IMPORTED)",
               '  set_target_properties(PS4Kit::Ime PROPERTIES',
@@ -463,25 +502,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
                  "ps4_fileat.cpp", "ps4_statvfs.cpp", "ps4_stdio.cpp", "ps4_kstate.c",
                  "ps4_string.c", "ps4_bsd.c", "ps4_netfs.cpp"):
         copy_file(KIT / "runtime" / name, output / "runtime" / name)
-    copy_file(KIT / "runtime/ps4-kit/lifecycle.h", output / "include/ps4-kit/lifecycle.h")
-    copy_file(KIT / "runtime/ps4-kit/audio.h", output / "include/ps4-kit/audio.h")
-    copy_file(KIT / "runtime/ps4-kit/mixer.h", output / "include/ps4-kit/mixer.h")
-    copy_file(KIT / "runtime/ps4-kit/pixels.h", output / "include/ps4-kit/pixels.h")
-    copy_file(KIT / "runtime/ps4-kit/pcm.h", output / "include/ps4-kit/pcm.h")
-    copy_file(KIT / "runtime/ps4-kit/volumes.h", output / "include/ps4-kit/volumes.h")
-    copy_file(KIT / "runtime/ps4-kit/fd.h", output / "include/ps4-kit/fd.h")
-    copy_file(KIT / "runtime/ps4-kit/socket.h", output / "include/ps4-kit/socket.h")
-    copy_file(KIT / "runtime/ps4-kit/network_info.h", output / "include/ps4-kit/network_info.h")
-    copy_file(KIT / "runtime/ps4-kit/firmware.h", output / "include/ps4-kit/firmware.h")
-    copy_file(KIT / "runtime/ps4-kit/memory.h", output / "include/ps4-kit/memory.h")
-    copy_file(KIT / "runtime/ps4-kit/keyboard.h", output / "include/ps4-kit/keyboard.h")
-    copy_file(KIT / "runtime/ps4-kit/pad.h", output / "include/ps4-kit/pad.h")
-    copy_file(KIT / "runtime/ps4-kit/mdns.h", output / "include/ps4-kit/mdns.h")
-    copy_file(KIT / "runtime/ps4-kit/capabilities.h", output / verifier.CAPABILITY_HEADER)
-    copy_file(KIT / "runtime/ps4-kit/videodec2.h", output / "include/ps4-kit/videodec2.h")
-    copy_file(KIT / "runtime/ps4-kit/avc_session.hpp", output / "include/ps4-kit/avc_session.hpp")
-    copy_file(KIT / "runtime/ps4-kit/ime.hpp", output / "include/ps4-kit/ime.hpp")
-    copy_file(KIT / "runtime/ps4-kit/diagnostics.h", output / "include/ps4-kit/diagnostics.h")
+    copy_runtime_headers(KIT / "runtime/ps4-kit", output)
     copy_file(KIT / "toolchain/orbis-sdk-toolchain.cmake", output / "cmake/ps4-kit.cmake")
     copy_file(KIT / "toolchain/orbis-sdk-pkg-config", output / "bin/ps4-kit-pkg-config")
     (output / "bin/ps4-kit-pkg-config").chmod(0o755)

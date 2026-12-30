@@ -1,8 +1,10 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.117 | Dernière mise à jour : 2026-12-30 08:09 (Europe/Paris)
+> Version : 1.118 | Dernière mise à jour : 2026-12-30 08:13 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
+
+- [Inventaire public #649](docs/sdk-llvm22.md#-inventaire-des-en-têtes-publics--649) : 20 en-têtes et un détail fournisseur privé classés, cible CMake `PS4Kit::Mouse` candidate et contrôle de non-oubli.
 
 - [Garde stdio #647](docs/lifecycle.md#-verrou-partagé-stdio--647) : erreurs pthread traitées, aucun appel partagé sans verrou, errno et profondeur préservés ; 11 tests hôte et objets D/R.
 

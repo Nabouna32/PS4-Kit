@@ -9,6 +9,7 @@ cp "$(dirname "$0")/test-videodec2.c" "$tmp/video.c"
 cp "$source_dir/test-keyboard.c" "$tmp/keyboard.c"
 cp "$source_dir/test-volumes.c" "$tmp/volumes.c"
 cp "$source_dir/../samples/ime-edit/main.cpp" "$tmp/ime.cpp"
+cp "$source_dir/../samples/mouse-check/main.c" "$tmp/mouse.c"
 cd "$tmp"
 cp volumes.c volumes.cpp
 cp keyboard.c keyboard.cpp
@@ -40,6 +41,8 @@ foreach(ext c cpp)
 endforeach()
 add_executable(ime ime.cpp)
 target_link_libraries(ime PRIVATE PS4Kit::Ime)
+add_executable(mouse mouse.c)
+target_link_libraries(mouse PRIVATE PS4Kit::Mouse)
 get_target_property(volume_lib PS4Kit::Volumes INTERFACE_LINK_LIBRARIES)
 file(WRITE "${CMAKE_BINARY_DIR}/volume_lib" "${volume_lib}")
 get_target_property(libs PS4Kit::Graphics INTERFACE_LINK_LIBRARIES)
@@ -95,6 +98,13 @@ for mode in debug release; do
     done
     nm -u "$mode/ime" | grep -w sceImeDialogInit
     nm -u "$mode/ime" | grep -w sceImeDialogTerm
+    for lib in SceMouse SceSysmodule SceUserService; do
+        readelf -dW "$mode/mouse" | grep -F "[lib${lib}.so]"
+    done
+    for symbol in sceMouseInit sceMouseOpen sceMouseRead sceMouseClose; do
+        nm -u "$mode/mouse" | grep -w "$symbol"
+    done
+    if readelf -dW "$mode/c" | grep -F '[libSceMouse.so]'; then exit 1; fi
     for ext in c cpp; do
         test "$(nm -u "$mode/keyboard_$ext" | grep -c sceKeyboard)" = 5
         nm -u "$mode/volumes_$ext" | grep -w _fstatfs
