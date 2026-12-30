@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import tempfile
+import tarfile
 import zipfile
 
 GLM_LOCK = Path(__file__).with_name("glm.lock.json")
@@ -14,6 +15,8 @@ GLM_URL = json.loads(GLM_LOCK.read_text())["url"]
 
 TOML_LOCK = Path(__file__).with_name("tomlplusplus.lock.json")
 TOML_URL = json.loads(TOML_LOCK.read_text())["url"]
+EARCUT_LOCK = Path(__file__).with_name("earcut.lock.json")
+EARCUT_URL = json.loads(EARCUT_LOCK.read_text())["url"]
 
 
 def header_metadata(files, lock, name, display, target, description, lock_path, cxx=None):
@@ -79,6 +82,32 @@ def tomlplusplus(archive):
        "TOML parser and serializer headers", TOML_LOCK, cxx="cxx_std_17")
 
 
+def earcut(archive):
+    lock = json.loads(EARCUT_LOCK.read_text())
+    archive = archive.absolute()
+    if not archive.is_file() or archive.is_symlink() or archive.resolve() != archive:
+        raise ValueError("Archive Earcut explicite non redirigée requise")
+    with archive.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != lock["sha256"]:
+            raise ValueError(f"Empreinte incorrecte, archive attendue {EARCUT_URL}")
+        stream.seek(0)
+        files = {}
+        with tarfile.open(fileobj=stream, mode="r:gz") as source:
+            for name, dest in (("include/mapbox/earcut.hpp", Path("include/mapbox/earcut.hpp")),
+                               ("LICENSE", Path("licenses/earcut/LICENSE"))):
+                member = source.getmember("earcut.hpp-" + lock["commit"] + "/" + name)
+                record = lock["files"][name]
+                if not member.isfile() or not 0 < member.size <= 1024*1024:
+                    raise ValueError("Fichier Earcut non régulier ou hors budget")
+                data = source.extractfile(member).read()
+                if (hashlib.sha256(data).hexdigest() != record["sha256"]
+                        or hashlib.sha1(f"blob {len(data)}\0".encode()+data).hexdigest() != record["blob"]):
+                    raise ValueError("Blob Earcut différent")
+                files[dest] = data
+    return header_metadata(files, lock, "earcut", "Earcut", "earcut::earcut",
+                           "Polygon triangulation headers", EARCUT_LOCK, cxx="cxx_std_17")
+
+
 def glm(archive):
     lock = json.loads(GLM_LOCK.read_text())
     with archive.open("rb") as stream:
@@ -124,13 +153,13 @@ def install(files, destination):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__, epilog=GLM_URL + "\n" + TOML_URL)
-    parser.add_argument("component", choices=["glm", "tomlplusplus"])
+    parser = argparse.ArgumentParser(description=__doc__, epilog=GLM_URL + "\n" + TOML_URL + "\n" + EARCUT_URL)
+    parser.add_argument("component", choices=["glm", "tomlplusplus", "earcut"])
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     try:
-        factory = {"glm": glm, "tomlplusplus": tomlplusplus}[args.component]
+        factory = {"glm": glm, "tomlplusplus": tomlplusplus, "earcut": earcut}[args.component]
         print(install(factory(args.archive), args.output.absolute()), args.output)
-    except (OSError, ValueError, zipfile.BadZipFile) as error:
+    except (OSError, ValueError, KeyError, tarfile.TarError, zipfile.BadZipFile) as error:
         parser.error(str(error))

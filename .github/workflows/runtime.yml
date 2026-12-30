@@ -67,6 +67,8 @@ jobs:
         run: python3 -B toolchain/test-port-source.py
       - name: Vérifier le contrat du paquet commun toml++
         run: python3 -B toolchain/test-port-tomlplusplus.py
+      - name: Vérifier les métadonnées Earcut
+        run: python3 -B toolchain/test-port-earcut.py
       - name: Vérifier le contrat de paquet GLM
         run: python3 -B toolchain/test-port-glm-metadata.py
       - name: Vérifier les en-têtes libc ajoutés par l’export
