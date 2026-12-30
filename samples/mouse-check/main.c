@@ -51,7 +51,9 @@ int main(void)
     trace("open", handle >= 0 ? 0 : handle);
     if (handle < 0) return 1;
     Ps4KitMouseBatch summary = {0,0,0,0,0,0,0};
-    unsigned polls = 0, empty = 0;
+    unsigned polls = 0, empty = 0, presses = 0, releases = 0;
+    uint64_t sequence = 0;
+    Ps4KitMouseSnapshot snapshot = {0, 0, 0, 0};
     int failed = 0;
     for (; polls < POLLS; ++polls) {
         struct Envelope buffer;
@@ -67,6 +69,17 @@ int main(void)
             failed = 1;
             break;
         }
+        for (unsigned i = 0; i < batch.records; ++i) {
+            Ps4KitMouseChanges changes;
+            if (ps4_kit_mouse_update(&snapshot, &buffer.records[i], ++sequence, &changes) != 0) {
+                trace("transition-invalid", count);
+                failed = 1;
+                break;
+            }
+            if (changes.pressed) ++presses;
+            if (changes.released) ++releases;
+        }
+        if (failed) break;
         if (!batch.records) ++empty;
         summary.records += batch.records;
         summary.connected += batch.connected;
@@ -81,9 +94,9 @@ int main(void)
     trace("close", close_rc);
     char line[224];
     snprintf(line, sizeof(line),
-             "MOUSE213 report polls=%u empty=%u records=%u connected=%u disconnected=%u motion=%u wheel=%u tilt=%u buttons=%08x\n",
+             "MOUSE213 report polls=%u empty=%u records=%u connected=%u disconnected=%u motion=%u wheel=%u tilt=%u buttons=%08x presses=%u releases=%u\n",
              polls, empty, summary.records, summary.connected, summary.disconnected,
-             summary.movement, summary.wheel, summary.tilt, (unsigned)summary.buttons_seen);
+             summary.movement, summary.wheel, summary.tilt, (unsigned)summary.buttons_seen, presses, releases);
     sceKernelDebugOutText(0, line);
     trace("end", failed || close_rc != 0);
     return failed || close_rc != 0;
