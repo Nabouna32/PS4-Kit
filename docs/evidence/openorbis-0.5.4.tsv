@@ -2014,7 +2014,7 @@ identique	include/orbis/_types/sysmodule.h	include/orbis/_types/sysmodule.h
 identique	include/orbis/_types/user.h	include/orbis/_types/user.h
 identique	include/orbis/_types/video.h	include/orbis/_types/video.h
 identique	include/orbis/libc.h	include/orbis/libc.h
-identique	include/orbis/libkernel.h	include/orbis/libkernel.h
+différent	include/orbis/libkernel.h	include/orbis/libkernel.h
 identique	include/orbis/libmonocompiler.h	include/orbis/libmonocompiler.h
 identique	include/orbis/libmonocompilerbridge.h	include/orbis/libmonocompilerbridge.h
 identique	include/orbis/libmonovm.h	include/orbis/libmonovm.h

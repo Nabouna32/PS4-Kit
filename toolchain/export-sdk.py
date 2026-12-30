@@ -382,6 +382,11 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     wchar_limits.export_headers(output)
     export_ipv4_multicast(output)
     adapt_orbis_headers(output)
+    # Corriger les deux paramètres de sortie de capacité mémoire de la copie
+    # exportée ; source et résultat vérifiés, aucune modification de stub.
+    memory_abi = runpy.run_path(str(HERE / "orbis-memory-abi.py"))
+    libkernel = output / "include/orbis/libkernel.h"
+    libkernel.write_bytes(memory_abi["repair_memory_declarations"](libkernel.read_bytes()))
     # OpenOrbis 0.5.4 fournit ici des prototypes sans contrat de paramètres.
     legacy = output / "include/orbis/Videodec2.h"
     require(digest(legacy) == "d627b78353ddb07acc5736c18058aae5eb45e550ffea96946f296c8d5ce207a6",

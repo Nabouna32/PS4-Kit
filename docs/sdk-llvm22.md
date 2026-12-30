@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.95 | Dernière mise à jour : 2026-12-30 05:51 (Europe/Paris)
+> Version : 1.96 | Dernière mise à jour : 2026-12-30 06:45 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -322,7 +322,13 @@ de cache, ne prouve pas une compatibilité ABI et ne signe pas l’export.
 
 ## 🧩 En-têtes Orbis autonomes
 
-Depuis #209, la recette ajoute les inclusions standard manquantes de Net, Http, Ssl, Keyboard, CommonDialog, ImeDialog et MsgDialog dans le seul export. Le [registre OpenOrbis 0.5.4](../toolchain/orbis-includes.json) fixe les empreintes des fichiers avant adaptation. Une différence arrête la construction. Le SDK conserve les déclarations originales. Un ancien export doit être reconstruit.
+Depuis #209, la recette ajoute les inclusions standard manquantes de Net, Http, Ssl, Keyboard, CommonDialog, ImeDialog et MsgDialog dans le seul export. Le [registre OpenOrbis 0.5.4](../toolchain/orbis-includes.json) fixe les empreintes des fichiers avant adaptation. Une différence arrête la construction. Les déclarations restent originales sauf corrections ABI documentées et contrôlées. Un ancien export doit être reconstruit.
+
+### 🧠 Capacité mémoire libkernel
+
+Le lot [#632](https://github.com/Nabouna32/PS4-Kit/issues/632) corrige les pointeurs de sortie des deux relevés de capacité directe et flexible dans la copie exportée de `orbis/libkernel.h`, sans changer les stubs ni les APIs de droits. Il ajoute également l’inclusion standard `sched.h` nécessaire à l’autonomie de l’en-tête en C. Le [contrat de transformation](../toolchain/orbis-memory-abi.py) verrouille l’entrée OpenOrbis exacte et la sortie ; le runtime utilisait déjà ce contrat de pointeurs. Voir [OpenOrbis 0.5.4](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/v0.5.4/include/orbis/libkernel.h) et la [preuve indépendante de l’API de sortie](https://git.tankantswebhosting.com/Seth/OrbisDesk/src/commit/f9d3bae2e793a7dfeafc9d50653b6127ced4eb64/native/hw_overlay.c). Aucun code tiers repris.
+
+✅ Tests hôtes de transformation et refus (3 cas), échec de compilation attendu de l’ancien en-tête, quatre liaisons C/C++ Debug/Release avec le nouvel en-tête et LLVM 23.1.8, imports exacts. ⚪ Nouveau SDK non exporté : le SDK actif 1813019 contient encore l’en-tête original. Aucun résultat de mémoire réelle revendiqué ; aucune allocation ni mesure de la console par ce témoin. Kodi pourra supprimer ses déclarations locales à l’adoption de l’export.
 
 La compilation isolée ne démontre ni présence de bibliothèque ni droit d’accès. Les cas Usbd (libusb.h) et Font/FontFt (types manquants) restent suivis dans #216 et #225. Les autres en-têtes hérités hors sélection gardent les limites de [l’inventaire historique](capacites-orbis.md).
 
@@ -334,13 +340,13 @@ Les archives crypt, resolv, rt, util et xnet sont vides en amont. Elles permette
 
 ### 🔍 Inventaire de la distribution
 
-Le [tableau des 2 595 fichiers](evidence/openorbis-0.5.4.tsv) distingue les fichiers identiques, les chemins dont le contenu diffère et les composants hors export. Le tableau couvre le sens OpenOrbis vers PS4 Kit. Une différence de contenu ne prouve ni équivalence ni perte de fonction. Le Kit adapte notamment les interfaces réseau, vidéo et graphiques. Les 53 anciens fichiers C++, six objets de démarrage et libc++experimental restent exclus. Les 379 annexes stb comprennent les tests, données et documents amont.
+Le [tableau attendu pour le prochain export des 2 595 fichiers](evidence/openorbis-0.5.4.tsv) distingue les fichiers identiques, les chemins dont le contenu diffère et les composants hors export. Le tableau couvre le sens OpenOrbis vers PS4 Kit. Une différence de contenu ne prouve ni équivalence ni perte de fonction. Le Kit adapte notamment les interfaces réseau, vidéo et graphiques. Les 53 anciens fichiers C++, six objets de démarrage et libc++experimental restent exclus. Les 379 annexes stb comprennent les tests, données et documents amont.
 
 Les exclusions sont qualifiées par famille : samples/ contient les exemples, src/ les sources et modèles amont, bin/ les outils hôtes, extra/ les installateurs et modèles de projets, docs/ la documentation amont, scripts/ les outils de construction, tests/ les tests et build/ les recettes de distribution. Ils ne sont pas des interfaces de liaison à copier dans le SDK. Les fichiers racine de documentation et de distribution restent dans l’archive. Les annexes stb et les anciens éléments du runtime C++ sont classés séparément. Une nouvelle famille absente du manifeste et non qualifiée provoque une erreur, notamment une bibliothèque manquante sous lib/ ; elle doit être examinée avant modification de l’inventaire.
 
 Chaque export compare les chemins et les états à ce tableau avant de produire le manifeste. Une suppression, un ajout amont ou un changement de catégorie interrompt la production. Une évolution volontaire exige une revue du tableau dans la même PR. Le contrôle ne mesure pas les fonctions disponibles sur console et ne détecte pas à lui seul un changement entre deux adaptations déjà classées différentes.
 
-Après vérification de l’export, reproduire le tableau et vérifier les écarts avec les commandes suivantes.
+Après vérification d’un export produit par la recette actuelle, reproduire le tableau et vérifier les écarts avec les commandes suivantes. Le SDK actif 1813019 précède #632 : son `libkernel.h` est encore identique à l’amont, différence attendue par rapport au nouveau tableau.
 
 ```bash
 ./ps4-kit verify --output "$SDK"
