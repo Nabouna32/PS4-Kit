@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-30 00:31 (Europe/Paris)
+> Version : 1.8 | Dernière mise à jour : 2026-12-30 11:48 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -45,7 +45,11 @@ python3 -B scripts/promote-provider.py --family "$FAMILY" \
 Le plan est en lecture seule. Ajouter `--apply` seulement après
 qualification du candidat et contrôle des consommateurs : le script
 vérifie main, la totalité des inventaires et la garde disque, puis
-échange en une opération atomique, sans recopier les archives. Le
+conserve les dates des archives/en-têtes identiques et actualise celles
+des entrées nouvelles ou changées via le [helper commun](../scripts/promotion-times.py),
+puis échange en une opération atomique, sans recopier les archives.
+Les compteurs de dates préservées/actualisées sont retournés par le script ;
+la décision de réutiliser un objet reste au consommateur. Le
 premier export utilise `--current absent`. Le rollback s'effectue
 avec les deux ensembles d'empreintes inversés ; aucun profil ou
 sous-paquet ne peut disparaître implicitement. Une erreur laisse

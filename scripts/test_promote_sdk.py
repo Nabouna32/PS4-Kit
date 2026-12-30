@@ -1,6 +1,8 @@
 """Échanges atomiques sur fixtures locales, aucune utilisation d'un SDK réel."""
 import hashlib
 import json
+import os
+import time
 from pathlib import Path
 import runpy
 import tempfile
@@ -48,6 +50,47 @@ class PromotionTests(unittest.TestCase):
             rollback = M["inspect"](self.stable, old, new, NEW, rollback=True)
         self.assertEqual(M["apply"](rollback)["status"], "ROLLED_BACK_NOT_CONSUMER_VALIDATED")
         self.assertEqual(M["manifest_hash"](self.stable), old)
+
+    def test_preserve_identical_refresh_changed_and_new(self):
+        old = self.export(self.stable, OLD, b"old")
+        new = self.export(self.candidate, NEW, b"new")
+        before = 1_600_000_000_000_000_000
+        for root, commit in ((self.stable, OLD), (self.candidate, NEW)):
+            common = root / "lib/same.a"
+            common.write_bytes(b"identical")
+            os.utime(common, ns=(before, before if root == self.stable else before + 50_000))
+            manifest = root / "sdk-manifest.json"
+            record = json.loads(manifest.read_text())
+            record["files"]["lib/same.a"] = {"sha256": M["sha"](common), "executable": False}
+            if root == self.candidate:
+                added = root / "lib/new.a"
+                added.write_bytes(b"new entry")
+                os.utime(added, ns=(before, before))
+                record["files"]["lib/new.a"] = {"sha256": M["sha"](added), "executable": False}
+            manifest.write_text(json.dumps(record))
+        old = M["manifest_hash"](self.stable)
+        new = M["manifest_hash"](self.candidate)
+        os.utime(self.candidate / "lib/test.a", ns=(before, before))
+        plan = M["inspect"](self.stable, new, old, NEW)
+        self.assertEqual((self.candidate / "lib/same.a").stat().st_mtime_ns, before + 50_000)
+        start = time.time_ns()
+        result = M["apply"](plan)
+        self.assertEqual((result["mtime_preserved"], result["mtime_refreshed"]), (1, 2))
+        self.assertEqual((self.stable / "lib/same.a").stat().st_mtime_ns, before)
+        self.assertGreaterEqual((self.stable / "lib/test.a").stat().st_mtime_ns, start)
+        self.assertGreaterEqual((self.stable / "lib/new.a").stat().st_mtime_ns, start)
+        self.assertEqual(M["manifest_hash"](self.stable), new)
+
+    def test_shared_candidate_inode_refused_before_exchange(self):
+        old = self.export(self.stable, OLD, b"old")
+        new = self.export(self.candidate, NEW, b"new")
+        plan = M["inspect"](self.stable, new, old, NEW)
+        target = self.root / "shared"
+        os.link(self.candidate / "lib/test.a", target)
+        with self.assertRaises(ValueError):
+            M["apply"](plan)
+        self.assertEqual(M["manifest_hash"](self.stable), old)
+        self.assertEqual(target.read_bytes(), b"new")
 
     def test_first_export_no_overwrite(self):
         new = self.export(self.candidate, NEW, b"new")

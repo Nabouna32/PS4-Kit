@@ -1,6 +1,7 @@
 """Tests de promotion des fournisseurs, sans mutation du SDK du poste."""
 import hashlib
 import os
+import time
 from unittest.mock import patch
 from pathlib import Path
 import runpy
@@ -39,6 +40,30 @@ class ProviderPromotionTests(unittest.TestCase):
         self.assertEqual(M["verify"](self.candidate, old), 2)
         M["apply"](M["inspect"](self.family, old, new))
         self.assertEqual(M["verify"](self.active, old), 2)
+
+    def test_preserve_unchanged_archive_and_refresh_changed_header(self):
+        specs = []
+        before = 1_600_000_000_000_000_000
+        for root, content in ((self.active, b"old"), (self.candidate, b"new")):
+            self.package(root, b"same archive")
+            prefix = root / "debug"
+            lib = prefix / "lib/libtest.a"
+            header = prefix / "include/test.h"
+            header.parent.mkdir()
+            header.write_bytes(content)
+            manifest = prefix / "share/test-artifacts.sha256"
+            manifest.write_text(manifest.read_text() + M["digest"](header) + "  ./include/test.h\n")
+            specs.append({manifest.relative_to(root).as_posix(): M["digest"](manifest)})
+            os.utime(lib, ns=(before, before if root == self.active else before + 100_000))
+            os.utime(header, ns=(before, before))
+        plan = M["inspect"](self.family, specs[1], specs[0])
+        self.assertEqual((self.candidate / "debug/lib/libtest.a").stat().st_mtime_ns, before + 100_000)
+        start = time.time_ns()
+        result = M["apply"](plan)
+        self.assertEqual((result["mtime_preserved"], result["mtime_refreshed"]), (1, 2))
+        self.assertEqual((self.active / "debug/lib/libtest.a").stat().st_mtime_ns, before)
+        self.assertGreaterEqual((self.active / "debug/include/test.h").stat().st_mtime_ns, start)
+        self.assertEqual(M["verify"](self.active, specs[1]), 3)
 
     def test_initial_multi_profile_closure(self):
         new = {}

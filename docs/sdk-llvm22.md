@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.99 | Dernière mise à jour : 2026-12-30 08:20 (Europe/Paris)
+> Version : 1.100 | Dernière mise à jour : 2026-12-30 11:48 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -54,7 +54,12 @@ python3 -B scripts/promote-sdk.py --candidate-manifest "$CANDIDATE_SHA" --curren
 ```
 
 Le plan ne modifie rien. L'application refait tous les contrôles sous
-le verrou commun, échange les deux répertoires par `renameat2` atomique
+le verrou commun. Pour un remplacement, elle préserve les dates des fichiers
+strictement identiques du candidat et date les fichiers nouveaux ou modifiés au
+moment de la promotion, après vérification des empreintes, modes, inode et volume.
+Aucun octet, manifeste ou fichier de l'ancien export ne change. Les liens
+symboliques et les fichiers à plusieurs liens sont refusés ; une anomalie
+empêche l'échange. Elle échange ensuite les deux répertoires par `renameat2` atomique
 sur le même volume, sans copier ni supprimer de fichiers, puis contrôle
 les identités. En l'absence de stable, elle renomme sans écrasement.
 L'ancien export reste au chemin candidat pour le retour arrière, possible
@@ -69,10 +74,19 @@ interdit toute copie/repli silencieux.
 Sur le poste de référence, la première promotion LLVM 23.1.8 provenait de
 `d0dc74aec912b665e48d7f42728d1f94a653460d`, manifeste
 `5126c8466e5e6f4a20872db1af9e19cb9936f6bbb6ee5bb2a1bb117de8c33884`
-(2938 fichiers, 19 archives Mesa). L'export stable actuel est
+(2938 fichiers, 19 archives Mesa). L'export stable suivant était
 `18130193b2b641c16a3c2c5dcf303baec36ae74d`, manifeste
 `a4a758181037cbda4879d33ed1b176eed3801970b466e4ee7390fd145492e3ad`
 (2940 fichiers, mêmes 19 archives Mesa, 2938 fichiers identiques).
+L’export actif du 30/12 est 958be85a3bb4ed5f9d02812147498d32dcf5d28c,
+manifeste 49c4d5aff90de86c7127df69f9db84df1fcc4e00b60e3cbfcb67a7c7ab8730ef
+(2 945 fichiers, dont 2 927 identiques). [Kodi #985](https://github.com/Nabouna32/Kodi-PS4/pull/985)
+a lié les quatre fournisseurs actualisés et six reconnus compatibles ;
+les dates préservées de 1 497 artefacts du préfixe ont permis 15 actions Ninja
+au lieu d’une reconstruction du moteur. Main requalifié et ancien export retiré.
+La conservation des dates est désormais intégrée aux scripts de promotion :
+21 tests hôte, dont ancien/nouveau, rollback, mutation et lien dur refusé.
+Aucune nouvelle promotion réelle n'est effectuée par ce changement de script.
 Le [lot réseau #611](https://github.com/Nabouna32/PS4-Kit/issues/611)
 a qualifié le Kit et la liaison Debug de [Kodi #943](https://github.com/Nabouna32/Kodi-PS4/issues/943).
 Aucun PKG ni nouveau test PS4 à ce stade. Le rollback reste protégé

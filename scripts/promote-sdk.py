@@ -14,6 +14,7 @@ import sys
 
 KIT = Path(__file__).resolve().parents[1]
 VERIFY = runpy.run_path(str(KIT / "toolchain/verify-orbis-sdk.py"))["verify"]
+TIMES = runpy.run_path(str(KIT / "scripts/promotion-times.py"))
 
 
 def require(condition, message):
@@ -102,6 +103,12 @@ def apply(plan):
         require(manifest_hash(stable) == plan["previous_sha256"], "Stable modifié après contrôle")
     else:
         require(not stable.exists() and not stable.is_symlink(), "Stable apparu après contrôle")
+    incoming = VERIFY(candidate, expect_manifest_sha256=plan["incoming_sha256"],
+                      expect_kit_commit=plan["incoming_commit"])
+    dates = {}
+    if had_previous:
+        previous = VERIFY(stable, expect_manifest_sha256=plan["previous_sha256"])
+        dates = TIMES["synchronize"](stable, candidate, previous["files"], incoming["files"])
     exchange(stable, candidate, had_previous)
     require(manifest_hash(stable) == plan["incoming_sha256"],
             "Identité stable inattendue après échange atomique ; conserver les deux chemins")
@@ -112,7 +119,7 @@ def apply(plan):
         require(not candidate.exists() and not candidate.is_symlink(), "Candidat résiduel inattendu")
     status = "ROLLED_BACK_NOT_CONSUMER_VALIDATED" if plan["operation"] == "rollback" else "PROMOTED_NOT_CONSUMER_VALIDATED"
     return dict(plan, status=status,
-                rollback_path=str(candidate) if had_previous else None)
+                rollback_path=str(candidate) if had_previous else None, **dates)
 
 
 def main():
