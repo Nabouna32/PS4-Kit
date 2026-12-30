@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.30 | Dernière mise à jour : 2026-12-30 20:48 (Europe/Paris)
+> Version : 1.31 | Dernière mise à jour : 2026-12-30 21:44 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1072,6 +1072,22 @@ Mire ASF originale sans audio : 64×48, SendDuration=10000000 (100 ns), CodecNam
 Hôte C++17/C++20/CMake 3/3 deux fois, XMP Unicode/LP64 et les cinq mires vidéo, trois mires images. D/R trois OELF par profil puis relocalisés et permanents, sections dynamiques vérifiées ; cinq archives exactes. Ancien profil riche revalidé 3/3 hôte sans mutation. Nouveau paquet recette 991ffa2, SDK1bec123, 68 fichiers/profil H 9aef032511fba57efd4ac6a3894ff78d5d0605a2ab9ad927aab3e4df37f2c065, D 7512ef42541403474c6407486bf15e2f01c37f3f43bdcf4d11316d2c22bc4c50, R 3874bfa49943561156cedb21751cdec7f163c0ffa7be7908d293c32498f31e3d. Aucune exécution PS4 réelle. L'image et les noms codecs sont des métadonnées ; aucune validation de décodage, de l'ensemble des descripteurs ASF, des pistes multiples arbitraires ou du codec audio binaire.
 
 ## 🧱 fmt statique 12.2.1
+
+🟢 **Disposition active fmt/spdlog (#741).** Les fournisseurs historiques
+des PR fusionnées #487 et #489 sont disponibles sous
+`ps4-kit-fmt/active/{host,debug,release}` et
+`ps4-kit-spdlog/active/{host,debug,release}`. Les manifestes H/D/R et les
+405 fichiers (17 358 192 octets logiques : 93 fmt, 312 spdlog)
+sont inchangés ; la fermeture spdlog-fmt est égale aux trois empreintes
+fmt. Promotion sous garde disque sans rebuild ; 47 familles/97 paquets
+actifs vérifiés sur le SDK 368109b, zéro erreur.
+Les paquets avaient été qualifiés avec le SDK historique 1bec123 et
+n'enregistrent pas son empreinte dans le marqueur utilisé par `info`.
+La génération stricte d'arguments pour un SDK différent reste refusée ;
+la consommation existante de Kodi est vérifiée séparément via ses
+manifestes exacts. Sources historiques conservées jusqu'à la preuve
+de consommation et de rétention. Aucun nouvel essai console.
+
 
 Fournisseur générique C++17/PIC et binding C de la [release officielle 12.2.1](https://github.com/fmtlib/fmt/releases/tag/12.2.1), commit 208219daff58f2a7438f6931cc2ddc358acf33ef et SHA publié de l'archive zip 870a49acec5bcdab236aeea834ebd7f0b8548a7d8cea33c996b6873a37f2d50c. Notice MIT conservée (SHA a65fcc5a1095fc33cc37e4fff69366e49d7e92f613558a2b95ed1b70e33758b4). Commit unsigned selon API ; bundle intoto SHA officiel et sujet digest exacts, vérification cryptographique non établie (outils disponibles incompatibles avec ancien format/issuer). Ne pas prétendre une attestation signée vérifiée. Bibliothèques statiques `libfmt.a` et `libfmt-c.a`, même basename Debug/Release, C++17, PIC, API OS explicite, module/docs/fuzz non construits.
 
