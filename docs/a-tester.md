@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.125 | Dernière mise à jour : 2026-12-30 07:34 (Europe/Paris)
+> Version : 1.126 | Dernière mise à jour : 2026-12-30 07:43 (Europe/Paris)
 
 ## ⌨️ IME #619
 
@@ -154,6 +154,7 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 #### Entrées, stockage et écran
 
 - [ ] ⚪ **Périphériques** — Relever modèle, disposition et connexion USB ou Bluetooth puis vérifier branchement, événements et retrait du clavier ([#213](https://github.com/Nabouna32/PS4-Kit/issues/213)). Contrôler les capacités de manette disponibles ([#217](https://github.com/Nabouna32/PS4-Kit/issues/217)).
+- [ ] ⚪ **Pavé tactile et mouvement DS4 (#217)** — [Sonde Debug et procédure](../samples/pad-status-check/README.md) : gestes volontaires un/deux doigts, clic et inclinaison, 150 lectures bornées, garde/fermeture et compteurs. Ne pas déduire orientation, unités ou absence de capteur avant preuve.
 - [ ] ⚪ **[Détection par chemin](volumes.md)** — Comparer les emplacements avant et après branchement. Vérifier que le refus de capacité ne masque pas un dossier accessible et qu’une erreur ne supprime pas les résultats voisins. Relever état et erreur sans conclure à une éjection.
 - [ ] ⚪ **Stockage** — Sur deux volumes autorisés, comparer chemins Unicode et capacités si accessibles. Lire une vidéo, effectuer un saut, fermer avant retrait puis reconnecter sans doublon. Distinguer détection et lecture ([#215](https://github.com/Nabouna32/PS4-Kit/issues/215)). Aucun transfert USB ni écriture de sauvegarde sans protocole dédié ([#216](https://github.com/Nabouna32/PS4-Kit/issues/216), [#219](https://github.com/Nabouna32/PS4-Kit/issues/219)).
 - [ ] ⚪ **Écran** — Sur écran compatible et autorisé, distinguer SDR 10 bits et HDR confirmé par l’écran puis comparer les niveaux de sortie et le retour SDR ([#222](https://github.com/Nabouna32/PS4-Kit/issues/222)). La simulation ne prouve pas le HDR.
