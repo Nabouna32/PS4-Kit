@@ -170,7 +170,8 @@ def source(component, archive, fetch=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__,
+        epilog="Sélection SDL2 Orbis sans médias : ./ps4-kit source sdl2-orbis --directory DOSSIER [--download]")
     parser.add_argument("component", choices=SOURCES)
     parser.add_argument("--archive", required=True, type=Path,
                         help="fichier source ; parent existant et non redirigé")

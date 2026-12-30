@@ -86,7 +86,12 @@ case "$action" in
                 exec python3 -B "$root/toolchain/port-qualify.py" "$@" ;;
             *) echo "Composant inconnu : $1" >&2; exit 2 ;;
         esac ;;
-    source) exec python3 -B "$root/toolchain/port-source.py" "$@" ;;
+    source)
+        if [[ ${1-} == sdl2-orbis ]]; then
+            shift
+            exec python3 -B "$root/toolchain/fetch-sdl2-source.py" "$@"
+        fi
+        exec python3 -B "$root/toolchain/port-source.py" "$@" ;;
     export|verify|runtime) exec python3 -B "$root/toolchain/export-sdk.py" "$action" "$@" ;;
     new) exec python3 -B "$root/toolchain/new-app.py" "$@" ;;
     doctor) exec python3 -B "$root/toolchain/doctor.py" "$@" ;;

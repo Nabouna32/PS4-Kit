@@ -1,10 +1,37 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.53 | Dernière mise à jour : 2026-12-31 00:35 (Europe/Paris)
+> Version : 1.54 | Dernière mise à jour : 2026-12-31 00:47 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
 Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sources, licences, identités de paquets, profils et preuves exactes. Ils restent distincts du sysroot : sélectionner uniquement les manifestes et combinaisons attestés. Une liaison Orbis n’est pas une validation sur console. Le [contrat des descripteurs](sdk-llvm22.md#-contrat-descripteurs-posix-opt-in-357) et la [compatibilité des exports](sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) restent dans le guide SDK.
+
+## 🔧 SDL2 : modernisation en préparation
+
+**État : 🟡 sources de portage vérifiées, aucune nouvelle bibliothèque active.**
+Le SDK expose SDL 2.0.9 ; le [chantier #791](https://github.com/Nabouna32/PS4-Kit/issues/791)
+vise la version classique 2.32.10. Le [tag officiel](https://github.com/libsdl-org/SDL/releases/tag/release-2.32.10)
+`5d249570` et le [port PS4 public](https://github.com/orbis-ports/SDL2/tree/8967814a1e2c1a7ffd9da5c3eb8ffbeec4aed81a)
+`8967814` diffèrent de 17 fichiers (un commit). Les pilotes audio, manette
+et EGL sont séparés ; il faut encore les raccorder aux contrats du Kit et
+qualifier leurs licences, le cycle de vie, les bibliothèques liées et les
+consommateurs. Aucun second SDK ou code NDA ne sera importé.
+
+```bash
+./ps4-kit source sdl2-orbis --directory "$SDL_SOURCE" --download
+./ps4-kit source sdl2-orbis --directory "$SDL_SOURCE"
+```
+
+[Verrou de sélection](../toolchain/sdl2-orbis-source.lock.json) : 324 fichiers
+textuels (6 659 542 octets), chacun vérifié par son blob Git et sa taille,
+inventaire SHA-256 `645681585944c089385f8171babd6b660eee79e4ccc75dbe321250b297dd00b5`.
+Acquisition réelle du 31/12/2026, puis vérification locale sans réseau ; le
+dossier est une sélection reproductible de sources, pas un checkout ni une
+archive officielle complète. Ne pas récupérer tests/démos et médias de la
+distribution SDL ; utiliser des témoins synthétiques propres. Le profil de
+construction, les éventuels fichiers source additionnels et la compatibilité
+de SDL2_image, mixer et ttf feront l'objet des preuves suivantes. Ne pas
+remplacer le fournisseur SDL actif avant qualification.
 
 ## 🧭 Trouver un fournisseur
 
