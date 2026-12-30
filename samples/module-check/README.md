@@ -1,22 +1,31 @@
 # 🧪 Sonde de module applicatif empaqueté
 
-> Version : 0.1 | Dernière mise à jour : 2026-12-30 02:05 (Europe/Paris)
+> Version : 0.2 | Dernière mise à jour : 2026-12-30 02:09 (Europe/Paris)
 
 ## 📌 Objectif
 Première étape de #573 / #616 : vérifier un module original faisant uniquement un calcul, installé **dans le propre PKG de cette sonde**. Aucun chargement de fichier téléchargé, aucune opération privilégiée, aucun contournement de protections. Le chargement depuis une extension Kodi installée reste une autre qualification.
 
-Le consommateur utilise l'interface déclarée dans libkernel, un chemin fixe dans le PKG, un symbole C et un résultat attendu. Le module original est compilé comme objet ; ce n'est pas encore un PRX. Ne pas empaqueter le consommateur seul ni le présenter comme une sonde complète.
+Le consommateur utilise l'interface déclarée dans libkernel, un chemin fixe dans le PKG, un symbole C et un résultat attendu. Le module original est compilé comme objet par le pilote Kit. La construction de référence ci-dessous produit un PRX empaqueté séparé, sans prétendre que le mode module du Kit est déjà disponible.
 
 ## 🔧 Compilation et obstacles
 Export SDK 1813019 et LLVM 23.1.8 : compilation du consommateur et de l'objet via CMake/Ninja Debug réussies (3 étapes, ELF 785288 octets, SHA-256 `7e78b7a88cefa19b6bdb90b5465337fd2432b98e1c94f16d96cebd0e3592e84c`).
 
-Le pilote SDK refuse le mode bibliothèque partagée, et son ancre de mode exige `ps4_kit_debug_runtime`. Le CRT de bibliothèque n'est pas exporté. Comparaison avec [le CRT public OpenOrbis v0.5.4](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/b458dfd9d2f5c40aa249b127c9b9b4488afdc686/src/crt/crtlib.c), SHA-256 `f61b856cb9ec85c740e9b57acb3b5a39a1713aa61caee9444d9fb8c38e4e01bb` : compilation de l'objet CRT réussie, liaison de bibliothèque refusée pour symbole de runtime Kit non défini. Aucune conversion PRX ni PKG produite. Ne pas remplacer l'ancre par un faux symbole ou neutraliser un contrôle. Il faut un mode de construction et un runtime de module explicitement qualifiés, distincts du runtime de l'exécutable.
+Le pilote SDK refuse le mode bibliothèque partagée, et son ancre de mode exige `ps4_kit_debug_runtime`. Le CRT de bibliothèque n'est pas exporté. Comparaison avec [le CRT public OpenOrbis v0.5.4](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/b458dfd9d2f5c40aa249b127c9b9b4488afdc686/src/crt/crtlib.c), SHA-256 `f61b856cb9ec85c740e9b57acb3b5a39a1713aa61caee9444d9fb8c38e4e01bb` : compilation de l'objet CRT réussie, liaison de bibliothèque refusée pour symbole de runtime Kit non défini. Aucune conversion PRX ni PKG produite par ce mode Kit. Ne pas remplacer l'ancre par un faux symbole ou neutraliser un contrôle. Il faut un mode de construction et un runtime de module explicitement qualifiés, distincts du runtime de l'exécutable.
 
 Référence d'usage normal : [OpenOrbis using_library](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/v0.5.4/samples/using_library/README.md).
 
-## 🎮 Procédure future (non exécutable actuellement)
-- [ ] Qualifier le mode de liaison, le format du module, les exports et le PKG de test contenant exactement le module et le consommateur.
+## 🔬 Référence indépendante du mode application Kit
+
+Avec LLVM 23.1.8 et le CRT public épinglé, le parcours de bibliothèque OpenOrbis a été évalué séparément, **sans changer le pilote ou le runtime Kit**. Corrections de liaison de référence : déclarer les bornes du tableau d'initialisation comme externes, les définir dans le script de liaison de module, exporter la fonction C de sonde. L'objectif est uniquement l'ABI d'un module original sans état ni initialiseur. La compilation du module n'utilise pas le mode application Kit ; elle ne qualifie donc ni les bibliothèques Kit dans un module ni un chargeur à la demande.
+
+- ELF de référence : `159ef47f1ac9320b21d0319883f6edcfef591fca724998e0f1cbdd26ff4c3bc7`.
+- OELF : `7cc48534eda24061301e2d9434beec013847a094a98c5c287271806369af6c3e`. Type bibliothèque native, table dynamique cohérente selon check-oelf-dynamic.py ; table native de symboles contenant l'export de la fonction de test, deux dépendances runtime attendues. Aucune exécution.
+- PRX original : 69 504 octets, `0e4d2b08074cc19425e0839ec4edd6e779d5d8ab915d70e9f257fb7de554da1c`.
+- PKG **privé de test**, titre `PKML00616`, version 01.00, 6 619 136 octets, SHA-256 `58e36a63e470a36e5627e58867a9de493bf033c7d0a09a7554fb11ad7d4dfb36`. Conversion du consommateur Kit, module de référence et deux composants runtime OpenOrbis déjà épinglés pour tests privés, constructeur PkgTool effectivement vérifié, validation du PKG et extraction PFS PASS (5 fichiers attendus, empreintes correspondantes). Aucun autre module ni droit ajouté.
+
+## 🎮 Procédure de sonde empaquetée
+- [x] Produire et vérifier hors console le PKG de référence contenant le module original et le consommateur ; le mode module de production du Kit reste à qualifier.
 - [ ] Sur PS4 personnelle, lancer la sonde après coordination. Relever les messages MODULE_PROBE : BEGIN, LOAD, RESOLVE, CALL, UNLOAD, END.
 - [ ] Vérifier le retour attendu ; un échec est un résultat, ne jamais contourner le refus. Ne rien conclure sur les modules téléchargés.
 
-⚪ Aucun test réel. Aucun binaire distribué.
+⚪ Aucun test réel à ce stade. Aucune diffusion publique. Une réussite démontrerait exclusivement le module **empaqueté** et non le téléchargement de code par Kodi.
