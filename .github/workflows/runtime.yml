@@ -78,3 +78,10 @@ jobs:
           clang-18 -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \
             samples/system-info-check/main.c -o "$scratch/system-info-check"
           "$scratch/system-info-check"
+      - name: Vérifier les observations Pad tactiles et mouvement
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          clang-18 -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            samples/pad-status-check/main.c -o "$scratch/pad-status-check"
+          "$scratch/pad-status-check"

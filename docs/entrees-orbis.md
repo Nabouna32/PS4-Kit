@@ -1,6 +1,6 @@
 # 🎮 Manettes, clavier, souris et Bluetooth sur Orbis
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-30 07:14 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-30 07:43 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -58,6 +58,10 @@ ps4_kit_pad_update(&state, &changes, 0, 0, NULL, 2);
 🟢 Source `e3482e2c` : tests hôtes C/C++ sous ASan/UBSan, fronts, deux manettes indépendantes, déconnexion/reconnexion et 195 072 évaluations d'axes (254 centres × 3 zones mortes × 256 valeurs). Liaison Orbis C/C++ Debug/Release avec le SDK actif et l'en-tête candidat séparé : PASS. Recettes d'export et de contrôle enrichies ; nouvel export actif et adoption Kodi non réalisés.
 
 ⚪ Le comportement de la manette physique, la vibration, les capteurs, l'appairage et les événements spécifiques à Kodi restent à qualifier séparément. Ne pas faire de correspondance avec une touche ou un utilisateur sans l'interface native et le contexte appropriés.
+
+## 🎮 Pavé tactile et mouvement · #217
+
+La [sonde Pad standard](../samples/pad-status-check/README.md) distingue clic tactile, contacts bornés et champs de mouvement finis. Hôte ASan/UBSan et ELF D/R validés ; ⚪ données physiques non observées. Aucune activation de capteurs ou modification de réglage. Après preuve, le contrat générique pourra exposer les données réellement disponibles, sans déduire des gestes ou des unités absents.
 
 ## ⌨️ Dialogue de saisie système · #619
 

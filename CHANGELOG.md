@@ -1,8 +1,10 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.112 | Dernière mise à jour : 2026-12-30 07:34 (Europe/Paris)
+> Version : 1.113 | Dernière mise à jour : 2026-12-30 07:43 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
+
+- [Sonde tactile et mouvement Pad #217](samples/pad-status-check/README.md) : contrôles hôte et ELF D/R, compteurs agrégés, aucun réglage modifié ; matériel à qualifier.
 
 - [Sonde système #608](samples/system-info-check/README.md) : six lectures bornées, 20 validations hôte, ELF D/R, aucune donnée matérielle revendiquée.
 
