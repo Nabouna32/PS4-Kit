@@ -89,7 +89,14 @@ static inline int ps4_kit_firmware_native_read(void *context, uint32_t *version,
                                                char label[PS4_KIT_FIRMWARE_LABEL_SIZE])
 {
     (void)context;
+    if (!version || !label) return EINVAL;
     OrbisKernelSwVersion sw;
+#if defined(__cplusplus)
+    static_assert(sizeof(sw) == 40 && sizeof(sw.VersionString) == PS4_KIT_FIRMWARE_LABEL_SIZE);
+#else
+    _Static_assert(sizeof(sw) == 40 && sizeof(sw.VersionString) == PS4_KIT_FIRMWARE_LABEL_SIZE,
+                   "Unexpected firmware ABI");
+#endif
     memset(&sw, 0, sizeof(sw));
     sw.Size = sizeof(sw);
     const int rc = sceKernelGetSystemSwVersion(&sw);
