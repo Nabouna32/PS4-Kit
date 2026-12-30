@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.16 | Dernière mise à jour : 2026-12-30 18:31 (Europe/Paris)
+> Version : 1.17 | Dernière mise à jour : 2026-12-30 18:54 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -216,13 +216,21 @@ l'inventaire entier sont vérifiés, elles ne sont jamais copiées. Après
 validation du consommateur réel et actualisation de ses références, le
 retrait historique doit suivre une décision attestée séparée.
 
-Plans vérifiés : microhttpd 1.0.11, fabrication 206ebe3,
+Promotion réelle #711 : microhttpd 1.0.11, fabrication 206ebe3,
 Debug/Release, 16 fichiers, 3 131 868 octets (PR #340) ; pugixml 1.16,
 fa9357a, Host/Debug/Release, 42 fichiers, 2 003 481 octets (PR #429) ; fermeture TLS,
 da67dc9, Debug/Release, 334 fichiers, 93 182 526 octets, cinq notes
 historiques explicitement conservées à la source. L'identité de fermeture
 TLS/MHD et la preuve de compatibilité LLVM du consommateur restent
-inchangées. Ce plan ne produit pas de nouvel export SDK ni de PKG.
+inchangées. Aucun nouvel export SDK ni PKG. Le consommateur Kodi
+[#1038](https://github.com/Nabouna32/Kodi-PS4/pull/1038) a réellement lié
+les dix archives actives sur SDK 368109b, ELF
+afd88b69aa6204d3797ac9c34acb798217e73a4285becad2c8e9dda01e0b6c98.
+Plan de retrait #712 : 392 fichiers, 98 317 875 octets, actifs et sources
+identiques ; 385 métadonnées de consommation vérifiées sans ancien chemin.
+Retrait conditionné au témoin main exact, garde partagé et vérification
+finale des références. Les preuves TLS historiques sont conservées dans
+[le contrat réseau](network-contract.md#-preuves-historiques-du-paquet-tls-relocalisable-337).
 
 Préparer la fermeture qualifiée dans `candidate`, frère de `active`,
 sur le même volume. Fournir tous les manifestes exacts déjà attestés
