@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.14 | Dernière mise à jour : 2026-12-30 17:07 (Europe/Paris)
+> Version : 1.15 | Dernière mise à jour : 2026-12-30 18:13 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -14,13 +14,39 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Polices et sous-titres | [FreeType](#-freetype-2150-facultatif) · [Fontconfig](#-fontconfig-statique-2182) · [libass](#-libass-statique-0175--rendu-ass-riche) · [libunibreak](#-libunibreak-statique-801--unicode-1700) · [FriBidi](#-fribidi-statique-1018--unicode-1800) |
 | Métadonnées | [Exiv2](#-exiv2-statique-0289) · [TagLib](#-taglib-statique-232) |
 | Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
-| Données SQL/XML/JSON/YAML et configuration | [LibYAML](#-libyaml-027-statique--analyse-et-émission-yaml) · [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
+| Données SQL/XML/JSON/YAML/TOML et configuration | [toml++](#-toml-353--configuration-toml-header-only) · [LibYAML](#-libyaml-027-statique--analyse-et-émission-yaml) · [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
 | Hachage non cryptographique | [xxHash](#-xxhash-084-statique--hachage-rapide) |
 | C++ et texte | [fmt statique](#-fmt-statique-1221) · [spdlog](#-spdlog-statique-1170--fermeture-fmt-compilée) · [PCRE2](#-pcre2-statique-1050--unicode-sans-jit) · [fstrcmp](#-fstrcmp-statique-07d001) · [FlatBuffers](#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) · [CrossGUID](#-crossguid-statique-023--uuid-v4) · [UtfCpp](#-utfcpp-421-header-only) |
 | Audio : compatibilité SRC | [Libsamplerate](#-libsamplerate-022-statique--conversion-de-fréquence) |
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
 Autres fournisseurs et contrats : [réseau](network-contract.md), [libnfs 5.0.2](network-contract.md#-libnfs-502--compatibilité-kodi-piers-660), [audio et GLM](integration.md), [vidéo et disques](video-codecs.md), [zlib du SDK](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk). Les versions et profils historiques restent dans chaque fiche, sans retag ni promotion automatique.
+
+## 🗂️ toml++ 3.5.3 · configuration TOML header-only
+
+[Release officielle MIT](https://github.com/marzer/tomlplusplus/releases/tag/v3.5.3)
+du 29/12/2026, [verrou source](../toolchain/tomlplusplus.lock.json) et
+[notice exacte](../toolchain/tomlplusplus.LICENSE). L'en-tête unique
+`toml.hpp` possède le digest SHA-256 officiel de l'asset et le blob Git
+identique au commit e2d7b895. Aucun autre fichier de source amont, test ou
+bibliothèque binaire n'est nécessaire. Conserver la notice MIT à la redistribution.
+
+| Accès | Sélection |
+|---|---|
+| CMake | `find_package(tomlplusplus 3.5.3 EXACT CONFIG REQUIRED)`, `tomlplusplus::tomlplusplus` |
+| En-tête | `#include <toml++/toml.hpp>` (C++17 minimum) |
+| pkg-config | `pkg-config --cflags tomlplusplus`, aucun flag de liaison |
+
+`./ps4-kit port tomlplusplus --archive "$TOML_HEADER" --output "$FAMILY/candidate/common"`
+prépare **un seul** paquet commun (8 fichiers) pour les deux profils.
+La [qualification](../toolchain/test-tomlplusplus.py) utilise ce même
+préfixe, hôte C++17/20 ASan/UBSan, lecture de tables et tableaux, sérialisation/
+relecture et entrée dupliquée refusée. Quatre liaisons Orbis Debug/Release
+C++17/20 passent avec LLVM 23.1.8 et SDK 368109b : 3 131 392 / 3 170 392
+octets en Debug et 1 862 104 / 1 862 224 en Release. Aucune exécution cible.
+Manifeste commun SHA-256 `1292e1872dc8b5d1dd09d535775abb44c30d9006bf37d02507feea23719819dd`,
+pkg-config relocalisé et rejeu d'installation sans écriture validés.
+Aucun SDK, bibliothèque compilée ou dépendance Kodi supplémentaire.
 
 ## 🧮 xxHash 0.8.4 statique · hachage rapide
 
@@ -159,7 +185,12 @@ Les deux paquets sont indépendants du SDK de base. Le profil hôte ne reste pas
 
 Sur le poste de référence, un fournisseur versionné est exposé sous
 `~/dev/toolchains/ps4-kit-<famille>/active/<profil>` (sous-paquets
-éventuels pour une fermeture telle que FreeType/HarfBuzz). Les recettes
+éventuels pour une fermeture telle que FreeType/HarfBuzz). Un profil
+`common` est réservé aux paquets d'en-têtes textuels non exécutables :
+un seul manifeste, aucun mélange avec Debug/Release/Host, aucun binaire,
+profil ` header-only ` explicite. Le paquet n'atteste pas une identité
+SDK spécifique tant qu'il n'enregistre pas de marqueur ; les liaisons
+de consommateurs restent les preuves. Les recettes
 et verrous conservent les versions et empreintes ; une autre version
 seulement lorsqu'un consommateur l'exige reste explicitement distincte,
 sans dupliquer le SDK entier. Le profil hôte historique n'est pas

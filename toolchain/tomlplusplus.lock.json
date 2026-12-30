@@ -1,0 +1,12 @@
+{
+  "version": "3.5.3",
+  "commit": "e2d7b8950b9dc68600c9b4ff6ed0496ffd4d6abc",
+  "url": "https://github.com/marzer/tomlplusplus/releases/download/v3.5.3/toml.hpp",
+  "sha256": "589423542a1cf3a60c5369071ce86f017f837b357c2d5307f7f7767c9f6be551",
+  "git_blob": "21123b929847bddd617365441d8cfd3d34de6fe9",
+  "license": "MIT",
+  "license_git_blob": "261cd6158738041e15adb526423d05075b060fcb",
+  "license_sha256": "529bc3900a9571e49db285b0df432397e70b881cc3bf48de6667ae74ff4b06d8",
+  "header_count": 1,
+  "release": "https://github.com/marzer/tomlplusplus/releases/tag/v3.5.3"
+}

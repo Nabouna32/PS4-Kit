@@ -16,7 +16,7 @@ KIT = Path(__file__).resolve().parents[1]
 SDK = runpy.run_path(str(KIT / "scripts/promote-sdk.py"))
 require = SDK["require"]
 HEX = re.compile(r"[0-9a-f]{64}")
-MODES = {"host", "debug", "release"}
+MODES = {"host", "debug", "release", "common"}
 
 
 def digest(path):
@@ -44,7 +44,45 @@ def parse_specs(specs):
                 f"Identité de paquet invalide : {specification}")
         result[name] = checksum
     require(result, "Au moins un manifeste attesté est requis")
+    common_specs(result)
     return result
+
+
+def common_specs(specs):
+    common = [PurePosixPath(name) for name in specs if PurePosixPath(name).parts[0] == "common"]
+    if common:
+        require(len(common) == len(specs) == 1 and len(common[0].parts) == 3,
+                "Un seul paquet header-only common, sans autre profil")
+
+
+def verify_common(directory, manifest_name, listed):
+    package = directory / "common"
+    label = Path(manifest_name).name.removesuffix("-artifacts.sha256")
+    require(re.fullmatch(r"[a-z0-9][a-z0-9-]*", label), "Nom common invalide")
+    marker = package / "share" / (label + "-profile")
+    require(marker.relative_to(directory).as_posix() in listed
+            and marker.read_text() == "header-only\n", "Profil header-only absent")
+    header_count = 0
+    for name in listed:
+        path = directory / name
+        relative = path.relative_to(package).as_posix()
+        header = relative.startswith("include/") and path.suffix in (
+            ".h", ".hpp", ".hxx", ".inl", ".ipp", ".tcc", ".inc")
+        metadata = relative in (
+            label + "Config.cmake", label + "ConfigVersion.cmake",
+            "lib/pkgconfig/" + label + ".pc", "share/" + label + ".lock.json",
+            "share/" + label + "-profile", "share/" + label + "-artifacts.sha256")
+        notice = relative.startswith("licenses/" + label + "/")
+        require(header or metadata or notice, f"Fichier non header-only : {relative}")
+        require(not path.stat().st_mode & 0o111, f"Fichier exécutable common : {relative}")
+        data = path.read_bytes()
+        require(bytes([0]) not in data, f"Fichier binaire common : {relative}")
+        try:
+            data.decode("utf-8")
+        except UnicodeError as error:
+            raise ValueError(f"Fichier non textuel common : {relative}") from error
+        header_count += header
+    require(header_count > 0, "Aucun en-tête common")
 
 
 def files(directory):
@@ -60,6 +98,7 @@ def files(directory):
 
 
 def verified_inventory(directory, specs):
+    common_specs(specs)
     expected = {}
     for name, checksum in specs.items():
         manifest = directory / name
@@ -76,6 +115,8 @@ def verified_inventory(directory, specs):
             require(digest(path) == content_sha, f"Artefact modifié : {path}")
             listed[item] = content_sha
         require(len(listed) > 1, f"Manifeste vide : {manifest}")
+        if PurePosixPath(name).parts[0] == "common":
+            verify_common(directory, name, listed)
         require(not (expected.keys() & listed.keys()), "Fermetures de paquets superposées")
         expected.update(listed)
     require(files(directory) == expected.keys(), f"Inventaire non attesté : {directory}")

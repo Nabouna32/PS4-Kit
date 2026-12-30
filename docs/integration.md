@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.37 | Dernière mise à jour : 2026-12-30 17:34 (Europe/Paris)
+> Version : 1.38 | Dernière mise à jour : 2026-12-30 18:13 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -129,6 +129,12 @@ actif n'est modifié. La sortie doit être nouvelle, hors SDK, et son parent
 doit déjà exister. Les tests hôte C/C++ et les liaisons Orbis Debug/Release
 sont exécutés par la recette ; le résultat est un candidat, pas une promotion.
 La procédure est indépendante de tout projet consommateur.
+
+Les composants uniquement composés d'en-têtes peuvent partager
+un seul profil `common` attesté, sans archives natives à dupliquer.
+Voir [toml++ 3.5.3](fournisseurs.md#-toml-353--configuration-toml-header-only)
+pour le paquet commun, CMake et qualification C++17/20. `info` affiche
+ce profil sans supposer la compatibilité avec un autre SDK.
 
 ## 📐 GLM 1.0.3 en C++17 et C++20
 
