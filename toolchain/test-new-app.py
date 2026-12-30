@@ -21,7 +21,10 @@ class NewAppTests(unittest.TestCase):
         self.assertEqual({p.name for p in target.iterdir()},
                          {"CMakeLists.txt", "CMakePresets.json", "main.cpp", "message.c",
                           ".gitignore", "README.md", "LICENSE"})
-        presets = json.loads((target / "CMakePresets.json").read_text())["configurePresets"]
+        preset_file = json.loads((target / "CMakePresets.json").read_text())
+        presets = preset_file["configurePresets"]
+        self.assertEqual(preset_file["buildPresets"], [
+            {"name": mode, "configurePreset": mode} for mode in ("debug", "release")])
         self.assertEqual([x["name"] for x in presets], ["debug", "release"])
         self.assertEqual([x["binaryDir"] for x in presets],
                          ["${sourceDir}/build/debug", "${sourceDir}/build/release"])

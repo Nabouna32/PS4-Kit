@@ -31,6 +31,8 @@ target_compile_options(ps4_app PRIVATE -Wall -Wextra -Werror)
              "cacheVariables": {"CMAKE_BUILD_TYPE": mode.capitalize()}}
             for mode in ("debug", "release")
         ],
+        "buildPresets": [{"name": mode, "configurePreset": mode}
+                         for mode in ("debug", "release")],
     }
     readme = f"""# {name}
 
@@ -40,10 +42,10 @@ D'abord définir PS4_KIT_SDK vers un export PS4 Kit local vérifié et placer
 la version LLVM requise dans PATH. Puis, depuis ce répertoire :
 
     cmake --preset debug
-    cmake --build build/debug
+    cmake --build --preset debug
 
 Pour un jalon Release seulement : cmake --preset release, puis
-cmake --build build/release. Le SDK impose un dossier par mode ; le
+cmake --build --preset release. Le SDK impose un dossier par mode ; le
 Debug reste incrémental. Aucun SDK ni téléchargement ne sont inclus.
 
 Le binaire build/debug/{name} est un ELF Orbis, pas un PKG installable.
