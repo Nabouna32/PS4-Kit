@@ -1,6 +1,6 @@
 # 🎮 Sonde tactile et mouvement Pad (#217)
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-30 14:33 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-30 14:41 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -45,7 +45,18 @@ cmake --build "$B/debug"
 
 Les deux ELF importent les cinq fonctions Pad (`Init`, `Open`, `GetControllerInformation`, `ReadState`, `Close`) et deux fonctions UserService (`Initialize`, `GetInitialUser`). Aucun appel d'activation de capteurs, radio, batterie, vibration ou lumière. Release ne trace pas, employer Debug pour le relevé matériel.
 
-Le nouveau contrat SDK [pad_sensors.h](../../runtime/ps4-kit/pad_sensors.h) est utilisé par cette sonde. Contrôle hôte C/C++ et liaison D/R sur SDK actif ab8e701 avec l’en-tête candidat : PASS. Les preuves binaires ci-dessus restent celles de la version historique ; aucun nouvel essai console. Pour compiler normalement ce source en croisé, utiliser un export contenant cet en-tête.
+## 🧪 Qualification du contrat exporté (34ef602)
+
+Le contrat [pad_sensors.h](../../runtime/ps4-kit/pad_sensors.h) est disponible dans le SDK actif 34ef602, manifeste `5d5361b3dd115c96016adbfdf65642831a09117653ecd08b145817805b104b42`. Source C, CMake et en-tête concaténés : ID `a7f495b8f2a51883`. Les preuves historiques ci-dessus ne sont pas modifiées.
+
+| Contrôle | Résultat actuel |
+|---|---|
+| Hôte C11/C++17 ASan/UBSan | 🟢 Avec et sans fast-math, contacts et valeurs non finies |
+| ELF Debug | 🟢 790 248 octets, SHA-256 `6407a72bb5004b16d8a387da72d9be659b8ec98e4fce9339972f147af926cc5b` |
+| ELF Release | 🟢 763 360 octets, SHA-256 `dafaad556343ab19014a98152fc842694e68e0257aa0289830a3284382df503d` |
+| Matériel | ⚪ Aucun PKG, transfert ou exécution |
+
+Compiler selon la commande ci-dessus en remplaçant le BUILD_ID par celui des sources courantes ; aucun chemin d’en-tête local supplémentaire pour les compilations Orbis.
 
 ## 🎮 Procédure console
 
