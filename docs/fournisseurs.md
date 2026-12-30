@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.39 | Dernière mise à jour : 2026-12-30 22:41 (Europe/Paris)
+> Version : 1.40 | Dernière mise à jour : 2026-12-30 22:44 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1308,6 +1308,17 @@ PC tinyxml exact 2.6.2 et bibliothèque libtinyxml.a ; CMake find_package(tinyxm
 H/D/R C++17/C++20/CMake legacy et paire 4/4 initial, relocalisé et permanent. Hôte : DOM STL, entier/double/attribut absent, texte Unicode é et référence numérique valide emoji, CDATA, insertion, print/relecture et fichier synthétique temporaire. Paire TinyXML2 #491 exacte parsing même mire et coexistence; relocalisation complète des deux fournisseurs. Huit OELF D/R par phase (segments et section dynamique contrôlées), quatre objets de source seulement. Aucun test PS4 réel ni test d'exploitation. Préfixes immuables 429b3ec SDK1bec123, onze fichiers chacun H 863d7e4e5c4161cc96c2fb6076829932f512ea8264224e0549db125024133437, D 286adb4a211aaffb23b8188364602beb573c49c6c3b38268e3364c144d4422a5, R b19d5859f316d14263c19b8bd18854310e701102121ad37065e4ce6a35c39a6d.
 
 ## 🔎 PCRE2 statique 10.50 — Unicode sans JIT
+
+🟢 **Disposition active (#759).** Les trois profils déjà qualifiés par #493
+sont copiés à l'identique vers `ps4-kit-pcre2/active/{host,debug,release}`
+(786 fichiers, 21 197 183 octets logiques, manifestes exacts).
+Le résolveur de preuves historiques AVC accepte uniquement cet emplacement
+actif avec les mêmes identités H/D/R ; toutes les archives, notices,
+métadonnées et modes sont conservés. Le producteur a promu sous garde
+sans recompiler. La seule copie historique reste jusqu'à l'adoption
+réelle Kodi et contrôle des références. Pas de modification Unicode/JIT
+ni de preuve matérielle supplémentaire.
+
 
 Fournisseur générique C/PIC, largeur 8/16/32 et POSIX, interpréteur Unicode uniquement. [Release officielle 10.50](https://github.com/PCRE2Project/pcre2/releases/tag/pcre2-10.50) : archive et signature SHA exacts, tag signé et archive VALIDSIG BACF71F10404D5761C09D392021DE40BFB63B406 (primaire A95536204A3BB489715231282A98E77EB6F24CA8, clé Ubuntu keyserver, confiance locale non certifiée), licence BSD-3-Clause avec exception PCRE2 et notice scripts CMake conservées. Aucune activation JIT, mémoire exécutable, fuzz, grep ou outil de commande cible. Pas de dépendance externe système.
 
