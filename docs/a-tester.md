@@ -1,6 +1,10 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.128 | Dernière mise à jour : 2026-12-30 20:42 (Europe/Paris)
+> Version : 1.129 | Dernière mise à jour : 2026-12-30 21:58 (Europe/Paris)
+
+## 🧩 Modules applicatifs #573
+
+- [ ] ⚪ [Recette #746](../samples/module-check/README.md) — depuis une sonde dédiée en contexte normal, relever chargement depuis le PKG, résolution, appel et arrêt. 🟡 Le témoin antérieur #618 réussissait depuis /app0. 🔴 Refus historique sur /data. Ne pas relancer les variantes privilégiées.
 
 ## 🎨 Conversion de pixels libyuv #732
 
