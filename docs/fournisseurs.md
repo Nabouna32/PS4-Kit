@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.28 | Dernière mise à jour : 2026-12-30 20:42 (Europe/Paris)
+> Version : 1.29 | Dernière mise à jour : 2026-12-30 20:44 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -163,6 +163,15 @@ Les exports du Kit ne changent pas ; la [grille PS4](a-tester.md) distingue
 le fonctionnement matériel encore inconnu. Fournir CREATE_FSELF si
 l'inspection OELF doit être reproduite par le CLI, sinon seul le lien
 est attesté. Aucun PKG ni console.
+
+🟢 Promotion #734 après fusion #733 (main d76fff4), le 2026-12-30 20:44 :
+`ps4-kit-libyuv/active/{debug,release}`, 68 fichiers, 6 647 676
+octets logiques ; aucun candidat résiduel. Les deux manifestes et
+leurs membres ont été revérifiés après déplacement, `./ps4-kit info "$SDK" --provider libyuv`
+retrouve la version 2000, le SDK identique, la cible CMake et le
+pkg-config par profil. Seule la zone temporaire de diagnostic hôte
+de cette session a été supprimée (19 456 000 octets alloués), archive
+source intacte. Aucune modification du SDK ou de Kodi.
 
 ## 🖼️ libjxl 0.13.0 statique · JPEG XL
 
