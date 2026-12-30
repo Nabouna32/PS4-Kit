@@ -1,6 +1,6 @@
 # 🔊 AudioOut, mixage et horloge PCM
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-21 11:27 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-30 05:45 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -13,7 +13,7 @@ Le kit fournit des compteurs PCM indépendants du contenu et du périphérique p
 | MAIN | S16 stéréo, 48 kHz, blocs de 256 trames | Exemple audio-wav dans OpenOrbis 0.5.4 et code consommateur |
 | MAIN | Float32 stéréo, mêmes cadence et blocs | Constante déclarée et voie du consommateur. Vérifier ouverture et restitution |
 | HDMI, téléviseur, casque | Routage du système à observer | MAIN ne désigne pas un connecteur physique |
-| Manette, multicanal, flux compressés | Non qualifiés | Aucun choix implicite de port, conversion ou passthrough |
+| Manette, multicanal, flux compressés | ⚪ Non qualifiés | Aucun choix implicite de port, conversion ou passthrough. [Sonde PCM huit slots #623](../samples/audio-multichannel-check/README.md) liée et en attente de qualification réelle. |
 
 Les en-têtes orbis/AudioOut.h et orbis/_types/audio_out.h du candidat nomment MAIN et les formats mono et stéréo S16 et flottant. Une constante ne fixe pas les combinaisons admises par port. Le [témoin](../toolchain/test-audio.c) lie Open, Output, GetLastOutputTime et Close avec `-lSceAudioOut`. Vérifier unité, origine, progression et discontinuités de l’horodatage natif avant toute comparaison. Le port système ne renseigne pas sur le transport Bluetooth.
 
