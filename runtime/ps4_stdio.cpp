@@ -10,6 +10,7 @@
 // The wrapped names are also linked with --undefined: a wrap whose function nothing else refers to
 // leaves __real_<name> unresolved, an import create-fself refuses ("missing module for symbol"; TTT2
 // with vprintf, putc, putchar and perror). Pulling the libc members in costs a few hundred bytes.
+#include <errno.h>
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -20,15 +21,27 @@
 namespace {
 pthread_mutex_t g_stdio;
 pthread_once_t g_once = PTHREAD_ONCE_INIT;
+// A failed initialization or release makes subsequent shared writes unsafe.
+// This state is independent of the logging path itself.
+int g_stdio_error = EAGAIN;
+static_assert(__atomic_always_lock_free(sizeof(g_stdio_error), nullptr));
+int stdio_error() { return __atomic_load_n(&g_stdio_error, __ATOMIC_ACQUIRE); }
+void set_stdio_error(int rc) { __atomic_store_n(&g_stdio_error, rc, __ATOMIC_RELEASE); }
+
+int as_errno(int rc) { return rc > 0 ? rc : rc ? EIO : 0; }
 
 void init() {
     // 8 bytes even if the headers' pthread_mutexattr_t is the 4-byte musl one (libkernel's is a pointer).
     void* attr[2] = {nullptr, nullptr};
     pthread_mutexattr_t* a = reinterpret_cast<pthread_mutexattr_t*>(attr);
-    pthread_mutexattr_init(a);
-    pthread_mutexattr_settype(a, PTHREAD_MUTEX_RECURSIVE);
-    pthread_mutex_init(&g_stdio, a);
-    pthread_mutexattr_destroy(a);
+    int rc = pthread_mutexattr_init(a);
+    if (!rc) {
+        rc = pthread_mutexattr_settype(a, PTHREAD_MUTEX_RECURSIVE);
+        if (!rc) rc = pthread_mutex_init(&g_stdio, a);
+        const int cleanup = pthread_mutexattr_destroy(a);
+        if (!rc) rc = cleanup;
+    }
+    set_stdio_error(as_errno(rc));
 }
 
 // How deep the thread is in the lock (asking for it counts): for thread dumps, read on the thread
@@ -36,16 +49,56 @@ void init() {
 __attribute__((tls_model("initial-exec"))) thread_local int t_depth = 0;
 
 struct Hold {
+    bool held = false;
     Hold() {
-        t_depth++;
-        pthread_once(&g_once, init);
-        pthread_mutex_lock(&g_stdio);
+        const int saved = errno;
+        ++t_depth;
+        int rc = as_errno(pthread_once(&g_once, init));
+        if (!rc) rc = stdio_error();
+        if (!rc) {
+            rc = as_errno(pthread_mutex_lock(&g_stdio));
+            if (!rc) {
+                // A concurrent release may have invalidated the shared lock
+                // while this thread waited. Do not write after that failure.
+                held = true;
+                rc = stdio_error();
+                if (rc) {
+                    release();
+                    errno = rc;
+                    return;
+                }
+            }
+        }
+        if (held) { errno = saved; return; }
+        --t_depth;
+        errno = rc ? rc : EIO;
     }
-    ~Hold() {
-        pthread_mutex_unlock(&g_stdio);
-        t_depth--;
+    ~Hold() { if (held) release(); }
+    Hold(const Hold&) = delete;
+    Hold& operator=(const Hold&) = delete;
+
+    template<class T> T finish(T value, T failure) {
+        return release() == 0 ? value : failure;
+    }
+private:
+    int release() {
+        const int saved = errno;
+        const int rc = as_errno(pthread_mutex_unlock(&g_stdio));
+        held = false;
+        --t_depth;
+        if (rc) {
+            set_stdio_error(rc);
+            errno = rc;
+        } else errno = saved;
+        return rc;
     }
 };
+
+template<class T, class Function> T locked(T failure, Function call) {
+    Hold h;
+    if (!h.held) return failure;
+    return h.finish(call(), failure);
+}
 } // namespace
 
 extern "C" int ps4_stdio_depth(void) { return t_depth; }
@@ -78,66 +131,48 @@ static inline bool stackFile(const FILE* f) {
 int __wrap_vfprintf(FILE* f, const char* fmt, va_list ap) {
     if (stackFile(f))
         return __real_vfprintf(f, fmt, ap);
-    Hold h;
-    return __real_vfprintf(f, fmt, ap);
+    return locked(EOF, [&] { return __real_vfprintf(f, fmt, ap); });
 }
 int __wrap_vprintf(const char* fmt, va_list ap) {
-    Hold h;
-    return __real_vprintf(fmt, ap);
+    return locked(EOF, [&] { return __real_vprintf(fmt, ap); });
 }
 int __wrap_fprintf(FILE* f, const char* fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
-    int r;
-    {
-        Hold h;
-        r = __real_vfprintf(f, fmt, ap);
-    }
+    const int r = locked(EOF, [&] { return __real_vfprintf(f, fmt, ap); });
     va_end(ap);
     return r;
 }
 int __wrap_printf(const char* fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
-    int r;
-    {
-        Hold h;
-        r = __real_vfprintf(stdout, fmt, ap);
-    }
+    const int r = locked(EOF, [&] { return __real_vfprintf(stdout, fmt, ap); });
     va_end(ap);
     return r;
 }
 // clang turns printf("text\n") into puts, printf("x") into putchar, fprintf(f, "text") into fwrite.
 int __wrap_fputs(const char* s, FILE* f) {
-    Hold h;
-    return __real_fputs(s, f);
+    return locked(EOF, [&] { return __real_fputs(s, f); });
 }
 int __wrap_puts(const char* s) {
-    Hold h;
-    return __real_puts(s);
+    return locked(EOF, [&] { return __real_puts(s); });
 }
 int __wrap_fputc(int c, FILE* f) {
-    Hold h;
-    return __real_fputc(c, f);
+    return locked(EOF, [&] { return __real_fputc(c, f); });
 }
 int __wrap_putc(int c, FILE* f) {
-    Hold h;
-    return __real_putc(c, f);
+    return locked(EOF, [&] { return __real_putc(c, f); });
 }
 int __wrap_putchar(int c) {
-    Hold h;
-    return __real_putchar(c);
+    return locked(EOF, [&] { return __real_putchar(c); });
 }
 size_t __wrap_fwrite(const void* p, size_t size, size_t n, FILE* f) {
-    Hold h;
-    return __real_fwrite(p, size, n, f);
+    return locked(size_t{0}, [&] { return __real_fwrite(p, size, n, f); });
 }
 int __wrap_fflush(FILE* f) {
-    Hold h;
-    return __real_fflush(f);
+    return locked(EOF, [&] { return __real_fflush(f); });
 }
 void __wrap_perror(const char* s) {
-    Hold h;
-    __real_perror(s);
+    (void)locked(EOF, [&] { __real_perror(s); return 0; });
 }
 }

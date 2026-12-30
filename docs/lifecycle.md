@@ -1,6 +1,6 @@
 # 🔄 Cycle de vie des ressources
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-30 05:41 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-30 08:09 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -36,6 +36,12 @@ En Debug seulement, deux diagnostics bornés distinguent le retour de l'appel au
 - [ ] Essai réel coordonné avec [Kodi #924](https://github.com/Nabouna32/Kodi-PS4/issues/924) : quitter le candidat, corréler les marqueurs au retour menu et à la fin du processus ; rechercher une erreur fatale éventuelle. Le code Syscore 0x80aa001a n'est pas encore interprété.
 
 Aucune modification de la séquence de terminaison, du délai ni des droits. Le SDK actif reste inchangé à ce stade.
+
+## 🧵 Verrou partagé stdio · #647
+
+Le runtime conserve son verrou récursif unique autour de la sortie stdio partagée ; la voie historique de formatage privée sur pile (`vfprintf` interne) reste sans ce verrou. Une initialisation ou qualification du mutex échouée, ou une acquisition refusée, n’autorise plus un appel libc non protégé. `printf`/`fprintf`/fonctions `put*` et `fflush` retournent EOF, `fwrite` retourne zéro ; `perror` (retour `void`) ne lance pas un autre journal. L’erreur positive de pthread devient `errno` (EIO pour un code non POSIX) et indique explicitement pourquoi la sortie n’a pas pu être réalisée. À chaque acquisition réelle, le résultat de libc conserve son errno si la libération est réussie ; un échec de libération est signalé, le verrou devient indisponible pour les appels suivants, aucune libération fictive. L’écriture déjà effectuée ne peut pas être annulée. La profondeur TLS diagnostique est équilibrée.
+
+🟢 [Témoin hôte](../toolchain/test-stdio-lock.cpp) ASan/UBSan : 11 scénarios, dont deux threads (200 appels partagés), récursion, FILE privé, échecs de once/attribut/type/init/destruction/acquisition/libération. Le cas d'acquisition refusée échoue avec l’ancien runtime mais passe avec le nouveau ; errno préservé sur une sortie réussie. Objets Orbis avec LLVM 23.1.8 et SDK 1813019 : Debug 35 896 octets, Release 11 944 ; les 15 symboles publics restent identiques, seule nouvelle référence `__errno_location`. Aucun SDK actif modifié, aucun test matériel ni nouvelle prétention de sécurité en contexte de signal. Le verrou récursif n'établit pas à lui seul la sûreté async-signal des fonctions stdio.
 
 ## 🧪 Essai PS4 différé · #211
 

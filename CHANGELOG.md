@@ -1,8 +1,10 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.116 | Dernière mise à jour : 2026-12-30 08:05 (Europe/Paris)
+> Version : 1.117 | Dernière mise à jour : 2026-12-30 08:09 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
+
+- [Garde stdio #647](docs/lifecycle.md#-verrou-partagé-stdio--647) : erreurs pthread traitées, aucun appel partagé sans verrou, errno et profondeur préservés ; 11 tests hôte et objets D/R.
 
 - [Mémoire SIMD #645](docs/sdk-llvm22.md#-opérations-mémoire-simd-du-runtime-645) : `memmove` sans comparaison de pointeurs d’objets distincts, bornes par soustraction, tests ASan/UBSan et pages protégées ; chemin SSE2 conservé.
 
