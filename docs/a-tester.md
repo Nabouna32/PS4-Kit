@@ -1,6 +1,10 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.121 | Dernière mise à jour : 2026-12-29 22:46 (Europe/Paris)
+> Version : 1.122 | Dernière mise à jour : 2026-12-30 03:11 (Europe/Paris)
+
+## ⌨️ IME #619
+
+[Sonde 01.00](../samples/ime-check/README.md) PIME00619, SDK 1813019. Sept scénarios simulés réussis, ELF lié et PKG produit (SHA-256 `20e6fc618ad3a0bbfd121fc5d7d63e56731de2ebce893a4d71c7c4728957cfb7`). Essai PS4 en attente.
 
 ## 📌 Résumé
 
