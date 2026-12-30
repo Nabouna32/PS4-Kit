@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.6 | Dernière mise à jour : 2026-12-30 06:35 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2026-12-30 07:09 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -117,3 +117,25 @@ int rc = ps4_kit_firmware_info(&info, &status);
 - Un retour natif non nul vaut `EIO` et garde le code original ; le code numérique nul vaut `EINVAL`. Aucun écrasement de la sortie en cas d'échec obligatoire.
 - Une étiquette absente, non terminée ou mal formée reste indisponible (`has_label=0`, `label_error=EINVAL`) même si le code numérique est valide. Aucun repli inventé, aucune journalisation.
 - Qualification #608 : tests hôte C11/C++20 sous ASan/UBSan, liens Orbis C/C++ Debug/Release avec l'export 1813019 et LLVM 23.1.8, import exact vérifié. Recette d'export et contrôles natifs intégrés ; **pas encore dans le SDK actif**, puis consommation par Kodi à effectuer. Noyau/températures restent distincts et non qualifiés.
+
+## 🧠 Capacité mémoire du titre · #636
+
+`<ps4-kit/memory.h>` utilise uniquement les relevés applicatifs natifs de capacité (signatures corrigées #632). Il ne réserve ni ne lit le contenu d'une plage. Le pool direct, la mémoire flexible disponible et la RAM physique totale sont des notions différentes.
+
+```c
+#include <ps4-kit/memory.h>
+
+Ps4KitDirectMemory direct;
+Ps4KitMemoryStatus status;
+if (ps4_kit_direct_memory(&direct, &status) == 0) {
+    // direct.total_bytes, free_bytes et largest_free_bytes : pool direct du titre.
+}
+uint64_t flexible;
+if (ps4_kit_flexible_memory(&flexible, &status) == 0) {
+    // Quantité flexible disponible rapportée, pas de total ni pourcentage.
+}
+```
+
+Le parcours direct observe des intervalles disjoints alignés sur 16 Kio ; 64 intervalles en attente, au plus 256 requêtes. En cas d'erreur native, de valeur incohérente ou de budget épuisé, la sortie reste inchangée : aucune somme partielle n'est présentée. `status.native_rc`, `validation_error`, `queries` et `empty_ranges` séparent les résultats. Un résultat n'est pas atomique ; la mémoire peut évoluer durant les relevés. Le cache et la présentation relèvent de l'application. Un retour flexible réussi avec zéro octet reste une mesure valide.
+
+✅ Hôte C11/C++20 sous ASan/UBSan, cas fragmentés et bornes ; quatre liens Orbis D/R avec SDK 1813019 et les en-têtes candidats, imports exacts. ⚪ Nouveau SDK à exporter et consommateur Kodi #961 à migrer (supprimer alors son parcours local). Aucun relevé matériel de cette nouvelle API n'a été exécuté.
