@@ -4,6 +4,9 @@ import hashlib
 import json
 from pathlib import Path
 import runpy
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -91,6 +94,68 @@ class InfoTests(unittest.TestCase):
             for family in ("other", "../example"):
                 with self.assertRaises(ValueError):
                     API["inspect_provider"](sdk, family, "1"*64)
+
+    @staticmethod
+    def package(base, name, profile):
+        for relative, content in {"lib/libfixture.a": "archive",
+                                  f"share/{name}-profile": profile}.items():
+            f = base / relative
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(content)
+        manifest = base / f"share/{name}-artifacts.sha256"
+        manifest.write_text("".join(
+            f"{hashlib.sha256(p.read_bytes()).hexdigest()}  ./{p.relative_to(base).as_posix()}\n"
+            for p in sorted(base.rglob("*")) if p.is_file()))
+        return hashlib.sha256(manifest.read_bytes()).hexdigest()
+
+    def test_pair_inventory_and_tamper(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            sdk = base / "ps4-kit"
+            sdk.mkdir()
+            active = base / "ps4-kit-freetype-rich/active"
+            for mode in ("debug", "release"):
+                lines = []
+                for name in ("freetype", "harfbuzz"):
+                    digest = self.package(active / mode / name, name, mode)
+                    lines.append(f"{digest}  {name}/share/{name}-artifacts.sha256")
+                (active / mode / "pair.sha256").write_text("\n".join(lines)+"\n")
+            info = API["inspect_provider"](sdk, "freetype-rich", self.digest)
+            self.assertEqual(len(info["packages"]), 4)
+            self.assertEqual({p["profile"] for p in info["packages"]}, {"debug", "release"})
+            pair = active / "debug/pair.sha256"
+            old = pair.read_text()
+            pair.write_text(old.replace(old[:64], "0"*64))
+            with self.assertRaisesRegex(ValueError, "Manifeste extérieur"):
+                API["inspect_provider"](sdk, "freetype-rich", self.digest)
+            pair.write_text(old)
+            (active / "extra").write_text("extra")
+            with self.assertRaisesRegex(ValueError, "Inventaire"):
+                API["inspect_provider"](sdk, "freetype-rich", self.digest)
+
+    def test_direct_host_and_discovery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            sdk = base / "ps4-kit"
+            shutil.copytree(self.root, sdk)
+            active = base / "ps4-kit-openssl-host/active"
+            self.package(active, "openssl", "host")
+            (base / "ps4-kit-old/candidate").mkdir(parents=True)
+            info = API["inspect_provider"](sdk, "openssl-host", self.digest)
+            self.assertEqual(info["packages"][0]["profile"], "host")
+            self.assertEqual(API["discover_providers"](sdk), ["openssl-host"])
+            broken = base / "ps4-kit-broken/active"
+            broken.mkdir(parents=True)
+            cmd = [sys.executable, "-B", str(Path(__file__).with_name("sdk-info.py")),
+                   str(sdk), "--all-providers", "--json"]
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            report = json.loads(result.stdout)
+            self.assertEqual([x["family"] for x in report["optional_providers"]], ["openssl-host"])
+            self.assertEqual([x["family"] for x in report["provider_errors"]], ["broken"])
+            (active / "share/openssl-profile").write_text("debug")
+            with self.assertRaises(ValueError):
+                API["inspect_provider"](sdk, "openssl-host", self.digest)
 
     def test_noncanonical(self):
         with self.assertRaises(ValueError):
