@@ -27,7 +27,19 @@ def parse_notes(values):
     return notes
 
 
-def legacy_inventory(source, specs, notes):
+def legacy_inventory(source, specs, notes, common_root=False):
+    if common_root:
+        # Vieille recette header-only : le manifeste est directement à
+        # la racine du dossier SHA, pas dans un profil. Déplacement
+        # physique explicite sans modifier les données ni le manifeste.
+        require(not notes and len(specs) == 1, "Racine common incompatible avec notes ou profils multiples")
+        name, fingerprint = next(iter(specs.items()))
+        require(re.fullmatch(r"common/share/[a-z0-9][a-z0-9-]*-artifacts.sha256", name),
+                "Racine historique common invalide")
+        relative = name.removeprefix("common/")
+        inventory = P["verified_inventory"](source, {relative: fingerprint})
+        P["verify_header_only"](source, source, relative, inventory)
+        return {"common/" + key: digest for key, digest in inventory.items()}
     if not notes:
         return P["verified_inventory"](source, specs)
     # Les notes explicites sont des preuves historiques conservées sur place,
@@ -52,7 +64,11 @@ def legacy_inventory(source, specs, notes):
     return inventory
 
 
-def plan(family, revision, specs, notes=None):
+def source_member(source, name, common_root):
+    return source / (name.removeprefix('common/') if common_root else name)
+
+
+def plan(family, revision, specs, notes=None, common_root=False):
     require(family.is_absolute() and family.is_dir() and family.resolve() == family
             and re.fullmatch(r"ps4-kit-[a-z0-9][a-z0-9-]*", family.name),
             "Racine de fournisseur non canonique")
@@ -61,34 +77,36 @@ def plan(family, revision, specs, notes=None):
             "Un fournisseur actif ou un candidat existe déjà")
     source = family / revision
     notes = {} if notes is None else notes
-    inventory = legacy_inventory(source, specs, notes)
+    inventory = legacy_inventory(source, specs, notes, common_root)
     require(source.stat().st_dev == family.stat().st_dev, "Volume source différent")
     return {"family": str(family), "source": str(source), "revision": revision,
-            "incoming": specs, "retained_notes": notes, "files": len(inventory),
-            "logical_bytes": sum((source / name).stat().st_size for name in inventory)}
+            "incoming": specs, "retained_notes": notes, "legacy_common_root": common_root,
+            "files": len(inventory),
+            "logical_bytes": sum(source_member(source, name, common_root).stat().st_size for name in inventory)}
 
 
 def promote(expected):
     family = Path(expected["family"])
     specs = expected["incoming"]
-    require(plan(family, expected["revision"], specs, expected["retained_notes"]) == expected, "Source ou plan modifié")
+    common_root = expected["legacy_common_root"]
+    require(plan(family, expected["revision"], specs, expected["retained_notes"], common_root) == expected, "Source ou plan modifié")
     source = Path(expected["source"])
-    inventory = legacy_inventory(source, specs, expected["retained_notes"])
+    inventory = legacy_inventory(source, specs, expected["retained_notes"], common_root)
     # La transaction n'altère jamais la source historique. Les preuves exactes
     # restent utilisables par les consommateurs qui référencent encore ce chemin.
     with tempfile.TemporaryDirectory(prefix=".layout-", dir=family) as work:
         staging = Path(work) / "tree"
         staging.mkdir()
         for name in sorted(inventory):
-            src, dst = source / name, staging / name
+            src, dst = source_member(source, name, common_root), staging / name
             require(src.resolve() == src and not src.is_symlink(), "Source redirigée")
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst, follow_symlinks=False)
         require(P["verified_inventory"](staging, specs) == inventory, "Copie divergente")
-        require(plan(family, expected["revision"], specs, expected["retained_notes"]) == expected, "Source ou plan modifié")
+        require(plan(family, expected["revision"], specs, expected["retained_notes"], common_root) == expected, "Source ou plan modifié")
         staging.rename(family / "candidate")
     result = P["apply"](P["inspect"](family, specs, None))
-    require(legacy_inventory(source, specs, expected["retained_notes"]) == inventory, "Source historique modifiée")
+    require(legacy_inventory(source, specs, expected["retained_notes"], common_root) == inventory, "Source historique modifiée")
     return dict(result, source_revision=expected["revision"], source_preserved=True,
                 logical_bytes=expected["logical_bytes"])
 
@@ -126,11 +144,14 @@ def main():
     parser.add_argument("--incoming", action="append", required=True, metavar="MANIFEST=SHA256")
     parser.add_argument("--merged-pr", type=int, help="PR historique fusionnée en squash si nécessaire")
     parser.add_argument("--retained-note", action="append", default=[], metavar="NOM=SHA256")
+    parser.add_argument("--legacy-common-root", action="store_true",
+                        help="Source header-only historique directement à la racine du SHA")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     try:
         specs = P["parse_specs"](args.incoming)
-        expected = plan(args.family, args.source_build, specs, parse_notes(args.retained_note))
+        expected = plan(args.family, args.source_build, specs, parse_notes(args.retained_note),
+                        args.legacy_common_root)
         verify_source_history(args.source_build, args.merged_pr)
         if args.apply:
             require(os.environ.get("PS4_KIT_DISK_GUARD") in (None, "required"),

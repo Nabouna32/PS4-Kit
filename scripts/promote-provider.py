@@ -55,8 +55,25 @@ def common_specs(specs):
                 "Un seul paquet header-only common, sans autre profil")
 
 
-def verify_common(directory, manifest_name, listed):
-    package = directory / "common"
+# Les paquets historiques utilisent les noms de métadonnées CMake/PC
+# amont, distincts de leur label Kit. Liste fermée, uniquement du texte.
+COMMON_METADATA = {
+    "nlohmann-json": {
+        "lib/pkgconfig/nlohmann_json.pc",
+        "share/cmake/nlohmann_json/nlohmann_jsonConfig.cmake",
+        "share/cmake/nlohmann_json/nlohmann_jsonConfigVersion.cmake",
+        "share/cmake/nlohmann_json/nlohmann_jsonTargets.cmake",
+    },
+    "utfcpp": {
+        "lib/pkgconfig/utf8cpp.pc",
+        "share/utf8cpp/cmake/utf8cppConfig.cmake",
+        "share/utf8cpp/cmake/utf8cppConfigVersion.cmake",
+        "share/utf8cpp/cmake/utf8cppTargets.cmake",
+    },
+}
+
+
+def verify_header_only(directory, package, manifest_name, listed):
     label = Path(manifest_name).name.removesuffix("-artifacts.sha256")
     require(re.fullmatch(r"[a-z0-9][a-z0-9-]*", label), "Nom common invalide")
     marker = package / "share" / (label + "-profile")
@@ -72,7 +89,8 @@ def verify_common(directory, manifest_name, listed):
             label + "Config.cmake", label + "ConfigVersion.cmake",
             "lib/pkgconfig/" + label + ".pc", "share/" + label + ".lock.json",
             "share/" + label + "-profile", "share/" + label + "-artifacts.sha256")
-        notice = relative.startswith("licenses/" + label + "/")
+        metadata = metadata or relative in COMMON_METADATA.get(label, ())
+        notice = relative.startswith(("licenses/" + label + "/", "share/licenses/" + label + "/"))
         require(header or metadata or notice, f"Fichier non header-only : {relative}")
         require(not path.stat().st_mode & 0o111, f"Fichier exécutable common : {relative}")
         data = path.read_bytes()
@@ -83,6 +101,10 @@ def verify_common(directory, manifest_name, listed):
             raise ValueError(f"Fichier non textuel common : {relative}") from error
         header_count += header
     require(header_count > 0, "Aucun en-tête common")
+
+
+def verify_common(directory, manifest_name, listed):
+    verify_header_only(directory, directory / "common", manifest_name, listed)
 
 
 def files(directory):

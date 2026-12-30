@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.23 | Dernière mise à jour : 2026-12-30 19:43 (Europe/Paris)
+> Version : 1.24 | Dernière mise à jour : 2026-12-30 20:07 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -321,6 +321,23 @@ notes de preuve de niveau racine (nom *.log ou provenance.txt) peuvent
 l'inventaire entier sont vérifiés, elles ne sont jamais copiées. Après
 validation du consommateur réel et actualisation de ses références, le
 retrait historique doit suivre une décision attestée séparée.
+
+Pour les anciennes recettes exclusivement header-only dont le manifeste
+se trouve directement à la racine du dossier SHA, utiliser explicitement
+`--legacy-common-root`avec un seul manifeste
+`common/share/<nom>-artifacts.sha256`et sans notes hors paquet.
+Le plan vérifie l'inventaire exact de la racine et le marqueur
+`header-only`, puis la transaction place ces mêmes octets sous
+`active/common`, sans recalculer le manifeste. Les seuls noms de
+métadonnées CMake/PC supplémentaires autorisés sont les formes amont
+connues de nlohmann-json et UtfCpp ; binaires, exécutables, redirections
+et inventaires divergents restent refusés. Les consommateurs historiques
+doivent être migrés et qualifiés avant retrait de leur source.
+
+Plan en lecture seule #726 (30/12/2026) : nlohmann-json 3.12.0,
+54 fichiers / 966 663 octets, PR historique #453 ; UtfCpp 4.2.1,
+15 fichiers / 67 997 octets, #435. Vingt tests de promotion et douze
+tests d'inventaire locaux passent ; cette étape n'a déplacé aucun paquet.
 
 Promotion réelle #711 : microhttpd 1.0.11, fabrication 206ebe3,
 Debug/Release, 16 fichiers, 3 131 868 octets (PR #340) ; pugixml 1.16,
