@@ -183,6 +183,68 @@ class ProviderPromotionTests(unittest.TestCase):
         self.assertIsNone(M["apply"](M["inspect"](self.family, specs, None))["rollback"])
         self.assertEqual(M["verify"](self.active, specs), 3)
 
+    def common_root_fixture(self, revision, label="nlohmann-json"):
+        source = self.family / revision
+        (source / "include").mkdir(parents=True)
+        (source / "include/test.hpp").write_text("// header")
+        (source / "share").mkdir()
+        (source / "share" / (label + "-profile")).write_text("header-only\n")
+        for path in M["COMMON_METADATA"].get(label, ()):
+            f = source / path
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text("# metadata")
+        notice = source / "share/licenses" / label / "LICENSE"
+        notice.parent.mkdir(parents=True)
+        notice.write_text("Test license")
+        return source
+
+    def common_root_specs(self, source, label="nlohmann-json"):
+        manifest = source / "share" / (label + "-artifacts.sha256")
+        manifest.write_text("".join(
+            f"{hashlib.sha256(p.read_bytes()).hexdigest()}  ./{p.relative_to(source)}\n"
+            for p in sorted(source.rglob("*")) if p.is_file() and p != manifest))
+        return {"common/" + manifest.relative_to(source).as_posix(): M["digest"](manifest)}
+
+    def test_legacy_common_root_is_explicit_and_preserves_every_file(self):
+        revision = "a"*40
+        source = self.common_root_fixture(revision)
+        specs = self.common_root_specs(source)
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, revision, specs)
+        expected = L["plan"](self.family, revision, specs, common_root=True)
+        self.assertTrue(expected["legacy_common_root"])
+        self.assertFalse(self.active.exists())
+        result = L["promote"](expected)
+        self.assertTrue(result["source_preserved"])
+        self.assertEqual(M["verify"](self.active, specs), expected["files"])
+        self.assertEqual(L["legacy_inventory"](source, specs, {}, True),
+                         M["verified_inventory"](self.active, specs))
+
+    def test_legacy_common_root_refuses_binary_exec_and_extra_files(self):
+        revision = "a"*40
+        source = self.common_root_fixture(revision, "utfcpp")
+        specs = self.common_root_specs(source, "utfcpp")
+        unknown = source / "untracked"
+        unknown.write_text("unknown")
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, revision, specs, common_root=True)
+        unknown.unlink()
+        header = source / "include/test.hpp"
+        header.chmod(0o755)
+        with self.assertRaisesRegex(ValueError, "exécutable"):
+            L["plan"](self.family, revision, specs, common_root=True)
+        header.chmod(0o644)
+        header.write_bytes(b"bad" + bytes([0]))
+        with self.assertRaisesRegex(ValueError, "binaire"):
+            L["plan"](self.family, revision, self.common_root_specs(source, "utfcpp"), common_root=True)
+        header.write_text("// restored")
+        specs = self.common_root_specs(source, "utfcpp")
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, revision, specs, {"note.log":"a"*64}, common_root=True)
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, revision, {"debug/share/utfcpp-artifacts.sha256":"a"*64}, common_root=True)
+        self.assertFalse(self.active.exists())
+
     def test_tamper_after_plan_keeps_active(self):
         old = self.package(self.active, b"old")
         new = self.package(self.candidate, b"new")
