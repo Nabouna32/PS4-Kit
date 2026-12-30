@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.48 | Dernière mise à jour : 2026-12-30 21:39 (Europe/Paris)
+> Version : 1.49 | Dernière mise à jour : 2026-12-30 22:08 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -193,6 +193,24 @@ Le rapport `--json` permet d'intégrer ce contrôle dans un script. Code de
 sortie 0 : prérequis disponibles ; 1 : outil manquant, inaccessible ou version
 incompatible ; 2 : SDK ou verrou invalide. Rien n'est installé ou compilé.
 Ce diagnostic ne remplace ni `check`, ni un build, ni un essai sur PS4.
+
+Si les outils LLVM sont absents du PATH, mais que l'installation
+voisine `llvm-<version>/bin` du SDK existe, doctor vérifie les six
+outils à cet emplacement et affiche une commande d'activation
+copiable. Le PATH du terminal n'est jamais modifié ; le résultat
+principal garde le code 1 tant que le diagnostic courant échoue.
+Le champ JSON `llvm_path_hint` distingue un candidat vérifié,
+un candidat incomplet/divergent, ou aucune suggestion. Un répertoire
+ou outil redirigé hors de cet emplacement est refusé ; d'autres
+prérequis manquants demeurent visibles.
+
+🟢 #750 : cinq tests de diagnostic, dont chemins avec espaces,
+absence, version divergente et redirection. Vérification réelle avec
+le SDK 368109b : PATH minimal Linux sans LLVM → code 1, suggestion
+LLVM 23.1.8 vérifiée ; après ajout explicite du chemin dans un
+environnement de test → 10 outils conformes, code 0. Aucun outil
+installé, aucun SDK ou shell utilisateur modifié.
+
 
 ## Premier exécutable
 
