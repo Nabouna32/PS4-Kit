@@ -19,6 +19,7 @@ RELOCATIONS = {
     "ps4-kit-libudfread": ("797c0cfe099b41223eef8699e544f29f8f0b94c1", "libudfread"),
     "ps4-kit-fmt": ("b7fe9cb716789a8c462170ab7c7a2675e2b5e868", "fmt"),
     "ps4-kit-spdlog": ("40b346dd32a5ca712e983172c78f4f27acc04662", "spdlog"),
+    "ps4-kit-sqlite": ("f3bd082294bd89e02ecc95a0de677cc1b6293701", "sqlite"),
 }
 
 
