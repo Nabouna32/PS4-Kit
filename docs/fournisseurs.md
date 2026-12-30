@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.18 | Dernière mise à jour : 2026-12-30 19:03 (Europe/Paris)
+> Version : 1.19 | Dernière mise à jour : 2026-12-30 19:14 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -10,7 +10,7 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 
 | Domaine | Fiches |
 |---|---|
-| Images et raster | [SDL2_image](#-sdl2_image-facultatif) · [WebP 1.6.0 facultatif](#-webp-160-facultatif) · [libjpeg-turbo](#-libjpeg-turbo-statique-322--jpeg-et-turbojpeg-simd) · [WebP statique](#-webp-statique-160--image-animation-et-sharpyuv) · [LibTIFF](#-libtiff-statique-472--cc-codecs-et-bigtiff) · [libavif](#-libavif-statique-142--image-av1) · [LibRaw](#-libraw-statique-0223--photos-rawdng) · [LERC](#-lerc-statique-431--compression-raster-numérique) · [Little CMS](#-little-cms-statique-220-icc) |
+| Images et raster | [JPEG XL](#-libjxl-0130-statique--jpeg-xl) · [SDL2_image](#-sdl2_image-facultatif) · [WebP 1.6.0 facultatif](#-webp-160-facultatif) · [libjpeg-turbo](#-libjpeg-turbo-statique-322--jpeg-et-turbojpeg-simd) · [WebP statique](#-webp-statique-160--image-animation-et-sharpyuv) · [LibTIFF](#-libtiff-statique-472--cc-codecs-et-bigtiff) · [libavif](#-libavif-statique-142--image-av1) · [LibRaw](#-libraw-statique-0223--photos-rawdng) · [LERC](#-lerc-statique-431--compression-raster-numérique) · [Little CMS](#-little-cms-statique-220-icc) |
 | Polices et sous-titres | [FreeType](#-freetype-2150-facultatif) · [Fontconfig](#-fontconfig-statique-2182) · [libass](#-libass-statique-0175--rendu-ass-riche) · [libunibreak](#-libunibreak-statique-801--unicode-1700) · [FriBidi](#-fribidi-statique-1018--unicode-1800) |
 | Métadonnées | [Exiv2](#-exiv2-statique-0289) · [TagLib](#-taglib-statique-232) |
 | Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
@@ -122,6 +122,71 @@ preuve exhaustive de l'ISA ni un essai console.
 JPEG XL ; la compatibilité libjxl 0.13.0 et son intégration FFmpeg/Kodi
 restent à qualifier indépendamment. Aucun SDK de base modifié,
 aucune exécution PS4 revendiquée.
+
+## 🖼️ libjxl 0.13.0 statique · JPEG XL
+
+Fournisseur facultatif [#716](https://github.com/Nabouna32/PS4-Kit/issues/716),
+[release officielle v0.13.0](https://github.com/libjxl/libjxl/releases/tag/v0.13.0),
+[verrou source et fermeture](../toolchain/libjxl.lock.json).
+Source officielle 5a7da834 : 878 blobs comparés, 866 fichiers réguliers et
+12 liens de scripts de benchmark ; aucun sous-module ni fixture testdata
+téléchargé. BSD-3-Clause, notice PATENTS et AUTHORS conservés. Le cœur
+est construit avec encodeur, décodeur, reconstruction JPEG, boxes,
+gestion des couleurs LCMS2 et bibliothèque de threads ; outils, tests
+amont, benchmarks, plugins, JPEGli/SJPEG optionnel et dépendances
+embarquées ne sont pas livrés.
+
+Le port consomme réellement Highway 1.4.0 SSE4, Brotli 1.2.1 et LCMS2 2.20
+du Kit, manifestes D/R exacts consignés dans le verrou. Le correctif
+FindLCMS2 utilise le vrai nom pkg-config et sa version, sans déduire une
+version incorrecte du header. Les métadonnées pkg-config sont
+relocalisables et expriment les versions exactes des fournisseurs.
+Les 149 commandes C++ de chaque profil propagent le masque statique
+Jaguar. Debug optimisé -O1 -g, Release -O2 ; le seuil de pile SDK
+5632 octets reste une erreur de compilation dans les deux profils.
+La première construction Debug non optimisée avait signalé un cadre
+SIMD de 8744 octets ; la correction est l'optimisation, pas le masquage
+du diagnostic.
+
+| Accès | Sélection |
+|---|---|
+| Bibliothèques Kit | libjxl.a, libjxl_cms.a, libjxl_threads.a |
+| pkg-config statique | libjxl = 0.13.0, libjxl_threads = 0.13.0 |
+| Recette | toolchain/build-libjxl.sh MODE SDK ARCHIVE OUT HWY BROTLI LCMS2 |
+| Témoin | toolchain/qualify-libjxl-consumer.py MODE SDK PREFIX HWY BROTLI LCMS2 WORK |
+
+Pour les profils cibles, fournir les chemins actifs correspondants
+du Kit (par exemple ps4-kit-highway/active/debug). Les chemins hôte
+sont des constructions de qualification temporaires avec les mêmes
+versions et les recettes build-highway.sh, build-brotli.sh,
+build-lcms2.sh puis package-lcms2.sh. Exécuter via le garde
+scripts/disk_guard.py --kit-build --dest FAMILY --peak-bytes 3000000000.
+En cas de correction des seuls drapeaux de compilation, la recette reprend
+le même workspace d'identité source et dépendances inchangée.
+
+🟢 LLVM 23.1.8 et SDK 368109b : une image RGB originale de 19×11
+(627 octets) encodée sans perte en 238 octets, pixels décodés exactement
+sur hôte et flux tronqué refusé ; runner deux threads effectivement
+utilisé. Liaisons Orbis D/R réussies avant et après déplacement du
+préfixe, symboles encodeur, décodeur, runner et SSE4 présents. Aucun
+symbole de cible AVX2/AVX3 détecté dans le témoin. 37 fichiers par profil.
+
+| Profil | SHA-256 manifeste |
+|---|---|
+| Debug | 0bad108270b9925b0b9daccb34f1f47673d13c23c42adc57b4e5239443a5b61a |
+| Release | 7a6d497a5a1248db925218e73bc61d9f9a60cfae681d13eefe922fd72763230a |
+
+ELF relocalisés : Debug 43 005 168 octets,
+SHA-256 2edc135d4b9c879d758cf76ff514cc9628c88b4399f4f7c5bb66ae8b4d9b6418 ;
+Release 4 843 944 octets,
+SHA-256 445e287f5e656d4ae01306d0a042f3e8baf42acd738d6c514fe60dc7097a0bfa.
+Les deux paquets totalisent 110 031 354 octets.
+
+⚪ Aucun test réel PS4. Kodi Piers au relevé de 53c3a121 ne déclare
+ni extension .jxl ni type MIME image/jxl dans son lecteur d'images ;
+le fournisseur est générique, pas une fonctionnalité Kodi livrée.
+La qualification éventuelle d'une fermeture FFmpeg/JPEG XL et sa
+sélection par Kodi restent distinctes du portage fidèle.
 
 ## 📄 LibYAML 0.2.7 statique · analyse et émission YAML
 
