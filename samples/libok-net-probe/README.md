@@ -1,0 +1,40 @@
+# 🔬 Sonde réseau et libok
+
+> Version : 1.0 | Dernière mise à jour : 2026-12-30 01:34 (Europe/Paris)
+
+## 📌 Résumé
+
+Cette application compare les appels UDP multicast avant et après `sys_init_net_caps()`.
+Elle journalise le contexte appliqué, le montage de `/mnt/usb0` sous `/usb0` et l’ouverture de `/app0`.
+
+> [!WARNING]
+> `sys_init_net_caps()` applique durablement au processus les identifiants et champs de capacité privilégiés contenus dans `libok`. Les primitives de la bibliothèque accèdent au noyau. Ne lancer le PKG que sur la console personnelle prévue pour cette qualification ; aucun résultat n’est déduit de la compilation seule.
+
+## 🔧 Contenu et compilation
+
+Les sources de `libok` proviennent du projet privé `ps4-libjbc`. Elles sont incluses dans cet exemple pour tester un paquet autonome, sans dépendance de bibliothèque applicative séparée. Le script compile directement `kernelrw.c`, `sys_helper.c` et `utils.c` avec le pilote Orbis du Kit, puis les lie statiquement dans l’exécutable. `make-pkg.sh` ajoute aussi les fichiers standard nécessaires au paquet OpenOrbis.
+
+Préparer un export PS4 Kit qualifié, OpenOrbis 0.5.4, `create-fself` et PkgTool dans le `PATH`, puis lancer depuis la racine du dépôt :
+
+```bash
+./ps4-kit build debug -- bash samples/libok-net-probe/build.sh /tmp/libok-net-probe
+```
+
+Le script exige un dossier de sortie neuf. Le paquet se trouve sous `/tmp/libok-net-probe/out/`.
+
+## 🧪 Mesures consignées
+
+Pour chacun des deux groupes, avant et après l’appel, la sonde journalise le code retour et l’`errno` exact de `socket(AF_INET, SOCK_DGRAM)`, `SO_REUSEADDR`, `bind(INADDR_ANY:port)`, `IP_ADD_MEMBERSHIP` et `close` :
+
+- UPnP SSDP : `239.255.255.250:1900`
+- mDNS : `224.0.0.251:5353`
+
+Elle relève le contexte juste avant puis après `sys_init_net_caps()`, compare les identifiants et valeurs privilégiées, puis compare `node`, `cdir`, `rdir` et `jdir` aux valeurs d’avant l’appel. Elle tente ensuite le montage USB, contrôle l’ouverture et le `fstat` de `/app0`, et écrit le rapport à `/data/probe_result.txt` ainsi qu’à `/usb0/probe_result.txt` si le montage réussit.
+
+Chaque appel réseau est indépendant : un refus d’une étape est inscrit avec son code et son `errno`; les autres contrôles continuent. L’application retourne toujours `0` après la série pour quitter proprement. Le contenu du rapport, pas le code de sortie, détermine les résultats de chaque mesure.
+
+## 🎮 Procédure sur PS4
+
+Transférer le paquet dans `/data/pkg`, l’installer par Package Installer, puis le lancer une fois avec une clé branchée sur le slot 0 et la console connectée au réseau local. Attendre le retour automatique à l’accueil, puis lire `/data/probe_result.txt` et, si elle existe, la copie sur `/usb0/probe_result.txt`. Conserver le rapport pour comparer les codes avant/après. Ne pas interpréter une adhésion au groupe comme preuve de réception SSDP/mDNS ni comme validation complète d’UPnP, AirTunes, SMB ou NFS.
+
+État matériel : ⚪ non testé.

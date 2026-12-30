@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: MIT
+#include "sys_helper.h"
+#include "utils.h"
+
+#include <arpa/inet.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <netinet/in.h>
+#include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#define REPORT_CAPACITY 32768
+#define DATA_REPORT_PATH "/data/probe_result.txt"
+#define USB_REPORT_PATH "/usb0/probe_result.txt"
+
+static char report_buffer[REPORT_CAPACITY];
+static size_t report_length;
+static int report_overflow;
+
+static void log_message(const char* format, ...)
+{
+    char line[1024];
+    va_list arguments;
+    va_start(arguments, format);
+    int length = vsnprintf(line, sizeof(line), format, arguments);
+    va_end(arguments);
+    if (length < 0)
+        return;
+
+    size_t available = sizeof(line) - 1;
+    size_t line_length = (size_t)length < available ? (size_t)length : available;
+    fwrite(line, 1, line_length, stderr);
+    fflush(stderr);
+
+    if (report_length + line_length >= sizeof(report_buffer))
+    {
+        report_overflow = 1;
+        return;
+    }
+    memcpy(report_buffer + report_length, line, line_length);
+    report_length += line_length;
+}
+
+static void log_call(const char* phase, const char* group, const char* step,
+                     int result, int error)
+{
+    log_message("phase=%s group=%s step=%s rc=%d errno=%d\n",
+                phase, group, step, result, error);
+}
+
+static void check_multicast(const char* phase, const char* group, uint16_t port)
+{
+    char label[32];
+    snprintf(label, sizeof(label), "%s:%u", group, port);
+
+    errno = 0;
+    int socket_fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    int error = socket_fd < 0 ? errno : 0;
+    log_call(phase, label, "socket", socket_fd, error);
+    if (socket_fd < 0)
+        return;
+
+    int reuse_address = 1;
+    errno = 0;
+    int result = setsockopt(socket_fd, SOL_SOCKET, SO_REUSEADDR,
+                            &reuse_address, sizeof(reuse_address));
+    error = result < 0 ? errno : 0;
+    log_call(phase, label, "SO_REUSEADDR", result, error);
+    if (result != 0)
+        goto close_socket;
+
+    struct sockaddr_in local_address;
+    memset(&local_address, 0, sizeof(local_address));
+    local_address.sin_len = sizeof(local_address);
+    local_address.sin_family = AF_INET;
+    local_address.sin_port = htons(port);
+    local_address.sin_addr.s_addr = htonl(INADDR_ANY);
+
+    errno = 0;
+    result = bind(socket_fd, (struct sockaddr*)&local_address, sizeof(local_address));
+    error = result < 0 ? errno : 0;
+    log_call(phase, label, "bind", result, error);
+    if (result != 0)
+        goto close_socket;
+
+    struct ip_mreq membership;
+    memset(&membership, 0, sizeof(membership));
+    errno = 0;
+    int address_result = inet_pton(AF_INET, group, &membership.imr_multiaddr);
+    error = address_result != 1 ? errno : 0;
+    log_call(phase, label, "inet_pton", address_result, error);
+    if (address_result != 1)
+        goto close_socket;
+    membership.imr_interface.s_addr = htonl(INADDR_ANY);
+
+    errno = 0;
+    result = setsockopt(socket_fd, IPPROTO_IP, IP_ADD_MEMBERSHIP,
+                        &membership, sizeof(membership));
+    error = result < 0 ? errno : 0;
+    log_call(phase, label, "IP_ADD_MEMBERSHIP", result, error);
+
+close_socket:
+    errno = 0;
+    result = close(socket_fd);
+    error = result < 0 ? errno : 0;
+    log_call(phase, label, "close", result, error);
+}
+
+static void check_app0(void)
+{
+    errno = 0;
+    int app_fd = open("/app0", O_RDONLY | O_DIRECTORY);
+    int error = app_fd < 0 ? errno : 0;
+    log_call("after", "/app0", "open_directory", app_fd, error);
+    if (app_fd < 0)
+        return;
+
+    struct stat status;
+    errno = 0;
+    int result = fstat(app_fd, &status);
+    error = result < 0 ? errno : 0;
+    log_call("after", "/app0", "fstat", result, error);
+
+    errno = 0;
+    result = close(app_fd);
+    error = result < 0 ? errno : 0;
+    log_call("after", "/app0", "close", result, error);
+}
+
+static int save_report(const char* path)
+{
+    errno = 0;
+    FILE* file = fopen(path, "w");
+    if (!file)
+        return errno;
+
+    int error = 0;
+    if (fwrite(report_buffer, 1, report_length, file) != report_length)
+        error = errno ? errno : EIO;
+    if (fflush(file) != 0 && error == 0)
+        error = errno ? errno : EIO;
+    if (fclose(file) != 0 && error == 0)
+        error = errno ? errno : EIO;
+    return error;
+}
+
+int main(void)
+{
+    log_message("libok-net-probe begin\n");
+
+    check_multicast("before", "239.255.255.250", 1900);
+    check_multicast("before", "224.0.0.251", 5353);
+
+    struct sys_ctx before;
+    memset(&before, 0, sizeof(before));
+    errno = 0;
+    int before_result = sys_get_ctx(&before);
+    int before_errno = before_result != 0 ? errno : 0;
+    log_message("phase=before step=sys_get_ctx rc=%d errno=%d uid=%u ruid=%u svuid=%u rgid=%u svgid=%u sceProcCap=%016llx sceProcType=%016llx sonyctx=%016llx node=%016llx cdir=%016llx rdir=%016llx jdir=%016llx\n",
+                before_result, before_errno, before.uid, before.ruid, before.svuid,
+                before.rgid, before.svgid, (unsigned long long)before.sceProcCap,
+                (unsigned long long)before.sceProcType, (unsigned long long)before.sonyctx,
+                (unsigned long long)before.node, (unsigned long long)before.cdir,
+                (unsigned long long)before.rdir, (unsigned long long)before.jdir);
+
+    errno = 0;
+    int caps_result = sys_init_net_caps();
+    int caps_errno = caps_result != 0 ? errno : 0;
+    log_message("phase=apply step=sys_init_net_caps rc=%d errno=%d\n", caps_result, caps_errno);
+
+    struct sys_ctx after;
+    memset(&after, 0, sizeof(after));
+    errno = 0;
+    int after_result = sys_get_ctx(&after);
+    int after_errno = after_result != 0 ? errno : 0;
+    log_message("phase=after step=sys_get_ctx rc=%d errno=%d uid=%u ruid=%u svuid=%u rgid=%u svgid=%u sceProcCap=%016llx sceProcType=%016llx sonyctx=%016llx node=%016llx cdir=%016llx rdir=%016llx jdir=%016llx\n",
+                after_result, after_errno, after.uid, after.ruid, after.svuid,
+                after.rgid, after.svgid, (unsigned long long)after.sceProcCap,
+                (unsigned long long)after.sceProcType, (unsigned long long)after.sonyctx,
+                (unsigned long long)after.node, (unsigned long long)after.cdir,
+                (unsigned long long)after.rdir, (unsigned long long)after.jdir);
+
+    if (before_result == 0 && after_result == 0)
+    {
+        log_message("context_check uid_zero=%d sceProcCap_privileged=%d sceProcType_privileged=%d sonyctx_privileged=%d node_unchanged=%d cdir_unchanged=%d rdir_unchanged=%d jdir_unchanged=%d\n",
+                    after.uid == 0,
+                    after.sceProcCap == 0xffffffffffffffff,
+                    after.sceProcType == 0x3801000000000013,
+                    after.sonyctx == 0xffffffffffffffff,
+                    before.node == after.node, before.cdir == after.cdir,
+                    before.rdir == after.rdir, before.jdir == after.jdir);
+    }
+    else
+        log_message("context_check comparable=0 reason=context_read_failed\n");
+
+    check_multicast("after", "239.255.255.250", 1900);
+    check_multicast("after", "224.0.0.251", 5353);
+
+    errno = 0;
+    int mount_result = sys_mount_in_sandbox("/mnt/usb0", "usb0");
+    int mount_errno = mount_result != 0 ? errno : 0;
+    log_message("phase=after path=/mnt/usb0 target=/usb0 step=sys_mount_in_sandbox rc=%d errno=%d\n",
+                mount_result, mount_errno);
+    check_app0();
+
+    log_message("libok-net-probe end status=complete\n");
+    if (report_overflow)
+        fprintf(stderr, "report_buffer_overflow=1\n");
+
+    int data_error = save_report(DATA_REPORT_PATH);
+    fprintf(stderr, "report path=%s write_errno=%d\n", DATA_REPORT_PATH, data_error);
+    fflush(stderr);
+    if (mount_result == 0)
+    {
+        int usb_error = save_report(USB_REPORT_PATH);
+        fprintf(stderr, "report path=%s write_errno=%d\n", USB_REPORT_PATH, usb_error);
+        fflush(stderr);
+    }
+
+    return 0;
+}
