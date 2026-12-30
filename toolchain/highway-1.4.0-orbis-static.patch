@@ -1,0 +1,21 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -542,6 +542,10 @@
+   target_compile_definitions(hwy PUBLIC TOOLCHAIN_MISS_ASM_HWCAP_H)
+ endif()
+ target_compile_definitions(hwy PUBLIC "${DLLEXPORT_TO_DEFINE}")
++# PS4 Kit: the fixed Jaguar SIMD profile must match consumers, including
++# translation units built with different host defaults.
++target_compile_definitions(hwy PUBLIC HWY_COMPILE_ONLY_STATIC=1
++                                      HWY_BASELINE_TARGETS=HWY_SSE4)
+ target_compile_options(hwy PRIVATE ${HWY_FLAGS})
+ set_property(TARGET hwy PROPERTY POSITION_INDEPENDENT_CODE ON)
+ set_target_properties(hwy PROPERTIES VERSION ${LIBRARY_VERSION} SOVERSION ${LIBRARY_SOVERSION})
+--- a/libhwy.pc.in
++++ b/libhwy.pc.in
+@@ -7,4 +7,4 @@
+ Description: Efficient and performance-portable SIMD wrapper
+ Version: @HWY_LIBRARY_VERSION@
+ Libs: -L${libdir} -lhwy
+-Cflags: -I${includedir} -D@DLLEXPORT_TO_DEFINE@
++Cflags: -I${includedir} -D@DLLEXPORT_TO_DEFINE@ -DHWY_COMPILE_ONLY_STATIC=1 -DHWY_BASELINE_TARGETS=HWY_SSE4

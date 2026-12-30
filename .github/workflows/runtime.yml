@@ -71,6 +71,8 @@ jobs:
         run: |
           bash -n toolchain/build-xxhash.sh
           python3 -B toolchain/qualify-xxhash.py --help
+          bash -n toolchain/build-highway.sh
+          python3 -B toolchain/qualify-highway.py --help
       - name: Vérifier la recette LibYAML et son verrou
         run: |
           bash -n toolchain/build-libyaml.sh

@@ -23,7 +23,8 @@ def validate_paths(sdk, archive, output):
     return sdk, archive, output
 
 
-def qualify(provider, sources_map, cmake, pc_name, required_libs, cmake_package=None):
+def qualify(provider, sources_map, cmake, pc_name, required_libs, cmake_package=None,
+            host_executables=("c-test", "cxx-test"), inspect=None):
     cmake_package = cmake_package or provider
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk", type=Path)
@@ -74,9 +75,11 @@ def qualify(provider, sources_map, cmake, pc_name, required_libs, cmake_package=
                 cmd.extend([f"-DCMAKE_C_COMPILER=clang-{major}", f"-DCMAKE_CXX_COMPILER=clang++-{major}"])
             run(*cmd)
             run("cmake", "--build", consumer, "--parallel", "4")
+            if inspect is not None:
+                inspect(mode, prefix, consumer)
             if mode == "host":
-                run(consumer / "c-test")
-                run(consumer / "cxx-test")
+                for executable in host_executables:
+                    run(consumer / executable)
             else:
                 manifest = prefix / "share" / (provider + "-artifacts.sha256")
                 print(mode, "manifest", hashlib.sha256(manifest.read_bytes()).hexdigest(), flush=True)
