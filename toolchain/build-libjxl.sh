@@ -18,6 +18,14 @@ case "$mode" in
  debug|release) python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk"; export PS4_KIT_MODE="$mode"; type="${mode^}"; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_CXX_FLAGS=-DHWY_COMPILE_ONLY_STATIC=1 -DHWY_BASELINE_TARGETS=HWY_SSE4");;
  *) exit 2;;
 esac
+# Garder symboles et diagnostics Debug, mais éviter les grandes piles
+# temporaires des chemins SIMD non optimisés. Un dépassement du budget
+# SDK de 5632 octets reste une erreur, pas un warning masqué.
+if [[ $mode == debug ]]; then
+  args+=("-DCMAKE_CXX_FLAGS_DEBUG=-O1 -g -Werror=frame-larger-than")
+elif [[ $mode == release ]]; then
+  args+=("-DCMAKE_CXX_FLAGS_RELEASE=-O2 -DNDEBUG -Werror=frame-larger-than")
+fi
 export PKG_CONFIG_LIBDIR="$hwy/lib/pkgconfig:$brotli/lib/pkgconfig:$lcms/lib/pkgconfig"
 python3 -B - "$toolchain/libjxl.lock.json" "$mode" "$sdk" "$hwy" "$brotli" "$lcms" <<'PYDEPS'
 import hashlib,json,sys,subprocess
