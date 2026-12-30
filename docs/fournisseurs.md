@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.35 | Dernière mise à jour : 2026-12-30 22:15 (Europe/Paris)
+> Version : 1.36 | Dernière mise à jour : 2026-12-30 22:21 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -45,7 +45,7 @@ connexion réseau ni extension Kodi imposée.
 [Verrou source](../toolchain/qrcodegen.lock.json) : commit
 720f62b, archive codeload 193 400 octets SHA-256
 d80795686f3e58448c7b76830bb5c40847b7eaae1996c28f0422a029b66c2bb0,
-tag annoté non attesté signé ; deux blobs C, notice MIT du README et
+tag annoté non signé selon l’API ; deux blobs C, notice MIT du README et
 référence Python vérifiés par SHA-256 et identifiant Git. Arbre officiel
 de 73 entrées, aucune fixture musicale ; aucun demo ni générateur
 externe compilé ou livré. La [recette](../toolchain/build-qrcodegen.sh)
@@ -68,8 +68,26 @@ pkg-config relocalisés. Manifestes D
 `8e5d15fd985778d48ec67d19c5dc40ee3cbccc39397910ff52409ab97a24e90b`
 et R
 `216cfddd12cebc60e9db5119d7141b1f9e2cfd08cb89b265f8f12f53141d0855`
-sur SDK 368109b. Candidat D/R hors SDK ; promotion après fusion.
-Aucun OELF, empaquetage ou exécution matérielle.
+sur SDK 368109b. Promotion atomique de 22 fichiers après fusion de
+#753 (CI verte) sous `ps4-kit-qrcodegen/active/{debug,release}`,
+sans ancien préfixe ni copie candidate restante. Nouveau témoin C lié
+via les drapeaux pkg-config actifs, export CMake exact, tables ELF
+cohérentes : Debug 824 696 octets, Release 781 328 octets. L'identité
+SDK correspond exactement (49 familles/101 paquets actifs vérifiés,
+zéro erreur). Aucun OELF, empaquetage ou exécution matérielle.
+
+Exemple : obtenir la commande qui fournit les options de compilation
+et de liaison à un projet C/C++ indépendant :
+
+~~~bash
+./ps4-kit info "$SDK" --provider qrcodegen --pkg-config-args debug
+# Ajouter --cflags --libs qrcodegen à la commande affichée.
+~~~
+
+L'application fournit les buffers de l'API C puis utilise
+qrcodegen_getSize/qrcodegen_getModule pour son propre affichage.
+Le [témoin](../toolchain/test-qrcodegen.c) donne cinq exemples originaux
+sans secret ou donnée utilisateur.
 
 ## 🗂️ toml++ 3.5.3 · configuration TOML header-only
 
