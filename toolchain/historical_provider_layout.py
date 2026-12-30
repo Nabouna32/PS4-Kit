@@ -23,11 +23,12 @@ RELOCATIONS = {
     "ps4-kit-pcre2": ("0a31024c564a2cd150b4e42b935199f2abc2d889", "pcre2"),
     "ps4-kit-dav1d": ("03df973bfda7618f5f01fda00b56602f4084d488", "dav1d"),
     "ps4-kit-zstd": ("431aa4fccaed67c3d752deb07f36b28e0e675ce8", "zstd"),
+    "ps4-kit-libcdio": ("b5a90f49ac5e760253737c6fec577a077baa8b5f", "libcdio"),
 }
 
 
 # Ces promotions ont également copié et attesté le profil hôte (#741, #759).
-HOST_RELOCATIONS = {"ps4-kit-fmt", "ps4-kit-spdlog", "ps4-kit-pcre2"}
+HOST_RELOCATIONS = {"ps4-kit-fmt", "ps4-kit-spdlog", "ps4-kit-pcre2", "ps4-kit-libcdio"}
 
 
 # Racines header-only promues à l'identique vers active/common (#726).
