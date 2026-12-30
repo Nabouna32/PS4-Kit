@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.16 | Dernière mise à jour : 2026-12-30 22:55 (Europe/Paris)
+> Version : 1.17 | Dernière mise à jour : 2026-12-30 23:04 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -49,9 +49,17 @@ sont désormais accessibles dans `ps4-kit-dav1d/active/{debug,release}`
 La relocalisation sous garde préserve le paquet historique 03df973,
 l'ABI 7.0.0, les archives et notices. Le résolveur de preuve wchar
 vérifie ces deux identités à l'identique. La source historique est
-conservée jusqu'à la preuve du lien réel Kodi. Le manifeste hôte
-historique reste distinct ; aucun paquet hôte n'est présent dans
-cette famille actuelle, aucun profil hôte inventé ni reconstruit.
+retirée le 30/12/2026 après la fusion de
+[Kodi #1084](https://github.com/Nabouna32/Kodi-PS4/pull/1084) (main
+`4ec4a264`, CI verte, archive active et symboles AV1 réellement liés).
+Les 32 fichiers et modes étaient strictement identiques, les chemins
+de configuration connus (dont FFmpeg et les métadonnées libavif)
+ne référencent plus le paquet historique. Retrait sous garde volume,
+workspace et recettes dav1d/FFmpeg : 9 281 536 octets alloués libérés.
+Le résolveur vérifie toujours les deux manifestes et leurs contenus
+après retrait. Le manifeste hôte historique reste distinct ; aucun
+paquet hôte n'est présent dans cette famille actuelle, aucun profil
+hôte inventé ni reconstruit.
 
 
 
