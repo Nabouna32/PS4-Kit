@@ -206,13 +206,18 @@ l'ascendance du commit de fabrication sont requis. Une copie transitoire
 de tous les fichiers attestés, avec leurs dates, est vérifiée puis
 promue via le mécanisme standard. Aucun marqueur ni manifeste n'est
 réécrit ; la source historique reste intacte pour les consommateurs
-existants. Un paquet avec fichiers étrangers ou logs hors manifeste
-est refusé et nécessite un lot de classification distinct. Après
+existants. Un paquet avec fichiers étrangers hors manifeste est refusé. Les seules
+notes de preuve de niveau racine (nom *.log ou provenance.txt) peuvent
+être déclarées avec --retained-note NOM=SHA256 : leur empreinte et
+l'inventaire entier sont vérifiés, elles ne sont jamais copiées. Après
 validation du consommateur réel et actualisation de ses références, le
 retrait historique doit suivre une décision attestée séparée.
 
-Premier plan vérifié : microhttpd 1.0.11, fabrication 206ebe3,
-Debug/Release, 16 fichiers, 3 131 868 octets. L'identité de fermeture
+Plans vérifiés : microhttpd 1.0.11, fabrication 206ebe3,
+Debug/Release, 16 fichiers, 3 131 868 octets ; pugixml 1.16, fa9357a,
+Host/Debug/Release, 42 fichiers, 2 003 481 octets ; fermeture TLS,
+da67dc9, Debug/Release, 334 fichiers, 93 182 526 octets, cinq notes
+historiques explicitement conservées à la source. L'identité de fermeture
 TLS/MHD et la preuve de compatibilité LLVM du consommateur restent
 inchangées. Ce plan ne produit pas de nouvel export SDK ni de PKG.
 

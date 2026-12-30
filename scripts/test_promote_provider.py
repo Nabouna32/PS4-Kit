@@ -50,6 +50,28 @@ class ProviderPromotionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             L["plan"](self.family, revision, specs)
 
+    def test_legacy_layout_keeps_only_explicit_verified_notes_outside_package(self):
+        revision = "a"*40
+        source = self.family / revision
+        specs = self.package(source, b"old")
+        note = source / "debug-consumer.log"
+        note.write_text("test proof")
+        notes = {"debug-consumer.log": M["digest"](note)}
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, revision, specs)
+        expected = L["plan"](self.family, revision, specs, notes)
+        note.write_text("modified")
+        with self.assertRaises(ValueError):
+            L["promote"](expected)
+        note.write_text("test proof")
+        result = L["promote"](expected)
+        self.assertTrue(result["source_preserved"])
+        self.assertEqual(M["digest"](note), notes[note.name])
+        self.assertFalse((self.active/note.name).exists())
+        self.assertEqual(M["verify"](self.active, specs), 2)
+        with self.assertRaises(ValueError):
+            L["parse_notes"](["debug/../../bad.log="+"a"*64])
+
     def test_legacy_layout_refuses_changed_unknown_and_redirected_inputs(self):
         revision = "a"*40
         source = self.family / revision
