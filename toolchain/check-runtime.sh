@@ -56,9 +56,11 @@ bash toolchain/test-network-info.sh "$@"
 for lang in c cpp; do
     compiler="${HOST_CC:-clang-${llvm_major}}"; std=c11; xlang=c
     if [ "$lang" = cpp ]; then compiler="${HOST_CXX:-clang++-${llvm_major}}"; std=c++20; xlang=c++; fi
-    "$compiler" -std="$std" -Wall -Wextra -Werror -Iruntime -x "$xlang" \
-      -fsanitize=address,undefined -fno-sanitize-recover=all toolchain/test-firmware.c -o "$tmp/firmware-$lang"
-    timeout 10 "$tmp/firmware-$lang"
+    for witness in firmware memory-info; do
+        "$compiler" -std="$std" -Wall -Wextra -Werror -Iruntime -x "$xlang" \
+          -fsanitize=address,undefined -fno-sanitize-recover=all "toolchain/test-$witness.c" -o "$tmp/$witness-$lang"
+        timeout 10 "$tmp/$witness-$lang"
+    done
 done
 if [ "$#" -ge 1 ]; then bash toolchain/test-cpython-fd-policy.sh "$1"; else bash toolchain/test-cpython-fd-policy.sh; fi
 "${HOST_CXX:-clang++-${llvm_major}}" -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all gpu/test-display.cpp -o "$tmp/display"
