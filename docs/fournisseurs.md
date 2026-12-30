@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.9 | Dernière mise à jour : 2026-12-30 12:34 (Europe/Paris)
+> Version : 1.10 | Dernière mise à jour : 2026-12-30 14:51 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -14,11 +14,40 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Polices et sous-titres | [FreeType](#-freetype-2150-facultatif) · [Fontconfig](#-fontconfig-statique-2182) · [libass](#-libass-statique-0175--rendu-ass-riche) · [libunibreak](#-libunibreak-statique-801--unicode-1700) · [FriBidi](#-fribidi-statique-1018--unicode-1800) |
 | Métadonnées | [Exiv2](#-exiv2-statique-0289) · [TagLib](#-taglib-statique-232) |
 | Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
-| Données SQL/XML/JSON | [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
+| Données SQL/XML/JSON et configuration | [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
 | C++ et texte | [fmt statique](#-fmt-statique-1221) · [spdlog](#-spdlog-statique-1170--fermeture-fmt-compilée) · [PCRE2](#-pcre2-statique-1050--unicode-sans-jit) · [fstrcmp](#-fstrcmp-statique-07d001) · [FlatBuffers](#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) · [CrossGUID](#-crossguid-statique-023--uuid-v4) · [UtfCpp](#-utfcpp-421-header-only) |
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
 Autres fournisseurs et contrats : [réseau](network-contract.md), [libnfs 5.0.2](network-contract.md#-libnfs-502--compatibilité-kodi-piers-660), [audio et GLM](integration.md), [vidéo et disques](video-codecs.md), [zlib du SDK](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk). Les versions et profils historiques restent dans chaque fiche, sans retag ni promotion automatique.
+
+## ⚙️ Libconfig 1.8.3 statique · configuration C et C++
+
+Fournisseur facultatif [#673](https://github.com/Nabouna32/PS4-Kit/issues/673), version officielle [v1.8.3](https://github.com/hyperrealm/libconfig/releases/tag/v1.8.3) et [verrou source](../toolchain/libconfig.lock.json). Les 268 blobs ont été comparés à l'arbre Git exact. LGPL-2.1-or-later ; notices et patch inclus. En cas de redistribution statique, respecter notamment les obligations de fourniture du code correspondant et de possibilité de reliaison.
+
+Le [patch de construction](../toolchain/libconfig-1.8.3-single-core.patch) conserve une seule archive C `libconfig.a` ; l'archive `libconfig++.a` contient uniquement l'interface C++ et dépend du moteur C. Aucun exemple, fuzzing, outil installé, bibliothèque partagée ni modification du sysroot actif.
+
+| Accès | Sélection |
+|---|---|
+| CMake | `find_package(libconfig 1.8.3 EXACT CONFIG REQUIRED)` ; `libconfig::config` ou `libconfig::config++` |
+| pkg-config | `pkg-config --static --cflags --libs libconfig` ou `libconfig++` |
+
+### 🧪 Qualification
+
+```bash
+./ps4-kit info "$SDK"
+python3 -B scripts/disk_guard.py --kit-build --dest "$(dirname "$CANDIDATE")" \
+  --peak-bytes 1000000000 -- python3 -B toolchain/qualify-libconfig.py \
+  "$SDK" "$LIBCONFIG_ARCHIVE" "$CANDIDATE"
+```
+
+Sous LLVM 23.1.8 et SDK 34ef602 : hôte C/C++ (lecture hiérarchique, entrée absente, syntaxe invalide), vérification des manifestes après déplacement, CMake et pkg-config relocalisés et liaisons Orbis D/R réussies. Aucun test réel de locale, filesystem ou exécution PS4.
+
+| Profil candidat | SHA-256 du manifeste |
+|---|---|
+| Debug | `29ab0c18139a0b415793d85d964c494153fb13a2ab5d91de24b1b2171c5c8e71` |
+| Release | `7029b898dff9dada9e56dc5298c9b0f96095f0028796ed25a037a6048919e826` |
+
+Les deux paquets sont indépendants du SDK de base. Le profil hôte ne reste pas stocké après la qualification ; le contrat d'export n'est pas modifié. Ne pas initialiser automatiquement une configuration ni masquer une erreur de lecture dans le consommateur.
 
 ## 🔁 Préfixes fournisseurs actifs
 
