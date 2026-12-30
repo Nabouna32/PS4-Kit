@@ -66,6 +66,57 @@ def inspect(root, *, expected_manifest=None, expected_commit=None):
     }
 
 
+def discover_providers(sdk):
+    """Toutes les familles actives, sans suivre un candidat ni choisir une version."""
+    names = []
+    for family in sdk.absolute().parent.iterdir():
+        if not re.fullmatch(r"ps4-kit-[a-z0-9][a-z0-9-]*", family.name):
+            continue
+        active = family / "active"
+        if active.exists() or active.is_symlink():
+            names.append(family.name.removeprefix("ps4-kit-"))
+    return sorted(names)
+
+
+def provider_inventory(active, family, api):
+    """Vérifier les trois dispositions existantes, sans modifier la promotion."""
+    if family == "openssl-host":
+        name = "share/openssl-artifacts.sha256"
+        specs = {name: api["digest"](active / name)}
+        inventory = api["verified_inventory"](active, specs)
+        marker = active / "share/openssl-profile"
+        if inventory.get("share/openssl-profile") != api["digest"](marker) or marker.read_text().strip() != "host":
+            raise ValueError("Profil OpenSSL hôte divergent")
+        return specs, inventory
+    if family == "freetype-rich":
+        specs, inventory = {}, {}
+        # Le manifeste extérieur lie les deux fournisseurs exacts, pas une
+        # fermeture arbitraire. On refuse toute entrée additionnelle.
+        for mode in ("debug", "release"):
+            pair = active / mode / "pair.sha256"
+            pair_hash = api["digest"](pair)
+            lines = []
+            for package in ("freetype", "harfbuzz"):
+                base = active / mode / package
+                relative = f"share/{package}-artifacts.sha256"
+                fingerprint = api["digest"](base / relative)
+                lines.append(f"{fingerprint}  {package}/{relative}")
+                entries = api["verified_inventory"](base, {relative: fingerprint})
+                prefix = f"{mode}/{package}/"
+                specs[prefix + relative] = fingerprint
+                inventory.update({prefix + k: v for k, v in entries.items()})
+            if pair.read_text().splitlines() != lines or api["digest"](pair) != pair_hash:
+                raise ValueError(f"Manifeste extérieur FT/HB divergent : {mode}")
+            inventory[f"{mode}/pair.sha256"] = pair_hash
+        if api["files"](active) != inventory.keys():
+            raise ValueError("Inventaire de la paire FT/HB non attesté")
+        return specs, inventory
+    manifests = sorted(active.glob("*/**/share/*-artifacts.sha256"))
+    specs = api["parse_specs"]([f"{p.relative_to(active).as_posix()}={api['digest'](p)}"
+                                for p in manifests])
+    return specs, api["verified_inventory"](active, specs)
+
+
 def inspect_provider(sdk, family, sdk_identity):
     """Sélection stricte du préfixe actif, sans recherche de versions historiques."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", family):
@@ -74,10 +125,7 @@ def inspect_provider(sdk, family, sdk_identity):
     if not active.is_dir() or active.resolve() != active:
         raise ValueError("Préfixe actif absent ou redirigé : " + family)
     api = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/promote-provider.py"))
-    manifests = sorted(active.glob("*/**/share/*-artifacts.sha256"))
-    specs = api["parse_specs"]([f"{p.relative_to(active).as_posix()}={api['digest'](p)}"
-                                for p in manifests])
-    inventory = api["verified_inventory"](active, specs)
+    specs, inventory = provider_inventory(active, family, api)
     packages = []
     for name, fingerprint in sorted(specs.items()):
         manifest = active / name
@@ -100,7 +148,7 @@ def inspect_provider(sdk, family, sdk_identity):
         if sdk_manifest is not None and not re.fullmatch(r"[0-9a-f]{64}", sdk_manifest):
             raise ValueError("Identité SDK fournisseur invalide")
         packages.append({
-            "profile": Path(name).parts[0],
+            "profile": "host" if family == "openssl-host" else Path(name).parts[0],
             "name": label,
             "package": package.relative_to(active).as_posix(),
             "version": version,
@@ -118,8 +166,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk", type=Path)
     parser.add_argument("--json", action="store_true", help="Inventaire JSON stable")
-    parser.add_argument("--provider", action="append", default=[], metavar="FAMILLE",
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--provider", action="append", default=[], metavar="FAMILLE",
                         help="Vérifier aussi un fournisseur actif facultatif ; répétable")
+    selection.add_argument("--all-providers", action="store_true",
+                           help="Découvrir et vérifier tous les fournisseurs actifs")
     VERIFY["add_pin_options"](parser)
     args = parser.parse_args()
     try:
@@ -127,8 +178,18 @@ def main():
                        expected_commit=args.expect_kit_commit)
         if len(set(args.provider)) != len(args.provider):
             raise ValueError("Famille fournisseur dupliquée")
-        info["optional_providers"] = [inspect_provider(args.sdk, name, info["manifest_sha256"])
-                                      for name in sorted(args.provider)]
+        names = discover_providers(args.sdk) if args.all_providers else sorted(args.provider)
+        info["optional_providers"] = []
+        errors = []
+        for name in names:
+            try:
+                info["optional_providers"].append(inspect_provider(args.sdk, name, info["manifest_sha256"]))
+            except (OSError, KeyError, TypeError, ValueError) as error:
+                if not args.all_providers:
+                    raise
+                errors.append({"family": name, "error": str(error)})
+        if args.all_providers:
+            info["provider_errors"] = errors
         if args.json:
             print(json.dumps(info, indent=2, ensure_ascii=False))
         else:
@@ -144,7 +205,11 @@ def main():
                     identity = {"matches":"SDK identique", "differs":"SDK différent, compatibilité à établir",
                                 "not_recorded":"identité SDK non enregistrée"}[package["sdk_identity"]]
                     print(f"  {package['profile']} · {package['name']} {package['version'] or '(version non déclarée)'} · {identity}")
+            for error in errors:
+                print(f"Fournisseur refusé {error['family']} : {error['error']}")
             print("Exécution matérielle : non effectuée. Utiliser --json pour l'inventaire complet.")
+        if errors:
+            raise SystemExit(1)
     except (OSError, KeyError, TypeError, ValueError) as error:
         parser.exit(1, f"Consultation SDK refusée : {error}\n")
 
