@@ -20,6 +20,8 @@ class PortCommandTests(unittest.TestCase):
             self.assertIn(name, self.invoke("--help").stdout)
             result = self.invoke(name, "--help")
             self.assertEqual(result.returncode, 0, result.stderr)
+            if name in ("glm", "tomlplusplus", "earcut"):
+                self.assertIn("--check-only", result.stdout)
             if name in API["PROVIDERS"]:
                 for flag in ("--sdk", "--archive", "--output", "--check-only"):
                     self.assertIn(flag, result.stdout)

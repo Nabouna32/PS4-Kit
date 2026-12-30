@@ -4,6 +4,7 @@
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -34,7 +35,10 @@ class PackageMetadata(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             first, second = root / "one", root / "two"
+            self.assertFalse(PORT.check_destination(files, first))
+            self.assertFalse(first.exists())
             self.assertEqual(PORT.install(files, first), "Installation terminée")
+            self.assertTrue(PORT.check_destination(files, first))
             self.assertEqual(PORT.install(files, first), "Cache vérifié")
             self.assertEqual(PORT.install(files, second), "Installation terminée")
             self.assertEqual((first / manifest).read_bytes(), (second / manifest).read_bytes())
@@ -50,6 +54,33 @@ class PackageMetadata(unittest.TestCase):
             invalid.write_text("invalid")
             with self.assertRaisesRegex(ValueError, "Empreinte incorrecte"):
                 PORT.glm(invalid)
+            with self.assertRaisesRegex(ValueError, "altérée"):
+                PORT.check_destination(files, first)
+            with self.assertRaisesRegex(ValueError, "Chemin de composant"):
+                PORT.check_destination({Path("../escape"): b"x"}, root / "new")
+            self.assertFalse((root / "new").exists())
+            with self.assertRaises((ValueError, OSError)):
+                PORT.check_destination(files, invalid / "new")
+            redirect = root / "alias"
+            redirect.symlink_to(invalid)
+            with self.assertRaisesRegex(ValueError, "non redirigée"):
+                PORT.glm(redirect)
+            fifo = root / "fifo"
+            os.mkfifo(fifo)
+            with self.assertRaisesRegex(ValueError, "non redirigée"):
+                PORT.glm(fifo)
+            empty = root / "empty"
+            empty.touch()
+            with self.assertRaisesRegex(ValueError, "vide"):
+                PORT.glm(empty)
+            too_big = root / "oversize"
+            try:
+                with too_big.open("wb") as stream:
+                    stream.truncate(PORT.MAX_SOURCE_BYTES + 1)
+                with self.assertRaisesRegex(ValueError, "hors budget"):
+                    PORT.glm(too_big)
+            finally:
+                too_big.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
