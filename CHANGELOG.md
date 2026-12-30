@@ -1,8 +1,10 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.111 | Dernière mise à jour : 2026-12-28 23:48 (Europe/Paris)
+> Version : 1.112 | Dernière mise à jour : 2026-12-30 07:34 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
+
+- [Sonde système #608](samples/system-info-check/README.md) : six lectures bornées, 20 validations hôte, ELF D/R, aucune donnée matérielle revendiquée.
 
 Préversion en sources pour les développeurs C et C++. PS4 Kit utilise désormais un seul contrat de compilation. [Migrer les applications](docs/sdk-llvm22.md) avec un nouvel export et des dépendances recompilées.
 - [GLM 1.0.3](docs/integration.md#-glm-103-en-c17-et-c20) : port header-only existant attesté par manifeste, version CMake et PC relocalisables ; paquet commun et témoins H/D/R, aucun SDK modifié ni essai console.

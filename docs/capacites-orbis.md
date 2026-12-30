@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-30 07:09 (Europe/Paris)
+> Version : 1.8 | Dernière mise à jour : 2026-12-30 07:34 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -99,7 +99,11 @@ Ps4KitCapabilityV1 video = ps4_kit_query_v1(PS4_KIT_VIDEO_AVC, 0, 0);
 
 **Preuves**. Tests ASan/UBSan hors réseau externe, noms compressés, paquets tronqués, retrait, expiration et échange UDP unicast sur boucle locale. Le témoin utilise deux ports automatiques et une réponse synthétique. Le test sur PS4 avec un répondant autorisé reste suivi dans [#212](https://github.com/Nabouna32/PS4-Kit/issues/212). Maintenir les annonces désactivées.
 
-## 🧭 Firmware rapporté
+## 🧭 Noyau, fréquence, température et compteurs CPU
+
+Le [témoin système #608](../samples/system-info-check/README.md) distingue six relevés `sysctlbyname` ordinaires. Vingt cas de validation sur hôte ASan/UBSan et ELF D/R liés ; aucune lecture matérielle ni nouvelle API de production. Les unités ne sont pas déduites de FreeBSD, le GPU n'est pas mesuré, aucun pourcentage CPU n'est calculé sur un instantané. Le témoin Debug fournit le relevé ; les champs restant à qualifier ne deviennent pas disponibles dans Kodi par cette seule liaison.
+
+
 
 Le contrat C/C++ `<ps4-kit/firmware.h>` expose le code numérique et, si elle est valide, l'étiquette textuelle retournée par `sceKernelGetSystemSwVersion`. Il contrôle la taille de l'ABI (40 octets) et ne traduit pas un numéro de firmware en version de noyau. La [sonde platform-check](../samples/platform-check/README.md#-résultats-matériels--29122026-2352-europeparis) a effectivement observé un code valide sur la PS4 de Benjamin ; le nouvel en-tête n'a pas encore été exécuté sur la console.
 

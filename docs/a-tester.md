@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.124 | Dernière mise à jour : 2026-12-30 03:21 (Europe/Paris)
+> Version : 1.125 | Dernière mise à jour : 2026-12-30 07:34 (Europe/Paris)
 
 ## ⌨️ IME #619
 
@@ -34,6 +34,8 @@ Préparer un exécutable de contrôle du SDK courant avant la session. Consigner
 Choisir le profil exact réellement utilisé : les recettes source, paquets de base et profils riches restent des scénarios distincts. Aucune case validée ne vaut pour un profil différent.
 
 #### Runtime, ABI et ressources
+
+- [ ] ⚪ **Informations système (#608)** — [Sonde Debug et procédure](../samples/system-info-check/README.md) : noyau, CPU, fréquence, température brute et compteurs ; six résultats avec codes/tailles, aucun privilège supplémentaire. Ne pas convertir en °C ni déduire une charge ou une température GPU. Kit générique et Kodi seront adaptés après qualification.
 
 - [ ] ⚪ **ABI wchar_t** — Compiler le témoin SDK C/C++ D/R (voir [procédure](sdk-llvm22.md#-limites-du-type-wchar_t-orbis)). Sur console vérifier l’affichage/traitement d’un texte U+00E9 et d’un caractère supplémentaire U+1F3B5 selon les fonctions du consommateur ; ne pas assimiler wchar_t à wint_t. Noter le résultat observé et la révision du SDK.
 - [ ] ⚪ **CPython** — Préparer le [témoin d'intégration](fournisseurs.md#-cpython-statique-31411-338) avec le ZIP standard du profil et son chemin autorisé explicite. Exécuter deux cycles en Debug/Release ; attendre code 0, zlib 1.4 et compression.zstd 1.6.0, ZIP cinq méthodes/CRC et lecture exacte, XML, SQLite, SSLContext/hash, threading, ressources ZIP/sysconfig, refus _ctypes/extension dynamique/_uuid/_remote_debugging. Relever mémoire, durée, erreurs et journaux. Vérifier séparément les fichiers/chemins, sockets/TLS vers un serveur local autorisé, délais et fermeture, droits et ressources standard ; aucune extension native non qualifiée. Prérequis migration : [#357](https://github.com/Nabouna32/PS4-Kit/issues/357), aucune exemption globale des descripteurs.
