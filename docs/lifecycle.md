@@ -1,6 +1,6 @@
 # 🔄 Cycle de vie des ressources
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-30 08:09 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-30 09:03 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -24,7 +24,7 @@ Initialiser `Ps4KitSession s = {resources, count, 0, PS4_KIT_IDLE, 0, 0};`. Gard
 | PS4_KIT_USER_CHANGED | Fermer puis rouvrir si actif, attendre la reprise si suspendu |
 | PS4_KIT_STOPPED | Fermeture définitive, répétition sans effet |
 
-La transition renvoie 1 sur succès et 0 sur refus ou erreur. Inspecter phase, acquire_error et release_error. Une libération incertaine bloque les dépendances restantes et toute nouvelle transition. Conserver les contextes concernés et diagnostiquer le code natif. Aucun second essai automatique.
+La transition renvoie 1 sur succès et 0 sur refus ou erreur. Inspecter phase, acquire_error et release_error. Une libération incertaine bloque les dépendances restantes et toute nouvelle transition. Conserver les contextes concernés et diagnostiquer le code natif. Aucun second essai automatique. Le contrat #655 refuse toute phase incohérente avec le décompte de ressources (RUNNING exige la totalité ; IDLE, SUSPENDED et CLOSED aucune) ainsi qu'une fonction de fermeture absente pour une ressource détenue, avant mutation ou appel. Une fermeture devenue impossible pendant une transition reste incertaine ; le tableau des callbacks doit rester stable comme avant. Tests #655 : faux succès et déréférencement nul reproduits séparément sur l'ancien en-tête (assertion et ASan), cinq phases incohérentes et deux refus de fermeture sans effet, parcours normal et UNCERTAIN conservés. ASan/UBSan C/C++ verts ; liaisons Orbis ciblées avec en-tête candidat et SDK 1813019/LLVM 23.1.8 : Debug C/C++ 793 760/794 248 octets, Release 763 496/763 640. Aucun export actif ni essai matériel.
 
 ## 🛑 Fermeture d'une application · #621
 
