@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 #include <algorithm>
+#include <chrono>
+#include <thread>
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
@@ -20,6 +22,8 @@ public:
     Dialog() = default;
     Dialog(const Dialog&) = delete;
     Dialog& operator=(const Dialog&) = delete;
+
+    int lastInit() const { return initCode_; }
 
     template<class Pump, class Commit>
     Outcome show(int32_t user, std::u16string_view initial, std::u16string_view title,
@@ -49,7 +53,11 @@ public:
         settings_.posy = 540;
         settings_.horizontalAlignment = ORBIS_H_CENTER;
         settings_.verticalAlignment = ORBIS_V_CENTER;
-        if (sceImeDialogInit(&settings_, nullptr) != 0)
+        // Avoid racing dismissal of the previous system panel.
+        if (nextOpen_ > Clock::now())
+            std::this_thread::sleep_until(nextOpen_);
+        initCode_ = sceImeDialogInit(&settings_, nullptr);
+        if (initCode_ != 0)
         {
             clear();
             return Outcome::unavailable;
@@ -64,6 +72,7 @@ public:
         const bool ok = state == ORBIS_DIALOG_STATUS_STOPPED &&
                         sceImeDialogGetResult(&result) == 0;
         poisoned_ = sceImeDialogTerm() != 0;
+        nextOpen_ = Clock::now() + std::chrono::milliseconds(500);
         busy_ = false;
         if (poisoned_)
             return Outcome::failed;
@@ -92,6 +101,9 @@ private:
     alignas(8) char16_t text_[limit + 1]{};
     alignas(8) char16_t title_[65]{};
     OrbisImeDialogSetting settings_{};
+    using Clock = std::chrono::steady_clock;
+    Clock::time_point nextOpen_{};
+    int initCode_{};
     bool busy_{}, loaded_{}, poisoned_{};
 };
 }
