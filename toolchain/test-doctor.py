@@ -22,6 +22,8 @@ class DoctorTests(unittest.TestCase):
             "llvm-ar-23": "LLVM version 23.1.8",
             "llvm-ranlib-23": "LLVM version 23.1.8",
             "llvm-readelf-23": "LLVM version 23.1.8",
+            "llvm-nm-23": "LLVM version 23.1.8",
+            "llvm-objdump-23": "LLVM version 23.1.8",
             "python3": "Python 3.11.0", "cmake": "cmake version 3.24.0",
             "ninja": "1.12.1", "pkg-config": "2.3.0",
         }

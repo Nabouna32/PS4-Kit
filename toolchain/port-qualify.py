@@ -4,6 +4,7 @@
 import argparse
 import os
 import runpy
+import shutil
 from pathlib import Path
 import sys
 
@@ -21,6 +22,48 @@ def command(provider, sdk, archive, output):
             str(sdk), str(archive), str(output)]
 
 
+def preflight(sdk, environ=None, doctor=None, which=shutil.which):
+    """Sélectionner le LLVM exact sans modifier le shell ni masquer un conflit."""
+    if doctor is None:
+        doctor = runpy.run_path(str(ROOT / "toolchain/doctor.py"))
+    env = dict(os.environ if environ is None else environ)
+    version, _ = doctor["required_llvm"](sdk)
+    recipe_version, _ = doctor["required_llvm"](None)
+    if version != recipe_version:
+        raise ValueError(f"LLVM du SDK {version} différent du verrou recette {recipe_version}")
+    path = env.get("PATH", os.defpath)
+
+    def report(search):
+        return doctor["diagnose"](version, which=lambda name: which(name, path=search))
+
+    tools = report(path)
+    errors = [tool for tool in tools if tool["status"] != "ok"]
+    if not errors:
+        return env, f"Prérequis vérifiés : LLVM {version} dans le PATH"
+    names = {name for name, *_ in doctor["llvm_requirements"](version)}
+    detail = ", ".join(f"{tool['tool']}={tool['status']}" for tool in errors)
+    # Un outil explicitement présent mais incorrect ne doit jamais être remplacé
+    # silencieusement. Seul un manque de binaires LLVM autorise la sélection voisine.
+    hint = doctor["llvm_path_hint"](sdk, version, tools)
+    if (all(tool["tool"] in names and tool["status"] == "missing" for tool in errors)
+            and hint and hint["status"] == "verified" and hint["ready_after_activation"]):
+        selected = hint["directory"]
+        new_path = selected + os.pathsep + path
+        verified = report(new_path)
+        original_paths = {tool["tool"]: tool.get("path") for tool in tools if tool["tool"] not in names}
+        shadowed = [tool["tool"] for tool in verified if tool["tool"] in original_paths
+                    and tool.get("path") != original_paths[tool["tool"]]]
+        if all(tool["status"] == "ok" for tool in verified) and not shadowed:
+            env["PATH"] = new_path
+            return env, f"LLVM voisin exact sélectionné pour ce port : {selected}"
+        detail = ", ".join([f"{tool['tool']}={tool['status']}"
+                            for tool in verified if tool["status"] != "ok"]
+                           + [f"{name}=outil hôte masqué" for name in shadowed])
+    activation = (" ; activation explicite : " + hint["activation"]
+                  if hint and hint.get("activation") else "")
+    raise ValueError("Prérequis du port non conformes : " + detail + activation)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("component", choices=PROVIDERS)
@@ -28,14 +71,24 @@ def main():
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path,
                         help="Nouveau candidat D/R hors SDK, jamais promu automatiquement")
+    parser.add_argument("--check-only", action="store_true",
+                        help="Contrôler SDK, outils et archive sans construire ni écrire")
     args = parser.parse_args()
     validate = runpy.run_path(str(ROOT / "toolchain/qualify-static-provider.py"))["validate_paths"]
     try:
         sdk, archive, output = validate(args.sdk, args.archive, args.output)
-    except ValueError as error:
+        env, message = preflight(sdk)
+        source = runpy.run_path(str(ROOT / "toolchain/port-source.py"))
+        _, fingerprint, _ = source["read_lock"](args.component)
+        source["verify_existing"](archive, fingerprint)
+    except (OSError, ValueError, TypeError, KeyError) as error:
         parser.error(str(error))
+    print(message, flush=True)
+    if args.check_only:
+        print("SDK, outils et archive conformes ; aucun build ni admission disque.")
+        return
     invocation = command(args.component, sdk, archive, output)
-    os.execv(invocation[0], invocation)
+    os.execve(invocation[0], invocation, env)
 
 
 if __name__ == "__main__":
