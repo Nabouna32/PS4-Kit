@@ -17,7 +17,13 @@ RELOCATIONS = {
     "ps4-kit-libdvdread": ("da92cc0be606d882bb726f43cc5b74f14711275f", "dvdread"),
     "ps4-kit-liblzma": ("ad73f8399674021b823f1f2fffeae5b38a883426", "xz"),
     "ps4-kit-libudfread": ("797c0cfe099b41223eef8699e544f29f8f0b94c1", "libudfread"),
+    "ps4-kit-fmt": ("b7fe9cb716789a8c462170ab7c7a2675e2b5e868", "fmt"),
+    "ps4-kit-spdlog": ("40b346dd32a5ca712e983172c78f4f27acc04662", "spdlog"),
 }
+
+
+# Ces deux promotions ont également copié et attesté le profil hôte (#741).
+HOST_RELOCATIONS = {"ps4-kit-fmt", "ps4-kit-spdlog"}
 
 
 # Racines header-only promues à l'identique vers active/common (#726).
@@ -57,8 +63,9 @@ def relocated_path(root, relative):
         file = root / path.parts[0] / "active/common" / Path(*path.parts[2:])
     else:
         mapping = RELOCATIONS.get(path.parts[0])
+        modes = ("host", "debug", "release") if path.parts[0] in HOST_RELOCATIONS else ("debug", "release")
         require(mapping is not None and path.parts[1] == mapping[0]
-                and len(path.parts) == 5 and path.parts[2] in ("debug", "release")
+                and len(path.parts) == 5 and path.parts[2] in modes
                 and path.parts[3:] == ("share", mapping[1] + "-artifacts.sha256"),
                 "Relocalisation historique non attestée : " + relative)
         file = root / path.parts[0] / "active" / Path(*path.parts[2:])

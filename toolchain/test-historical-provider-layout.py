@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import unittest
 
-from historical_provider_layout import (RELOCATIONS, COMMON_ROOT_RELOCATIONS, historical_path, relocated_path,
+from historical_provider_layout import (RELOCATIONS, COMMON_ROOT_RELOCATIONS, HOST_RELOCATIONS, historical_path, relocated_path,
                                          resolve_manifest, verify_manifest)
 
 
@@ -45,6 +45,20 @@ class RelocationTests(unittest.TestCase):
                 self.assertEqual(verify_manifest(self.root, relative, expected), active.parent.parent)
                 with self.assertRaisesRegex(ValueError, "différent"):
                     resolve_manifest(self.root, relative, "a" * 64)
+
+    def test_fmt_spdlog_host_and_target_relocated_exactly(self):
+        for family in ("ps4-kit-fmt", "ps4-kit-spdlog"):
+            revision, name = RELOCATIONS[family]
+            for mode in ("host", "debug", "release"):
+                with self.subTest(family=family, mode=mode):
+                    relative = f"{family}/{revision}/{mode}/share/{name}-artifacts.sha256"
+                    active = self.root / family / "active" / mode / "share" / f"{name}-artifacts.sha256"
+                    expected = self.create(active, f"{family}-{mode}".encode())
+                    self.assertEqual(verify_manifest(self.root, relative, expected), active.parent.parent)
+                    with self.assertRaisesRegex(ValueError, "différent"):
+                        resolve_manifest(self.root, relative, "b" * 64)
+                    with self.assertRaisesRegex(ValueError, "non attestée"):
+                        resolve_manifest(self.root, relative.replace(revision, "b"*40), expected)
 
     def test_exact_historical_without_active(self):
         expected = self.create(self.old)
@@ -125,7 +139,8 @@ class RelocationTests(unittest.TestCase):
         locks = json.loads((toolchain / "wchar-sdk-compatibility.json").read_text())["packages"]
         locks.update(json.loads((toolchain / "avc-sdk-compatibility.json").read_text())["additional_packages"])
         for family, (revision, name) in RELOCATIONS.items():
-            for mode in ("debug", "release"):
+            modes = ("host", "debug", "release") if family in HOST_RELOCATIONS else ("debug", "release")
+            for mode in modes:
                 key = f"{family}/{revision}/{mode}/share/{name}-artifacts.sha256"
                 self.assertIn(key, locks)
                 self.assertEqual(relocated_path(self.root, key),
