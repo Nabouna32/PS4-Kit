@@ -1,6 +1,6 @@
-# ⌨️ Clavier, souris et Bluetooth sur Orbis
+# 🎮 Manettes, clavier, souris et Bluetooth sur Orbis
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-21 09:51 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-30 05:48 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -34,6 +34,30 @@ if (!ps4_kit_update_keys(&state, &changes, 1, sample.keycodes, sample.nkeys,
 ```
 
 Conserver state entre les lectures. En perte de focus ou déconnexion, appeler `ps4_kit_update_keys(&state, &changes, 0, NULL, 0, 0, 0)` pour relâcher les touches une seule fois. Repartir avec un relevé neuf après reprise. Une taille hors de 0 à 32 est refusée pour une lecture active. Les codes nuls et doublons sont ignorés. Les modificateurs et verrouillages sont distincts des caractères. Ne pas imposer de table QWERTY pour les dispositions locales. L’exemple amont utilise sceKeyboardGetKey2Char avec un paramètre dont la sémantique complète reste à vérifier.
+
+## 🎮 Relevés par manette et zones mortes · #625
+
+Le contrat C/C++ `<ps4-kit/pad.h>` est indépendant du moteur consommateur et ne fait aucun appel natif. Il doit être utilisé avec les relevés réussis provenant de l'API Pad ; une erreur de lecture ne signifie pas une déconnexion.
+
+- Initialiser une instance `Ps4KitPadSnapshot` à zéro par manette et contexte utilisateur.
+- Transmettre boutons, les quatre axes bruts (X/Y gauche puis X/Y droite), et un temps monotone fourni par l'application à `ps4_kit_pad_update`. Relevé plus ancien et paramètres invalides : refus sans modification. Un timestamp égal est autorisé.
+- Transmettre `active=0` sans axes en cas de perte de contexte établie : relâchement des boutons et événement de déconnexion une seule fois. Les axes ne sont significatifs que lorsque l'état est actif. Une nouvelle connexion redonne les fronts des touches réellement tenues.
+- `ps4_kit_pad_axis` normalise un axe 0..255 vers −32767..32767. Centre et zone morte sont choisis/calibrés par le consommateur ; ni inversion imposée ni deadzone cachée.
+
+```c
+Ps4KitPadSnapshot state = {0};
+Ps4KitPadChanges changes;
+uint8_t axes[4] = {128, 128, 128, 128};
+int16_t x;
+if (ps4_kit_pad_update(&state, &changes, 1, 0, axes, 1))
+    ps4_kit_pad_axis(state.axes[0], 128, 8, &x);
+/* Sur déconnexion confirmée, produire les relâchements avant de retirer l'entrée. */
+ps4_kit_pad_update(&state, &changes, 0, 0, NULL, 2);
+```
+
+🟢 Source `e3482e2c` : tests hôtes C/C++ sous ASan/UBSan, fronts, deux manettes indépendantes, déconnexion/reconnexion et 195 072 évaluations d'axes (254 centres × 3 zones mortes × 256 valeurs). Liaison Orbis C/C++ Debug/Release avec le SDK actif et l'en-tête candidat séparé : PASS. Recettes d'export et de contrôle enrichies ; nouvel export actif et adoption Kodi non réalisés.
+
+⚪ Le comportement de la manette physique, la vibration, les capteurs, l'appairage et les événements spécifiques à Kodi restent à qualifier séparément. Ne pas faire de correspondance avec une touche ou un utilisateur sans l'interface native et le contexte appropriés.
 
 ## 🧪 Essai à autoriser dans #213
 
