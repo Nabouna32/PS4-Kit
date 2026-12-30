@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.42 | Dernière mise à jour : 2026-12-30 23:02 (Europe/Paris)
+> Version : 1.43 | Dernière mise à jour : 2026-12-30 23:15 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -914,7 +914,9 @@ Sur WSL le 27 décembre 2026, trois builds (hôte, Orbis Debug et Release) ont r
 
 ## 🗜️ Zstandard statique 1.6.0
 
-🔧 **Migration du chemin actif (#764).** Le plan exact réunit les 42 fichiers H/D/R (8 944 719 octets logiques) de la fabrication cible `431aa4f` et de l'ancien dossier hôte nommé par le manifeste `54db220b…`. Les trois manifestes correspondent au verrou Kodi et au verrou historique de LibTIFF. La promotion sous garde reste à valider après fusion ; pas de changement de version ou de reconstruction.
+🟢 **Chemin actif H/D/R (#764, #765).** Les 42 fichiers (8 944 719 octets logiques) de la fabrication cible `431aa4f` et du dossier hôte adressé par le manifeste `54db220b…` ont été promus octet pour octet et modes identiques vers `ps4-kit-zstd/active/{host,debug,release}`. Les trois manifestes correspondent aux verrous Kodi et LibTIFF. Les trois témoins hôte C/C++/CMake ont été exécutés à nouveau depuis le chemin actif (Clang 23).
+
+🟢 **Consommation et retrait.** Kodi [#1086](https://github.com/Nabouna32/Kodi-PS4/pull/1086) a attesté le fournisseur actif et les fermetures cURL, CPython, libarchive et MariaDB, le lien et les symboles Zstd (53 tests ciblés, 10 actions Ninja et CI verte). Sur les deux branches main synchronisées, aucune référence absolue aux anciennes racines dans le graphe actif ni les 130 métadonnées des fournisseurs concernés. Les deux inventaires historiques identiques ont été retirés sous garde le 30 décembre 2026 ; 9 175 040 octets alloués libérés. Les trois manifestes actifs et le résolveur historique D/R ont été contrôlés après retrait. Aucun rebuild Zstd ni test PS4 réel.
 
 La [recette Zstandard](../toolchain/build-zstd.sh) fournit une bibliothèque de compression générale, avec compression, décompression, dictionnaires et threads POSIX. L'[archive officielle](https://github.com/meta/zstd/releases/tag/v1.6.0) (23 novembre 2026) et la notice BSD-3-Clause sont épinglées par SHA-256. Signature détachée vérifiée avec la clé de publication 4EF4AC63455FC9F4545D9B7DEF8FE99528B52FFD (confiance locale non certifiée ; empreinte contrôlée par une référence historique indépendante). Seule la bibliothèque et ses en-têtes sont installés, sans CLI/contrib ni tests amont ; choix BSD selon la double licence BSD/GPLv2. Formats expérimentaux anciens (legacy) non activés.
 
@@ -943,7 +945,7 @@ target_link_libraries(application PRIVATE zstd::libzstd_static)
 
 ### 🧪 Qualification
 
-Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte (C/C++/CMake) vérifient le numéro de version, égalité d'octets compressés/décompressés, défaut de capacité, entrée tronquée, streaming avec deux workers, checksum corrompu et dictionnaire entraîné (identité et refus sans dictionnaire). Six OELF C/C++/CMake des profils cibles sont conformes après correction des traces, puis six depuis préfixes relocalisés. Trace -Wl,-t et `pkg-config --path` vérifient le fournisseur réel. L'exécution sur PS4 et l'intégration CPython restent à réaliser ; voir la [grille permanente](a-tester.md).
+Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte (C/C++/CMake) vérifient le numéro de version, égalité d'octets compressés/décompressés, défaut de capacité, entrée tronquée, streaming avec deux workers, checksum corrompu et dictionnaire entraîné (identité et refus sans dictionnaire). Six OELF C/C++/CMake des profils cibles sont conformes après correction des traces, puis six depuis préfixes relocalisés. Trace -Wl,-t et `pkg-config --path` vérifient le fournisseur réel. L'exécution sur PS4 reste à réaliser ; voir la [grille permanente](a-tester.md).
 
 ## 🗄️ SQLite statique 3.55.0
 
