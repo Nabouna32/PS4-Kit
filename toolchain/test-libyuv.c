@@ -41,9 +41,16 @@ static int convert(int flags, uint8_t* argb) {
     for (unsigned i = 3; i < W * H * 4; i += 4) VERIFY(argb[i] == 255);
     memset(y, 73, sizeof(y)); memset(u, 128, sizeof(u)); memset(v, 128, sizeof(v));
     uint8_t sy[5 * 3], su[3 * 2], sv[3 * 2];
-    VERIFY(I420Scale(y, W, u, CW, v, CW, W, H, sy, 5, su, 3, sv, 3, 5, 3, kFilterBox) == 0);
+    VERIFY(I420Scale(y, W, u, CW, v, CW, W, H, sy, 5, su, 3, sv, 3, 5, 3, kFilterNone) == 0);
     for (unsigned i = 0; i < sizeof(sy); ++i) VERIFY(sy[i] == 73);
     for (unsigned i = 0; i < sizeof(su); ++i) VERIFY(su[i] == 128 && sv[i] == 128);
+    // Le filtre box emploie une réciproque fixe entière : pour 37x9 -> 5x3,
+    // les pixels constants 73 et 128 deviennent respectivement 72 et 127.
+    // La borne d'un LSB est vérifiée indépendamment dans les deux voies.
+    VERIFY(I420Scale(y, W, u, CW, v, CW, W, H, sy, 5, su, 3, sv, 3, 5, 3, kFilterBox) == 0);
+    for (unsigned i = 0; i < sizeof(sy); ++i) VERIFY(sy[i] >= 72 && sy[i] <= 73);
+    for (unsigned i = 0; i < sizeof(su); ++i)
+        VERIFY(su[i] >= 127 && su[i] <= 128 && sv[i] >= 127 && sv[i] <= 128);
     uint8_t tiny_y[] = {1,2,3,4,5,6,7,8}, tiny_u[] = {10,11}, tiny_v[] = {20,21};
     uint8_t rot_y[8], rot_u[2], rot_v[2], expected[] = {5,1,6,2,7,3,8,4};
     VERIFY(I420Rotate(tiny_y, 4, tiny_u, 2, tiny_v, 2, rot_y, 2, rot_u, 1, rot_v, 1, 4, 2, kRotate90) == 0);

@@ -6,5 +6,6 @@
   "license": "BSD-3-Clause",
   "license_sha256": "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f",
   "patents_sha256": "4da84211f947c6f9f7dd8fbce513e1522e01833407ae732b8c9a2bbb75fed495",
-  "profile": "static, JPEG excluded; upstream runtime CPU detection"
+  "profile": "static, JPEG excluded; upstream runtime CPU detection",
+  "patch_sha256": "7820e59ae7a45fa751847f4a249dc40464bb531a61668550c728397a855de67e"
 }

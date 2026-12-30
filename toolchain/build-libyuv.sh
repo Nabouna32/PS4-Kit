@@ -8,7 +8,7 @@ major="${LLVM_VERSION%%.*}"
 mode=$1 sdk=$2 archive=$(realpath -e "$3") out=$4
 for path in "$sdk" "$archive" "$out"; do [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || exit 2; done
 [[ ! -e $out && ! -L $out ]] || { echo "Sortie existante" >&2; exit 2; }
-read -r version sha notice patents < <(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","sha256","license_sha256","patents_sha256")))' "$toolchain/libyuv.lock.json")
+read -r version sha notice patents patch_sha < <(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","sha256","license_sha256","patents_sha256","patch_sha256")))' "$toolchain/libyuv.lock.json")
 printf '%s  %s\n' "$sha" "$archive" | sha256sum -c -
 mkdir "$out"
 mkdir "$out/source"
@@ -16,6 +16,8 @@ tar -xzf "$archive" -C "$out/source" --no-same-owner --no-same-permissions
 src="$out/source"
 printf '%s  %s\n' "$notice" "$src/LICENSE" "$patents" "$src/PATENTS" | sha256sum -c -
 grep -Fx "#define LIBYUV_VERSION $version" "$src/include/libyuv/version.h"
+printf '%s  %s\n' "$patch_sha" "$toolchain/libyuv-2000-static-only.patch" | sha256sum -c -
+patch -d "$src" -p1 --fuzz=0 < "$toolchain/libyuv-2000-static-only.patch"
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
 case "$mode" in
@@ -23,7 +25,7 @@ case "$mode" in
  debug|release) python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk"; export PS4_KIT_MODE="$mode"; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}");;
  *) exit 2;;
 esac
-cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" -DUNIT_TEST=OFF -DLIBYUV_DISABLE_JPEG=ON
+cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" -DUNIT_TEST=OFF -DLIBYUV_DISABLE_JPEG=ON -DLIBYUV_STATIC_ONLY=ON
 # La cible statique amont seule ; aucune bibliothèque partagée, aucun outil.
 cmake --build "$out/build" --target yuv --parallel "${JOBS:-4}"
 prefix="$out/prefix"

@@ -1,0 +1,72 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -7,0 +8 @@
++option( LIBYUV_STATIC_ONLY "Build only the static library" OFF )
+@@ -279,21 +280,23 @@
+-# this creates the shared library (.so)
+-add_library( ${ly_lib_shared} SHARED ${ly_lib_parts})
+-set_target_properties( ${ly_lib_shared} PROPERTIES OUTPUT_NAME "${ly_lib_name}" )
+-set_target_properties( ${ly_lib_shared} PROPERTIES PREFIX "lib" )
+-if(WIN32)
+-  set_target_properties( ${ly_lib_shared} PROPERTIES IMPORT_PREFIX "lib" )
+-endif()
+-
+-# this creates the cpuid tool
+-add_executable      ( cpuid ${ly_base_dir}/util/cpuid.c )
+-target_link_libraries  ( cpuid ${ly_lib_static} )
+-
+-# this creates the conversion tool
+-add_executable			( yuvconvert ${ly_base_dir}/util/yuvconvert.cc )
+-target_link_libraries	( yuvconvert ${ly_lib_static} )
+-
+-# this creates the yuvconstants tool
+-add_executable      ( yuvconstants ${ly_base_dir}/util/yuvconstants.c )
+-target_link_libraries  ( yuvconstants ${ly_lib_static} )
+-if(NOT MSVC)
+-  target_link_libraries  ( yuvconstants m )
++if(NOT LIBYUV_STATIC_ONLY)
++  # this creates the shared library (.so)
++  add_library( ${ly_lib_shared} SHARED ${ly_lib_parts})
++  set_target_properties( ${ly_lib_shared} PROPERTIES OUTPUT_NAME "${ly_lib_name}" )
++  set_target_properties( ${ly_lib_shared} PROPERTIES PREFIX "lib" )
++  if(WIN32)
++    set_target_properties( ${ly_lib_shared} PROPERTIES IMPORT_PREFIX "lib" )
++  endif()
++
++  # this creates the cpuid tool
++  add_executable      ( cpuid ${ly_base_dir}/util/cpuid.c )
++  target_link_libraries  ( cpuid ${ly_lib_static} )
++
++  # this creates the conversion tool
++  add_executable			( yuvconvert ${ly_base_dir}/util/yuvconvert.cc )
++  target_link_libraries	( yuvconvert ${ly_lib_static} )
++
++  # this creates the yuvconstants tool
++  add_executable      ( yuvconstants ${ly_base_dir}/util/yuvconstants.c )
++  target_link_libraries  ( yuvconstants ${ly_lib_static} )
++  if(NOT MSVC)
++    target_link_libraries  ( yuvconstants m )
++  endif()
+@@ -306 +309,5 @@
+-    target_link_libraries( ${ly_lib_shared} ${JPEG_LIBRARY} )
++    if(LIBYUV_STATIC_ONLY)
++      target_link_libraries( ${ly_lib_static} ${JPEG_LIBRARY} )
++    else()
++      target_link_libraries( ${ly_lib_shared} ${JPEG_LIBRARY} )
++    endif()
+@@ -356,3 +363,5 @@
+-install ( TARGETS yuvconvert DESTINATION bin )
+-install ( TARGETS ${ly_lib_static}						DESTINATION lib )
+-install ( TARGETS ${ly_lib_shared} LIBRARY DESTINATION lib RUNTIME DESTINATION bin ARCHIVE DESTINATION lib )
++install ( TARGETS ${ly_lib_static} DESTINATION lib )
++if(NOT LIBYUV_STATIC_ONLY)
++  install ( TARGETS yuvconvert DESTINATION bin )
++  install ( TARGETS ${ly_lib_shared} LIBRARY DESTINATION lib RUNTIME DESTINATION bin ARCHIVE DESTINATION lib )
++endif()
+@@ -362,2 +371,4 @@
+-include ( CM_linux_packages.cmake )
+-
++if(NOT LIBYUV_STATIC_ONLY)
++  include ( CM_linux_packages.cmake )
++endif()
++
