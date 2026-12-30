@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.43 | Dernière mise à jour : 2026-12-30 19:35 (Europe/Paris)
+> Version : 1.44 | Dernière mise à jour : 2026-12-30 19:53 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -65,8 +65,8 @@ inutilisées, absentes ou à supprimer. Une famille redirigée est refusée
 sans suivre son chemin ; le total active_logical_bytes reste alors null.
 Les fichiers ne correspondant pas à une famille sont ignorés.
 
-Relevé de référence à 19:33 : 40 familles actives, 84 paquets vérifiés,
-47 autres noms sans active ; total logique actif 1 207 666 605 octets,
+Relevé de référence à 19:54 : 41 familles actives, 85 paquets vérifiés,
+46 autres noms sans active ; total logique actif 1 209 944 941 octets,
 SDK 368109b inchangé. Le rapport info ne parcourt pas les fichiers
 hors active et ne les déclare ni inutiles ni incompatibles. Leur
 migration doit partir des consommateurs et des manifestes réels.
@@ -188,12 +188,11 @@ ce profil sans supposer la compatibilité avec un autre SDK.
 
 Ce composant facultatif du Kit fournit les vecteurs, matrices et quaternions de [GLM](https://github.com/g-truc/glm/releases/tag/1.0.3). Le Kit utilise l’option MIT et conserve la notice complète dans `licenses/glm/copying.txt`. Conserver cette notice à la redistribution.
 
-Depuis le dépôt, définir `SDK` avec le chemin absolu de l’export SDK vérifié. Placer [le ZIP officiel](https://github.com/g-truc/glm/releases/download/1.0.3/glm-1.0.3.zip) dans le cache indiqué. La [recette](../toolchain/install-port.py) vérifie le SHA-256 avant extraction.
+Depuis le dépôt, définir `SDK` avec le chemin absolu de l’export SDK vérifié et consulter le fournisseur actif (un seul paquet pour les deux profils et l'hôte).
 
 ```bash
-archive="$HOME/.cache/ps4-kit/glm-1.0.3.zip"
-port="$HOME/.cache/ps4-kit/ports/glm-1.0.3-attesté"
-./ps4-kit port glm --archive "$archive" --output "$port"
+./ps4-kit info "$SDK" --provider glm
+port="$(dirname "$SDK")/ps4-kit-glm/active/common"
 PS4_KIT_MODE=debug cmake -S samples/glm -B build/glm -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" \
   -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_STANDARD=20 -DGLM_PORT="$port"
@@ -208,9 +207,24 @@ find_package(glm 1.0.3 EXACT CONFIG REQUIRED PATHS "${GLM_PORT}"
 target_link_libraries(mon_application PRIVATE glm::glm)
 ```
 
-Le [verrou](../toolchain/glm.lock.json) identifie le tag officiel 1.0.3 (commit 8d1fd52e), SHA du ZIP, 430 en-têtes et SHA de la notice MIT. Le paquet header-only est unique pour hôte/Debug/Release ; il contient `glmConfig.cmake`, une version CMake exacte, `lib/pkgconfig/glm.pc` sans bibliothèque, le profil et le manifeste `share/glm-artifacts.sha256`. Vérifier le manifeste avant consommation (`cd "$port" && sha256sum -c share/glm-artifacts.sha256`), son identité et l'inventaire exact ; l'ancien cache n'est jamais modifié, choisir un préfixe neuf. Aucun fichier dans le SDK, aucun retag. Les en-têtes ne nécessitent aucune archive binaire.
+Le [verrou](../toolchain/glm.lock.json) identifie le tag officiel 1.0.3 (commit 8d1fd52e), SHA du ZIP, 430 en-têtes et SHA de la notice MIT. Le paquet header-only est unique pour hôte/Debug/Release ; il contient `glmConfig.cmake`, une version CMake exacte, `lib/pkgconfig/glm.pc` sans bibliothèque, le profil et le manifeste `share/glm-artifacts.sha256`. Vérifier le manifeste avant consommation (`cd "$port" && sha256sum -c share/glm-artifacts.sha256`), son identité et l'inventaire exact. Pour préparer le fournisseur sur un autre poste, la [recette](../toolchain/install-port.py) vérifie le SHA256 du [ZIP officiel](https://github.com/g-truc/glm/releases/download/1.0.3/glm-1.0.3.zip) avant extraction ; utiliser ps4-kit port glm --archive <ZIP> --output <préfixe neuf>, puis qualifier et promouvoir le profil commun. Ne pas reconstruire un paquet actif exact. Aucun fichier dans le SDK, aucun retag. Les en-têtes ne nécessitent aucune archive binaire.
 
 La [sonde](../toolchain/test-port-glm.sh) prend en arguments le SDK, le ZIP et le chemin de create-fself. Elle vérifie C++17/C++20, CMake exact et PC hôte, translation, rotation, quaternion et projection, liaisons Orbis D/R et relocation. Qualification WSL sur SDK c9cef58, paquet recette 5ce8d877, manifeste SHA256 `abe851825061edfebb554eb433d6d513461bb1f5690fecd32c5c4fafa3d7da82` (436 entrées, 437 fichiers avec manifeste). Préfixe immuable commun ; refus d'une autre version, archive incorrecte, cache altéré et destination SDK. Aucune exécution sur console.
+
+🟢 Promotion et consommation réelle (#724, 30/12/2026, 19:54) :
+fabrication 5ce8d877 (PR #565), copie exacte des 437 fichiers vers
+`active/common`, manifeste inchangé. Avec SDK 368109b et LLVM 23.1.8
+l'exemple C++17 et C++20 s'exécute sur hôte et lie en Debug/Release
+(ELF Orbis inspectés) ; six seconds passages Ninja sans travail.
+En C++20, Debug 856 872 octets, SHA256
+`a5145c5ecd433488097b8a5c2a08bd4b2b625797ce7ec59e8a73843d1bacfd29` ;
+Release 762 976 octets,
+`fffdfdaee4c96f0a95f179aaa221702d513cd3d61e02c5075e258e960e1109ad`.
+Le temporaire de qualification a été retiré. Après contrôle de
+1 101 métadonnées et dépôts concernés, l'ancienne copie exacte
+(2 278 336 octets logiques) a été supprimée sous garde ; le paquet
+actif reste intégralement vérifié. Aucun SDK reconstruit, aucun PKG
+ni essai PS4.
 
 ## Limites de Direct3D 9
 
