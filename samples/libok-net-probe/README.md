@@ -1,6 +1,6 @@
 # 🔬 Sonde réseau et libok
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-30 02:35 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-30 02:48 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -32,10 +32,11 @@ Deux lancements de la sonde ont produit le même résultat. Le second a été ca
 | SSDP `239.255.255.250:1900` | socket, bind et `IP_ADD_MEMBERSHIP` réussissent avant et après |
 | mDNS `224.0.0.251:5353` | bind avant : `errno=13 (EACCES)` ; après : `errno=48 (EADDRINUSE)` ; pas d’adhésion au groupe |
 | Montage USB | `sys_mount_in_sandbox rc=0` |
-| Rapport sur USB | écriture de `/usb0/probe_result.txt` échoue avec `errno=13 (EACCES)` |
+| Rapport sur USB v1 avant redémarrage | écriture de `/usb0/probe_result.txt` échoue avec `errno=13 (EACCES)` |
+| USB v2 après redémarrage | 10 entrées énumérées ; lecture d’un octet d’un fichier média réussie ; écriture du rapport réussie |
 | `/app0` | ouverture et `fstat` réussis |
 
-Le succès du montage ne prouve donc pas à lui seul que le contenu de la clé a été lu : la v1 n’énumérait pas les fichiers. Le refus d’écriture ne permet pas de conclure sur les droits de lecture. Klog confirme que la sonde v1 s’est terminée normalement et que la console est revenue à l’accueil ; il ne désigne pas le processus qui occupe UDP/5353.\n\nLa v2 relit le contexte après le montage, rappelle explicitement `sys_init_net_caps()` juste avant les accès disque, puis énumère `/usb0` et tente de lire un octet du premier fichier régulier. Elle est compilée/validée et transférée, mais son exécution réelle est en attente. Son PKG est version système `01.01`, taille 6 619 136 octets, SHA-256 `351927c5bf4a38794dc9f12a848f28d9c7193bf1467b95cc20ebbf43ca1f42d2`.
+La v1 avait échoué à écrire lorsque la clé était mal détectée après redémarrage ; la v2, exécutée après un redémarrage où GoldHEN voyait la clé, a pu lire un fichier et écrire son rapport. Klog confirme que les deux lancements v2 sont revenus normalement à l’accueil. L’occupation de UDP/5353 reste distincte et son propriétaire n’est pas identifié.\n\nLa v2 relit le contexte après le montage, rappelle explicitement `sys_init_net_caps()` juste avant les accès disque, puis énumère `/usb0` et lit un octet du premier fichier régulier. Après redémarrage de la PS4, elle a énuméré 10 entrées, ouvert un fichier média et lu un octet ; l’écriture de `/usb0/probe_result.txt` a réussi. Le second lancement a compté 11 entrées, le rapport du premier passage étant alors sur la clé. Son PKG est version système `01.01`, taille 6 619 136 octets, SHA-256 `351927c5bf4a38794dc9f12a848f28d9c7193bf1467b95cc20ebbf43ca1f42d2`.
 
 ## 🧪 Mesures consignées
 
@@ -52,4 +53,4 @@ Chaque appel réseau est indépendant : un refus d’une étape est inscrit avec
 
 Le PKG validé doit d’abord être transféré dans `/data/pkg`. L’installation et le lancement sont réservés à l’étape de qualification manuelle sur la console. Pour une nouvelle mesure réseau, démarrer Klog avant la sonde ; le serveur GoldHEN utilisé ici répond sur TCP/3232. Après le retour automatique à l’accueil, récupérer `/data/probe_result.txt` et comparer les journaux. Ne pas interpréter une adhésion au groupe comme preuve de réception SSDP/mDNS ni comme validation complète d’UPnP, AirTunes, SMB ou NFS.
 
-État matériel : 🟡 sonde exécutée ; lecture effective de fichiers USB et cause de l’occupation de UDP/5353 restent à vérifier.
+État matériel : 🟢 montage, énumération, lecture d’un octet et écriture USB confirmés après redémarrage ; cause de l’occupation de UDP/5353 reste à vérifier.
