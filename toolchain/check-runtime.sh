@@ -51,6 +51,23 @@ echo "PASS audio"
 mkdir "$tmp/clé"
 timeout 10 "$tmp/volumes" "$tmp/clé"
 echo "PASS volumes"
+"${HOST_CXX:-clang++-${llvm_major}}" -std=c++20 -Wall -Wextra -Werror \
+    -fsanitize=address,undefined -fno-sanitize-recover=all \
+    -Dpthread_once=ps4_test_pthread_once \
+    -Dpthread_mutexattr_init=ps4_test_pthread_mutexattr_init \
+    -Dpthread_mutexattr_settype=ps4_test_pthread_mutexattr_settype \
+    -Dpthread_mutex_init=ps4_test_pthread_mutex_init \
+    -Dpthread_mutexattr_destroy=ps4_test_pthread_mutexattr_destroy \
+    -Dpthread_mutex_lock=ps4_test_pthread_mutex_lock \
+    -Dpthread_mutex_unlock=ps4_test_pthread_mutex_unlock \
+    -c runtime/ps4_stdio.cpp -o "$tmp/stdio-lock.o"
+"${HOST_CXX:-clang++-${llvm_major}}" -std=c++20 -Wall -Wextra -Werror \
+    -fsanitize=address,undefined -fno-sanitize-recover=all \
+    toolchain/test-stdio-lock.cpp "$tmp/stdio-lock.o" -pthread -o "$tmp/stdio-lock"
+for scenario in normal recursive concurrent private once attr type init destroy lock unlock; do
+    ASAN_OPTIONS=detect_stack_use_after_return=0 timeout 10 "$tmp/stdio-lock" "$scenario"
+done
+echo "PASS stdio lock errors and recursion"
 # Pointer-compare à O0 : à O2 LLVM peut transformer une comparaison
 # d'adresses entières valide en comparaison de pointeurs LLVM instrumentée.
 # Conserver aussi une exécution optimisée ASan/UBSan, sans ce faux positif.
