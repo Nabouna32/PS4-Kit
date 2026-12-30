@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.33 | Dernière mise à jour : 2026-12-30 16:35 (Europe/Paris)
+> Version : 1.34 | Dernière mise à jour : 2026-12-30 16:41 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -38,6 +38,16 @@ Depuis le checkout du Kit, créer un répertoire neuf (le parent doit déjà exi
 Le projet comprend CMake, deux sources C/C++, des presets Debug et Release, la notice MIT du modèle et un .gitignore. Il référence le SDK externe par PS4_KIT_SDK : aucun téléchargement, SDK copié ou chemin personnel. Le mode Release ne crée build/release que si demandé explicitement ; le SDK exige des dossiers distincts par mode. Refus explicite des destinations existantes, redirigées ou situées dans un export SDK.
 
 Qualification du modèle indépendant sur LLVM 23.1.8 et SDK 34ef602 : trois actions C/C++/liaison en Debug, trois en Release, puis aucun travail Ninja dans les deux profils. ELF x86-64 inspectés ; aucun PKG, aucune exécution sur PS4. Le dossier temporaire de qualification a été retiré.
+
+## 🩺 Diagnostiquer son environnement
+
+Lancer `./ps4-kit doctor` pour contrôler les outils du PATH avant une
+construction. Avec `./ps4-kit doctor "$SDK"`, l'inventaire SDK est également
+vérifié et sa version LLVM attestée est utilisée plutôt que celle du checkout.
+Le rapport `--json` permet d'intégrer ce contrôle dans un script. Code de
+sortie 0 : prérequis disponibles ; 1 : outil manquant, inaccessible ou version
+incompatible ; 2 : SDK ou verrou invalide. Rien n'est installé ou compilé.
+Ce diagnostic ne remplace ni `check`, ni un build, ni un essai sur PS4.
 
 ## Premier exécutable
 
