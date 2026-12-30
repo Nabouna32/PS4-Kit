@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.98 | Dernière mise à jour : 2026-12-30 08:13 (Europe/Paris)
+> Version : 1.99 | Dernière mise à jour : 2026-12-30 08:20 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -18,6 +18,12 @@ Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant
 ### 📌 Export réellement consommé
 
 Contrôle du 30/12/2026 : le manifeste de l'export actif et le [verrou du consommateur Kodi](https://github.com/Nabouna32/Kodi-PS4/blob/b3d89ee08b48ec9c9832477743afcadbf1cd5799/toolchain/ps4-kit-orbis.lock.json) concordent sur Kit `18130193b2b641c16a3c2c5dcf303baec36ae74d`, LLVM 23.1.8 et SHA-256 du manifeste `a4a758181037cbda4879d33ed1b176eed3801970b466e4ee7390fd145492e3ad` (2940 fichiers). Le lot NetCtl #612 ajoute deux interfaces par rapport au candidat LLVM de référence ; [Kodi #944](https://github.com/Nabouna32/Kodi-PS4/pull/944) a adopté son identité exacte et qualifié sa liaison Debug. Le `main` du Kit peut contenir des changements ultérieurs non exportés : ne pas confondre son SHA, un export actif attesté et un résultat matériel.
+
+## ⏱️ Conversion rapide de l’horloge monotone · #651
+
+Le runtime conserve son chemin `CLOCK_MONOTONIC` ancré sur l'horloge réelle du noyau et converti par TSC en point fixe 32.32. La référence doit être complète (fréquence, secondes/nanosecondes valides et conversion représentable). Avant chaque calcul, un compteur antérieur à l'ancre ou une addition non représentable entraîne un appel à la **vraie horloge noyau** ; pas de valeur mise en cache fictive ni date immense due à un sous-dépassement. Un pointeur nul est également adressé au fournisseur réel. Les autres horloges restent inchangées. Sans verrou global dans le chemin chaud : compteur diagnostique atomique relâché uniquement lorsqu'option active (lecture externe atomique recommandée via l’en-tête `ps4_kit.h`). Ce correctif ne démontre ni une synchronisation TSC intercœur ni la monotonie après suspension ; pas de résultat ni de fréquence matérielle inventés.
+
+🟢 [Calcul borné](../toolchain/test-clock-fast.cpp) et [extraction du vrai wrapper](../toolchain/test-clock-wrapper.py) testés ASan/UBSan : ancre/frequence invalides, TSC en recul, débordement, normal, arguments nuls et échec noyau conservé ; sept scénarios wrapper, quatre threads et 4000 lectures diagnostiques exactes. L’ancien wrapper échoue au cas de recul (n'appelle pas le noyau). Unités `ps4_runtime.cpp` C++20 Orbis Debug/Release compilées sur SDK 1813019 et LLVM 23.1.8 ; 17 symboles `__wrap_*` inchangés. Aucun nouvel export ni observation console. La future qualification du runtime devra distinguer cette protection de mesure de toute performance ou synchronisation réelle.
 
 ## 🧪 Opérations mémoire SIMD du runtime (#645)
 

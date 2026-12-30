@@ -45,6 +45,7 @@
 
 #include "ps4_kit.h"
 #include "ps4_thread_dtors.h"
+#include "ps4_clock_math.h"
 
 // Declared by hand, under ps4k_ names bound to the kernel's symbols: the toolchain headers give
 // some of these the wrong (or no) prototypes, and a header that declares them differently can then
@@ -2113,35 +2114,27 @@ void* __wrap_mmap(void* addr, size_t len, int prot, int flags, int fd, off_t off
 unsigned long long ps4_clock_reads = 0;
 static bool s_countClockReads = false;
 
-void ps4_kit_set_count_clock_reads(int on) { s_countClockReads = on != 0; }
+void ps4_kit_set_count_clock_reads(int on)
+{
+    __atomic_store_n(&s_countClockReads, on != 0, __ATOMIC_RELAXED);
+}
 
 int __wrap_clock_gettime(clockid_t id, struct timespec* ts) {
-    if (id != CLOCK_MONOTONIC)
+    if (id != CLOCK_MONOTONIC || !ts)
         return __real_clock_gettime(id, ts);
-    struct Anchor {
-        uint64_t tsc = 0, ns = 0, mult = 0;  // ns per tick as 32.32 fixed point
-        bool ok = false;
-    };
-    static const Anchor anchor = [] {
-        Anchor a;
+    static const ps4clock::Anchor anchor = [] {
         const uint64_t freq = ps4k_sceKernelGetTscFrequency();
-        struct timespec now;
+        struct timespec now{};
+        now.tv_sec = -1;
+        now.tv_nsec = -1;
         if (freq < 1000000 || __real_clock_gettime(CLOCK_MONOTONIC, &now) != 0)
-            return a;
-        a.tsc = __builtin_ia32_rdtsc();
-        a.ns = static_cast<uint64_t>(now.tv_sec) * 1000000000ull + static_cast<uint64_t>(now.tv_nsec);
-        a.mult = (1000000000ull << 32) / freq;
-        a.ok = true;
-        return a;
+            return ps4clock::Anchor{};
+        return ps4clock::make_anchor(freq, __builtin_ia32_rdtsc(), now);
     }();
-    if (!anchor.ok)
+    if (!anchor.ok || !ps4clock::sample(anchor, __builtin_ia32_rdtsc(), ts))
         return __real_clock_gettime(id, ts);
-    if (s_countClockReads)
-        ps4_clock_reads++;  // approximate, unsynchronised
-    const uint64_t ticks = __builtin_ia32_rdtsc() - anchor.tsc;
-    const uint64_t ns = anchor.ns + static_cast<uint64_t>((static_cast<unsigned __int128>(ticks) * anchor.mult) >> 32);
-    ts->tv_sec = static_cast<time_t>(ns / 1000000000ull);
-    ts->tv_nsec = static_cast<long>(ns % 1000000000ull);
+    if (__atomic_load_n(&s_countClockReads, __ATOMIC_RELAXED))
+        __atomic_fetch_add(&ps4_clock_reads, 1ull, __ATOMIC_RELAXED); // diagnostic only
     return 0;
 }
 

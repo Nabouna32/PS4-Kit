@@ -227,6 +227,7 @@ void* ps4_thread_entry(void* raw);
 
 // CLOCK_MONOTONIC reads served from the TSC; counted only when turned on (default 0: a counter
 // written by every thread costs a shared cache line on each read).
+// During active counting use __atomic_load_n(&ps4_clock_reads, __ATOMIC_RELAXED).
 extern unsigned long long ps4_clock_reads;
 void ps4_kit_set_count_clock_reads(int on);
 // Diagnostics, not called by the kit: do the cores' TSCs agree (a line in the boot trace, from a

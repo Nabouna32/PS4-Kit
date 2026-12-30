@@ -1,8 +1,10 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.118 | Dernière mise à jour : 2026-12-30 08:13 (Europe/Paris)
+> Version : 1.119 | Dernière mise à jour : 2026-12-30 08:20 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
+
+- [Horloge monotone #651](docs/sdk-llvm22.md#-conversion-rapide-de-lhorloge-monotone--651) : TSC antérieur/débordement refusés, fournisseur noyau réel et compteur diagnostique atomique ; Hôte et objets Orbis vérifiés.
 
 - [Inventaire public #649](docs/sdk-llvm22.md#-inventaire-des-en-têtes-publics--649) : 20 en-têtes et un détail fournisseur privé classés, cible CMake `PS4Kit::Mouse` candidate et contrôle de non-oubli.
 
