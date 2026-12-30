@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.32 | Dernière mise à jour : 2026-12-30 21:47 (Europe/Paris)
+> Version : 1.33 | Dernière mise à jour : 2026-12-30 21:53 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1089,8 +1089,15 @@ manifestes exacts. Les six manifestes de la preuve AVC historique peuvent être 
 dans cette disposition par le [résolveur exact](../toolchain/historical_provider_layout.py)
 (#743), profil hôte compris uniquement pour fmt/spdlog : 14 tests et
 six vérifications réelles des membres actifs réussis, anciens verrous
-inchangés. Sources historiques conservées jusqu'à la preuve de
-consommation et de rétention. Aucun nouvel essai console.
+inchangés. La consommation Kodi #1071 est fusionnée (main 26a1da64,
+CI verte, liaison Debug attestée : 2/29 recettes, 12 actions Ninja).
+Sous verrous de volume, workspace et recettes, la preuve de liaison
+de main et les inventaires complets des deux anciens préfixes ont été
+vérifiés, les archives fmt/spdlog identiques apparaissent dans le
+graphe et les six manifestes sont résolus depuis active après retrait.
+Les seules deux copies historiques ont été supprimées : 18 386 944
+octets alloués récupérés (4 366 336 fmt, 14 020 608 spdlog), aucun
+paquet actif, SDK ou artefact de test supprimé (#579). Aucun nouvel essai console.
 
 
 Fournisseur générique C++17/PIC et binding C de la [release officielle 12.2.1](https://github.com/fmtlib/fmt/releases/tag/12.2.1), commit 208219daff58f2a7438f6931cc2ddc358acf33ef et SHA publié de l'archive zip 870a49acec5bcdab236aeea834ebd7f0b8548a7d8cea33c996b6873a37f2d50c. Notice MIT conservée (SHA a65fcc5a1095fc33cc37e4fff69366e49d7e92f613558a2b95ed1b70e33758b4). Commit unsigned selon API ; bundle intoto SHA officiel et sujet digest exacts, vérification cryptographique non établie (outils disponibles incompatibles avec ancien format/issuer). Ne pas prétendre une attestation signée vérifiée. Bibliothèques statiques `libfmt.a` et `libfmt-c.a`, même basename Debug/Release, C++17, PIC, API OS explicite, module/docs/fuzz non construits.
