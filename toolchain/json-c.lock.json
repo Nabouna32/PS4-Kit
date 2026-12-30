@@ -1,0 +1,11 @@
+{
+  "version": "0.19",
+  "commit": "aa716cd8d663c976b99b0f30f102ee1d8ef63146",
+  "tag": "json-c-0.19-20260627",
+  "url": "https://github.com/json-c/json-c/releases/download/json-c-0.19-20260627/json-c-0.19-nodoc.tar.gz",
+  "sha256": "704927172443309a8efeb162060bb215548e1286e5568514007dd2cc35a0a164",
+  "license": "MIT",
+  "license_sha256": "74c1e6ca5eba76b54d0ad00d4815c8315c1b3bc45ff99de61d103dc92486284c",
+  "patch_sha256": "562df3b03cd77e4f64c7c677830cc3427a2b0d3e07e16c09b0f3b6709146db3d",
+  "provenance": "Archive source sans documentation, empreinte SHA-256 de publication GitHub vérifiée."
+}

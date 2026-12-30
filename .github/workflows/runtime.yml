@@ -63,6 +63,11 @@ jobs:
         run: python3 -B toolchain/test-port-glm-metadata.py
       - name: Vérifier les en-têtes libc ajoutés par l’export
         run: python3 -B toolchain/test-sdk-libc-headers.py
+      - name: Vérifier la recette json-c et son verrou
+        run: |
+          bash -n toolchain/build-json-c.sh
+          python3 -B toolchain/qualify-json-c.py --help
+          python3 -B -c 'import hashlib,json,pathlib; p=pathlib.Path("toolchain"); j=json.loads((p/"json-c.lock.json").read_text()); assert hashlib.sha256((p/"json-c-0.19-orbis-probes.patch").read_bytes()).hexdigest()==j["patch_sha256"]'
       - name: Vérifier la recette Libconfig et son verrou
         run: |
           bash -n toolchain/build-libconfig.sh
