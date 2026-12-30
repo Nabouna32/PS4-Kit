@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <string_view>
+#include <orbis/ImeDialog.h>
+#include <orbis/Sysmodule.h>
+#include <orbis/CommonDialog.h>
+
+namespace ps4kit::ime
+{
+enum class Outcome { unavailable, accepted, cancelled, failed };
+
+// One session per process. Call on the UI thread after user service startup.
+// Storage must survive the application if termination fails.
+class Dialog
+{
+public:
+    Dialog() = default;
+    Dialog(const Dialog&) = delete;
+    Dialog& operator=(const Dialog&) = delete;
+
+    template<class Pump, class Commit>
+    Outcome show(int32_t user, std::u16string_view initial, std::u16string_view title,
+                 Pump pump, Commit commit)
+    {
+        if (busy_ || poisoned_)
+            return Outcome::failed;
+        if (initial.size() > limit || title.size() > 64 ||
+            initial.find(u'\0') != initial.npos || title.find(u'\0') != title.npos)
+            return Outcome::unavailable;
+        if (!loaded_)
+        {
+            if (sceSysmoduleLoadModule(ORBIS_SYSMODULE_IME_DIALOG) != 0)
+                return Outcome::unavailable;
+            loaded_ = true;
+            // Another consumer can already own CommonDialog.
+            sceCommonDialogInitialize();
+        }
+        std::copy(initial.begin(), initial.end(), text_);
+        std::copy(title.begin(), title.end(), title_);
+        settings_ = {};
+        settings_.userId = user;
+        settings_.maxTextLength = limit;
+        settings_.inputTextBuffer = reinterpret_cast<wchar_t*>(text_);
+        settings_.title = title.empty() ? nullptr : reinterpret_cast<const wchar_t*>(title_);
+        settings_.posx = 960;
+        settings_.posy = 540;
+        settings_.horizontalAlignment = ORBIS_H_CENTER;
+        settings_.verticalAlignment = ORBIS_V_CENTER;
+        if (sceImeDialogInit(&settings_, nullptr) != 0)
+        {
+            clear();
+            return Outcome::unavailable;
+        }
+        busy_ = true;
+        OrbisDialogStatus state;
+        do
+        {
+            state = sceImeDialogGetStatus();
+        } while (state == ORBIS_DIALOG_STATUS_RUNNING && pump());
+        OrbisDialogResult result{};
+        const bool ok = state == ORBIS_DIALOG_STATUS_STOPPED &&
+                        sceImeDialogGetResult(&result) == 0;
+        poisoned_ = sceImeDialogTerm() != 0;
+        busy_ = false;
+        if (poisoned_)
+            return Outcome::failed;
+        struct Cleanup
+        {
+            Dialog& self;
+            ~Cleanup() { self.clear(); }
+        } cleanup{*this};
+        if (!ok)
+            return Outcome::failed;
+        if (result.endstatus == ORBIS_DIALOG_CANCEL || result.endstatus == ORBIS_DIALOG_ABORD)
+            return Outcome::cancelled;
+        const auto end = std::find(text_, text_ + limit + 1, u'\0');
+        if (result.endstatus != ORBIS_DIALOG_OK || end == text_ + limit + 1)
+            return Outcome::failed;
+        return commit(std::u16string_view(text_, end - text_)) ? Outcome::accepted : Outcome::failed;
+    }
+
+private:
+    void clear()
+    {
+        std::fill_n(text_, limit + 1, 0);
+        std::fill_n(title_, 65, 0);
+    }
+    static constexpr unsigned limit = 2048;
+    alignas(8) char16_t text_[limit + 1]{};
+    alignas(8) char16_t title_[65]{};
+    OrbisImeDialogSetting settings_{};
+    bool busy_{}, loaded_{}, poisoned_{};
+};
+}

@@ -1,10 +1,12 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.122 | Dernière mise à jour : 2026-12-30 03:11 (Europe/Paris)
+> Version : 1.123 | Dernière mise à jour : 2026-12-30 03:18 (Europe/Paris)
 
 ## ⌨️ IME #619
 
-[Sonde 01.00](../samples/ime-check/README.md) PIME00619, SDK 1813019. Sept scénarios simulés réussis, ELF lié et PKG produit (SHA-256 `20e6fc618ad3a0bbfd121fc5d7d63e56731de2ebce893a4d71c7c4728957cfb7`). Essai PS4 en attente.
+[Sonde 01.00](../samples/ime-check/README.md) PIME00619, SDK 1813019. Sept scénarios simulés réussis, ELF lié et PKG produit (SHA-256 `20e6fc618ad3a0bbfd121fc5d7d63e56731de2ebce893a4d71c7c4728957cfb7`). PS4 réelle, validation du texte intact puis annulation (end 0 et 1), deux term 0 et done 0. Un autre passage a rendu 2 au second dialogue, geste inconnu.
+
+La sonde 01.01 utilise le composant C++ [ime.hpp](../runtime/ps4-kit/ime.hpp). Ajouter 7 à Café puis valider et annuler le second dialogue. Attendre edit-ok puis cancel-ok. SHA-256 `64bc98b0e9cbbd63fdd2d5327bf26ddbc59c62103459195f0ab87107bdf7af38`. FTP vérifié, lancement attendu.
 
 ## 📌 Résumé
 

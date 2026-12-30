@@ -465,6 +465,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     copy_file(KIT / "runtime/ps4-kit/capabilities.h", output / verifier.CAPABILITY_HEADER)
     copy_file(KIT / "runtime/ps4-kit/videodec2.h", output / "include/ps4-kit/videodec2.h")
     copy_file(KIT / "runtime/ps4-kit/avc_session.hpp", output / "include/ps4-kit/avc_session.hpp")
+    copy_file(KIT / "runtime/ps4-kit/ime.hpp", output / "include/ps4-kit/ime.hpp")
     copy_file(KIT / "runtime/ps4-kit/diagnostics.h", output / "include/ps4-kit/diagnostics.h")
     copy_file(KIT / "toolchain/orbis-sdk-toolchain.cmake", output / "cmake/ps4-kit.cmake")
     copy_file(KIT / "toolchain/orbis-sdk-pkg-config", output / "bin/ps4-kit-pkg-config")
