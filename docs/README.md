@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.34 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
+> Version : 1.35 | Dernière mise à jour : 2026-12-30 05:48 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
@@ -37,7 +37,7 @@ Mettre à jour cette vue lorsque l'état d'un domaine change ; conserver les ré
 | Examiner les volumes en lecture seule | [Guide applicatif](volumes.md) |
 | Mesurer les files audio | [Guide applicatif](audio.md) |
 | Gérer suspension et reprise | [Guide applicatif](lifecycle.md) |
-| Gérer les entrées | [Clavier, souris et Bluetooth](entrees-orbis.md) |
+| Gérer les entrées | [Manettes, clavier, souris et Bluetooth](entrees-orbis.md) |
 | Intégrer le SDK à une application | [CMake et OpenOrbis](integration.md) |
 | Choisir les fournisseurs facultatifs | [Catalogue par domaine](fournisseurs.md) |
 | Compiler avec PS4 Kit | [Premier exécutable](profil-llvm22.md) · [Construire un export](sdk-llvm22.md) |
