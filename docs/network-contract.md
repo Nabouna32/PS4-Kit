@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.35 | Dernière mise à jour : 2026-12-30 12:34 (Europe/Paris)
+> Version : 1.36 | Dernière mise à jour : 2026-12-30 18:54 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -91,6 +91,28 @@ Le SDK expose `NL_LOCALE_NAME` et `nl_langinfo_l` (liaison C et C++ vérifiée s
 Le préprocesseur Orbis injecte des déclarations avant le test de drapeaux de gnulib ; le [filtre borné des dépendances](../toolchain/filter-gnulib-warning-flags.py) est utilisé pour les trois configure libtasn1/libunistring/libidn2, et le [patch de configure](../toolchain/gnutls-3.8.14-warning-flags.patch) ne conserve que des options -W valides, sans désactiver le diagnostic SDK. Le [namespaceur](../toolchain/namespace-p11kit-static.py) préserve la carte publique amont et renomme les symboles externes privés, évitant les collisions réelles hex_encode, hex_decode et pkix_asn1_tab entre archives. Il vérifie la correspondance des définitions et refuse les collisions fortes. PKCS#11 local et IDNA2008 restent activés ; pas de serveur p11-kit, closures exécutables, DANE, TPM, ni compression optionnelle dans cette composition. La validation TLS et du nom n'est jamais désactivée. Aucun test PS4 réel : TCP, RNG, horloge, magasins de certificats et comportement TLS sur Orbis restent à qualifier.
 
 
+### 📋 Preuves historiques du paquet TLS relocalisable (#337)
+
+Fabrication da67dc9, SDK d'origine 0b3c6d4ef80700802b57553b7f7ca6a8281d581b,
+manifeste 285403bcba4dcd1dc2afbc2748663709b03fa6b4608bb491d7d6741cfdbd0af4,
+LLVM 22.1.2, GnuTLS 3.8.14, p11-kit 0.26.6 (trust local statique),
+chemin runtime /app0/ps4kit-tls. Les quatre journaux historiques
+attestent chacun deux OELF C/C++ (segments OK) et les symboles trust
+statiques, avec six avertissements de compilation -pthread inutilisé.
+Ils ne constituent pas une exécution réelle sur PS4.
+
+| Vérification | SHA-256 OELF C | SHA-256 OELF C++ |
+|---|---|---|
+| Debug | ab1dbb71dfe207f4ca20013725380b0f5c2ada688dbd4abd2aca7840cf5a3b50 | 3600813be3e07834cf801cef91e3a9410377e772dd303c5a0f2b8a8d7df9cfbe |
+| Debug relocalisé | 288533068e72781b613373e01f93b91ab9dda9c3b2d0dee64a65cb013580db59 | 067273b5eecff56dca1884e794db6da0f349799e1b400a58dc0e239f161d6bc0 |
+| Release | b6e7373a2ae797c566301b551f51cdbbd7c45ed5b545b13999bbdbe3260948e5 | c26d4487fa57c5ee10901fd92cbecf633f98bf67c8ebb76f9e109d5346824944 |
+| Release relocalisé | 4d30d70c4d6966c4d809e1c09ee4bfd0881aff8ffeaf15f0c8309e77a35d396d | e8a0e29a6657a5c82f231e56b158fe2845d79b31b281c7b2b79531883aac4f1a |
+
+Les cinq notes d'origine (quatre journaux et provenance) ont été attestées
+par SHA-256 lors de la [promotion #711](https://github.com/Nabouna32/PS4-Kit/pull/711).
+La chaîne de compatibilité TLS/MHD ci-dessous s'appuie sur les manifestes
+exacts d'origine, et la liaison du consommateur actuel est distincte.
+
 ## 🌐 Serveur HTTP/HTTPS embarqué libmicrohttpd (#339)
 
 ### 🔁 Compatibilité des paquets TLS/MHD immuables avec SDK zlib 1.4 (#430)
@@ -112,7 +134,7 @@ La [recette libmicrohttpd](../toolchain/build-microhttpd.sh) fournit **GNU libmi
 
 - Préparer le SDK et le préfixe TLS du même profil, Clang/LLVM (version du verrou SDK), GCC hôte, GNU make, pkg-config et l'archive verrouillée. Aucun téléchargement ni écriture de l'export SDK dans la recette.
 - La commande ci-dessous construit dans un répertoire neuf et produit `OUTPUT/prefix` avec archive, en-tête, notice, métadonnées pkg-config relatives et manifestes SHA-256 (profil, source et identité du préfixe TLS).
-- Conserver les préfixes TLS et MHD séparément, dans des emplacements pérennes distincts par version et profil. Vérifier leurs manifestes avant de déplacer le paquet, et relancer la qualification depuis le nouvel emplacement.
+- Conserver les préfixes TLS et MHD séparément, chacun sous son chemin active/<profil> pérenne. Les versions et empreintes exactes restent dans les verrous ; vérifier les manifestes et la liaison du consommateur lors du remplacement.
 
 ```bash
 bash toolchain/build-microhttpd.sh "$MODE" "$SDK" "$MHD_ARCHIVE" "$TLS_PREFIX" "$OUTPUT"
