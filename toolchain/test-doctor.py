@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT
 import hashlib
 import json
+import os
+import shlex
 import runpy
 from pathlib import Path
 import subprocess
@@ -46,6 +48,53 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(states["llvm-ar-23"], "missing")
         self.assertEqual(states["llvm-ranlib-23"], "unavailable")
         self.assertEqual(states["clang++-23"], "unavailable")
+
+    def test_llvm_path_hint_without_implicit_activation(self):
+        old_path = os.environ.get("PATH")
+        with tempfile.TemporaryDirectory(prefix="kit workspace ") as tmp:
+            root = Path(tmp).resolve()
+            sdk = root / "ps4-kit"
+            sdk.mkdir()
+            candidate = root / "llvm-23.1.8/bin"
+            names = {row[0] for row in API["llvm_requirements"]("23.1.8")}
+            current = API["diagnose"]("23.1.8",
+                lambda n: n if n not in names and n in self.outputs else None,
+                lambda n: self.outputs[n])
+            self.assertIsNone(API["llvm_path_hint"](sdk, "23.1.8", current))
+            candidate.mkdir(parents=True)
+            for name in names:
+                path = candidate / name
+                path.write_text("fixture, never executed")
+                path.chmod(0o700)
+            hint = API["llvm_path_hint"](sdk, "23.1.8", current,
+                                        lambda p: self.outputs[Path(p).name])
+            self.assertEqual(hint["status"], "verified")
+            self.assertTrue(hint["ready_after_activation"])
+            self.assertEqual(hint["activation"], "export PATH=" + shlex.quote(str(candidate)) + ':"$PATH"')
+            self.assertEqual(os.environ.get("PATH"), old_path)
+            incomplete = [{**entry, "status": "missing"} if entry["tool"] == "ninja" else entry
+                          for entry in current]
+            self.assertFalse(API["llvm_path_hint"](sdk, "23.1.8", incomplete,
+                lambda p: self.outputs[Path(p).name])["ready_after_activation"])
+            self.outputs["ld.lld-23"] = "LLD 22.1.2"
+            wrong = API["llvm_path_hint"](sdk, "23.1.8", current,
+                                          lambda p: self.outputs[Path(p).name])
+            self.assertEqual(wrong["status"], "unavailable")
+            self.assertIsNone(wrong["activation"])
+            outside = root / "other"
+            outside.write_text("not a tool")
+            outside.chmod(0o700)
+            missing = candidate / "clang-23"
+            missing.unlink()
+            result = API["llvm_path_hint"](sdk, "23.1.8", current)
+            self.assertIsNone(result["activation"])
+            missing.symlink_to(outside)
+            result = API["llvm_path_hint"](sdk, "23.1.8", current)
+            self.assertIn("redirigé", result["error"])
+            self.assertIsNone(result["activation"])
+            ready = [{**entry, "status": "ok"} for entry in current]
+            self.assertIsNone(API["llvm_path_hint"](sdk, "23.1.8", ready))
+            self.assertIsNone(API["llvm_path_hint"](None, "23.1.8", current))
 
     def test_lock_and_bad_sdk(self):
         version, identity = API["required_llvm"](None)

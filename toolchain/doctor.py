@@ -4,9 +4,11 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import runpy
+import shlex
 import shutil
 import subprocess
 import sys
@@ -51,12 +53,16 @@ def version_output(path):
     return result.stdout + "\n" + result.stderr
 
 
-def diagnose(llvm, which=shutil.which, probe=version_output):
+def llvm_requirements(llvm):
     major = llvm.split(".")[0]
-    required = [(f"{name}-{major}", pattern, llvm, None) for name, pattern in (
+    return [(f"{name}-{major}", pattern, llvm, None) for name, pattern in (
         ("clang", r"\bclang version "), ("clang++", r"\bclang version "),
         ("ld.lld", r"(?m)^LLD "), ("llvm-ar", r"\bLLVM version "),
         ("llvm-ranlib", r"\bLLVM version "), ("llvm-readelf", r"\bLLVM version "))]
+
+
+def diagnose(llvm, which=shutil.which, probe=version_output):
+    required = llvm_requirements(llvm)
     required.extend([
         ("python3", r"\bPython ", None, (3, 11)),
         ("cmake", r"\bcmake version ", None, (3, 24)),
@@ -86,6 +92,41 @@ def diagnose(llvm, which=shutil.which, probe=version_output):
     return report
 
 
+def llvm_path_hint(sdk, llvm, tools, probe=version_output):
+    """Proposer uniquement le répertoire frère canonique, sans changer le PATH."""
+    if sdk is None:
+        return None
+    names = {name for name, _, _, _ in llvm_requirements(llvm)}
+    if all(t["status"] == "ok" for t in tools if t["tool"] in names):
+        return None
+    folder = sdk.absolute().parent / f"llvm-{llvm}"
+    candidate = folder / "bin"
+    if not folder.exists() and not folder.is_symlink():
+        return None
+    result = {"directory": str(candidate), "status": "unavailable",
+              "activation": None, "ready_after_activation": False}
+    try:
+        if not candidate.is_dir() or candidate.resolve() != candidate:
+            raise ValueError("Répertoire LLVM voisin absent ou redirigé")
+        for name in names:
+            path = candidate / name
+            if (not path.is_file() or not path.resolve(strict=True).is_relative_to(candidate)
+                    or not os.access(path, os.X_OK)):
+                raise ValueError(f"Outil LLVM voisin absent, redirigé ou non exécutable : {name}")
+        verified = [entry for entry in diagnose(
+            llvm, lambda name: str(candidate / name) if name in names else None, probe)
+            if entry["tool"] in names]
+        result["tools"] = verified
+        if any(entry["status"] != "ok" for entry in verified):
+            raise ValueError("Versions LLVM voisines non conformes")
+    except (OSError, RuntimeError, ValueError) as error:
+        result["error"] = str(error)
+        return result
+    result.update(status="verified", activation="export PATH=" + shlex.quote(str(candidate)) + ':"$PATH"',
+                  ready_after_activation=all(t["status"] == "ok" for t in tools if t["tool"] not in names))
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk", nargs="?", type=Path, help="Export à vérifier (facultatif)")
@@ -97,8 +138,10 @@ def main():
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         parser.exit(2, f"Diagnostic impossible : {error}\n")
     ok = all(tool["status"] == "ok" for tool in tools)
+    hint = llvm_path_hint(args.sdk, version, tools)
     report = {"expected_llvm": version, "sdk_manifest_sha256": identity,
-              "sdk_verified": identity is not None, "tools": tools, "ready": ok}
+              "sdk_verified": identity is not None, "tools": tools, "ready": ok,
+              "llvm_path_hint": hint}
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
@@ -109,6 +152,14 @@ def main():
             print(f"{state} {tool['tool']} : {tool['version'] or tool['status']} "
                   f"{tool['path'] or ''} {tool.get('error', '')}".rstrip())
         if not ok:
+            if hint and hint["status"] == "verified":
+                print("LLVM voisin exact vérifié ; pour l'activer dans ce terminal :")
+                print(hint["activation"])
+                if not hint["ready_after_activation"]:
+                    print("D'autres prérequis restent à corriger.")
+                print("Relancer doctor après activation : aucun PATH modifié par cette commande.")
+            elif hint:
+                print("LLVM voisin non utilisable : " + hint["error"])
             print("Corriger les prérequis ou le PATH ; aucune installation automatique.")
         else:
             print("Prérequis disponibles ; aucune compilation ni exécution PS4 réalisée.")
