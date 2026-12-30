@@ -12,19 +12,26 @@ GLM_LOCK = Path(__file__).with_name("glm.lock.json")
 GLM_URL = json.loads(GLM_LOCK.read_text())["url"]
 
 
-def glm_metadata(files, lock):
-    """Le paquet commun contient seulement les en-têtes et métadonnées relocalisables."""
+TOML_LOCK = Path(__file__).with_name("tomlplusplus.lock.json")
+TOML_URL = json.loads(TOML_LOCK.read_text())["url"]
+
+
+def header_metadata(files, lock, name, display, target, description, lock_path, cxx=None):
+    """Métadonnées communes des ports d'en-têtes ; pas de binaire par mode."""
     version = lock["version"]
     files = dict(files)
-    files[Path("glmConfig.cmake")] = b"""# PS4 Kit - GLM 1.0.3 (MIT)
-if(TARGET glm::glm)
-  message(FATAL_ERROR "glm::glm existe deja")
+    config = f"""# PS4 Kit - {display} {version} ({lock['license']})
+if(TARGET {target})
+  message(FATAL_ERROR "{target} existe deja")
 endif()
-add_library(glm::glm INTERFACE IMPORTED)
-set_target_properties(glm::glm PROPERTIES
-  INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_LIST_DIR}/include")
+add_library({target} INTERFACE IMPORTED)
+set_target_properties({target} PROPERTIES
+  INTERFACE_INCLUDE_DIRECTORIES "${{CMAKE_CURRENT_LIST_DIR}}/include")
 """
-    files[Path("glmConfigVersion.cmake")] = f"""set(PACKAGE_VERSION "{version}")
+    if cxx:
+        config += f"set_property(TARGET {target} PROPERTY INTERFACE_COMPILE_FEATURES {cxx})\n"
+    files[Path(f"{name}Config.cmake")] = config.encode()
+    files[Path(f"{name}ConfigVersion.cmake")] = f"""set(PACKAGE_VERSION "{version}")
 if(PACKAGE_FIND_VERSION STREQUAL PACKAGE_VERSION)
   set(PACKAGE_VERSION_EXACT TRUE)
   set(PACKAGE_VERSION_COMPATIBLE TRUE)
@@ -32,21 +39,44 @@ else()
   set(PACKAGE_VERSION_COMPATIBLE FALSE)
 endif()
 """.encode()
-    files[Path("lib/pkgconfig/glm.pc")] = f"""prefix=${{pcfiledir}}/../..
+    files[Path(f"lib/pkgconfig/{name}.pc")] = f"""prefix=${{pcfiledir}}/../..
 includedir=${{prefix}}/include
-Name: glm
-Description: OpenGL Mathematics headers
+Name: {name}
+Description: {description}
 Version: {version}
 Cflags: -I${{includedir}}
 Libs:
 """.encode()
-    files[Path("share/glm.lock.json")] = GLM_LOCK.read_bytes()
-    files[Path("share/glm-profile")] = b"header-only\n"
-    files[Path("share/glm-artifacts.sha256")] = "".join(
-        f"{hashlib.sha256(content).hexdigest()}  ./{path.as_posix()}\n"
+    files[Path(f"share/{name}.lock.json")] = lock_path.read_bytes()
+    files[Path(f"share/{name}-profile")] = b"header-only\n"
+    files[Path(f"share/{name}-artifacts.sha256")] = "\n".join(
+        f"{hashlib.sha256(content).hexdigest()}  ./{path.as_posix()}"
         for path, content in sorted(files.items(), key=lambda item: item[0].as_posix())
-    ).encode()
+    ).encode() + b"\n"
     return files
+
+
+def glm_metadata(files, lock):
+    return header_metadata(files, lock, "glm", "GLM", "glm::glm",
+                           "OpenGL Mathematics headers", GLM_LOCK)
+
+
+def tomlplusplus(archive):
+    lock = json.loads(TOML_LOCK.read_text())
+    archive = archive.absolute()
+    if not archive.is_file() or archive.is_symlink() or archive.resolve() != archive:
+        raise ValueError("En-tête toml++ explicite non redirigé requis")
+    header = archive.read_bytes()
+    if hashlib.sha256(header).hexdigest() != lock["sha256"]:
+        raise ValueError(f"Empreinte incorrecte, en-tête attendu {TOML_URL}")
+    notice = TOML_LOCK.with_name("tomlplusplus.LICENSE").read_bytes()
+    if hashlib.sha256(notice).hexdigest() != lock["license_sha256"]:
+        raise ValueError("Empreinte de notice toml++ incorrecte")
+    return header_metadata({
+        Path("include/toml++/toml.hpp"): header,
+        Path("licenses/tomlplusplus/LICENSE"): notice,
+    }, lock, "tomlplusplus", "toml++", "tomlplusplus::tomlplusplus",
+       "TOML parser and serializer headers", TOML_LOCK, cxx="cxx_std_17")
 
 
 def glm(archive):
@@ -94,12 +124,13 @@ def install(files, destination):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__, epilog=GLM_URL)
-    parser.add_argument("component", choices=["glm"])
+    parser = argparse.ArgumentParser(description=__doc__, epilog=GLM_URL + "\n" + TOML_URL)
+    parser.add_argument("component", choices=["glm", "tomlplusplus"])
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     try:
-        print(install(glm(args.archive), args.output.absolute()), args.output)
+        factory = {"glm": glm, "tomlplusplus": tomlplusplus}[args.component]
+        print(install(factory(args.archive), args.output.absolute()), args.output)
     except (OSError, ValueError, zipfile.BadZipFile) as error:
         parser.error(str(error))

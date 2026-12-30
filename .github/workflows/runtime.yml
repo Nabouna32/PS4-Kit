@@ -61,6 +61,8 @@ jobs:
           "$scratch/p010"
       - name: Vérifier la commande publique de qualification des ports
         run: python3 -B toolchain/test-port-command.py
+      - name: Vérifier le contrat du paquet commun toml++
+        run: python3 -B toolchain/test-port-tomlplusplus.py
       - name: Vérifier le contrat de paquet GLM
         run: python3 -B toolchain/test-port-glm-metadata.py
       - name: Vérifier les en-têtes libc ajoutés par l’export

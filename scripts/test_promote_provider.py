@@ -76,6 +76,37 @@ class ProviderPromotionTests(unittest.TestCase):
         self.assertFalse(self.candidate.exists())
         self.assertEqual(M["verify"](self.active, new), 8)
 
+    def test_common_header_only_single_package(self):
+        package = self.candidate / "common"
+        (package / "include").mkdir(parents=True)
+        (package / "share").mkdir()
+        (package / "include/test.hpp").write_text("// header")
+        (package / "share/test-profile").write_text("header-only\n")
+        manifest = package / "share/test-artifacts.sha256"
+        def attest():
+            manifest.write_text("".join(
+                f"{hashlib.sha256(p.read_bytes()).hexdigest()}  ./{p.relative_to(package)}\n"
+                for p in sorted(package.rglob("*")) if p.is_file() and p != manifest))
+            return {"common/share/test-artifacts.sha256": hashlib.sha256(manifest.read_bytes()).hexdigest()}
+        specs = attest()
+        self.assertEqual(M["parse_specs"]([f"{k}={v}" for k,v in specs.items()]), specs)
+        self.assertEqual(M["verify"](self.candidate, specs), 3)
+        (package / "include/test.hpp").write_bytes(b"bad" + bytes([0]))
+        with self.assertRaisesRegex(ValueError, "binaire"):
+            M["verify"](self.candidate, attest())
+        (package / "include/test.hpp").write_text("// restored")
+        (package / "lib").mkdir()
+        (package / "lib/libtest.a").write_bytes(b"archive")
+        with self.assertRaisesRegex(ValueError, "non header-only"):
+            M["verify"](self.candidate, attest())
+        with self.assertRaises(ValueError):
+            M["parse_specs"](["common/share/test-artifacts.sha256="+"a"*64,
+                              "debug/share/test-artifacts.sha256="+"b"*64])
+        (package / "lib/libtest.a").unlink()
+        specs = attest()
+        self.assertIsNone(M["apply"](M["inspect"](self.family, specs, None))["rollback"])
+        self.assertEqual(M["verify"](self.active, specs), 3)
+
     def test_tamper_after_plan_keeps_active(self):
         old = self.package(self.active, b"old")
         new = self.package(self.candidate, b"new")
