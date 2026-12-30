@@ -1,0 +1,35 @@
+{
+  "version": "0.13.0",
+  "commit": "5a7da83447212fe4900fc29ce97430b881caa67e",
+  "url": "https://codeload.github.com/libjxl/libjxl/tar.gz/5a7da83447212fe4900fc29ce97430b881caa67e",
+  "sha256": "a914d80c4da5ad453e3c8232486298bec0442bf8a16ff855a2d3c7936125c0ea",
+  "license": "BSD-3-Clause",
+  "license_sha256": "8405932022a556380c2d8c272eff154a923feb197233f348ce5f7334fb0a5ede",
+  "patents_sha256": "91915f8ae056a68a3c5bdf05d9f6f78bb6903e27a8ca3a8434c9e4ac87300575",
+  "authors_sha256": "f1c9dee891c1ccd6e0898e6155eb08425929387197b8c78a0be760875ff1e148",
+  "providers": {
+    "highway": {
+      "version": "1.4.0",
+      "profiles": {
+        "debug": "08e4fac8d2f552206b7155c4e8eb27e5959908276d73068f6a94b4459d57f178",
+        "release": "ff6ac9b41d9c7c1d42b7ca9eee16cf03c6d09afdfbfe80a5a23df755c8ef26c1"
+      }
+    },
+    "brotli": {
+      "version": "1.2.1",
+      "profiles": {
+        "debug": "d3d957667f21345bc35b323aaa03311c25eb0db2f5b13b158aab79893c53e0b9",
+        "release": "77dec6f6d2546d21cfe440af8143fa29a93f9522c4418c39713dd0a55027ef75"
+      }
+    },
+    "lcms2": {
+      "version": "2.20",
+      "profiles": {
+        "debug": "f15694dbebec8693c0f5c2bad6b89f94e062dc0b4f5e8f36bf7fcff8ac4002d5",
+        "release": "6ca292e5974a0e78f197b09810c8ae0fd5222b9e0222033e15cd1f77a6bf073a"
+      }
+    }
+  },
+  "sdk_manifest_sha256": "ed6ed04e3ed6ec98acf866ccb0e7e2abbc27dfc99d31aa6f41feaba0f57b84d4",
+  "provenance": "878 blobs officiels compar\u00e9s : 866 fichiers r\u00e9guliers et 12 liens symboliques de m\u00e9triques benchmark ; aucun sous-module ni fixture testdata t\u00e9l\u00e9charg\u00e9."
+}
