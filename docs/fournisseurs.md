@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.33 | Dernière mise à jour : 2026-12-30 21:53 (Europe/Paris)
+> Version : 1.34 | Dernière mise à jour : 2026-12-30 22:01 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -808,6 +808,18 @@ target_link_libraries(application PRIVATE zstd::libzstd_static)
 Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte (C/C++/CMake) vérifient le numéro de version, égalité d'octets compressés/décompressés, défaut de capacité, entrée tronquée, streaming avec deux workers, checksum corrompu et dictionnaire entraîné (identité et refus sans dictionnaire). Six OELF C/C++/CMake des profils cibles sont conformes après correction des traces, puis six depuis préfixes relocalisés. Trace -Wl,-t et `pkg-config --path` vérifient le fournisseur réel. L'exécution sur PS4 et l'intégration CPython restent à réaliser ; voir la [grille permanente](a-tester.md).
 
 ## 🗄️ SQLite statique 3.55.0
+
+🟢 **Disposition active (#747).** Les deux paquets cibles déjà qualifiés
+par la PR #355 sont promus à l'identique vers
+`ps4-kit-sqlite/active/{debug,release}` (28 fichiers, 9 389 118 octets).
+Les deux manifestes et le contrat `orbis-vfs-identity-v1` sont intégralement
+vérifiés, y compris via le résolveur de preuves historiques qui conserve
+les identités du verrou wchar. L'identité SDK n'est pas enregistrée
+dans le marqueur consulté par info ; pas de nouvelle qualification
+inter-SDK implicite. Aucune base lue ou modifiée, aucun rebuild ni
+essai PS4. Les anciennes copies restent jusqu'à la preuve des
+consommateurs Kodi et Python.
+
 
 La [recette SQLite](../toolchain/build-sqlite.sh) fournit l'amalgamation **3.55.0** du 7 décembre 2026, [archive officielle](https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip) verrouillée par SHA3-256 publié et SHA-256 calculé. Le code distribué par le projet est [dédié au domaine public](https://sqlite.org/copyright.html) ; le paquet conserve la notice des sources. Le Shell SQLite n'est pas compilé.
 
