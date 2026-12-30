@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.17 | Dernière mise à jour : 2026-12-30 23:04 (Europe/Paris)
+> Version : 1.18 | Dernière mise à jour : 2026-12-30 23:33 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -330,6 +330,16 @@ pkg-config : sélectionner uniquement les préfixes PC listés et zlib exact ; `
 H/D/R construits RC0. H C/C++/CMake × dossier/image UDF/callback : neuf exécutions, playlist 0, un clip et chapitre, durée 93750 ticks, contenu M2TS brut intégral exact via bd_read_file, lecture playlist filtrée avec synchronisation MPEG-TS et seek/rejeu exact, XML original, 52 lectures callback. L'avertissement timestamp SPN 0 amont reste visible ; aucune prétention de décodage vidéo, menus HDMV interactifs, AVCHD distinct, rendu texte/graphique ou BD-J validés. Hashes image/dossier invariants, HOME/XDG isolés vides. Six OELF D/R puis six depuis préfixes relocalisés, fermeture statique exacte. Aucun test PS4 réel ni promotion automatique consommateur. Requalification #410 sur SDK 5b55519/zlib 1.4 et libxml2 #406 : H/D/R RC0, neuf témoins hôte dossier/UDF/callback et mêmes résultats playlist/seek/XML (56 callbacks sur flux synthétique), six OELF D/R puis six depuis préfixes relocalisés. 18 fichiers par profil ; manifestes D 0e9b603d1793e190c6618b277f22b440ec2c40615b6dfce28d6de8b4738e5d37 et R 4a0f38742b049cbd063fac93781629d240ae3140cd2ddde7d2e0e2e65c559e6c. Aucun accès physique/protection/BD-J ni mutation ancienne.
 
 ## 📀 libcdio 2.4.0 — images ISO9660 et UDF explicites
+
+🔧 **Disposition active (#775).** Le plan de promotion vérifie les trois
+manifestes H/D/R du paquet Stat RAII b5a90f4 (PR #483 fusionnée, 189 fichiers,
+3 800 375 octets logiques). Le chemin stable sera
+`ps4-kit-libcdio/active/{host,debug,release}` ; le résolveur historique
+autorise exclusivement cette relocalisation exacte pour les manifestes AVC.
+Aucune nouvelle compilation, aucune modification du profil image-only,
+aucune adoption Kodi ni suppression historique avant preuves. La variante
+initiale 9a9a3f8 reste distincte.
+
 
 Cinq fournisseurs statiques du même source [officielle 2.4.0](https://github.com/libcdio/libcdio-C/releases/tag/2.4.0), publication 12/08/2026, commit ee2f9e38 vérifié GitHub et SHA256 publié de l'archive contrôlé (pas de signature détachée de l'archive constatée). GPL-3.0-or-later et notices BSD UDF/NetBSD conservées ; aucune redistribution binaire du Kit. Version plus récente que 2.3.0 avec améliorations de contrôle des champs Rock Ridge/UDF et images ; aucune batterie d'entrées déformées.
 

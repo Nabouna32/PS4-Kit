@@ -46,8 +46,8 @@ class RelocationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "différent"):
                     resolve_manifest(self.root, relative, "a" * 64)
 
-    def test_fmt_spdlog_host_and_target_relocated_exactly(self):
-        for family in ("ps4-kit-fmt", "ps4-kit-spdlog"):
+    def test_host_and_target_relocated_exactly(self):
+        for family in sorted(HOST_RELOCATIONS):
             revision, name = RELOCATIONS[family]
             for mode in ("host", "debug", "release"):
                 with self.subTest(family=family, mode=mode):
