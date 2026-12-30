@@ -208,6 +208,16 @@ class InfoTests(unittest.TestCase):
             self.assertEqual(report["provider_errors"][0]["family"], "redirect")
             self.assertIsNone(report["active_logical_bytes"])
             self.assertEqual(report["provider_families_without_active"], [])
+            # Une entrée active redirigée (même brisée) n'est pas hors inventaire.
+            family = base / "ps4-kit-broken-active"
+            family.mkdir()
+            (family / "active").symlink_to(base / "missing", target_is_directory=True)
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            report = json.loads(result.stdout)
+            self.assertEqual({e["family"] for e in report["provider_errors"]},
+                             {"redirect", "broken-active"})
+            self.assertEqual(report["provider_families_without_active"], [])
 
     def test_direct_host_and_discovery(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -100,7 +100,7 @@ def discover_provider_layouts(sdk):
         if not family.is_dir():
             continue
         active = family / "active"
-        key = "active" if active.exists() or active.is_symlink() else "without_active"
+        key = "active" if active.is_symlink() or active.exists() else "without_active"
         layouts[key].append(name)
     return {key: sorted(names) for key, names in layouts.items()}
 
@@ -158,7 +158,7 @@ def inspect_provider(sdk, family, sdk_identity):
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", family):
         raise ValueError("Nom de famille fournisseur invalide")
     active = sdk.absolute().parent / ("ps4-kit-" + family) / "active"
-    if not active.is_dir() or active.resolve() != active:
+    if active.is_symlink() or not active.is_dir() or active.resolve() != active:
         raise ValueError("Préfixe actif absent ou redirigé : " + family)
     api = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/promote-provider.py"))
     specs, inventory = provider_inventory(active, family, api)
