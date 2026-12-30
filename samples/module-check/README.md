@@ -1,6 +1,6 @@
 # 🧪 Sonde de module applicatif empaqueté
 
-> Version : 0.2 | Dernière mise à jour : 2026-12-30 02:09 (Europe/Paris)
+> Version : 0.3 | Dernière mise à jour : 2026-12-30 02:27 (Europe/Paris)
 
 ## 📌 Objectif
 Première étape de #573 / #616 : vérifier un module original faisant uniquement un calcul, installé **dans le propre PKG de cette sonde**. Aucun chargement de fichier téléchargé, aucune opération privilégiée, aucun contournement de protections. Le chargement depuis une extension Kodi installée reste une autre qualification.
@@ -28,4 +28,10 @@ Avec LLVM 23.1.8 et le CRT public épinglé, le parcours de bibliothèque OpenOr
 - [ ] Sur PS4 personnelle, lancer la sonde après coordination. Relever les messages MODULE_PROBE : BEGIN, LOAD, RESOLVE, CALL, UNLOAD, END.
 - [ ] Vérifier le retour attendu ; un échec est un résultat, ne jamais contourner le refus. Ne rien conclure sur les modules téléchargés.
 
-⚪ Aucun test réel à ce stade. Aucune diffusion publique. Une réussite démontrerait exclusivement le module **empaqueté** et non le téléchargement de code par Kodi.
+## 📊 Résultat matériel et candidat suivant
+
+🔴 01.00 (30 décembre 02:21) : l'exécution est confirmée, retour au menu et marqueurs BEGIN puis END FAIL LOAD. Le numéro a été perdu car la fonction de journalisation a écrit littéralement %s. Aucun appel ni déchargement testé.
+
+⚪ 01.01 : seule la journalisation a évolué (chaîne déjà formatée, code décimal et hexadécimal, marqueur versionné). Source f8ca99e1e766822db8c23a882b093680dfba3abd, ELF 4b807c297a2815f4c44057bb0b10667ad85ee9335915257a587c1bf61e5ba17c, PKG 6 619 136 octets SHA-256 cff68c86a98f630e0b53e4ec3041bc7f30b8175045975017d882f04f3802db33. Module de référence, runtime et icône inchangés ; validation PKG, APP_VER et extraction PFS PASS. Transfert FTP confirmé par relecture SHA-256. Aucun test matériel de cette version.
+
+Aucune diffusion publique. Une réussite démontrerait exclusivement le module **empaqueté**, pas le téléchargement de code par Kodi.
