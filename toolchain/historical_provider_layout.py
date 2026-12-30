@@ -15,6 +15,7 @@ RELOCATIONS = {
     "ps4-kit-tls": ("da67dc9b4132c17db1aa4fec9fbc6c494ad056da", "tls"),
     "ps4-kit-libdvdnav": ("62ef10add0f1f5e3fe9991ea8142b2ea6cd21ccd", "dvdnav"),
     "ps4-kit-libdvdread": ("da92cc0be606d882bb726f43cc5b74f14711275f", "dvdread"),
+    "ps4-kit-liblzma": ("ad73f8399674021b823f1f2fffeae5b38a883426", "xz"),
     "ps4-kit-libudfread": ("797c0cfe099b41223eef8699e544f29f8f0b94c1", "libudfread"),
 }
 

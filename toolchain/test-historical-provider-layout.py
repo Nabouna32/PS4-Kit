@@ -34,6 +34,18 @@ class RelocationTests(unittest.TestCase):
         manifest.write_text(hashlib.sha256(payload).hexdigest() + "  lib/archive.a\n")
         return hashlib.sha256(manifest.read_bytes()).hexdigest()
 
+    def test_liblzma_relocation_preserves_both_profile_identities(self):
+        family = "ps4-kit-liblzma"
+        revision, name = RELOCATIONS[family]
+        for mode in ("debug", "release"):
+            with self.subTest(mode=mode):
+                relative = f"{family}/{revision}/{mode}/share/{name}-artifacts.sha256"
+                active = self.root / family / "active" / mode / "share" / f"{name}-artifacts.sha256"
+                expected = self.create(active, mode.encode())
+                self.assertEqual(verify_manifest(self.root, relative, expected), active.parent.parent)
+                with self.assertRaisesRegex(ValueError, "différent"):
+                    resolve_manifest(self.root, relative, "a" * 64)
+
     def test_exact_historical_without_active(self):
         expected = self.create(self.old)
         self.assertEqual(verify_manifest(self.root, self.relative, expected),
