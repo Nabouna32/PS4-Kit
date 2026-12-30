@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.35 | Dernière mise à jour : 2026-12-30 17:06 (Europe/Paris)
+> Version : 1.36 | Dernière mise à jour : 2026-12-30 17:12 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -23,7 +23,20 @@ Sans compiler ni créer de cache, contrôler le SDK local et afficher ses vérit
 ./ps4-kit info "$SDK" --expect-kit-commit <commit-complet>
 ```
 
-La commande vérifie l’intégralité de l’inventaire par le vérificateur du Kit, puis expose manifeste SHA-256, commit, en-têtes (publics et privés distingués dans le JSON), archives statiques, modules de liaison et cibles CMake **déclarées**. `--expect-manifest-sha256` permet d’imposer une empreinte connue. Une modification, un fichier imprévu ou un lien redirigé est refusé. Un inventaire cohérent ne constitue ni une signature de distribution ni une exécution réelle sur PS4. Le JSON versionné peut être consommé par un futur outil d’installation, sans dépendre des chemins personnels du poste. Pour les fournisseurs facultatifs, ajouter `--provider libconfig --provider json-c` (par exemple). La commande contrôle le préfixe `active` frère du SDK, l’ensemble des fichiers de chaque manifeste et les profils. Elle affiche la version et l’identité SDK si elles sont enregistrées, ou leur indisponibilité explicite ; elle ne choisit jamais un ancien paquet et ne parcourt pas les candidats. Un SDK identique ne démontre ni les API matérielles ni la compatibilité d’un autre consommateur. Pour découvrir toutes les familles actives en une seule commande, utiliser --all-providers au lieu de --provider. La paire FreeType/HarfBuzz vérifie aussi ses deux manifestes extérieurs et OpenSSL hôte vérifie son profil direct. Le JSON contient provider_errors ; les familles refusées restent visibles et la commande sort avec le code 1 si une seule est invalide, même si les autres sont valides. Aucun candidat ni préfixe versionné n’est parcouru. Sur le poste de référence (SDK 368109b), 30 familles, 64 paquets vérifiés, sans mutation ni compilation. Les versions proviennent du verrou JSON ou des champs Version littéraux des fichiers pkg-config attestés (version_source). Les modules sont exposés dans pkg_config_versions, sans interpréter de variables ni confondre une version pkg-config avec un tag de publication. Les valeurs différentes sont affichées séparément : LibXSLT 1.1.45 et LibEXSLT 0.8.25, sans version globale inventée. Relevé réel : 32 paquets par verrou, 29 par version pkg-config concordante et 3 profils LibXSLT à versions distinctes ; aucune erreur.
+La commande vérifie l’intégralité de l’inventaire par le vérificateur du Kit, puis expose manifeste SHA-256, commit, en-têtes (publics et privés distingués dans le JSON), archives statiques, modules de liaison et cibles CMake **déclarées**. `--expect-manifest-sha256` permet d’imposer une empreinte connue. Une modification, un fichier imprévu ou un lien redirigé est refusé. Un inventaire cohérent ne constitue ni une signature de distribution ni une exécution réelle sur PS4. Le JSON versionné peut être consommé par un futur outil d’installation, en distinguant les identités portables (manifestes/profils) et les chemins locaux utiles au développeur. Pour les fournisseurs facultatifs, ajouter `--provider libconfig --provider json-c` (par exemple). La commande contrôle le préfixe `active` frère du SDK, l’ensemble des fichiers de chaque manifeste et les profils. Elle affiche la version et l’identité SDK si elles sont enregistrées, ou leur indisponibilité explicite ; elle ne choisit jamais un ancien paquet et ne parcourt pas les candidats. Un SDK identique ne démontre ni les API matérielles ni la compatibilité d’un autre consommateur. Pour découvrir toutes les familles actives en une seule commande, utiliser --all-providers au lieu de --provider. La paire FreeType/HarfBuzz vérifie aussi ses deux manifestes extérieurs et OpenSSL hôte vérifie son profil direct. Le JSON contient provider_errors ; les familles refusées restent visibles et la commande sort avec le code 1 si une seule est invalide, même si les autres sont valides. Aucun candidat ni préfixe versionné n’est parcouru. Sur le poste de référence (SDK 368109b), 31 familles, 66 paquets vérifiés, sans mutation ni compilation. Les versions proviennent du verrou JSON ou des champs Version littéraux des fichiers pkg-config attestés (version_source). Les modules sont exposés dans pkg_config_versions, sans interpréter de variables ni confondre une version pkg-config avec un tag de publication. Les valeurs différentes sont affichées séparément : LibXSLT 1.1.45 et LibEXSLT 0.8.25, sans version globale inventée. Relevé réel : 34 paquets par verrou, 29 par version pkg-config concordante et 3 profils LibXSLT à versions distinctes ; aucune erreur.
+
+Pour intégrer un composant facultatif, la commande
+`./ps4-kit info "$SDK" --provider xxhash` affiche le préfixe et les
+fichiers CMake/pkg-config attestés, pour Debug et Release séparément.
+Utiliser le répertoire du fichier `xxHashConfig.cmake` dans `-DxxHash_DIR=...`
+ou celui de `libxxhash.pc` dans le chemin de recherche pkg-config isolé
+du consommateur. Le format `--json` expose `prefix`,
+`cmake_config_files` et `pkg_config_files` ; aucune configuration n'est
+chargée ni exécutée. L’identité SDK reste indiquée : des chemins vérifiés
+ne constituent pas une preuve de compatibilité inter-SDK ou d'exécution cible.
+Aucun choix de version ou de profil implicite. Relevé réel : 70 fichiers
+CMake et 97 métadonnées pkg-config attestés, 31 familles/66 paquets,
+SDK 368109b inchangé et aucune erreur.
 
 ## 🚀 Créer une application indépendante
 
