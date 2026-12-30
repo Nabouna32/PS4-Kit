@@ -63,6 +63,11 @@ jobs:
         run: python3 -B toolchain/test-port-glm-metadata.py
       - name: Vérifier les en-têtes libc ajoutés par l’export
         run: python3 -B toolchain/test-sdk-libc-headers.py
+      - name: Vérifier la recette Libsamplerate et ses correctifs amont
+        run: |
+          bash -n toolchain/build-libsamplerate.sh
+          python3 -B toolchain/qualify-libsamplerate.py --help
+          python3 -B -c 'import hashlib,json,pathlib; p=pathlib.Path("toolchain"); j=json.loads((p/"libsamplerate.lock.json").read_text()); assert all(hashlib.sha256((p/x["path"]).read_bytes()).hexdigest()==x["sha256"] for x in j["patches"])'
       - name: Vérifier la recette json-c et son verrou
         run: |
           bash -n toolchain/build-json-c.sh

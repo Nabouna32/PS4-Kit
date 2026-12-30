@@ -1,8 +1,10 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.124 | Dernière mise à jour : 2026-12-30 15:10 (Europe/Paris)
+> Version : 1.125 | Dernière mise à jour : 2026-12-30 15:20 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
+
+- [Libsamplerate 0.2.2 #679](docs/fournisseurs.md#-libsamplerate-022-statique--conversion-de-fréquence) : cinq modes SRC facultatifs, tests numériques C/C++ et liens H/D/R qualifiés ; aucun changement Kodi.
 
 - [Consultation des fournisseurs #677](docs/integration.md#-consulter-le-sdk-installé) : `info --provider` vérifie les préfixes actifs, versions/profils et identité SDK déclarée.
 
