@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.54 | Dernière mise à jour : 2026-12-30 23:31 (Europe/Paris)
+> Version : 1.55 | Dernière mise à jour : 2026-12-30 23:41 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -279,7 +279,7 @@ avec les recettes et verrous existants :
 ```
 
 Utiliser le nom du composant (`json-c`, `libconfig`, `libsamplerate`,
-`libyaml`, `xxhash`, `highway`, `libyuv`, `qrcodegen`, `utf8proc`, `libcbor`) et son archive attestée (voir [les fiches des fournisseurs](fournisseurs.md)).
+`libyaml`, `xxhash`, `highway`, `libyuv`, `qrcodegen`, `utf8proc`, `libcbor`, `qoi`) et son archive attestée (voir [les fiches des fournisseurs](fournisseurs.md)).
 Avant toute extraction, ce parcours vérifie l'export SDK, l'identité LLVM
 du verrou de la recette, les huit outils LLVM exacts, les prérequis hôtes
 et le SHA-256 de l'archive. Si seuls des outils LLVM manquent du PATH,

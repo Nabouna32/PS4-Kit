@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.45 | Dernière mise à jour : 2026-12-30 23:20 (Europe/Paris)
+> Version : 1.46 | Dernière mise à jour : 2026-12-30 23:41 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -10,7 +10,7 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 
 | Domaine | Fiches |
 |---|---|
-| Images et raster | [JPEG XL](#-libjxl-0130-statique--jpeg-xl) · [SDL2_image](#-sdl2_image-facultatif) · [WebP 1.6.0 facultatif](#-webp-160-facultatif) · [libjpeg-turbo](#-libjpeg-turbo-statique-322--jpeg-et-turbojpeg-simd) · [WebP statique](#-webp-statique-160--image-animation-et-sharpyuv) · [LibTIFF](#-libtiff-statique-472--cc-codecs-et-bigtiff) · [libavif](#-libavif-statique-142--image-av1) · [LibRaw](#-libraw-statique-0223--photos-rawdng) · [LERC](#-lerc-statique-431--compression-raster-numérique) · [Little CMS](#-little-cms-statique-220-icc) |
+| Images et raster | [QOI](#-qoi-10--images-rgbrgba-sans-perte) · [JPEG XL](#-libjxl-0130-statique--jpeg-xl) · [SDL2_image](#-sdl2_image-facultatif) · [WebP 1.6.0 facultatif](#-webp-160-facultatif) · [libjpeg-turbo](#-libjpeg-turbo-statique-322--jpeg-et-turbojpeg-simd) · [WebP statique](#-webp-statique-160--image-animation-et-sharpyuv) · [LibTIFF](#-libtiff-statique-472--cc-codecs-et-bigtiff) · [libavif](#-libavif-statique-142--image-av1) · [LibRaw](#-libraw-statique-0223--photos-rawdng) · [LERC](#-lerc-statique-431--compression-raster-numérique) · [Little CMS](#-little-cms-statique-220-icc) |
 | Polices et sous-titres | [FreeType](#-freetype-2150-facultatif) · [Fontconfig](#-fontconfig-statique-2182) · [libass](#-libass-statique-0175--rendu-ass-riche) · [libunibreak](#-libunibreak-statique-801--unicode-1700) · [FriBidi](#-fribidi-statique-1018--unicode-1800) |
 | Métadonnées | [Exiv2](#-exiv2-statique-0289) · [TagLib](#-taglib-statique-232) |
 | Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
@@ -23,6 +23,49 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
 Autres fournisseurs et contrats : [réseau](network-contract.md), [libnfs 5.0.2](network-contract.md#-libnfs-502--compatibilité-kodi-piers-660), [audio et GLM](integration.md), [vidéo et disques](video-codecs.md), [zlib du SDK](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk). Les versions et profils historiques restent dans chaque fiche, sans retag ni promotion automatique.
+
+## 🖼️ QOI 1.0 · Images RGB/RGBA sans perte
+
+Petit format pour textures, icônes et images provenant des ressources
+locales d'une application Orbis. Sans dépendance à une autre bibliothèque
+de compression ou à FFmpeg. Aucune modification du support d'images de Kodi.
+
+| Interface | Contrat |
+|---|---|
+| Archive | `lib/libqoi.a`, `qoi.h` et `ps4kit_qoi.h` |
+| pkg-config | `qoi = 1.0.0`, `-lqoi` |
+| CMake | `find_package(qoi 1.0.0 EXACT CONFIG REQUIRED)`, `qoi::qoi` |
+| Profils | Debug / Release Orbis, témoin hôte |
+
+Source [phoboslab/qoi](https://github.com/phoboslab/qoi), format 1.0.
+Version de paquet Kit 1.0.0 (pas de tag/release amont) ; snapshot
+`ffb2d2cb74a1de60819b21b939f7209aa53e91c1` du 27 septembre 2026,
+non signé mais blobs Git officiels et SHA-256 de l'archive contrôlés.
+[Verrou](../toolchain/qoi.lock.json), notice MIT originale conservée.
+La référence est compilée telle quelle ; le Kit expose aussi une
+surcouche mémoire stricte qui valide dimensions, canaux, terminaison,
+longueur des opérations et nombre exact de pixels avant toute allocation
+du décodeur. Le budget explicite porte sur les **octets pixels décodés**,
+pas le tampon source ou le RSS global. Éviter le décodeur brut sur des
+données non fiables : la référence peut accepter un flux épuisé.
+
+```c
+#include <ps4kit_qoi.h>
+Ps4KitQoiImage image = ps4_kit_qoi_decode(blob, size, 4, max_decoded_bytes);
+if (image.status == PS4_KIT_QOI_OK) {
+    // Utiliser les pixels RGBA et les dimensions ; image possède le tampon.
+    ps4_kit_qoi_release(&image);
+}
+```
+
+🟡 **Qualification logicielle (#777).** Deux exécutions hôte C/C++ et un
+témoin ASan/UBSan instrumentant le décodeur et le contrôle de structure :
+image RGB indépendante, round-trip RGBA/RGB, refus de budget insuffisant,
+opération tronquée, run trop long, flux excédentaire, terminaison et
+signature invalides. Quatre liens Orbis D/R C/C++ et tables dynamiques
+contrôlés, CMake/pkg-config relocalisés. Manifestes D/R `d3f6263d…` /
+`237679c0…`. Aucun essai console ; une image décodée ne prouve pas son
+rendu graphique. Promotion distincte après CI.
 
 ## 📦 libcbor 0.15.2 · Sérialisation binaire CBOR
 
