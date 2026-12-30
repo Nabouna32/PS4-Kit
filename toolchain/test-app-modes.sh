@@ -66,6 +66,7 @@ for mode in debug release; do
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-pad.c" -o "$mode-$driver-pad.elf"
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-firmware.c" -o "$mode-$driver-firmware.elf"
         "$sdk/bin/$driver" -x "$lang" -Wall -Wextra -Werror "$source_dir/test-memory-capacity-abi.c" -o "$mode-$driver-memory.elf"
+        "$sdk/bin/$driver" -x "$lang" -Wall -Wextra -Werror "$source_dir/test-memory-info.c" -o "$mode-$driver-memory-info.elf"
         "$sdk/bin/$driver" -x "$lang" -ffp-contract=off -Wall -Wextra -Werror "$source_dir/test-audio-mix.c" -o "$mode-$driver-mix.elf"
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-audio.c" -lSceAudioOut -o "$mode-$driver-audio.elf"
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-volumes.c" -lps4kit-volumes -o "$mode-$driver-volumes.elf"
