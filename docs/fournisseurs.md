@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.26 | Dernière mise à jour : 2026-12-30 20:26 (Europe/Paris)
+> Version : 1.27 | Dernière mise à jour : 2026-12-30 20:31 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -709,7 +709,18 @@ find_package(liblzma 5.8.5 EXACT CONFIG REQUIRED
 target_link_libraries(application PRIVATE liblzma::liblzma)
 ```
 
-Ne pas mélanger de profils, remplacer ou dupliquer la recette par application. Copier le préfixe qualifié dans un emplacement versionné et relancer son contrôle ; le SDK exporté demeure intact. Pour toute distribution, conserver la notice et respecter les licences des composants effectivement distribués (la bibliothèque est 0BSD, l'archive source complète comporte d'autres licences).
+Ne pas mélanger de profils, remplacer ou dupliquer la recette par application. Pour les cibles Orbis, consommer le fournisseur actif `ps4-kit-liblzma/active/{debug,release}` en contrôlant son manifeste ; le SDK exporté demeure intact. Le profil hôte historique distinct reste utilisable par ses consommateurs. Pour toute distribution, conserver la notice et respecter les licences des composants effectivement distribués (la bibliothèque est 0BSD, l'archive source complète comporte d'autres licences).
+
+### 🔁 Disposition active (#730)
+
+Le 2026-12-30 20:31 (Paris), promotion à l'identique du paquet construit au commit `ad73f8399674021b823f1f2fffeae5b38a883426` (PR historique #341) : 50 fichiers, 2 173 728 octets. Aucun fournisseur recompilé, aucune modification du SDK. SHA-256 des manifests :
+
+| Profil | SHA-256 |
+|---|---|
+| Debug | `3d4e1bd94560bac848f259370f86635b3cab59009b9437cefd035cd9f588a4e8` |
+| Release | `0da634cb1f8928e675ba446700295329c3e944d4e525a7b223df686c77d8a3f4` |
+
+Requalification avec LLVM 23.1.8 et SDK actif 368109bd : 3 exécutions hôte (compression, erreurs, allocation et cycles multithread) et 6 liaisons Orbis/OELF conformes (C, C++, CMake). Le [résolveur historique](../toolchain/historical_provider_layout.py) accepte uniquement la relocalisation explicitement attestée, avec vérification SHA du manifeste et de ses membres. L'ancien paquet reste présent jusqu'à validation des consommateurs Kodi ; le fournisseur hôte séparé reste hors de ce retrait.
 
 ### 🧪 Qualification
 
