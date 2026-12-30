@@ -1,0 +1,19 @@
+{
+  "version": "3.2.5",
+  "commit": "90269656e5fddf8facd511d8bd6e77cbf2e492e7",
+  "url": "https://codeload.github.com/mapbox/earcut.hpp/tar.gz/90269656e5fddf8facd511d8bd6e77cbf2e492e7",
+  "sha256": "5e66ce51ae0336ce9d250f262de6d1a833f94d2f0791435dd73ab6993d5268f9",
+  "license": "ISC",
+  "release": "https://github.com/mapbox/earcut.hpp/releases/tag/v3.2.5",
+  "commit_signature_verified": false,
+  "files": {
+    "LICENSE": {
+      "blob": "8bafb577305e2ade52a4f75a7c589f9db8a4e5eb",
+      "sha256": "828f2aed51b6526881a236758ec9b08cd69928fbfc70346d9d44a0b3a3444fe1"
+    },
+    "include/mapbox/earcut.hpp": {
+      "blob": "ce3610cf65775eac20325ff18e89f2a5fe392ddc",
+      "sha256": "9f1120ebcca7a590e34415e24c8320ea5c9d776bda9d03f3c67ad8b34f756e2d"
+    }
+  }
+}

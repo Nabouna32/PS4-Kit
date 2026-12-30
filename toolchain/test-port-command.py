@@ -16,7 +16,7 @@ class PortCommandTests(unittest.TestCase):
                               capture_output=True, text=True, cwd=ROOT)
 
     def test_public_help(self):
-        for name in ("glm", "tomlplusplus", "xiph", *API["PROVIDERS"]):
+        for name in ("glm", "tomlplusplus", "earcut", "xiph", *API["PROVIDERS"]):
             self.assertIn(name, self.invoke("--help").stdout)
             result = self.invoke(name, "--help")
             self.assertEqual(result.returncode, 0, result.stderr)
