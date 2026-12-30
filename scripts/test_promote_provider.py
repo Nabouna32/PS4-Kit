@@ -31,6 +31,91 @@ class ProviderPromotionTests(unittest.TestCase):
         manifest.write_text(hashlib.sha256(data).hexdigest() + "  ./lib/libtest.a\n")
         return {manifest.relative_to(root).as_posix(): M["digest"](manifest)}
 
+    def split_host_fixture(self):
+        revision = "a"*40
+        source = self.family / revision
+        specs = self.package(source, b"debug")
+        specs.update(self.package(source, b"release", "release"))
+        staging = self.family / "host-preparation"
+        host_specs = self.package(staging, b"host", "host")
+        key = next(iter(host_specs))
+        marker = staging / "host/share/test-profile"
+        marker.write_text("host\n")
+        manifest = staging / key
+        manifest.write_text(manifest.read_text() + M["digest"](marker) + "  ./share/test-profile\n")
+        fingerprint = M["digest"](manifest)
+        host = self.family / fingerprint
+        staging.rename(host)
+        specs[key] = fingerprint
+        return revision, source, host, specs
+
+    def test_split_host_source_is_explicit_and_preserves_sources(self):
+        revision, source, host, specs = self.split_host_fixture()
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, revision, specs)
+        expected = L["plan"](self.family, revision, specs, split_host=True)
+        self.assertEqual(expected["host_source"], str(host))
+        self.assertTrue(expected["legacy_split_host"])
+        self.assertEqual(expected["files"], 7)
+        mode = (host/"host/lib/libtest.a").stat().st_mode
+        result = L["promote"](expected)
+        self.assertTrue(result["source_preserved"])
+        self.assertEqual(M["verified_inventory"](self.active, specs),
+                         L["legacy_inventory"](source, specs, {}, split_host=True))
+        self.assertEqual((self.active/"host/lib/libtest.a").stat().st_mode, mode)
+        self.assertEqual((host/"host/lib/libtest.a").read_bytes(), b"host")
+        self.assertFalse(self.candidate.exists())
+
+    def test_split_host_rejects_bad_identity_and_injected_host_in_target(self):
+        revision, source, host, specs = self.split_host_fixture()
+        bad = dict(specs, **{"host/share/test-artifacts.sha256": "b"*64})
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, revision, bad, split_host=True)
+        self.package(source, b"unexpected", "host")
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, revision, specs, split_host=True)
+        self.assertFalse(self.active.exists())
+
+    def test_split_host_rejects_missing_or_wrong_profile_and_modified_plan(self):
+        revision, source, host, specs = self.split_host_fixture()
+        expected = L["plan"](self.family, revision, specs, split_host=True)
+        marker = host / "host/share/test-profile"
+        marker.write_text("release\n")
+        with self.assertRaises(ValueError):
+            L["promote"](expected)
+        marker.write_text("host\n")
+        with self.assertRaises(ValueError):
+            L["promote"](dict(expected, host_source=str(source)))
+        self.assertFalse(self.active.exists())
+        self.assertFalse(self.candidate.exists())
+
+    def test_split_host_rejects_wrong_marker_even_with_exact_new_manifest(self):
+        revision, source, host, specs = self.split_host_fixture()
+        marker = host / "host/share/test-profile"
+        marker.write_text("release\n")
+        manifest = host / "host/share/test-artifacts.sha256"
+        rows = manifest.read_text().splitlines()
+        manifest.write_text("\n".join(M["digest"](marker) + "  ./share/test-profile"
+                                       if row.endswith("  ./share/test-profile") else row
+                                       for row in rows) + "\n")
+        fingerprint = M["digest"](manifest)
+        host.rename(self.family / fingerprint)
+        specs["host/share/test-artifacts.sha256"] = fingerprint
+        with self.assertRaisesRegex(ValueError, "Marqueur du profil hôte"):
+            L["plan"](self.family, revision, specs, split_host=True)
+        self.assertFalse(self.active.exists())
+
+    def test_split_host_rejects_redirect_and_common_layout(self):
+        revision, source, host, specs = self.split_host_fixture()
+        real_host = self.family / "different"
+        host.rename(real_host)
+        host.symlink_to(real_host, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, revision, specs, split_host=True)
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, revision, specs, common_root=True, split_host=True)
+        self.assertFalse(self.active.exists())
+
     def test_squash_record_preserves_old_build_identity(self):
         revision, head, accepted = "a"*40, "b"*40, "c"*40
         record = {"state": "MERGED", "baseRefName": "main",

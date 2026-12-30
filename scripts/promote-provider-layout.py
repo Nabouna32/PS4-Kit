@@ -27,7 +27,38 @@ def parse_notes(values):
     return notes
 
 
-def legacy_inventory(source, specs, notes, common_root=False):
+def split_host_source(source, specs):
+    """Ancienne racine hôte adressée par le SHA du manifeste, jamais par un chemin libre."""
+    profiles = {}
+    manifest_names = set()
+    for name, fingerprint in specs.items():
+        match = re.fullmatch(r"(host|debug|release)/share/([a-z0-9][a-z0-9-]*-artifacts\.sha256)", name)
+        require(match and P["HEX"].fullmatch(fingerprint) and match[1] not in profiles,
+                "Fermeture hôte séparée non canonique")
+        profiles[match[1]] = (name, fingerprint)
+        manifest_names.add(match[2])
+    require(set(profiles) == {"host", "debug", "release"} and len(manifest_names) == 1,
+            "H/D/R du même fournisseur requis pour racine hôte séparée")
+    name, fingerprint = profiles["host"]
+    host = source.parent / fingerprint
+    require(host != source and host.resolve() == host and host.is_dir()
+            and host.stat().st_dev == source.parent.stat().st_dev,
+            "Racine hôte historique absente, redirigée ou volume distinct")
+    return host, {name: fingerprint}
+
+
+def legacy_inventory(source, specs, notes, common_root=False, split_host=False):
+    if split_host:
+        require(not common_root, "Racines common et hôte séparée incompatibles")
+        host, host_specs = split_host_source(source, specs)
+        targets = {name: digest for name, digest in specs.items() if name not in host_specs}
+        inventory = legacy_inventory(source, targets, notes)
+        host_inventory = P["verified_inventory"](host, host_specs)
+        marker = next(iter(host_specs)).replace("-artifacts.sha256", "-profile")
+        require(marker in host_inventory and (host / marker).read_text().strip() == "host",
+                "Marqueur du profil hôte historique absent ou différent")
+        require(not inventory.keys() & host_inventory.keys(), "Fermetures historiques superposées")
+        return {**inventory, **host_inventory}
     if common_root:
         # Vieille recette header-only : le manifeste est directement à
         # la racine du dossier SHA, pas dans un profil. Déplacement
@@ -64,11 +95,13 @@ def legacy_inventory(source, specs, notes, common_root=False):
     return inventory
 
 
-def source_member(source, name, common_root):
+def source_member(source, name, common_root, host_source=None):
+    if host_source is not None and name.startswith("host/"):
+        return host_source / name
     return source / (name.removeprefix('common/') if common_root else name)
 
 
-def plan(family, revision, specs, notes=None, common_root=False):
+def plan(family, revision, specs, notes=None, common_root=False, split_host=False):
     require(family.is_absolute() and family.is_dir() and family.resolve() == family
             and re.fullmatch(r"ps4-kit-[a-z0-9][a-z0-9-]*", family.name),
             "Racine de fournisseur non canonique")
@@ -77,36 +110,42 @@ def plan(family, revision, specs, notes=None, common_root=False):
             "Un fournisseur actif ou un candidat existe déjà")
     source = family / revision
     notes = {} if notes is None else notes
-    inventory = legacy_inventory(source, specs, notes, common_root)
+    inventory = legacy_inventory(source, specs, notes, common_root, split_host)
+    host_source = split_host_source(source, specs)[0] if split_host else None
     require(source.stat().st_dev == family.stat().st_dev, "Volume source différent")
     return {"family": str(family), "source": str(source), "revision": revision,
             "incoming": specs, "retained_notes": notes, "legacy_common_root": common_root,
+            "legacy_split_host": split_host, "host_source": str(host_source) if host_source else None,
             "files": len(inventory),
-            "logical_bytes": sum(source_member(source, name, common_root).stat().st_size for name in inventory)}
+            "logical_bytes": sum(source_member(source, name, common_root, host_source).stat().st_size
+                                 for name in inventory)}
 
 
 def promote(expected):
     family = Path(expected["family"])
     specs = expected["incoming"]
     common_root = expected["legacy_common_root"]
-    require(plan(family, expected["revision"], specs, expected["retained_notes"], common_root) == expected, "Source ou plan modifié")
+    split_host = expected["legacy_split_host"]
+    host_source = Path(expected["host_source"]) if split_host else None
+    require(plan(family, expected["revision"], specs, expected["retained_notes"], common_root,
+                 split_host) == expected, "Source ou plan modifié")
     source = Path(expected["source"])
-    inventory = legacy_inventory(source, specs, expected["retained_notes"], common_root)
+    inventory = legacy_inventory(source, specs, expected["retained_notes"], common_root, split_host)
     # La transaction n'altère jamais la source historique. Les preuves exactes
     # restent utilisables par les consommateurs qui référencent encore ce chemin.
     with tempfile.TemporaryDirectory(prefix=".layout-", dir=family) as work:
         staging = Path(work) / "tree"
         staging.mkdir()
         for name in sorted(inventory):
-            src, dst = source_member(source, name, common_root), staging / name
+            src, dst = source_member(source, name, common_root, host_source), staging / name
             require(src.resolve() == src and not src.is_symlink(), "Source redirigée")
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst, follow_symlinks=False)
         require(P["verified_inventory"](staging, specs) == inventory, "Copie divergente")
-        require(plan(family, expected["revision"], specs, expected["retained_notes"], common_root) == expected, "Source ou plan modifié")
+        require(plan(family, expected["revision"], specs, expected["retained_notes"], common_root, split_host) == expected, "Source ou plan modifié")
         staging.rename(family / "candidate")
     result = P["apply"](P["inspect"](family, specs, None))
-    require(legacy_inventory(source, specs, expected["retained_notes"], common_root) == inventory, "Source historique modifiée")
+    require(legacy_inventory(source, specs, expected["retained_notes"], common_root, split_host) == inventory, "Source historique modifiée")
     return dict(result, source_revision=expected["revision"], source_preserved=True,
                 logical_bytes=expected["logical_bytes"])
 
@@ -146,19 +185,24 @@ def main():
     parser.add_argument("--retained-note", action="append", default=[], metavar="NOM=SHA256")
     parser.add_argument("--legacy-common-root", action="store_true",
                         help="Source header-only historique directement à la racine du SHA")
+    parser.add_argument("--legacy-split-host", action="store_true",
+                        help="Profil hôte historique dans le SHA256 de son manifeste, D/R dans le commit")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     try:
         specs = P["parse_specs"](args.incoming)
         expected = plan(args.family, args.source_build, specs, parse_notes(args.retained_note),
-                        args.legacy_common_root)
+                        args.legacy_common_root, args.legacy_split_host)
         verify_source_history(args.source_build, args.merged_pr)
         if args.apply:
             require(os.environ.get("PS4_KIT_DISK_GUARD") in (None, "required"),
                     "Mode d'admission invalide")
             os.environ["PS4_KIT_DISK_GUARD"] = "required"
             admit = runpy.run_path(str(KIT / "scripts/disk_guard.py"))["admit_build"]
-            admit(args.family, expected["logical_bytes"], (Path(expected["source"]),))
+            sources = [Path(expected["source"])]
+            if expected["host_source"]:
+                sources.append(Path(expected["host_source"]))
+            admit(args.family, expected["logical_bytes"], tuple(sources))
             P["SDK"]["repo_main"]()
             result = promote(expected)
         else:

@@ -22,6 +22,7 @@ RELOCATIONS = {
     "ps4-kit-sqlite": ("f3bd082294bd89e02ecc95a0de677cc1b6293701", "sqlite"),
     "ps4-kit-pcre2": ("0a31024c564a2cd150b4e42b935199f2abc2d889", "pcre2"),
     "ps4-kit-dav1d": ("03df973bfda7618f5f01fda00b56602f4084d488", "dav1d"),
+    "ps4-kit-zstd": ("431aa4fccaed67c3d752deb07f36b28e0e675ce8", "zstd"),
 }
 
 
