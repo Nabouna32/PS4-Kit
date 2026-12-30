@@ -1,6 +1,10 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.126 | Dernière mise à jour : 2026-12-30 07:43 (Europe/Paris)
+> Version : 1.127 | Dernière mise à jour : 2026-12-30 17:32 (Europe/Paris)
+
+## 🖱️ Souris #213
+
+- [ ] ⚪ Sonde candidate #700 : [huit phases de mapping](../samples/mouse-check/README.md#-scénario-matériel-à-autoriser), d'abord USB, puis Bluetooth déjà associé si disponible. Hôte C/C++ et liaison Orbis D/R réussis ; aucun PKG ni exécution réelle. Avant intégration Kodi, vérifier masques, signes des axes, fermeture et reconnexion.
 
 ## ⌨️ IME #619
 

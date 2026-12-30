@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-#include <ps4-kit/mouse_events.h>
+#include "phase_metrics.h"
 #include <orbis/Sysmodule.h>
 #include <orbis/UserService.h>
 #include <stdio.h>
@@ -15,7 +15,27 @@ static void trace(const char *step, int code)
     sceKernelDebugOutText(0, line);
 }
 
-enum { BATCH = 8, GUARD_RECORDS = 64, POLLS = 250 };
+// Six secondes nominales par phase (60 polls de 100 ms), aucune attente
+// interactive ni hypothèse sur le signe ou les bits natifs.
+static const char *const phases[] = {
+    "neutral", "move-right", "move-down", "left-click",
+    "right-click", "middle-click", "wheel-up", "wheel-down"
+};
+enum { BATCH = 8, GUARD_RECORDS = 64, PHASE_POLLS = 60,
+       PHASE_COUNT = sizeof(phases) / sizeof(phases[0]), POLLS = PHASE_POLLS * PHASE_COUNT };
+
+static void phase_trace(const char *name, const MousePhaseMetrics *phase)
+{
+    char line[320];
+    snprintf(line, sizeof(line),
+             "MOUSE213 phase=%s records=%u empty=%u held_before=%08x held_after=%08x press=%08x release=%08x press_events=%u release_events=%u connected=%u disconnected=%u x=%u y=%u wheel=%u tilt=%u\n",
+             name, phase->records, phase->empty_polls, (unsigned)phase->held_before,
+             (unsigned)phase->held_after, (unsigned)phase->pressed_mask,
+             (unsigned)phase->released_mask, phase->press_events, phase->release_events,
+             phase->connected, phase->disconnected, phase->x_signs, phase->y_signs,
+             phase->wheel_signs, phase->tilt_signs);
+    sceKernelDebugOutText(0, line);
+}
 static const uint64_t guard = UINT64_C(0xa6c591e7b0638d2f);
 struct Envelope {
     uint64_t front;
@@ -55,7 +75,16 @@ int main(void)
     uint64_t sequence = 0;
     Ps4KitMouseSnapshot snapshot = {0, 0, 0, 0};
     int failed = 0;
+    MousePhaseMetrics phase;
     for (; polls < POLLS; ++polls) {
+        const unsigned phase_index = polls / PHASE_POLLS;
+        if (polls % PHASE_POLLS == 0) {
+            mouse_phase_begin(&phase, snapshot.buttons);
+            char line[96];
+            snprintf(line, sizeof(line), "MOUSE213 phase-begin=%s polls=%u\n",
+                     phases[phase_index], PHASE_POLLS);
+            sceKernelDebugOutText(0, line);
+        }
         struct Envelope buffer;
         buffer.front = guard;
         buffer.back = guard;
@@ -78,9 +107,10 @@ int main(void)
             }
             if (changes.pressed) ++presses;
             if (changes.released) ++releases;
+            mouse_phase_observe(&phase, &changes, snapshot.buttons);
         }
         if (failed) break;
-        if (!batch.records) ++empty;
+        if (!batch.records) { ++empty; ++phase.empty_polls; }
         summary.records += batch.records;
         summary.connected += batch.connected;
         summary.disconnected += batch.disconnected;
@@ -89,7 +119,10 @@ int main(void)
         summary.tilt += batch.tilt;
         summary.buttons_seen |= batch.buttons_seen;
         usleep(100000);
+        if (polls % PHASE_POLLS == PHASE_POLLS - 1)
+            phase_trace(phases[phase_index], &phase);
     }
+    if (failed) trace("phase-aborted", (int)(polls / PHASE_POLLS));
     const int close_rc = ps4_kit_sceMouseClose(handle);
     trace("close", close_rc);
     char line[224];
