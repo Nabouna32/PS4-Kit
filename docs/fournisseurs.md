@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.41 | Dernière mise à jour : 2026-12-30 22:52 (Europe/Paris)
+> Version : 1.42 | Dernière mise à jour : 2026-12-30 23:02 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -492,7 +492,16 @@ fusionnée vers main et que le commit de fusion est ancêtre de main. Une copie 
 de tous les fichiers attestés, avec leurs dates, est vérifiée puis
 promue via le mécanisme standard. Aucun marqueur ni manifeste n'est
 réécrit ; la source historique reste intacte pour les consommateurs
-existants. Un paquet avec fichiers étrangers hors manifeste est refusé. Les seules
+existants. Un paquet avec fichiers étrangers hors manifeste est refusé.
+Pour une ancienne installation où le profil hôte est à la racine
+nommée par le SHA-256 de son manifeste, utiliser explicitement
+`--legacy-split-host` (#764). Le chemin hôte est dérivé de cette empreinte
+exacte, jamais d'un chemin libre ; H/D/R du même paquet et
+le marqueur hôte attesté sont exigés. Les deux inventaires, volumes et
+sources sont vérifiés avant, pendant et après la copie. Le mode
+`common` est incompatible avec cette disposition. Aucune source
+historique ni identité n'est modifiée.
+ Les seules
 notes de preuve de niveau racine (nom *.log ou provenance.txt) peuvent
 être déclarées avec --retained-note NOM=SHA256 : leur empreinte et
 l'inventaire entier sont vérifiés, elles ne sont jamais copiées. Après
@@ -904,6 +913,8 @@ Requalification avec LLVM 23.1.8 et SDK actif 368109bd : 3 exécutions hôte (co
 Sur WSL le 27 décembre 2026, trois builds (hôte, Orbis Debug et Release) ont réussi avec le SDK Kit b72030c (LLVM 22.1.2). Trois exécutions hôte (C, C++ et CMake) ont vérifié versions, compression/décompression CRC64, égalité d'octets, refus d'un flux tronqué ou corrompu, limite mémoire, allocation refusée et deux réinitialisations successives de l'encodeur et du décodeur multithread. En Orbis, le témoin est lié en C/C++ et par cible CMake, six OELF conformes ; mêmes contrôles après copie du préfixe permanent. Cette preuve ne qualifie pas encore l'exécution des threads, les performances ou la compatibilité console. Voir la [grille permanente](a-tester.md).
 
 ## 🗜️ Zstandard statique 1.6.0
+
+🔧 **Migration du chemin actif (#764).** Le plan exact réunit les 42 fichiers H/D/R (8 944 719 octets logiques) de la fabrication cible `431aa4f` et de l'ancien dossier hôte nommé par le manifeste `54db220b…`. Les trois manifestes correspondent au verrou Kodi et au verrou historique de LibTIFF. La promotion sous garde reste à valider après fusion ; pas de changement de version ou de reconstruction.
 
 La [recette Zstandard](../toolchain/build-zstd.sh) fournit une bibliothèque de compression générale, avec compression, décompression, dictionnaires et threads POSIX. L'[archive officielle](https://github.com/meta/zstd/releases/tag/v1.6.0) (23 novembre 2026) et la notice BSD-3-Clause sont épinglées par SHA-256. Signature détachée vérifiée avec la clé de publication 4EF4AC63455FC9F4545D9B7DEF8FE99528B52FFD (confiance locale non certifiée ; empreinte contrôlée par une référence historique indépendante). Seule la bibliothèque et ses en-têtes sont installés, sans CLI/contrib ni tests amont ; choix BSD selon la double licence BSD/GPLv2. Formats expérimentaux anciens (legacy) non activés.
 
