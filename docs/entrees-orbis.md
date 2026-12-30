@@ -1,6 +1,6 @@
 # 🎮 Manettes, clavier, souris et Bluetooth sur Orbis
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-30 06:52 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-30 07:06 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -63,7 +63,7 @@ ps4_kit_pad_update(&state, &changes, 0, 0, NULL, 2);
 
 `<ps4-kit/ime.hpp>` fournit le composant C++ `ps4kit::ime::Dialog` pour ouvrir un clavier virtuel système dans une application Orbis. Il n'est pas le pilote du clavier USB/Bluetooth et ne remplace pas les entrées masquées ou temporisées du consommateur.
 
-- Lier `SceImeDialog`, `SceCommonDialog`, `SceSysmodule` et le service utilisateur standard ; préparer un utilisateur actif via l’interface applicative.
+- Après `find_package(PS4Kit CONFIG REQUIRED)`, utiliser `target_link_libraries(app PRIVATE PS4Kit::Ime)`. Cette cible exportée centralise C++17 et les liens `SceImeDialog`, `SceCommonDialog`, `SceSysmodule`, `SceUserService` ; préparer un utilisateur actif via l’interface applicative.
 - Sur le thread UI, conserver **une seule instance statique par processus** pour que les buffers survivent même à une terminaison non confirmée. Fournir l'appel de rendu/polling (sans bloquer la boucle de façon indéfinie) et un callback de validation. Le composant traite des unités UTF-16 ; la traduction depuis/vers UTF-8 appartient au consommateur.
 - `Outcome::accepted` signifie texte retourné et accepté par le callback ; `cancelled` laisse la valeur du consommateur inchangée. `unavailable` permet au consommateur de proposer son clavier avant ouverture. `failed` doit rester visible : ne pas réouvrir si la terminaison a échoué.
 - Garde de 500 ms après fermeture, observée suffisante sur le scénario 01.02 ; ce n'est pas une garantie de délai minimal ni de toutes les langues et fonctions de la saisie.
@@ -77,7 +77,7 @@ static ps4kit::ime::Dialog dialog;
 auto result = dialog.show(user, u"Café", u"Texte", pump, commit);
 ```
 
-🟢 [Sonde IME 01.02](a-tester.md#-ime-619) : édition accentuée et annulation confirmées sur PS4 par Benjamin ; revue #620, huit résultats hôtes sous ASan/UBSan et liens Orbis D/R du composant. ⚪ En-tête fusionné mais pas encore dans l’export actif 1813019. Les parcours Kodi autres que le test utilisateur attribué à 01.06, notamment météo et masquage natif, restent à qualifier. Ne pas publier de texte saisi.
+🟢 [Sonde IME 01.02](a-tester.md#-ime-619) : édition accentuée et annulation confirmées sur PS4 par Benjamin ; revue #620, huit résultats hôtes sous ASan/UBSan et liens Orbis D/R du composant. 🟢 Le consommateur CMake `samples/ime-edit` utilise la cible exportée ; liens Debug/Release contrôlés avec le metadata candidat et le SDK 1813019, quatre bibliothèques nécessaires présentes. ⚪ En-tête et cible fusionnés mais pas encore dans l’export actif 1813019 ; le sample requiert le prochain SDK (pas de répertoire source temporaire permanent). Les parcours Kodi autres que le test utilisateur attribué à 01.06, notamment météo et masquage natif, restent à qualifier. Ne pas publier de texte saisi.
 
 ## 🧪 Essai à autoriser dans #213
 
