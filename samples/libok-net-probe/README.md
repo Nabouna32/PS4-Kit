@@ -1,6 +1,6 @@
 # 🔬 Sonde réseau et libok
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-30 01:34 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-30 01:54 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -12,7 +12,7 @@ Elle journalise le contexte appliqué, le montage de `/mnt/usb0` sous `/usb0` et
 
 ## 🔧 Contenu et compilation
 
-Les sources de `libok` proviennent du projet privé `ps4-libjbc`. Elles sont incluses dans cet exemple pour tester un paquet autonome, sans dépendance de bibliothèque applicative séparée. Le script compile directement `kernelrw.c`, `sys_helper.c` et `utils.c` avec le pilote Orbis du Kit, puis les lie statiquement dans l’exécutable. `make-pkg.sh` ajoute aussi les fichiers standard nécessaires au paquet OpenOrbis.
+Les sources de `libok` proviennent du projet privé `ps4-libjbc`. Elles sont incluses dans cet exemple pour tester un paquet autonome, sans dépendance de bibliothèque applicative séparée. Le script compile `kernelrw.c`, `sys_helper.c` et `utils.c` pour Orbis, crée `libok.a` avec `llvm-ar`, vérifie ses symboles, puis la lie statiquement dans l’exécutable. Le `defs.h` de cet exemple s’appuie sur les types et constantes des en-têtes Orbis du Kit pour éviter les collisions avec les en-têtes BSD. `make-pkg.sh` ajoute aussi les fichiers standard nécessaires au paquet OpenOrbis.
 
 Préparer un export PS4 Kit qualifié, OpenOrbis 0.5.4, `create-fself` et PkgTool dans le `PATH`, puis lancer depuis la racine du dépôt :
 
