@@ -1,0 +1,20 @@
+{
+  "version": "1.0.0",
+  "version_basis": "Version de format QOI 1.0, paquet Kit sans version de publication amont",
+  "commit": "ffb2d2cb74a1de60819b21b939f7209aa53e91c1",
+  "url": "https://codeload.github.com/phoboslab/qoi/tar.gz/ffb2d2cb74a1de60819b21b939f7209aa53e91c1",
+  "sha256": "3f1b2df41d4fecdc25a18c2f6a2add3182601a2182245d67da6aeb575e3a7724",
+  "license": "MIT",
+  "upstream": "https://github.com/phoboslab/qoi",
+  "commit_signature_verified": false,
+  "files": {
+    "LICENSE": {
+      "blob": "aaaa5f71d260fae983e6876047db149a7e01fbf6",
+      "sha256": "0caf25d92ae0e7e12107e144a86782ccaad37ddaa3ee51e86e193c7db9ed1487"
+    },
+    "qoi.h": {
+      "blob": "e09d3a43dc3ce04cdb2945f88b08beee1f691502",
+      "sha256": "7de6fca1a285b1c20d38f2723dec8b774eb9f144edb9710800a95feeea09375a"
+    }
+  }
+}
