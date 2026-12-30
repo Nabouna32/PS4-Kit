@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.34 | Dernière mise à jour : 2026-12-30 05:50 (Europe/Paris)
+> Version : 1.35 | Dernière mise à jour : 2026-12-30 12:34 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -458,3 +458,27 @@ PKG_CONFIG_LIBDIR="$OUTPUT/prefix/lib/pkgconfig:$OPENSSL/lib/pkgconfig:$ZLIB/lib
 CMake : fixer LIBSSH_OPENSSL_ROOT et LIBSSH_ZLIB_ROOT, sélectionner libssh 0.12.2 EXACT CONFIG dans le préfixe et cible ssh::ssh. Contrôle des manifestes/archives transitives, pas de chemin de build imposé. SDK1bec123, recette 1952405, 22 fichiers attestés chacun (patch et helper FD exacts). Hôte C/C++/CMake 3/3 deux fois : clé éphémère générée en mémoire, import/export public et empreinte SHA256, fichier known_hosts synthétique dans répertoire isolé et comparaison de clé publique, options explicites, socketpair sans écoute avec non-héritage/non-blocage relus, shim contrôlé argument 0 et préservation de flags, setter ignoré → EIO et fermeture unique, symbole SFTP réellement lié. D/R six OELF puis six depuis préfixes relocalisés et tables dynamiques #442. Aucune connexion SSH, aucun serveur ni test de transfert SFTP, aucun secret utilisateur ni test PS4 réel. Il s'agit d'une qualification de fournisseur local et de liaison, pas du transport SSH complet.
 
 libssh n'est pas libssh2 : API distincte, pas de remplacement silencieux d'un addon requérant libssh2. Dernière stable libssh2 1.11.1 (2024) avec correctifs de sécurité postérieurs non publiés ([suivi amont](https://github.com/libssh2/libssh2/issues/1925)) ; attendre une version sûre ou qualifier une branche spécifiquement. Le consommateur cURL SFTP reste un lot séparé, aucun ancien paquet promu.
+
+
+## 📦 libnfs 5.0.2 — compatibilité Kodi Piers (#660)
+
+Le fournisseur [libnfs 5.0.2](../toolchain/build-libnfs-5.sh) utilise l'archive source exacte déjà épinglée par Kodi Piers, [miroir Kodi](https://mirrors.kodi.tv/build-deps/sources/libnfs-5.0.2.tar.gz), SHA-512 vérifié. C'est une version de compatibilité, non la dernière branche : l'étude 8.x [#301](https://github.com/Nabouna32/PS4-Kit/issues/301) reste distincte. Un seul fournisseur dans chaque application, pas de liaison simultanée de deux ABI.
+
+- Client statique seul, LGPL-2.1-or-later et définitions de protocole BSD ; outils GPL, exemples, documentation amont et tests distribués exclus de la compilation. Notices et obligations de reliaison statique conservées dans `share/licenses/libnfs/`.
+- CMake amont utilisait des chemins d'installation absolus et ne transmettait pas les en-têtes publics. Destination relative, `libnfs::nfs` et pkg-config `libnfs=5.0.2` relocalisables ; SceNet explicite sur cible. Aucun changement de source de la bibliothèque, ni nouveau protocole annoncé.
+- Hôte C/C++/CMake : parcours initialisation, NFSv3/v4, analyse d'URL synthétique, refus HTTPS et absence de socket connecté. D/R : 6 liens et OELF inspectés, 6 supplémentaires après déplacement des préfixes. SDK 958be85, LLVM 23.1.8. Aucune exécution cible, aucun montage, aucun serveur réel.
+
+```bash
+./toolchain/build-libnfs-5.sh "$MODE" "$SDK" "$ARCHIVE" "$OUTPUT"
+./toolchain/test-libnfs-5.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$CREATE_FSELF"
+```
+
+Les 22 artefacts par profil sont verrouillés par `share/libnfs-artifacts.sha256` (SHA-256 du manifeste) :
+
+| Profil | Empreinte |
+|---|---|
+| host | `cda9cf688649d6ceaac40787dedca38466deab5758de3bdc068c6cafd5143ec9` |
+| debug | `843df7077ddaae05bf9b965ff717873ba121108436a774941033e844022ee804` |
+| release | `31ec59a01eff4f86e034dedae4f39a9ea6c615bf586d0616800b945439001672` |
+
+Le préfixe autonome `ps4-kit-libnfs-5/active/<profil>` reste distinct du sysroot, et une adoption explicite par Kodi remplacera sa recette universelle. Le [suivi des validations PS4](a-tester.md) reste la référence pour transport, lecture, erreurs et reconnexion. La compatibilité binaire avec 8.x et les transports sécurisés ne sont pas déclarés ; aucun test matériel.
