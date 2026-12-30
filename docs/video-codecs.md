@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.15 | Dernière mise à jour : 2026-12-28 18:30 (Europe/Paris)
+> Version : 1.16 | Dernière mise à jour : 2026-12-30 22:55 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -43,7 +43,19 @@ PS4 Kit fournit les primitives Orbis, les fournisseurs génériques facultatifs,
 
 ## 🎞️ dav1d statique 1.5.5
 
-Le [fournisseur dav1d](../toolchain/build-dav1d.sh) AV1 logiciel générique ([VideoLAN 1.5.5](https://download.videolan.org/videolan/dav1d/1.5.5/dav1d-1.5.5.tar.xz), 17 novembre 2026) compile les profondeurs 8 et 16 bits (8/10/12 possibles selon flux), ASM x86-64 et sélection dynamique CPU. Archive officielle SHA-256 concordante avec le fichier publié, signature vérifiée (empreinte 65F7C6B4206BD057A7EB73787180713BE58D1ADC, clé VideoLAN publiée), notice BSD-2-Clause conservée. Aucun outil tiers/CLI distribué. Pas d'ISA AVX2/AVX512 forcée : les variantes sont compilées et choisies par le CPUID/XGETBV amont. Le profil cible utilise les pilotes LLVM 22 du Kit avec le socle Jaguar. Conserver les vérifications réelles du CPU ; le test hôte masque des capacités, il ne simule pas une console.
+🟢 **Disposition active (#762).** Les profils Orbis Debug/Release de #370
+sont désormais accessibles dans `ps4-kit-dav1d/active/{debug,release}`
+(32 fichiers, 9 105 412 octets logiques, manifestes exacts).
+La relocalisation sous garde préserve le paquet historique 03df973,
+l'ABI 7.0.0, les archives et notices. Le résolveur de preuve wchar
+vérifie ces deux identités à l'identique. La source historique est
+conservée jusqu'à la preuve du lien réel Kodi. Le manifeste hôte
+historique reste distinct ; aucun paquet hôte n'est présent dans
+cette famille actuelle, aucun profil hôte inventé ni reconstruit.
+
+
+
+Le [fournisseur dav1d](../toolchain/build-dav1d.sh) AV1 logiciel générique ([VideoLAN 1.5.5](https://download.videolan.org/videolan/dav1d/1.5.5/dav1d-1.5.5.tar.xz), 17 novembre 2026) compile les profondeurs 8 et 16 bits (8/10/12 possibles selon flux), ASM x86-64 et sélection dynamique CPU. Archive officielle SHA-256 concordante avec le fichier publié, signature vérifiée (empreinte 65F7C6B4206BD057A7EB73787180713BE58D1ADC, clé VideoLAN publiée), notice BSD-2-Clause conservée. Aucun outil tiers/CLI distribué. Pas d'ISA AVX2/AVX512 forcée : les variantes sont compilées et choisies par le CPUID/XGETBV amont. La qualification d'origine utilisait LLVM 22 et le socle Jaguar ; les archives 1.5.5 restent exactes dans le fournisseur relocalisé et l'export SDK actif utilise LLVM 23.1.8. Conserver les vérifications réelles du CPU ; le test hôte masque des capacités, il ne simule pas une console.
 
 ### 📦 Préfixe et consommation
 
