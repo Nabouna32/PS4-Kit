@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.36 | Dernière mise à jour : 2026-12-30 22:21 (Europe/Paris)
+> Version : 1.37 | Dernière mise à jour : 2026-12-30 22:29 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -883,8 +883,20 @@ vérifiés, y compris via le résolveur de preuves historiques qui conserve
 les identités du verrou wchar. L'identité SDK n'est pas enregistrée
 dans le marqueur consulté par info ; pas de nouvelle qualification
 inter-SDK implicite. Aucune base lue ou modifiée, aucun rebuild ni
-essai PS4. Les anciennes copies restent jusqu'à la preuve des
-consommateurs Kodi et Python.
+essai PS4.
+
+🟢 **Retrait historique après consommation.** Kodi [#1076](https://github.com/Nabouna32/Kodi-PS4/pull/1076)
+consomme SQLite actif (et le contrat de fermeture Python) ; la liaison
+Debug de [#1078](https://github.com/Nabouna32/Kodi-PS4/pull/1078) et
+la configuration sur main `e0b6fdbb` attestent l'archive effectivement
+liée. Les 28 fichiers de la génération `f3bd082` étaient identiques
+aux paquets actifs Debug/Release, SHA-256 et tailles compris. Après
+contrôle des références et sous les verrous volume, workspace et
+recettes SQLite/Python, cette seule copie a été retirée le 30/12/2026
+(9 539 584 octets alloués). Le résolveur historique vérifie encore
+les manifestes exacts des deux profils. La génération distincte
+`7193cd2` n'est pas couverte par cette preuve et reste hors retrait.
+Aucune recompilation ni validation matérielle.
 
 
 La [recette SQLite](../toolchain/build-sqlite.sh) fournit l'amalgamation **3.55.0** du 7 décembre 2026, [archive officielle](https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip) verrouillée par SHA3-256 publié et SHA-256 calculé. Le code distribué par le projet est [dédié au domaine public](https://sqlite.org/copyright.html) ; le paquet conserve la notice des sources. Le Shell SQLite n'est pas compilé.
