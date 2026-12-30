@@ -1,0 +1,11 @@
+{
+  "version": "0.2.7",
+  "commit": "1ebd83d894d4fc476a23977e85a2164c28aadf6b",
+  "url": "https://codeload.github.com/yaml/libyaml/tar.gz/1ebd83d894d4fc476a23977e85a2164c28aadf6b",
+  "sha256": "b4c0a1a531d7adeca6f66bfe595a8ac1117233ad1fe1df43f5b3db01a9749f79",
+  "license": "MIT",
+  "license_sha256": "c40112449f254b9753045925248313e9270efa36d226b22d82d4cc6c43c57f29",
+  "release": "https://github.com/yaml/libyaml/releases/tag/0.2.7",
+  "release_distribution_sha256": "0c39256b8be0fc689f5c7bfdea1bc9f3fb1fd648468fd3cc6fd375e09ffb6f13",
+  "provenance": "Les 70 blobs du tarball Git source correspondent exactement à l’arbre du tag officiel. Le tarball dist officiel ne contient pas cmake/config.h.in ni yamlConfig.cmake.in ; la recette utilise donc le tag source complet, sans patch."
+}

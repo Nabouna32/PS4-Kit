@@ -1,8 +1,10 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.126 | Dernière mise à jour : 2026-12-30 15:47 (Europe/Paris)
+> Version : 1.127 | Dernière mise à jour : 2026-12-30 16:06 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
+
+- [LibYAML 0.2.7 #688](docs/fournisseurs.md#-libyaml-027-statique--analyse-et-émission-yaml) : parseur/émetteur C, limite de profondeur, qualification H/D/R et relocation.
 
 - [Contrat de vibration Pad #685](docs/entrees-orbis.md) : conversion d’amplitude et fenêtre temporelle sans appel matériel.
 
