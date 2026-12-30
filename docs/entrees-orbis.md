@@ -1,6 +1,6 @@
 # 🎮 Manettes, clavier, souris et Bluetooth sur Orbis
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-30 07:06 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-30 07:14 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -14,7 +14,7 @@ Sony documente les réglages du [clavier](https://manuals.playstation.net/docume
 |---|---|---|
 | Clavier USB | Exemple samples/keyboard, types et appels de lecture | Lier en option et tester sur cible |
 | Clavier Bluetooth | Réglage système, transport non identifié par le relevé | Comparer au clavier USB déjà connecté, aucune déduction à partir du code de touche |
-| Souris USB et Bluetooth | Mouse.h sans paramètres fiables pour les lectures | Réserver la liaison jusqu’à obtention du contrat, des capacités et des codes de retour |
+| Souris USB et Bluetooth | Mouse.h incomplet ; signatures candidates corroborées par sources publiques indépendantes | [Sonde applicative](../samples/mouse-check/README.md) liée D/R, matériel ⚪ ; aucun contrôle Bluetooth ni droits modifiés. |
 | HID Bluetooth direct | BluetoothHid.h donne un prototype sans données de sortie exploitables | Aucun contrôle de la radio ou de l’appairage |
 | Manette | Pad possède sa propre interface | Vérifier le lien simultané, puis la coexistence réelle |
 
@@ -84,6 +84,6 @@ auto result = dialog.show(user, u"Café", u"Texte", pump, commit);
 - [ ] Utiliser un clavier déjà configuré, d’abord USB puis Bluetooth si disponible. Conserver la manette active. Vérifier ouverture, touches simultanées et relâchement sur un écran dédié.
 - [ ] Comparer les dispositions disponibles sur une chaîne synthétique, les modificateurs et le verrouillage. Aucun enregistrement de frappe, nom, adresse ou identifiant.
 - [ ] Vérifier perte de focus, retrait, retour et manette toujours opérationnelle. Relever uniquement les étapes, compteurs et erreurs.
-- [ ] Pour la souris, attendre des signatures établies avant tout appel. Vérifier ensuite mouvement, boutons, défilement et reconnexion par transport.
+- [ ] Pour la souris, utiliser uniquement le [candidat de sonde](../samples/mouse-check/README.md) après coordination. Vérifier mouvement, boutons, défilement et fermeture, puis reconnexion par transport. Le candidat ne démontre aucun accès matériel avant cet essai.
 
 Les casques et les routes audio sont suivis séparément dans #214.
