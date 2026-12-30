@@ -56,7 +56,7 @@ static void log_call(const char* phase, const char* group, const char* step,
 static void check_multicast(const char* phase, const char* group, uint16_t port)
 {
     char label[32];
-    snprintf(label, sizeof(label), "%s:%u", group, port);
+    snprintf(label, sizeof(label), "%s:%u", group, (unsigned)port);
 
     errno = 0;
     int socket_fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
