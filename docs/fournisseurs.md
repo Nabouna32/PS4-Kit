@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.20 | Dernière mise à jour : 2026-12-30 19:23 (Europe/Paris)
+> Version : 1.21 | Dernière mise à jour : 2026-12-30 19:35 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -343,6 +343,26 @@ microhttpd 3 131 868, pugixml 2 003 481, TLS 93 188 526 octets,
 total 98 323 875 octets logiques. Actifs revérifiés intacts, aucun SDK,
 cache de build ou candidat PKG touché. Les preuves TLS sont conservées dans
 [le contrat réseau](network-contract.md#-preuves-historiques-du-paquet-tls-relocalisable-337).
+
+Promotion réelle #719 (30/12/2026, 19:31) : la fermeture de lecture
+de DVD/UDF non protégés utilise désormais trois préfixes actifs, sans
+changement d'archive ni de manifeste. Les paquets Host historiques ne
+sont pas présents dans ces trois installations ; aucune copie hôte
+n'est inventée et leurs empreintes restent dans les verrous consommateurs.
+
+| Fournisseur | Fabrication (PR fusionnée) | Fichiers D/R | Octets |
+|---|---|---:|---:|
+| DVDRead 7.1.1 | da92cc0 (#375) | 50 | 1 282 158 |
+| DVDNav 7.0.0 | 62ef10a (#393) | 40 | 1 159 676 |
+| UDFRead 1.2.0 | 797c0cf (#373) | 24 | 240 424 |
+
+114 fichiers, 2 682 258 octets logiques ; six manifestes de cible
+inchangés, source historique conservée en attente du retrait qualifié.
+[Le consommateur Kodi #1045](https://github.com/Nabouna32/Kodi-PS4/pull/1045)
+a vérifié le préfixe et les trois sondes Orbis, puis lié son ELF Debug sur
+SDK 368109b : 10 actions Ninja, aucune recompilation des bibliothèques
+précompilées. Les preuves exactes sont dans son guide workflow. Aucun
+accès au lecteur physique ni support CSS ajouté, aucun test console.
 
 Préparer la fermeture qualifiée dans `candidate`, frère de `active`,
 sur le même volume. Fournir tous les manifestes exacts déjà attestés
