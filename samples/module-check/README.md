@@ -1,6 +1,6 @@
 # 🧪 Sonde de module applicatif empaqueté
 
-> Version : 0.3 | Dernière mise à jour : 2026-12-30 02:27 (Europe/Paris)
+> Version : 0.4 | Dernière mise à jour : 2026-12-30 02:30 (Europe/Paris)
 
 ## 📌 Objectif
 Première étape de #573 / #616 : vérifier un module original faisant uniquement un calcul, installé **dans le propre PKG de cette sonde**. Aucun chargement de fichier téléchargé, aucune opération privilégiée, aucun contournement de protections. Le chargement depuis une extension Kodi installée reste une autre qualification.
@@ -32,6 +32,6 @@ Avec LLVM 23.1.8 et le CRT public épinglé, le parcours de bibliothèque OpenOr
 
 🔴 01.00 (30 décembre 02:21) : l'exécution est confirmée, retour au menu et marqueurs BEGIN puis END FAIL LOAD. Le numéro a été perdu car la fonction de journalisation a écrit littéralement %s. Aucun appel ni déchargement testé.
 
-⚪ 01.01 : seule la journalisation a évolué (chaîne déjà formatée, code décimal et hexadécimal, marqueur versionné). Source f8ca99e1e766822db8c23a882b093680dfba3abd, ELF 4b807c297a2815f4c44057bb0b10667ad85ee9335915257a587c1bf61e5ba17c, PKG 6 619 136 octets SHA-256 cff68c86a98f630e0b53e4ec3041bc7f30b8175045975017d882f04f3802db33. Module de référence, runtime et icône inchangés ; validation PKG, APP_VER et extraction PFS PASS. Transfert FTP confirmé par relecture SHA-256. Aucun test matériel de cette version.
+🔴 01.01 : seule la journalisation a évolué (chaîne déjà formatée, code décimal et hexadécimal, marqueur versionné). Source f8ca99e1e766822db8c23a882b093680dfba3abd, ELF 4b807c297a2815f4c44057bb0b10667ad85ee9335915257a587c1bf61e5ba17c, PKG 6 619 136 octets SHA-256 cff68c86a98f630e0b53e4ec3041bc7f30b8175045975017d882f04f3802db33. Module de référence, runtime et icône inchangés ; validation PKG, APP_VER et extraction PFS PASS. Transfert FTP confirmé par relecture SHA-256. Essai matériel à 02:29–02:30 : BEGIN packaged-only version=01.01 ; LOAD rc=-2147352554 hex=0x80020016 ; END FAIL LOAD. Le code correspond à ORBIS_KERNEL_ERROR_EINVAL dans les en-têtes du SDK actif. Résolution, appel et déchargement non exécutés. La cause exacte (argument, format ou autre contrainte de chargement) reste à établir par comparaison des contrats documentés, sans contourner les protections.
 
 Aucune diffusion publique. Une réussite démontrerait exclusivement le module **empaqueté**, pas le téléchargement de code par Kodi.
