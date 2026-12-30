@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.50 | Dernière mise à jour : 2026-12-31 00:08 (Europe/Paris)
+> Version : 1.51 | Dernière mise à jour : 2026-12-31 00:11 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -65,7 +65,13 @@ d'instructions. Aucun test matériel ni benchmark de rendu sur PS4.
 | debug | 12 | 1305489 | `7678734cbada4cbbc89fc6de50afae7dcae032e91c41a690c14fd31c4525aeef` |
 | release | 12 | 454365 | `e002dbeda8e115ef015b20484afe0790df7176856d9af30c6554927ab97253cc` |
 
-Candidat D/R séparé de l'export SDK, promotion après fusion et contrôle.
+[PR #786](https://github.com/Nabouna32/PS4-Kit/pull/786) fusionnée (`ca87607`, CI 52859267687).
+Promotion sous garde vers `ps4-kit-meshoptimizer/active/{debug,release}` :
+24 fichiers, 1 759 854 octets, manifestes exacts et aucun candidat restant.
+`info --cmake-args` vérifié dans les deux profils ; un consommateur CMake
+Debug réel lié depuis le préfixe actif, table dynamique contrôlée,
+second Ninja sans travail. L'inventaire global vérifie 58 familles / 121
+paquets actifs, sans erreur. Aucun besoin d'un SDK ou build Kodi supplémentaire.
 Les fonctions testées ne constituent pas une qualification de tous les
 codecs/maillages ou des entrées non validées ; l'application borne ses
 entrées et ressources. Conserver la notice MIT à la redistribution.
