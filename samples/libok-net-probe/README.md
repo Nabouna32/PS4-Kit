@@ -1,6 +1,6 @@
 # 🔬 Sonde réseau et libok
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-30 02:25 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-30 02:35 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -35,7 +35,7 @@ Deux lancements de la sonde ont produit le même résultat. Le second a été ca
 | Rapport sur USB | écriture de `/usb0/probe_result.txt` échoue avec `errno=13 (EACCES)` |
 | `/app0` | ouverture et `fstat` réussis |
 
-Le succès du montage ne prouve donc pas à lui seul que le contenu de la clé a été lu : la sonde n’énumère pas les fichiers et n’en lit aucun. Le refus d’écriture ne permet pas de conclure sur les droits de lecture. Klog confirme que la sonde s’est terminée normalement et que la console est revenue à l’accueil ; il ne désigne pas le processus qui occupe UDP/5353.
+Le succès du montage ne prouve donc pas à lui seul que le contenu de la clé a été lu : la v1 n’énumérait pas les fichiers. Le refus d’écriture ne permet pas de conclure sur les droits de lecture. Klog confirme que la sonde v1 s’est terminée normalement et que la console est revenue à l’accueil ; il ne désigne pas le processus qui occupe UDP/5353.\n\nLa v2 relit le contexte après le montage, rappelle explicitement `sys_init_net_caps()` juste avant les accès disque, puis énumère `/usb0` et tente de lire un octet du premier fichier régulier. Elle est compilée/validée et transférée, mais son exécution réelle est en attente. Son PKG est version système `01.01`, taille 6 619 136 octets, SHA-256 `351927c5bf4a38794dc9f12a848f28d9c7193bf1467b95cc20ebbf43ca1f42d2`.
 
 ## 🧪 Mesures consignées
 
