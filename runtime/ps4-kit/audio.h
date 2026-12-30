@@ -37,9 +37,18 @@ static inline int ps4_kit_audio_start(Ps4KitAudioClock *c, Ps4KitPcmFormat forma
     return 1;
 }
 
+// Un état exposé au consommateur doit rester cohérent avant toute mesure.
+static inline int ps4_kit_audio_clock_valid(const Ps4KitAudioClock *c)
+{
+    return c && c->rate == 48000 && c->capacity && c->queued <= c->capacity &&
+           (c->frame_bytes == 4 || c->frame_bytes == 8) &&
+           c->origin_us <= c->last_us && c->last_us - c->origin_us <= INT64_MAX &&
+           c->elapsed_frames <= INT64_MAX / 1000000;
+}
+
 static inline int ps4_kit_audio_queue(Ps4KitAudioClock *c, uint32_t frames)
 {
-    if (!c || c->state != PS4_KIT_AUDIO_ACTIVE || c->queued > c->capacity ||
+    if (!ps4_kit_audio_clock_valid(c) || c->state != PS4_KIT_AUDIO_ACTIVE ||
         frames > c->capacity - c->queued) return 0;
     c->queued += frames;
     return 1;
@@ -47,7 +56,7 @@ static inline int ps4_kit_audio_queue(Ps4KitAudioClock *c, uint32_t frames)
 
 static inline int ps4_kit_audio_delay(const Ps4KitAudioClock *c, uint64_t *us)
 {
-    if (!c || !us || !c->rate ||
+    if (!us || !ps4_kit_audio_clock_valid(c) ||
         (c->state != PS4_KIT_AUDIO_ACTIVE && c->state != PS4_KIT_AUDIO_PAUSED)) return 0;
     *us = (uint64_t)c->queued * 1000000 / c->rate;
     return 1;
@@ -56,7 +65,7 @@ static inline int ps4_kit_audio_delay(const Ps4KitAudioClock *c, uint64_t *us)
 // La demande inclut les trames de silence nécessaires pendant une famine.
 static inline int ps4_kit_audio_advance(Ps4KitAudioClock *c, uint32_t demand, uint64_t now_us)
 {
-    if (!c || !c->rate || c->state != PS4_KIT_AUDIO_ACTIVE || now_us < c->last_us ||
+    if (!ps4_kit_audio_clock_valid(c) || c->state != PS4_KIT_AUDIO_ACTIVE || now_us < c->last_us ||
         now_us - c->origin_us > INT64_MAX || c->elapsed_frames > INT64_MAX / 1000000 - demand)
         return 0;
     uint32_t missing = demand > c->queued ? demand - c->queued : 0;
@@ -72,14 +81,14 @@ static inline int ps4_kit_audio_advance(Ps4KitAudioClock *c, uint32_t demand, ui
 
 static inline int ps4_kit_audio_pause(Ps4KitAudioClock *c)
 {
-    if (!c || c->state != PS4_KIT_AUDIO_ACTIVE) return 0;
+    if (!ps4_kit_audio_clock_valid(c) || c->state != PS4_KIT_AUDIO_ACTIVE) return 0;
     c->state = PS4_KIT_AUDIO_PAUSED;
     return 1;
 }
 
 static inline int ps4_kit_audio_resume(Ps4KitAudioClock *c, uint64_t now_us)
 {
-    if (!c || c->state != PS4_KIT_AUDIO_PAUSED || now_us < c->last_us) return 0;
+    if (!ps4_kit_audio_clock_valid(c) || c->state != PS4_KIT_AUDIO_PAUSED || now_us < c->last_us) return 0;
     c->origin_us = c->last_us = now_us;
     c->elapsed_frames = 0;
     c->drift_us = 0;
