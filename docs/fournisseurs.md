@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.19 | Dernière mise à jour : 2026-12-30 19:14 (Europe/Paris)
+> Version : 1.20 | Dernière mise à jour : 2026-12-30 19:23 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -332,10 +332,16 @@ inchangées. Aucun nouvel export SDK ni PKG. Le consommateur Kodi
 [#1038](https://github.com/Nabouna32/Kodi-PS4/pull/1038) a réellement lié
 les dix archives actives sur SDK 368109b, ELF
 afd88b69aa6204d3797ac9c34acb798217e73a4285becad2c8e9dda01e0b6c98.
-Plan de retrait #712 : 392 fichiers, 98 317 875 octets, actifs et sources
-identiques ; 385 métadonnées de consommation vérifiées sans ancien chemin.
-Retrait conditionné au témoin main exact, garde partagé et vérification
-finale des références. Les preuves TLS historiques sont conservées dans
+Retrait réel #712 : [Kodi #1041](https://github.com/Nabouna32/Kodi-PS4/pull/1041)
+vérifie l'équivalence main 630fb965 du build f91be725 (état Piers,
+graphe Ninja et ELF exacts), sans le reconstruire ni réétiqueter son reçu.
+Sous garde partagé et verrou workspace, 585 métadonnées de consommation
+contrôlées sans ancien chemin, les dix archives actives réellement liées,
+392 fichiers fournisseur identiques à active. Les seules trois copies
+historiques et cinq notes TLS synthétisées ont été retirées :
+microhttpd 3 131 868, pugixml 2 003 481, TLS 93 188 526 octets,
+total 98 323 875 octets logiques. Actifs revérifiés intacts, aucun SDK,
+cache de build ou candidat PKG touché. Les preuves TLS sont conservées dans
 [le contrat réseau](network-contract.md#-preuves-historiques-du-paquet-tls-relocalisable-337).
 
 Préparer la fermeture qualifiée dans `candidate`, frère de `active`,
