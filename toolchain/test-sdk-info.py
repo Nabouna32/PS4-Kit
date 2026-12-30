@@ -166,6 +166,30 @@ class InfoTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Inventaire"):
                 API["inspect_provider"](sdk, "freetype-rich", self.digest)
 
+    def test_common_provider_inventory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            sdk = base / "ps4-kit"
+            sdk.mkdir()
+            package = base / "ps4-kit-example/active/common"
+            for rel, text in {"include/example.hpp":"// header",
+                              "share/example-profile":"header-only\n",
+                              "share/example.lock.json":'{"version":"1.0"}'}.items():
+                f = package / rel
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(text)
+            manifest = package / "share/example-artifacts.sha256"
+            manifest.write_text("".join(
+                f"{hashlib.sha256(p.read_bytes()).hexdigest()}  ./{p.relative_to(package).as_posix()}\n"
+                for p in sorted(package.rglob("*")) if p.is_file()))
+            report = API["inspect_provider"](sdk, "example", self.digest)
+            self.assertEqual(len(report["packages"]), 1)
+            entry = report["packages"][0]
+            self.assertEqual(entry["profile"], "common")
+            self.assertEqual(entry["version"], "1.0")
+            self.assertEqual(entry["sdk_identity"], "not_recorded")
+            self.assertEqual(entry["logical_bytes"], report["logical_bytes"])
+
     def test_direct_host_and_discovery(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp).resolve()
