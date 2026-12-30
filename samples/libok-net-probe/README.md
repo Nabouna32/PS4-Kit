@@ -1,6 +1,6 @@
 # 🔬 Sonde réseau, stockage et PRX Orbis
 
-> Version : 1.9 | Dernière mise à jour : 2026-12-30 03:54 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-30 03:58 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -71,7 +71,7 @@ Le PKG OpenOrbis fourni directement échouait ici faute de bibliothèque SSL uti
 
 - Le chargement PRX est sauté. La sonde termine avec libok-net-probe end status=complete et revient à l’accueil.
 - SSDP réussit ; mDNS bind + adhésion réussissent avec SO_REUSEPORT, après élévation.
-- sys_mount_in_sandbox(/mnt/usb0, usb0) retourne 0 ; /usb0 s’ouvre, 12 entrées sont listées et un octet est lu.
+- sys_mount_in_sandbox(/mnt/usb0, usb0) retourne 0 ; /usb0 s’ouvre, 12 entrées sont listées, un octet est lu et les deux rapports sont écrits sur la clé (errno=0).
 - /app0 s’ouvre et fstat réussit.
 - Le rapport détaillé a été récupéré par FTP. Les tests de branchement à chaud restent hors périmètre.
 
