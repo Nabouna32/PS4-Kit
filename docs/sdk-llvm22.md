@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.97 | Dernière mise à jour : 2026-12-30 08:05 (Europe/Paris)
+> Version : 1.98 | Dernière mise à jour : 2026-12-30 08:13 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -176,6 +176,12 @@ L'attestation additive établit l'identité des interfaces et archives antérieu
 - **Verrou SDK de test** : TIFF core/riche refuse le nouveau manifeste et n'a pas été relinké. Les anciens paquets CPython, Xiph, libopusenc (fermeture Xiph), libaom, WavPack, mpg123, SpeexDSP, libavif et le profil FFmpeg riche exigent également le manifeste 1bec123 dans leurs tests/identités. Ils restent intacts et non requalifiés pour c9cef58 ; CPython dispose désormais d’un nouveau paquet distinct [qualifié par #552](fournisseurs.md#-chemins-pyconfig-explicites-552), sans promotion du runtime applicatif. Actualiser le contrat par un lot dédié, attestant explicitement la nouvelle combinaison ou reconstruisant un paquet distinct ; ne pas modifier les paquets ni contourner leur refus.
 - **Verrou SDK de construction** : les recettes LERC, libdeflate, libvpx et MariaDB ont encore une source de construction liée à 1bec123 bien que leurs archives existantes aient été relinkées avec succès. Une nouvelle construction sur c9cef58 exige une requalification de son verrou. Les autres paquets dont seuls les manifestes ont été contrôlés nécessitent les tests pertinents des consommateurs.
 - Les restrictions #357 (FD Orbis) et [essais AVC](videodec2.md) restent indépendantes de cette preuve. Aucun SDK consommateur n'est promu par ce lot.
+
+## 📚 Inventaire des en-têtes publics · #649
+
+Le répertoire `runtime/ps4-kit` possède désormais un inventaire exhaustif dans `toolchain/export-sdk.py` : **20 en-têtes publics**, dont la souris expérimentale, et `cpython-fd-policy.h` privé au fournisseur CPython (copié dans son propre préfixe et attesté par son manifeste). Tout nouveau fichier doit être classé explicitement ; fichier absent, non classé, lien ou collision en sortie bloque la copie. Le sample Mouse consomme `PS4Kit::Mouse` depuis le package CMake, sans dépendance au chemin source. La cible centralise les trois bibliothèques nécessaires au sample, et `libSceMouse.so` est contrôlé à l'export. Le candidat ne donne pas une preuve matérielle de la souris.
+
+[Contrôle hôte](../toolchain/test-sdk-public-headers.py) : comparaison octet par octet des 20 en-têtes, cinq refus et métadonnées CMake. Liaison du sample via fixture de métadonnées/header et SDK réel 1813019 : Debug 792 360 et Release 763 288 octets, quatre imports Mouse et trois bibliothèques vérifiés. `test-app-modes.sh` ajoute ce consommateur aux futurs contrôles d'export. Aucun troisième SDK ni nouvel export actif créé.
 
 ## 📦 Interfaces OpenOrbis
 

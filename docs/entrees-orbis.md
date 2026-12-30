@@ -1,6 +1,6 @@
 # 🎮 Manettes, clavier, souris et Bluetooth sur Orbis
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-30 07:43 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-30 08:13 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -14,7 +14,7 @@ Sony documente les réglages du [clavier](https://manuals.playstation.net/docume
 |---|---|---|
 | Clavier USB | Exemple samples/keyboard, types et appels de lecture | Lier en option et tester sur cible |
 | Clavier Bluetooth | Réglage système, transport non identifié par le relevé | Comparer au clavier USB déjà connecté, aucune déduction à partir du code de touche |
-| Souris USB et Bluetooth | Mouse.h incomplet ; signatures candidates corroborées par sources publiques indépendantes | [Sonde applicative](../samples/mouse-check/README.md) liée D/R, matériel ⚪ ; aucun contrôle Bluetooth ni droits modifiés. |
+| Souris USB et Bluetooth | Mouse.h incomplet ; signatures candidates corroborées par sources publiques indépendantes | [Sonde applicative](../samples/mouse-check/README.md) liée D/R via `PS4Kit::Mouse` candidat, matériel ⚪ ; aucun contrôle Bluetooth ni droits modifiés. |
 | HID Bluetooth direct | BluetoothHid.h donne un prototype sans données de sortie exploitables | Aucun contrôle de la radio ou de l’appairage |
 | Manette | Pad possède sa propre interface | Vérifier le lien simultané, puis la coexistence réelle |
 
@@ -82,6 +82,10 @@ auto result = dialog.show(user, u"Café", u"Texte", pump, commit);
 ```
 
 🟢 [Sonde IME 01.02](a-tester.md#-ime-619) : édition accentuée et annulation confirmées sur PS4 par Benjamin ; revue #620, huit résultats hôtes sous ASan/UBSan et liens Orbis D/R du composant. 🟢 Le consommateur CMake `samples/ime-edit` utilise la cible exportée ; liens Debug/Release contrôlés avec le metadata candidat et le SDK 1813019, quatre bibliothèques nécessaires présentes. ⚪ En-tête et cible fusionnés mais pas encore dans l’export actif 1813019 ; le sample requiert le prochain SDK (pas de répertoire source temporaire permanent). Les parcours Kodi autres que le test utilisateur attribué à 01.06, notamment météo et masquage natif, restent à qualifier. Ne pas publier de texte saisi.
+
+## 🖱️ Cible souris candidate · #649
+
+Le prochain export expose `<ps4-kit/mouse.h>` et `PS4Kit::Mouse`, qui centralise `SceMouse`, `SceSysmodule`, `SceUserService`. Le sample [mouse-check](../samples/mouse-check/README.md) la consomme sans chemin vers les sources du Kit. L’absence de la cible dans l’export 1813019 reste explicite. Les signatures et la fermeture restent à vérifier en réel avant l’intégration Kodi.
 
 ## 🧪 Essai à autoriser dans #213
 

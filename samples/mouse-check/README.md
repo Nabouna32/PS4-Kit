@@ -1,6 +1,6 @@
 # 🖱️ Souris applicative Orbis — sonde candidate
 
-> Version : 1.0 | Dernière mise à jour : 2026-12-30 07:14 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2026-12-30 08:13 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -21,6 +21,7 @@ Le [candidat typé](../../runtime/ps4-kit/mouse.h) est écrit pour le Kit, sans 
 
 - 🟢 Hôte : C11/C++20, ASan/UBSan, offsets et taille, lot vide distinct d'une déconnexion, erreurs/count invalides et champs d'un appareil déconnecté ignorés.
 - 🟢 Cible : CMake Debug/Release, SDK 1813019 et LLVM 23.1.8, ELF 792 328/763 288 octets, imports init/open/read/close observés. Les exécutables ne sont pas lancés. En-tête candidat non exporté dans le SDK actif.
+- 🟢 #649 : le sample utilise désormais `find_package(PS4Kit CONFIG REQUIRED)` et `PS4Kit::Mouse` (SceMouse, SceSysmodule, SceUserService). Métadonnées générées et 20 en-têtes publics dans une fixture temporaire, validation Debug/Release avec le SDK actif et **aucun include source local** ; ELF 792 360/763 288 octets, trois bibliothèques et quatre fonctions Mouse vérifiées, aucun eboot. Le sample requiert donc le **prochain export Kit** ; ne pas supposer que la cible existe déjà dans 1813019. Les signatures restent candidates. Release désactive le journal : utiliser Debug pour l’essai.
 
 ## 🎮 Scénario matériel à autoriser
 
