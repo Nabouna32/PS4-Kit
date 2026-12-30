@@ -1,6 +1,6 @@
-# Présentation des images avec VideoOut
+# 📺 Présentation des images avec VideoOut
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-21 10:25 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-30 06:09 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -189,7 +189,7 @@ Le [témoin #222](../gpu/test-display.cpp) s’exécute sur hôte via `./ps4-kit
 | Présentateur | Deux tampons 1920 × 1080 A8B8G8R8 sRGB | Pas de voie 10 bits, UHD ou PQ dans ce présentateur |
 | Signal HDMI | À observer sur la chaîne physique et dans les informations système | La résolution déclarée ne confirme ni le transfert ni la profondeur |
 
-Sony décrit les prérequis du [HDR10 sur PS4](https://www.playstation.com/fr-fr/support/hardware/ps4-how-to-enable-hdr/) et de la [sortie 2160p sur PS4 Pro](https://www.playstation.com/fr-fr/support/hardware/ps4-pro-4k-and-hdr-guide/). Distinguer modèle standard, Slim et Pro lors du relevé. L’API typée sceVideoOutGetResolutionStatus est liée, structure de 48 octets avec refreshRate à l’octet 16. Conserver la valeur brute tant que son unité est inconnue. Les indicateurs non documentés ne prouvent aucun support HDR.
+Sony décrit les prérequis du [HDR10 sur PS4](https://www.playstation.com/fr-fr/support/hardware/ps4-how-to-enable-hdr/) et de la [sortie 2160p sur PS4 Pro](https://www.playstation.com/fr-fr/support/hardware/ps4-pro-4k-and-hdr-guide/). Distinguer modèle standard, Slim et Pro lors du relevé. L’API typée sceVideoOutGetResolutionStatus est liée, structure de 48 octets avec refreshRate à l’octet 16. Conserver la valeur brute tant que son unité est inconnue. Les indicateurs non documentés ne prouvent aucun support HDR. La [sonde de statut écran #629](../samples/display-status-check/README.md) fournit le parcours autonome en lecture seule sur handle détenu, lié en Debug/Release, à tester sans modification HDMI.
 
 ### 🧪 Mires numériques
 
