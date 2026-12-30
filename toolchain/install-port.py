@@ -4,6 +4,10 @@
 import argparse
 import hashlib
 import json
+import os
+import runpy
+import stat
+from contextlib import contextmanager
 from pathlib import Path
 import tempfile
 import tarfile
@@ -17,6 +21,20 @@ TOML_LOCK = Path(__file__).with_name("tomlplusplus.lock.json")
 TOML_URL = json.loads(TOML_LOCK.read_text())["url"]
 EARCUT_LOCK = Path(__file__).with_name("earcut.lock.json")
 EARCUT_URL = json.loads(EARCUT_LOCK.read_text())["url"]
+MAX_SOURCE_BYTES = 256 * 1024 * 1024
+
+
+@contextmanager
+def archive_stream(archive):
+    archive = archive.absolute()
+    if not archive.is_file() or archive.is_symlink() or archive.resolve() != archive:
+        raise ValueError("Source explicite non redirigée requise")
+    fd = os.open(archive, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= MAX_SOURCE_BYTES:
+            raise ValueError("Source non régulière, vide ou hors budget")
+        yield stream
 
 
 def header_metadata(files, lock, name, display, target, description, lock_path, cxx=None):
@@ -66,10 +84,10 @@ def glm_metadata(files, lock):
 
 def tomlplusplus(archive):
     lock = json.loads(TOML_LOCK.read_text())
-    archive = archive.absolute()
-    if not archive.is_file() or archive.is_symlink() or archive.resolve() != archive:
-        raise ValueError("En-tête toml++ explicite non redirigé requis")
-    header = archive.read_bytes()
+    with archive_stream(archive) as stream:
+        header = stream.read(MAX_SOURCE_BYTES + 1)
+    if len(header) > MAX_SOURCE_BYTES:
+        raise ValueError("Source hors budget")
     if hashlib.sha256(header).hexdigest() != lock["sha256"]:
         raise ValueError(f"Empreinte incorrecte, en-tête attendu {TOML_URL}")
     notice = TOML_LOCK.with_name("tomlplusplus.LICENSE").read_bytes()
@@ -84,10 +102,7 @@ def tomlplusplus(archive):
 
 def earcut(archive):
     lock = json.loads(EARCUT_LOCK.read_text())
-    archive = archive.absolute()
-    if not archive.is_file() or archive.is_symlink() or archive.resolve() != archive:
-        raise ValueError("Archive Earcut explicite non redirigée requise")
-    with archive.open("rb") as stream:
+    with archive_stream(archive) as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != lock["sha256"]:
             raise ValueError(f"Empreinte incorrecte, archive attendue {EARCUT_URL}")
         stream.seek(0)
@@ -110,7 +125,7 @@ def earcut(archive):
 
 def glm(archive):
     lock = json.loads(GLM_LOCK.read_text())
-    with archive.open("rb") as stream:
+    with archive_stream(archive) as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != lock["sha256"]:
             raise ValueError(f"Empreinte incorrecte, archive attendue {GLM_URL}")
         with zipfile.ZipFile(stream) as source:
@@ -127,7 +142,10 @@ def glm(archive):
     return glm_metadata(files, lock)
 
 
-def install(files, destination):
+def check_destination(files, destination):
+    for name in files:
+        if name.is_absolute() or ".." in name.parts:
+            raise ValueError("Chemin de composant invalide")
     if destination.resolve() != destination or any(
             (parent / "sdk-manifest.json").exists() for parent in (destination, *destination.parents)):
         raise ValueError("Choisir un dossier distinct du SDK, sans redirection")
@@ -138,13 +156,22 @@ def install(files, destination):
                 or any(not (destination / p).is_file() or (destination / p).read_bytes() != content
                        for p, content in files.items())):
             raise ValueError("Destination différente ou altérée, aucun fichier remplacé")
+        return True
+    ancestor = destination.parent
+    while not ancestor.exists():
+        ancestor = ancestor.parent
+    if not ancestor.is_dir():
+        raise ValueError("Parent de destination invalide")
+    return False
+
+
+def install(files, destination):
+    if check_destination(files, destination):
         return "Cache vérifié"
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         stage = Path(tmp) / "port"
         for name, content in files.items():
-            if name.is_absolute() or ".." in name.parts:
-                raise ValueError("Chemin de composant invalide")
             path = stage / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(content)
@@ -157,9 +184,26 @@ if __name__ == "__main__":
     parser.add_argument("component", choices=["glm", "tomlplusplus", "earcut"])
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--check-only", action="store_true",
+                        help="Vérifier la source et la destination sans écrire")
     args = parser.parse_args()
     try:
         factory = {"glm": glm, "tomlplusplus": tomlplusplus, "earcut": earcut}[args.component]
-        print(install(factory(args.archive), args.output.absolute()), args.output)
+        files = factory(args.archive)
+        destination = args.output.absolute()
+        cached = check_destination(files, destination)
+        if args.check_only:
+            print("Source et destination conformes ; " +
+                  ("cache exact" if cached else "nouveau paquet possible") +
+                  " ; aucune écriture.")
+        elif cached:
+            print("Cache vérifié", destination)
+        else:
+            guard = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/disk_guard.py"))
+            # Un paquet ne contient qu'un en-tête par chemin et ses métadonnées.
+            # Réserver une marge d'écriture pour les arrondis des blocs/répertoires.
+            peak = sum(map(len, files.values())) + len(files) * 65536 + 16 * 1024 * 1024
+            guard["admit_build"](destination.parent, peak)
+            print(install(files, destination), destination)
     except (OSError, ValueError, KeyError, tarfile.TarError, zipfile.BadZipFile) as error:
         parser.error(str(error))

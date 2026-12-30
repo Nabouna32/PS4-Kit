@@ -309,6 +309,14 @@ La procédure est indépendante de tout projet consommateur.
 Les composants uniquement composés d'en-têtes peuvent partager
 un seul profil `common` attesté, sans archives natives à dupliquer. Earcut suit ce parcours C++17/20 :
   `./ps4-kit port earcut --archive "$ARCHIVE" --output "$CANDIDATE/common"`.
+GLM, toml++ et Earcut acceptent également `--check-only` : la source régulière
+non redirigée, son empreinte verrouillée, le contenu des métadonnées et la
+destination sont vérifiés en mémoire sans créer de dossier ni réserver de
+budget disque. Le résultat distingue un cache exact d'une installation neuve.
+Une installation neuve passe par le garde disque commun ; un cache exact
+est réutilisé sans écriture. Source modifiée, lien symbolique, cache divergent
+ou destination SDK sont refusés. Aucun LLVM ni compilation n'est nécessaire
+pour préparer ces paquets d'en-têtes ; la qualification C/C++ reste distincte.
 Voir [toml++ 3.5.3](fournisseurs.md#-toml-353--configuration-toml-header-only)
 pour le paquet commun, CMake et qualification C++17/20. `info` affiche
 ce profil sans supposer la compatibilité avec un autre SDK.
