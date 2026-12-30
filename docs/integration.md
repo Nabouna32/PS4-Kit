@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.46 | Dernière mise à jour : 2026-12-30 20:42 (Europe/Paris)
+> Version : 1.47 | Dernière mise à jour : 2026-12-30 21:05 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -85,7 +85,8 @@ Le projet comprend CMake, deux sources C/C++, des presets Debug et Release, la n
 
 Qualification du modèle indépendant sur LLVM 23.1.8 et SDK 34ef602 : trois actions C/C++/liaison en Debug, trois en Release, puis aucun travail Ninja dans les deux profils. ELF x86-64 inspectés ; aucun PKG, aucune exécution sur PS4. Le dossier temporaire de qualification a été retiré.
 
-### 🧩 Exemple : deux fournisseurs dans une même application
+### 🧩 Exemple : fournisseurs dans une même application
+
 
 Le modèle fournit aussi les presets de construction : cmake --build --preset debug
 ou cmake --build --preset release. Les fichiers de configuration restent au sein
@@ -99,8 +100,27 @@ find_package(xxHash 0.8.4 EXACT CONFIG REQUIRED)
 target_link_libraries(ps4_app PRIVATE tomlplusplus::tomlplusplus xxHash::xxhash)
 ~~~
 
-Consulter d’abord ps4-kit info pour ces deux fournisseurs. Exemple de chemins
-actifs frères du SDK, en Debug :
+La sélection exacte des configurations CMake d'un profil peut être
+générée sans écrire dans le SDK ni exécuter de code fournisseur :
+
+```bash
+./ps4-kit info "$PS4_KIT_SDK" --provider tomlplusplus --provider xxhash --cmake-args debug
+./ps4-kit info "$PS4_KIT_SDK" --provider tomlplusplus --provider xxhash --cmake-args release
+```
+
+Recopier les arguments imprimés dans la commande `cmake --preset`.
+Pour automatiser, ajouter `--json` : le champ `args` est une liste
+d'arguments destinée à un appel direct de CMake (sans évaluation du shell).
+Le rapport contient le manifeste SDK exact, les manifestes, versions et
+profils sélectionnés. Les familles doivent être explicites. Une configuration
+absente ou ambiguë, un profil hôte ou un paquet binaire dont le SDK diffère
+ou n'est pas enregistré sont refusés ; il n'y a pas de sélection implicite
+d'une autre version. Les en-têtes `common` attestés restent partagés.
+Les paquets historiques non enregistrés nécessitent leur qualification
+explicite avant intégration ; l'option ne remplace ni `find_package(... EXACT)`
+ni les tests de liaison.
+
+Exemple de chemins actifs frères du SDK, en Debug :
 
 ~~~bash
 cmake --preset debug \
@@ -113,8 +133,15 @@ En Release, remplacer les deux occurrences de debug par release ; le profil
 common de toml++ ne change pas. Les chemins CMake exacts évitent de mélanger les
 profils ou les bibliothèques hôte. Qualification combinée sur SDK 368109b :
 ELF Debug 2 951 584 octets et Release 1 855 696 octets, symbole XXH64 réellement
-lié, aucun travail Ninja au second passage. Script de qualification réutilisable
-toolchain/test-app-providers.py ; aucun PKG ni exécution console.
+lié, aucun travail Ninja au second passage. Nouvelle qualification du
+2026-12-30 21:05 (#737) : la commande génère directement les trois chemins de
+toml++ 3.5.3 (common), xxHash 0.8.4 et libyuv 2000 (D/R), C/C++ lié
+avec les symboles XXH64 et I420ToNV12. Debug 4 417 120 octets, Release
+2 480 760 octets, second Ninja sans action dans les deux profils.
+Les treize tests de l'inventaire incluent les refus d'ambiguïté,
+de profil, d'identité et de redirection. Script réutilisable
+`toolchain/test-app-providers.py` ; projet temporaire propre et supprimé
+après qualification, aucun PKG ni exécution console.
 
 
 ## 🩺 Diagnostiquer son environnement
