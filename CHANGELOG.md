@@ -1,8 +1,10 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.121 | Dernière mise à jour : 2026-12-30 14:45 (Europe/Paris)
+> Version : 1.122 | Dernière mise à jour : 2026-12-30 14:51 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
+
+- [Libconfig 1.8.3 #673](docs/fournisseurs.md#-libconfig-183-statique--configuration-c-et-c) : moteur C unique et interface C++ facultative, paquets H/D/R qualifiés ; aucun essai console.
 
 - [Consultation SDK #671](docs/integration.md#-consulter-le-sdk-installé) : inventaire vérifié en texte ou JSON, sans compilation ni exécution console.
 

@@ -1,0 +1,11 @@
+{
+  "version": "1.8.3",
+  "commit": "a211339ea575bb1253e3e24eee47089249f6bda1",
+  "url": "https://codeload.github.com/hyperrealm/libconfig/tar.gz/a211339ea575bb1253e3e24eee47089249f6bda1",
+  "sha256": "35047dac53bede0f2efa7938fe831273c669c1a0ef62be9a9827a93b2d360e30",
+  "license_sha256": "d740b0f9a06ab8fc9935ea887447e0ae448554145d792ee1afd3d826ffa3a30e",
+  "copying_sha256": "cbbad55f94feadb16061c4f782910bac254460a44f1c8abd2b91452eff085f55",
+  "patch_sha256": "e6142665ccb52f6ba9b20df7b25cc41f004cc6e5e5350e395cd474276c92e951",
+  "license": "LGPL-2.1-or-later",
+  "provenance": "Tag officiel v1.8.3 ; les 268 blobs de l’archive ont été comparés à l’arbre GitHub exact du commit."
+}
