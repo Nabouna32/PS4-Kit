@@ -1,6 +1,6 @@
 # 🔬 Sonde réseau et libok
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-30 02:07 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-30 02:25 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -20,7 +20,22 @@ Préparer un export PS4 Kit qualifié et OpenOrbis 0.5.4. Le script doit pouvoir
 PKGTOOL='dotnet /chemin/vers/PkgTool.Core.dll' ./ps4-kit build debug -- bash samples/libok-net-probe/build.sh /tmp/libok-net-probe
 ```
 
-Le script exige un dossier de sortie neuf. Le paquet se trouve sous `/tmp/libok-net-probe/out/`. La compilation et la validation du PKG ont réussi avec PkgTool.Core.dll via .NET 10 ; aucun test sur console n’a encore été réalisé.
+Le script exige un dossier de sortie neuf. Le paquet se trouve sous `/tmp/libok-net-probe/out/`. Compilation, validation PkgTool, transfert FTP et exécution sur PS4 : PASS pour la sonde version 1.2 (PKG SHA-256 `9b8702b5de77bf8da8b668c57f3f9173508ed594e3effd97ce7808d091b19b55`).
+
+## 🧪 Résultats sur la console
+
+Deux lancements de la sonde ont produit le même résultat. Le second a été capturé par Klog GoldHEN via TCP/3232 et le rapport a été récupéré par FTP.
+
+| Contrôle | Résultat observé |
+| --- | --- |
+| Contexte | `sys_init_net_caps rc=0`; UID/GID à 0, capacités privilégiées appliquées, chemins `node/cdir/rdir/jdir` inchangés |
+| SSDP `239.255.255.250:1900` | socket, bind et `IP_ADD_MEMBERSHIP` réussissent avant et après |
+| mDNS `224.0.0.251:5353` | bind avant : `errno=13 (EACCES)` ; après : `errno=48 (EADDRINUSE)` ; pas d’adhésion au groupe |
+| Montage USB | `sys_mount_in_sandbox rc=0` |
+| Rapport sur USB | écriture de `/usb0/probe_result.txt` échoue avec `errno=13 (EACCES)` |
+| `/app0` | ouverture et `fstat` réussis |
+
+Le succès du montage ne prouve donc pas à lui seul que le contenu de la clé a été lu : la sonde n’énumère pas les fichiers et n’en lit aucun. Le refus d’écriture ne permet pas de conclure sur les droits de lecture. Klog confirme que la sonde s’est terminée normalement et que la console est revenue à l’accueil ; il ne désigne pas le processus qui occupe UDP/5353.
 
 ## 🧪 Mesures consignées
 
@@ -29,12 +44,12 @@ Pour chacun des deux groupes, avant et après l’appel, la sonde journalise le 
 - UPnP SSDP : `239.255.255.250:1900`
 - mDNS : `224.0.0.251:5353`
 
-Elle relève le contexte juste avant puis après `sys_init_net_caps()`, compare les identifiants et valeurs privilégiées, puis compare `node`, `cdir`, `rdir` et `jdir` aux valeurs d’avant l’appel. Elle tente ensuite le montage USB, contrôle l’ouverture et le `fstat` de `/app0`, et écrit le rapport à `/data/probe_result.txt` ainsi qu’à `/usb0/probe_result.txt` si le montage réussit.
+Elle relève le contexte juste avant puis après `sys_init_net_caps()`, compare les identifiants et valeurs privilégiées, puis compare `node`, `cdir`, `rdir` et `jdir` aux valeurs d’avant l’appel. Elle tente ensuite le montage USB et contrôle l’ouverture et le `fstat` de `/app0`. Chaque tentative d’écriture de rapport expose son erreur propre, indépendamment du succès du montage.
 
 Chaque appel réseau est indépendant : un refus d’une étape est inscrit avec son code et son `errno`; les autres contrôles continuent. L’application retourne toujours `0` après la série pour quitter proprement. Le contenu du rapport, pas le code de sortie, détermine les résultats de chaque mesure.
 
 ## 🎮 Procédure sur PS4
 
-Le PKG validé doit d’abord être transféré dans `/data/pkg`. L’installation et le lancement sont réservés à l’étape de qualification manuelle sur la console. Pour cette étape, brancher une clé USB sur le slot 0 et connecter la console au réseau local ; après lancement, attendre le retour automatique à l’accueil, puis lire `/data/probe_result.txt` et, si elle existe, la copie sur `/usb0/probe_result.txt`. Conserver le rapport pour comparer les codes avant/après. Ne pas interpréter une adhésion au groupe comme preuve de réception SSDP/mDNS ni comme validation complète d’UPnP, AirTunes, SMB ou NFS.
+Le PKG validé doit d’abord être transféré dans `/data/pkg`. L’installation et le lancement sont réservés à l’étape de qualification manuelle sur la console. Pour une nouvelle mesure réseau, démarrer Klog avant la sonde ; le serveur GoldHEN utilisé ici répond sur TCP/3232. Après le retour automatique à l’accueil, récupérer `/data/probe_result.txt` et comparer les journaux. Ne pas interpréter une adhésion au groupe comme preuve de réception SSDP/mDNS ni comme validation complète d’UPnP, AirTunes, SMB ou NFS.
 
-État matériel : ⚪ non testé.
+État matériel : 🟡 sonde exécutée ; lecture effective de fichiers USB et cause de l’occupation de UDP/5353 restent à vérifier.
