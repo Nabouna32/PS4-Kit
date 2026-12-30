@@ -21,6 +21,8 @@ TOML_LOCK = Path(__file__).with_name("tomlplusplus.lock.json")
 TOML_URL = json.loads(TOML_LOCK.read_text())["url"]
 EARCUT_LOCK = Path(__file__).with_name("earcut.lock.json")
 EARCUT_URL = json.loads(EARCUT_LOCK.read_text())["url"]
+FAST_FLOAT_LOCK = Path(__file__).with_name("fast-float.lock.json")
+FAST_FLOAT_URL = json.loads(FAST_FLOAT_LOCK.read_text())["url"]
 MAX_SOURCE_BYTES = 256 * 1024 * 1024
 
 
@@ -37,7 +39,7 @@ def archive_stream(archive):
         yield stream
 
 
-def header_metadata(files, lock, name, display, target, description, lock_path, cxx=None):
+def header_metadata(files, lock, name, display, target, description, lock_path, cxx=None, cmake_name=None):
     """Métadonnées communes des ports d'en-têtes ; pas de binaire par mode."""
     version = lock["version"]
     files = dict(files)
@@ -51,8 +53,9 @@ set_target_properties({target} PROPERTIES
 """
     if cxx:
         config += f"set_property(TARGET {target} PROPERTY INTERFACE_COMPILE_FEATURES {cxx})\n"
-    files[Path(f"{name}Config.cmake")] = config.encode()
-    files[Path(f"{name}ConfigVersion.cmake")] = f"""set(PACKAGE_VERSION "{version}")
+    cmake_name = cmake_name or name
+    files[Path(f"{cmake_name}Config.cmake")] = config.encode()
+    files[Path(f"{cmake_name}ConfigVersion.cmake")] = f"""set(PACKAGE_VERSION "{version}")
 if(PACKAGE_FIND_VERSION STREQUAL PACKAGE_VERSION)
   set(PACKAGE_VERSION_EXACT TRUE)
   set(PACKAGE_VERSION_COMPATIBLE TRUE)
@@ -100,27 +103,57 @@ def tomlplusplus(archive):
        "TOML parser and serializer headers", TOML_LOCK, cxx="cxx_std_17")
 
 
-def earcut(archive):
-    lock = json.loads(EARCUT_LOCK.read_text())
+def locked_tar_files(archive, lock, root, destinations):
+    """Lire uniquement les fichiers explicitement verrouillés par SHA et blob."""
+    if set(destinations) != set(lock["files"]):
+        raise ValueError("Inventaire de sources incomplet")
     with archive_stream(archive) as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != lock["sha256"]:
-            raise ValueError(f"Empreinte incorrecte, archive attendue {EARCUT_URL}")
+            raise ValueError(f"Empreinte incorrecte, archive attendue {lock['url']}")
         stream.seek(0)
         files = {}
         with tarfile.open(fileobj=stream, mode="r:gz") as source:
-            for name, dest in (("include/mapbox/earcut.hpp", Path("include/mapbox/earcut.hpp")),
-                               ("LICENSE", Path("licenses/earcut/LICENSE"))):
-                member = source.getmember("earcut.hpp-" + lock["commit"] + "/" + name)
+            names = [entry.name for entry in source.getmembers()]
+            for name, dest in destinations.items():
+                member_name = root + "/" + name
+                if names.count(member_name) != 1:
+                    raise ValueError("Membre source absent ou ambigu")
+                member = source.getmember(member_name)
                 record = lock["files"][name]
                 if not member.isfile() or not 0 < member.size <= 1024*1024:
-                    raise ValueError("Fichier Earcut non régulier ou hors budget")
+                    raise ValueError("Fichier source non régulier ou hors budget")
                 data = source.extractfile(member).read()
                 if (hashlib.sha256(data).hexdigest() != record["sha256"]
                         or hashlib.sha1(f"blob {len(data)}\0".encode()+data).hexdigest() != record["blob"]):
-                    raise ValueError("Blob Earcut différent")
+                    raise ValueError("Blob source différent")
                 files[dest] = data
+    return files
+
+
+def earcut(archive):
+    lock = json.loads(EARCUT_LOCK.read_text())
+    files = locked_tar_files(archive, lock, "earcut.hpp-" + lock["commit"], {
+        "include/mapbox/earcut.hpp": Path("include/mapbox/earcut.hpp"),
+        "LICENSE": Path("licenses/earcut/LICENSE"),
+    })
     return header_metadata(files, lock, "earcut", "Earcut", "earcut::earcut",
                            "Polygon triangulation headers", EARCUT_LOCK, cxx="cxx_std_17")
+
+
+def fast_float(archive):
+    lock = json.loads(FAST_FLOAT_LOCK.read_text())
+    destinations = {}
+    for name in lock["files"]:
+        if name.startswith("include/fast_float/") and Path(name).suffix == ".h":
+            destinations[name] = Path(name)
+        elif name in ("AUTHORS", "CONTRIBUTORS", "LICENSE-APACHE", "LICENSE-BOOST", "LICENSE-MIT"):
+            destinations[name] = Path("licenses/fast-float") / name
+        else:
+            raise ValueError("Source fast_float inattendue")
+    files = locked_tar_files(archive, lock, "fast_float-" + lock["commit"], destinations)
+    return header_metadata(files, lock, "fast-float", "fast_float", "FastFloat::fast_float",
+                           "Locale-independent numerical parsing headers", FAST_FLOAT_LOCK,
+                           cxx="cxx_std_11", cmake_name="FastFloat")
 
 
 def glm(archive):
@@ -180,15 +213,15 @@ def install(files, destination):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__, epilog=GLM_URL + "\n" + TOML_URL + "\n" + EARCUT_URL)
-    parser.add_argument("component", choices=["glm", "tomlplusplus", "earcut"])
+    parser = argparse.ArgumentParser(description=__doc__, epilog=GLM_URL + "\n" + TOML_URL + "\n" + EARCUT_URL + "\n" + FAST_FLOAT_URL)
+    parser.add_argument("component", choices=["glm", "tomlplusplus", "earcut", "fast-float"])
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--check-only", action="store_true",
                         help="Vérifier la source et la destination sans écrire")
     args = parser.parse_args()
     try:
-        factory = {"glm": glm, "tomlplusplus": tomlplusplus, "earcut": earcut}[args.component]
+        factory = {"glm": glm, "tomlplusplus": tomlplusplus, "earcut": earcut, "fast-float": fast_float}[args.component]
         files = factory(args.archive)
         destination = args.output.absolute()
         cached = check_destination(files, destination)
