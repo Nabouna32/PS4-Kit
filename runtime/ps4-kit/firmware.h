@@ -66,7 +66,9 @@ static inline int ps4_kit_firmware_info_with(Ps4KitFirmwareRead read, void *cont
     Ps4KitFirmwareInfo value;
     char raw[PS4_KIT_FIRMWARE_LABEL_SIZE];
     memset(&value, 0, sizeof(value));
-    memset(raw, 0, sizeof(raw));
+    // Output-only : le fournisseur doit écrire son propre terminateur.
+    // Ne pas faire passer une chaîne tronquée pour une chaîne complète.
+    memset(raw, 0x7f, sizeof(raw));
     result.native_rc = read(context, &value.version, raw);
     if (result.native_rc) {
         if (status) *status = result;

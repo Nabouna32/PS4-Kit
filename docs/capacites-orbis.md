@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.8 | Dernière mise à jour : 2026-12-30 07:34 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-30 09:06 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -119,7 +119,7 @@ int rc = ps4_kit_firmware_info(&info, &status);
 ```
 
 - Un retour natif non nul vaut `EIO` et garde le code original ; le code numérique nul vaut `EINVAL`. Aucun écrasement de la sortie en cas d'échec obligatoire.
-- Une étiquette absente, non terminée ou mal formée reste indisponible (`has_label=0`, `label_error=EINVAL`) même si le code numérique est valide. Aucun repli inventé, aucune journalisation.
+- Une étiquette absente, non terminée ou mal formée reste indisponible (`has_label=0`, `label_error=EINVAL`) même si le code numérique est valide. Aucun repli inventé, aucune journalisation. Le contrat de fournisseur générique #657 exige un terminateur réellement écrit : un tampon partiel n’est plus complété implicitement par des zéros. L’initialisation de la structure native reste inchangée. Ancien défaut reproduit ; huit longueurs (0 à 7 octets) testées en plus du témoin existant, ASan/UBSan C11/C++20. Liaisons Orbis D/R C/C++ avec en-tête candidat et SDK 1813019 : 789 712/790 696 et 763 920/763 968 octets. Pas de nouvel essai console.
 - Qualification #608 : tests hôte C11/C++20 sous ASan/UBSan, liens Orbis C/C++ Debug/Release avec l'export 1813019 et LLVM 23.1.8, import exact vérifié. Recette d'export et contrôles natifs intégrés ; **pas encore dans le SDK actif**, puis consommation par Kodi à effectuer. Noyau/températures restent distincts et non qualifiés.
 
 ## 🧠 Capacité mémoire du titre · #636
