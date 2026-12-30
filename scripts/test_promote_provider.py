@@ -9,6 +9,7 @@ import tempfile
 import unittest
 
 M = runpy.run_path(str(Path(__file__).with_name("promote-provider.py")))
+L = runpy.run_path(str(Path(__file__).with_name("promote-provider-layout.py")))
 
 
 class ProviderPromotionTests(unittest.TestCase):
@@ -29,6 +30,81 @@ class ProviderPromotionTests(unittest.TestCase):
         manifest = prefix / "share/test-artifacts.sha256"
         manifest.write_text(hashlib.sha256(data).hexdigest() + "  ./lib/libtest.a\n")
         return {manifest.relative_to(root).as_posix(): M["digest"](manifest)}
+
+    def test_squash_record_preserves_old_build_identity(self):
+        revision, head, accepted = "a"*40, "b"*40, "c"*40
+        record = {"state": "MERGED", "baseRefName": "main",
+                  "headRefOid": head, "mergeCommit": {"oid": accepted}}
+        edges = {(revision, head), (accepted, "HEAD")}
+        L["verify_squash_record"](record, revision, lambda a,b: (a,b) in edges)
+        for altered in (dict(record, state="OPEN"), dict(record, baseRefName="test"),
+                        dict(record, headRefOid="d"*40),
+                        dict(record, mergeCommit={"oid": "d"*40})):
+            with self.assertRaises(ValueError):
+                L["verify_squash_record"](altered, revision, lambda a,b: (a,b) in edges)
+
+    def test_exact_legacy_layout_preserves_source_and_timestamps(self):
+        revision = "a"*40
+        source = self.family / revision
+        specs = self.package(source, b"old")
+        specs.update(self.package(source, b"release", "release"))
+        lib = source / "debug/lib/libtest.a"
+        before = lib.stat().st_mtime_ns
+        expected = L["plan"](self.family, revision, specs)
+        self.assertFalse(self.active.exists())
+        self.assertFalse(self.candidate.exists())
+        result = L["promote"](expected)
+        self.assertTrue(result["source_preserved"])
+        self.assertEqual(M["verify"](source, specs), 4)
+        self.assertEqual(M["verify"](self.active, specs), 4)
+        self.assertEqual((self.active/"debug/lib/libtest.a").stat().st_mtime_ns, before)
+        self.assertFalse(self.candidate.exists())
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, revision, specs)
+
+    def test_legacy_layout_keeps_only_explicit_verified_notes_outside_package(self):
+        revision = "a"*40
+        source = self.family / revision
+        specs = self.package(source, b"old")
+        note = source / "debug-consumer.log"
+        note.write_text("test proof")
+        notes = {"debug-consumer.log": M["digest"](note)}
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, revision, specs)
+        expected = L["plan"](self.family, revision, specs, notes)
+        note.write_text("modified")
+        with self.assertRaises(ValueError):
+            L["promote"](expected)
+        note.write_text("test proof")
+        result = L["promote"](expected)
+        self.assertTrue(result["source_preserved"])
+        self.assertEqual(M["digest"](note), notes[note.name])
+        self.assertFalse((self.active/note.name).exists())
+        self.assertEqual(M["verify"](self.active, specs), 2)
+        with self.assertRaises(ValueError):
+            L["parse_notes"](["debug/../../bad.log="+"a"*64])
+
+    def test_legacy_layout_refuses_changed_unknown_and_redirected_inputs(self):
+        revision = "a"*40
+        source = self.family / revision
+        specs = self.package(source, b"old")
+        expected = L["plan"](self.family, revision, specs)
+        extra = source / "unknown"
+        extra.write_text("not attested")
+        with self.assertRaises(ValueError):
+            L["promote"](expected)
+        extra.unlink()
+        extra.symlink_to(source/"debug/lib/libtest.a")
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, revision, specs)
+        extra.unlink()
+        (source/"debug/lib/libtest.a").write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            L["promote"](expected)
+        self.assertFalse(self.active.exists())
+        self.assertFalse(self.candidate.exists())
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, "../invalid", specs)
 
     def test_plan_and_exchange_then_rollback(self):
         old = self.package(self.active, b"old")
