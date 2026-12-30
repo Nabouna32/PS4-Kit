@@ -32,18 +32,18 @@ enum { EINVAL = 22 };
     asm volatile("mov $" #nr ", %rax\nmov %rcx, %r10\nsyscall\nret");\
 }
 
-struct iovec
+struct libok_iovec
 {
     const void* ptr;
     size_t size;
 };
 
-SYSCALL(12, static int chdir(char* path))
-SYSCALL(22, static int unmount(const char* path, int flags))
-SYSCALL(136, static int mkdir(const char* path, int mode))
-SYSCALL(137, static int rmdir(const char* path))
-SYSCALL(326, static int getcwd(char* buf, size_t sz))
-SYSCALL(378, static int nmount(struct iovec* iov, unsigned int niov, int flags))
+SYSCALL(12, static int libok_chdir(char* path))
+SYSCALL(22, static int libok_unmount(const char* path, int flags))
+SYSCALL(136, static int libok_mkdir(const char* path, int mode))
+SYSCALL(137, static int libok_rmdir(const char* path))
+SYSCALL(326, static int libok_getcwd(char* buf, size_t sz))
+SYSCALL(378, static int libok_nmount(struct libok_iovec* iov, unsigned int niov, int flags))
 
 #define MAX_PATH 1024
 
@@ -60,7 +60,7 @@ static void do_mount_in_sandbox(void* op)
     char path[MAX_PATH+1];
     path[MAX_PATH] = 0;
     int error;
-    if((error = getcwd(path, MAX_PATH)))
+    if((error = libok_getcwd(path, MAX_PATH)))
         goto err_out;
     size_t l1 = 0;
     while(path[l1])
@@ -84,27 +84,27 @@ static void do_mount_in_sandbox(void* op)
         goto invalid;
     if(p->path) //mount operation
     {
-        if((error = mkdir(path, 0777)))
+        if((error = libok_mkdir(path, 0777)))
             goto err_out;
         size_t l3 = 0;
         while(p->path[l3])
             l3++;
-        struct iovec data[6] = {
+        struct libok_iovec data[6] = {
             {"fstype", 7}, {"nullfs", 7},
             {"fspath", 7}, {path, l1+l2+2},
             {"target", 7}, {p->path, l3+1},
         };
-        if((error = nmount(data, 6, 0)))
+        if((error = libok_nmount(data, 6, 0)))
         {
-            rmdir(path);
+            libok_rmdir(path);
             goto err_out;
         }
     }
     else //unmount operation
     {
-        if((error = unmount(path, 0)))
+        if((error = libok_unmount(path, 0)))
             goto err_out;
-        if((error = rmdir(path)))
+        if((error = libok_rmdir(path)))
             goto err_out;
     }
     return;
