@@ -1,56 +1,75 @@
-# 🔬 Sonde réseau et libok
+# 🔬 Sonde réseau, stockage et PRX Orbis
 
-> Version : 1.6 | Dernière mise à jour : 2026-12-30 02:48 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2026-12-30 03:20 (Europe/Paris)
 
 ## 📌 Résumé
 
-Cette application compare les appels UDP multicast avant et après `sys_init_net_caps()`.
-Elle journalise le contexte appliqué, le montage de `/mnt/usb0` sous `/usb0` et l’ouverture de `/app0`.
+Deux PKG exécutent les mêmes essais, avec et sans élévation persistante par sys_init_net_caps().
+La sonde compare UDP/1900 et UDP/5353, charge un PRX depuis /app0 puis une copie dans /data, et teste USB et /app0.
+Le montage USB utilise toujours sys_mount_in_sandbox() ; le cas de branchement à chaud demande une manipulation pendant le délai indiqué.
 
 > [!WARNING]
-> `sys_init_net_caps()` applique durablement au processus les identifiants et champs de capacité privilégiés contenus dans `libok`. Les primitives de la bibliothèque accèdent au noyau. Ne lancer le PKG que sur la console personnelle prévue pour cette qualification ; aucun résultat n’est déduit de la compilation seule.
+> La variante privilégiée conserve les identifiants et capacités appliqués par libok jusqu’à la fin du processus. Les deux PKG sont réservés à la console personnelle de qualification.
 
-## 🔧 Contenu et compilation
+## 🔧 Variantes
 
-Les sources de `libok` proviennent du projet privé `ps4-libjbc`. Elles sont incluses dans cet exemple pour tester un paquet autonome, sans dépendance de bibliothèque applicative séparée. Le script compile `kernelrw.c`, `sys_helper.c` et `utils.c` pour Orbis, crée `libok.a` avec `llvm-ar`, vérifie ses symboles, puis la lie statiquement dans l’exécutable. Le `defs.h` de cet exemple s’appuie sur les types et constantes des en-têtes Orbis du Kit pour éviter les collisions avec les en-têtes BSD ; les wrappers syscall internes de `utils.c` ont un préfixe `libok_` pour ne pas entrer en collision avec les fonctions libc. `make-pkg.sh` ajoute aussi les fichiers standard nécessaires au paquet OpenOrbis.
+| PKG | Contexte | Identifiant |
+| --- | --- | --- |
+| IV0000-KITN00618_00-LIBOKNORM0000001.pkg | Normal : ne rappelle pas sys_init_net_caps() | KITN00618 |
+| IV0000-KITP00618_00-LIBOKPRIV0000001.pkg | Privilégié : appelle sys_init_net_caps() et garde ce contexte | KITP00618 |
 
-Préparer un export PS4 Kit qualifié et OpenOrbis 0.5.4. Le script doit pouvoir trouver `create-fself`, `llvm-ar`, `clang` et `PkgTool`. Si l’exécutable autonome PkgTool ne démarre pas faute de libssl compatible, utiliser son assemblage .NET installé :
+Les deux binaires lient statiquement les sources libok pour lire le contexte et appeler le montage sandbox. Dans la variante normale, sys_mount_in_sandbox() effectue son élévation temporaire interne puis restaure le contexte ; cela ne constitue pas une élévation persistante du processus.
 
-```bash
-PKGTOOL='dotnet /chemin/vers/PkgTool.Core.dll' ./ps4-kit build debug -- bash samples/libok-net-probe/build.sh /tmp/libok-net-probe
-```
+## 🧪 Essais inclus
 
-Le script exige un dossier de sortie neuf. Le paquet se trouve sous `/tmp/libok-net-probe/out/`. Compilation, validation PkgTool, transfert FTP et exécution sur PS4 : PASS pour la sonde version 1.2 (PKG SHA-256 `9b8702b5de77bf8da8b668c57f3f9173508ed594e3effd97ce7808d091b19b55`).
+- UDP : socket, SO_REUSEADDR, bind, IP_ADD_MEMBERSHIP et fermeture pour SSDP 239.255.255.250:1900 et mDNS 224.0.0.251:5353.
+- mDNS : répétition avec SO_REUSEPORT pour tester le conflit de port observé. La sonde consigne chaque retour et errno ; elle ne présume pas que cette option résout le conflit.
+- Contexte : valeurs avant/après, UID/GID, capacités et conservation de node, cdir, rdir, jdir.
+- PRX : chargement du module original depuis /app0/sce_module/libKitProbeApp0.prx, résolution et appel de ps4kit_module_probe, puis déchargement. Une seconde copie, au nom de module distinct, est écrite dans /data et testée séparément.
+- USB : délai de 20 secondes avant sys_mount_in_sandbox("/mnt/usb0", "usb0"), puis énumération, lecture d’un octet et écritures des rapports.
+- /app0 : ouverture et fstat.
 
-## 🧪 Résultats sur la console
+La version précédente de la sonde PRX avait retourné 0x80020016 (EINVAL). Son artefact avait plusieurs segments RELRO et des plages de chargement superposées, incompatibles avec le convertisseur utilisé. La nouvelle source du module inclut le paramètre de module attendu et passe le contrôle de disposition avant conversion. Cela ne prouve pas encore que le noyau acceptera le chargement : seuls les essais réels pourront le dire.
 
-Deux lancements de la sonde ont produit le même résultat. Le second a été capturé par Klog GoldHEN via TCP/3232 et le rapport a été récupéré par FTP.
+Les journaux détaillés sont écrits sur stderr, dans /data/probe_result.txt et dans les fichiers de rapport propres à chaque variante. Si le montage et l’écriture USB réussissent, des copies sont aussi enregistrées sous /usb0.
+
+## 🔨 Construction et vérifications locales
+
+Le script construit les deux variantes, compile le PRX avec le CRT OpenOrbis épinglé, valide la disposition ELF puis OELF, et produit deux PKG. Il exige un dossier de sortie neuf :
+
+    ./ps4-kit build debug -- bash samples/libok-net-probe/build.sh /tmp/libok-net-probe
+
+Vérifications effectuées pour cette révision :
+
+- Compilation debug des variantes normale et privilégiée : PASS.
+- Contrôle de disposition du module ELF et des deux OELF : PASS, segments non superposés et un RELRO.
+- pkg_validate sur les deux PKG : PASS.
+- Extraction PFS : PASS ; les deux packages contiennent eboot.bin, les deux modules PRX et leurs métadonnées.
+- Test matériel de ces nouveaux PKG : en attente.
+
+Le PKG OpenOrbis fourni directement échouait ici faute de bibliothèque SSL utilisable. La construction a été faite avec le PkgTool fixe du projet; aucune modification de l’environnement système n’a été nécessaire.
+
+## 📊 Résultats matériels précédents
 
 | Contrôle | Résultat observé |
 | --- | --- |
-| Contexte | `sys_init_net_caps rc=0`; UID/GID à 0, capacités privilégiées appliquées, chemins `node/cdir/rdir/jdir` inchangés |
-| SSDP `239.255.255.250:1900` | socket, bind et `IP_ADD_MEMBERSHIP` réussissent avant et après |
-| mDNS `224.0.0.251:5353` | bind avant : `errno=13 (EACCES)` ; après : `errno=48 (EADDRINUSE)` ; pas d’adhésion au groupe |
-| Montage USB | `sys_mount_in_sandbox rc=0` |
-| Rapport sur USB v2 avant redémarrage | écriture de `/usb0/probe_result.txt` échoue avec `errno=13 (EACCES)` |
-| USB v2 après redémarrage | 10 entrées énumérées ; lecture d’un octet d’un fichier média réussie ; écriture du rapport réussie |
-| `/app0` | ouverture et `fstat` réussis |
+| sys_init_net_caps() | Retour 0 ; UID/GID à 0, capacités privilégiées présentes et chemins inchangés |
+| SSDP 239.255.255.250:1900 | Socket, bind et adhésion multicast réussissent avant et après |
+| mDNS 224.0.0.251:5353 | Bind avant : EACCES (13) ; après : EADDRINUSE (48) ; adhésion non atteinte |
+| USB après redémarrage | Montage réussi, 10 entrées au premier passage, lecture d’un octet et écriture du rapport réussies |
+| USB avant redémarrage | Racine vide ; écriture du rapport refusée avec EACCES (13) |
+| /app0 | Ouverture et fstat réussis |
 
-Avant le redémarrage, la v2 a échoué à écrire alors que le chemin `/mnt/usb0` était vide. Après redémarrage, GoldHEN a vu les fichiers ; la v2 a pu en lire un et écrire son rapport. Klog confirme que les deux lancements v2 sont revenus normalement à l’accueil. L’occupation de UDP/5353 reste distincte et son propriétaire n’est pas identifié.\n\nLa v2 relit le contexte après le montage, rappelle explicitement `sys_init_net_caps()` juste avant les accès disque, puis énumère `/usb0` et lit un octet du premier fichier régulier. Après redémarrage de la PS4, elle a énuméré 10 entrées, ouvert un fichier média et lu un octet ; l’écriture de `/usb0/probe_result.txt` a réussi. Le second lancement a compté 11 entrées, le rapport du premier passage étant alors sur la clé. Son PKG est version système `01.01`, taille 6 619 136 octets, SHA-256 `351927c5bf4a38794dc9f12a848f28d9c7193bf1467b95cc20ebbf43ca1f42d2`.
-
-## 🧪 Mesures consignées
-
-Pour chacun des deux groupes, avant et après l’appel, la sonde journalise le code retour et l’`errno` exact de `socket(AF_INET, SOCK_DGRAM)`, `SO_REUSEADDR`, `bind(INADDR_ANY:port)`, `IP_ADD_MEMBERSHIP` et `close` :
-
-- UPnP SSDP : `239.255.255.250:1900`
-- mDNS : `224.0.0.251:5353`
-
-Elle relève le contexte juste avant puis après `sys_init_net_caps()`, compare les identifiants et valeurs privilégiées, puis compare `node`, `cdir`, `rdir` et `jdir` aux valeurs d’avant l’appel. Elle tente ensuite le montage USB et contrôle l’ouverture et le `fstat` de `/app0`. Chaque tentative d’écriture de rapport expose son erreur propre, indépendamment du succès du montage.
-
-Chaque appel réseau est indépendant : un refus d’une étape est inscrit avec son code et son `errno`; les autres contrôles continuent. L’application retourne toujours `0` après la série pour quitter proprement. Le contenu du rapport, pas le code de sortie, détermine les résultats de chaque mesure.
+Ces résultats valident l’accès à une clé déjà détectée après le redémarrage. Ils ne valident pas encore l’insertion physique pendant que Kodi ou la sonde tourne. L’essai SO_REUSEPORT et les chargements PRX de cette révision restent à exécuter sur console.
 
 ## 🎮 Procédure sur PS4
 
-Le PKG validé doit d’abord être transféré dans `/data/pkg`. L’installation et le lancement sont réservés à l’étape de qualification manuelle sur la console. Pour une nouvelle mesure réseau, démarrer Klog avant la sonde ; le serveur GoldHEN utilisé ici répond sur TCP/3232. Après le retour automatique à l’accueil, récupérer `/data/probe_result.txt` et comparer les journaux. Ne pas interpréter une adhésion au groupe comme preuve de réception SSDP/mDNS ni comme validation complète d’UPnP, AirTunes, SMB ou NFS.
+Installer les deux PKG. Pour chacun, lancer Klog avant l’application. Pour vérifier le branchement à chaud, retirer la clé avant le lancement, démarrer la sonde, puis la rebrancher pendant les 20 secondes annoncées dans Klog. L’application retourne ensuite à l’accueil.
 
-État matériel : 🟢 montage, énumération, lecture d’un octet et écriture USB confirmés après redémarrage ; cause de l’occupation de UDP/5353 reste à vérifier.
+Récupérer /data/probe_result_normal.txt et /data/probe_result_privileged.txt via FTP et comparer :
+- les codes de chargement PRX depuis /app0 et /data;
+- le résultat du bind mDNS avec et sans SO_REUSEPORT;
+- le montage, l’énumération, la lecture et les écritures USB;
+- la présence ou l’absence d’élévation persistante dans chaque contexte.
+
+La sonde ne conclut pas sur le téléchargement et l’installation d’un dépôt Kodi : elle qualifie d’abord le chargeur Orbis sur un module original minimal.
