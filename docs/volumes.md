@@ -1,6 +1,6 @@
 # 💾 Volumes visibles et capacité disponible
 
-> Version : 1.3 | Dernière mise à jour : 2026-12-30 07:48 (Europe/Paris)
+> Version : 1.4 | Dernière mise à jour : 2026-12-30 07:51 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -15,6 +15,12 @@ Après `find_package(PS4Kit CONFIG REQUIRED)`, lier `PS4Kit::Volumes` ou placer 
 Le relevé initialise les structures avant `fstat` et `fstatvfs`, en distinguant une sortie absente d’un volume réellement plein. Un retour de succès sans identité, type de fichier ou capacité complète reste une erreur. `UINT64_MAX` est réservé pour une identité et une disponibilité non renseignées dans le contrat de callbacks ; `device == 0` et `available_bytes == 0` peuvent rester légitimes. Un résultat incohérent de callback ne devient jamais une absence ni une présence confirmée. L'erreur explicite ne dépend pas d'un ancien `errno`, et l'échec de fermeture ne remplace pas l'échec initial.
 
 Contrôle hôte ASan/UBSan C11 et C++20 : doubles système et callbacks incomplets, anciens tests volumes conservés, cas de volume plein et identité zéro ; test négatif sur l'ancien en-tête échoue. Liens ciblés du candidat Debug C 787 928/C++ 788 280 octets, Release C 763 296/C++ 763 360 octets avec SDK 1813019/LLVM 23.1.8 et nouveau header. L’export actif n’est pas modifié ; consommation à la prochaine promotion qualifiée. Pas de preuve d’accès USB ni test matériel supplémentaire.
+
+### Fournisseur natif `statvfs` (#643)
+
+Le wrapper runtime qui consomme le `statfs` existant valide également ses propres sorties natives avant conversion POSIX. Une valeur omise, un compteur libre supérieur au total, une conversion non représentable ou un échec natif (même sans `errno`) ne donnent plus un succès. Les compteurs signés négatifs restent convertis en zéro pour le type POSIX non signé ; un système de fichiers de taille réellement nulle peut être valide à cette couche, mais le relevé générique de volume exige une capacité non nulle. Aucune découverte de nouveau chemin. Le champ historique `f_namemax=255` reste inchangé et n’est pas une mesure de la console. L’assertion de taille/décalage ne valide que le layout candidat déjà utilisé, pas le contrat firmware.
+
+La structure appelante reste intacte en cas d'erreur, notamment à la fermeture du descripteur temporaire. [Témoin statvfs](../toolchain/test-statvfs.cpp) étendu : succès partiel, valeur disponible omise, trois incohérences, erreur sans errno, plein/vide et arguments invalides ; ASan/UBSan hôte PASS, ancien runtime échoue au test négatif. Objets runtime Orbis D/R 8456/2792 octets, témoins liés 790 304/763 448 octets avec SDK 1813019 et objet candidat. ⚪ Aucune exécution matérielle ni modification de l’export actif.
 
 ## 🔎 Détection indépendante de la capacité
 
