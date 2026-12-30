@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.27 | Dernière mise à jour : 2026-12-30 20:31 (Europe/Paris)
+> Version : 1.28 | Dernière mise à jour : 2026-12-30 20:42 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -15,7 +15,7 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Métadonnées | [Exiv2](#-exiv2-statique-0289) · [TagLib](#-taglib-statique-232) |
 | Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
 | Données SQL/XML/JSON/YAML/TOML et configuration | [toml++](#-toml-353--configuration-toml-header-only) · [LibYAML](#-libyaml-027-statique--analyse-et-émission-yaml) · [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
-| SIMD et traitement d'images | [Highway](#-highway-140-statique--simd-jaguar) |
+| SIMD et traitement d'images | [Highway](#-highway-140-statique--simd-jaguar) · [libyuv](#-libyuv-2000--conversion-et-mise-à-léchelle) |
 | Hachage non cryptographique | [xxHash](#-xxhash-084-statique--hachage-rapide) |
 | C++ et texte | [fmt statique](#-fmt-statique-1221) · [spdlog](#-spdlog-statique-1170--fermeture-fmt-compilée) · [PCRE2](#-pcre2-statique-1050--unicode-sans-jit) · [fstrcmp](#-fstrcmp-statique-07d001) · [FlatBuffers](#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) · [CrossGUID](#-crossguid-statique-023--uuid-v4) · [UtfCpp](#-utfcpp-421-header-only) |
 | Audio : compatibilité SRC | [Libsamplerate](#-libsamplerate-022-statique--conversion-de-fréquence) |
@@ -122,6 +122,47 @@ preuve exhaustive de l'ISA ni un essai console.
 JPEG XL ; la compatibilité libjxl 0.13.0 et son intégration FFmpeg/Kodi
 restent à qualifier indépendamment. Aucun SDK de base modifié,
 aucune exécution PS4 revendiquée.
+
+## 🎨 libyuv 2000 · conversion et mise à l'échelle
+
+Fournisseur facultatif de conversion de plans YUV et RGB, rotation et mise à
+l'échelle. [Source officielle](https://chromium.googlesource.com/libyuv/libyuv/+/3cd1e08fbb06dba5658f0d69a56eddbaddcbf627),
+[verrou](../toolchain/libyuv.lock.json) au commit `3cd1e08` (version amont 2000).
+Licence BSD-3-Clause et notice PATENTS conservées. Pas de décodage vidéo
+ni d'accélération matérielle : calcul logiciel, utile à la manipulation
+des pixels NV12/P010, caméra, rendu ou capture d'applications génériques.
+Kodi conserve son moteur FFmpeg/swscale ; aucune deuxième chaîne intégrée.
+
+| Contrat | Valeur |
+|---|---|
+| Bibliothèque | `lib/libyuv.a`, en-têtes `include/libyuv.h` |
+| pkg-config | `libyuv = 2000`, `-lyuv` |
+| CMake | `find_package(libyuv 2000 EXACT CONFIG REQUIRED)`, `libyuv::yuv` |
+| Profil | Statique, conversion/rotation/scale, JPEG non activé |
+
+```bash
+./ps4-kit port libyuv --sdk "$SDK" --archive "$LIBYUV_ARCHIVE" --output "$CANDIDATE"
+```
+
+Le patch [static-only](../toolchain/libyuv-2000-static-only.patch) rend
+optionnels shared/CLI : sur Orbis, le suffixe statique et partagé génère
+sinon deux règles Ninja pour le même fichier. CMake amont garde son défaut ;
+aucune modification des algorithmes. Le CPU de base est Jaguar, les variantes
+x86 amont choisissent leurs chemins par CPUID/XCR0. Ne pas forcer de drapeau
+CPU non détecté. JPEG reste hors du profil (pas de fermeture implicite).
+
+🟢 Qualification du 2026-12-30 20:42 (Paris), LLVM 23.1.8 et SDK 368109bd :
+3 exécutions hôte (C11/C++17/C++20), six liens cibles puis inspection OELF
+D/R avec CREATE_FSELF explicite. Mire synthétique 37×9, aller-retour I420/NV12
+et P010→NV12 exacts, alpha ARGB, écart scalaire/SSE ≤1, réduction point exacte,
+box à 1 LSB maximum (réciproque fixe), rotation exacte et largeur nulle
+refusée. Vérification des symboles SSE, masque Jaguar observé 0x0f09 sur l'hôte (contrôle séparé) et absence de dépendance JPEG.
+Manifests : Debug `03582ddb9dcf7a0b21b299ca8c7e8ae030aaa7021c99d5f057d5567f03541fd7`,
+Release `b4e780d343c38fa53ffdc4136fb51821cbbfbfa5c403ddfe4397500fe48a44d0`.
+Les exports du Kit ne changent pas ; la [grille PS4](a-tester.md) distingue
+le fonctionnement matériel encore inconnu. Fournir CREATE_FSELF si
+l'inspection OELF doit être reproduite par le CLI, sinon seul le lien
+est attesté. Aucun PKG ni console.
 
 ## 🖼️ libjxl 0.13.0 statique · JPEG XL
 

@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.45 | Dernière mise à jour : 2026-12-30 20:11 (Europe/Paris)
+> Version : 1.46 | Dernière mise à jour : 2026-12-30 20:42 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -171,7 +171,7 @@ avec les recettes et verrous existants :
 ```
 
 Utiliser le nom du composant (`json-c`, `libconfig`, `libsamplerate`,
-`libyaml`, `xxhash`, `highway`) et son archive attestée (voir [les fiches des fournisseurs](fournisseurs.md)).
+`libyaml`, `xxhash`, `highway`, `libyuv`) et son archive attestée (voir [les fiches des fournisseurs](fournisseurs.md)).
 Le garde disque existant réserve le budget de travail : aucun dossier du SDK
 actif n'est modifié. La sortie doit être nouvelle, hors SDK, et son parent
 doit déjà exister. Les tests hôte C/C++ et les liaisons Orbis Debug/Release

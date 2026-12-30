@@ -1,0 +1,11 @@
+{
+  "version": "2000",
+  "commit": "3cd1e08fbb06dba5658f0d69a56eddbaddcbf627",
+  "url": "https://chromium.googlesource.com/libyuv/libyuv/+archive/3cd1e08fbb06dba5658f0d69a56eddbaddcbf627.tar.gz",
+  "sha256": "c574a47d5e2d1378933f95a5292c9299be1914ca8dd04fbed2af9a56b94e8e88",
+  "license": "BSD-3-Clause",
+  "license_sha256": "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f",
+  "patents_sha256": "4da84211f947c6f9f7dd8fbce513e1522e01833407ae732b8c9a2bbb75fed495",
+  "profile": "static, JPEG excluded; upstream runtime CPU detection",
+  "patch_sha256": "7820e59ae7a45fa751847f4a249dc40464bb531a61668550c728397a855de67e"
+}
