@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.36 | Dernière mise à jour : 2026-12-30 17:12 (Europe/Paris)
+> Version : 1.37 | Dernière mise à jour : 2026-12-30 17:34 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -37,6 +37,23 @@ ne constituent pas une preuve de compatibilité inter-SDK ou d'exécution cible.
 Aucun choix de version ou de profil implicite. Relevé réel : 70 fichiers
 CMake et 97 métadonnées pkg-config attestés, 31 familles/66 paquets,
 SDK 368109b inchangé et aucune erreur.
+
+### 📏 Taille des composants actifs
+
+`info` expose également la **taille logique des fichiers attestés**, en
+octets (`logical_bytes`) et en Mio dans le rapport humain. Le SDK inclut
+son manifeste, chaque famille inclut ses manifestes individuels et
+éventuels manifestes extérieurs ; les paquets exposent leur propre taille.
+`--all-providers --json` fournit `active_logical_bytes` uniquement si
+toutes les familles actives ont été vérifiées (`null` sinon, statut non nul).
+Les tailles par chemin sont additionnées, sans déduire une occupation
+physique lorsque des fichiers sont partagés ou compressés. Les builds,
+archives source, caches, candidats, versions historiques, VHDX et espace
+Windows ne sont pas inclus ; aucun scan supplémentaire de ces dossiers.
+
+Relevé 30/12/2026, 17:34, SDK 368109b : 118 922 177 octets SDK,
+867 555 303 octets pour 31 familles/66 paquets actifs, total logique
+986 477 480 octets. Aucun fournisseur refusé, aucun fichier supprimé.
 
 ## 🚀 Créer une application indépendante
 
