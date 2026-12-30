@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.54 | Dernière mise à jour : 2026-12-31 00:47 (Europe/Paris)
+> Version : 1.55 | Dernière mise à jour : 2026-12-31 00:50 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -22,9 +22,9 @@ consommateurs. Aucun second SDK ou code NDA ne sera importé.
 ./ps4-kit source sdl2-orbis --directory "$SDL_SOURCE"
 ```
 
-[Verrou de sélection](../toolchain/sdl2-orbis-source.lock.json) : 324 fichiers
-textuels (6 659 542 octets), chacun vérifié par son blob Git et sa taille,
-inventaire SHA-256 `645681585944c089385f8171babd6b660eee79e4ccc75dbe321250b297dd00b5`.
+[Verrou de sélection](../toolchain/sdl2-orbis-source.lock.json) : 327 fichiers
+textuels (6 675 283 octets), chacun vérifié par son blob Git et sa taille,
+inventaire SHA-256 `8bc4ef8d936c87fddeb2ceb8040857e05598d53d0d7a1c4af8eb42bb7a6b5700`.
 Acquisition réelle du 31/12/2026, puis vérification locale sans réseau ; le
 dossier est une sélection reproductible de sources, pas un checkout ni une
 archive officielle complète. Ne pas récupérer tests/démos et médias de la
@@ -32,6 +32,17 @@ distribution SDL ; utiliser des témoins synthétiques propres. Le profil de
 construction, les éventuels fichiers source additionnels et la compatibilité
 de SDL2_image, mixer et ttf feront l'objet des preuves suivantes. Ne pas
 remplacer le fournisseur SDL actif avant qualification.
+
+Première configuration réelle Orbis Debug, SDK actif LLVM 23.1.8 et
+Mesa du Kit, trois pilotes natifs ON. Trois en-têtes sources référencés
+sans condition par SDL (DBus déclaratif et joystick) manquaient dans le
+premier inventaire ; ils ont été ajoutés sans re-télécharger les 324
+sources précédentes (inodes et dates inchangés). Le second build Ninja
+réutilise les objets précédents et atteint le pilote audio, où
+`orbis_log.h` du SDK tiers manque : adapter les diagnostics au Kit,
+sans introduire de second SDK. Le pilote audio tiers évite aussi la
+fermeture du port ; son cycle doit être revu, pas présumé compatible.
+Aucun résultat de liaison SDL2 moderne ni validation console à ce stade.
 
 ## 🧭 Trouver un fournisseur
 

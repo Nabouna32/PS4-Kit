@@ -43,6 +43,23 @@ class Sdl2SourceTests(unittest.TestCase):
         self.assertEqual(len(self.calls), len(self.data))
         self.assertEqual(set(self.root.iterdir()), {self.destination})
 
+    def test_extend_exact_subset_without_replacing_files(self):
+        API["acquire"](self.destination, self.lock, download=True, downloader=self.fixture)
+        existing = self.destination/"src/example.c"
+        old = existing.stat()
+        additional = "src/core/example.h"
+        self.data[additional] = b"declaration"
+        extended = dict(self.lock, files=dict(self.lock["files"], **{additional: record(self.data[additional])}))
+        self.calls.clear()
+        with self.assertRaisesRegex(ValueError, "incomplètes"):
+            API["acquire"](self.destination, extended)
+        API["acquire"](self.destination, extended, download=True, downloader=self.fixture)
+        self.assertEqual(self.calls, [additional])
+        self.assertEqual(existing.stat().st_ino, old.st_ino)
+        self.assertEqual(existing.stat().st_mtime_ns, old.st_mtime_ns)
+        self.assertEqual((self.destination/additional).read_bytes(), self.data[additional])
+        self.assertEqual(set(self.root.iterdir()), {self.destination})
+
     def test_excludes_media_and_other_paths(self):
         for name in ("test/sample.wav", "src/sample.wav", "Xcode-iOS/drums/a.wav",
                      "include/SDL_test.h", "src/test/example.c", "../outside.c", "/src/example.c"):
