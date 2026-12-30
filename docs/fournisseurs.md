@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.24 | Dernière mise à jour : 2026-12-30 20:07 (Europe/Paris)
+> Version : 1.25 | Dernière mise à jour : 2026-12-30 20:11 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -324,8 +324,8 @@ retrait historique doit suivre une décision attestée séparée.
 
 Pour les anciennes recettes exclusivement header-only dont le manifeste
 se trouve directement à la racine du dossier SHA, utiliser explicitement
-`--legacy-common-root`avec un seul manifeste
-`common/share/<nom>-artifacts.sha256`et sans notes hors paquet.
+`--legacy-common-root` avec un seul manifeste
+`common/share/<nom>-artifacts.sha256` et sans notes hors paquet.
 Le plan vérifie l'inventaire exact de la racine et le marqueur
 `header-only`, puis la transaction place ces mêmes octets sous
 `active/common`, sans recalculer le manifeste. Les seuls noms de
@@ -334,10 +334,20 @@ connues de nlohmann-json et UtfCpp ; binaires, exécutables, redirections
 et inventaires divergents restent refusés. Les consommateurs historiques
 doivent être migrés et qualifiés avant retrait de leur source.
 
-Plan en lecture seule #726 (30/12/2026) : nlohmann-json 3.12.0,
+Promotion #726, le 30/12/2026 : nlohmann-json 3.12.0,
 54 fichiers / 966 663 octets, PR historique #453 ; UtfCpp 4.2.1,
 15 fichiers / 67 997 octets, #435. Vingt tests de promotion et douze
-tests d'inventaire locaux passent ; cette étape n'a déplacé aucun paquet.
+tests d'inventaire locaux passent. Les 69 fichiers (1 034 660 octets)
+ont été copiés octet pour octet depuis les racines historiques vers
+`active/common`, sous garde du volume depuis main f122cfe.
+Les deux manifestes viennent exactement des verrous wchar/AVC.
+Les témoins versionnés Hôte/Debug/Release (C++17, C++20 et CMake)
+consomment réellement les chemins communs actifs, 18 cas réussis.
+JSON : objets, tableaux, Unicode, CBOR/MessagePack et erreurs API ;
+UtfCpp : conversions UTF-8/16/32, non-BMP et itérateurs. OELF D/R
+inspectés, aucun PKG ni exécution PS4.
+Les anciennes racines restent protégées tant que les consommateurs
+Kodi qui construisent encore leur ancien chemin ne sont pas migrés.
 
 Promotion réelle #711 : microhttpd 1.0.11, fabrication 206ebe3,
 Debug/Release, 16 fichiers, 3 131 868 octets (PR #340) ; pugixml 1.16,
@@ -399,18 +409,19 @@ versions, le SDK et les candidats PKG restent intacts.
 Les verrous de compatibilité wchar et AVC sont immuables : ils identifient
 la fabrication et les manifestes exacts. Le résolveur
 [historical_provider_layout.py](../toolchain/historical_provider_layout.py)
-autorise seulement les six couples famille/révision explicitement promus
-octet pour octet (#710/#712, #719). Un dossier historique présent doit
+autorise seulement les huit couples famille/révision explicitement promus
+octet pour octet (#710/#712, #719, #726). Un dossier historique présent doit
 être valide ; une absence permet uniquement la relocalisation explicitement
-attestée vers le même profil actif, avec diagnostic et empreinte exacte.
+attestée vers le même profil actif, ou common pour les deux racines
+header-only, avec diagnostic et empreinte exacte.
 Une redirection, un manifeste différent ou une version non attestée est
 refusé. La vérification contrôle aussi les fichiers du manifeste.
 
 Les outils de contrôle wchar/AVC et leurs matrices de reliaison
-emploient le même résolveur. Sur le poste de référence, 12 manifestes
+emploient le même résolveur. Sur le poste de référence, 14 manifestes
 actifs ont été vérifiés avec les empreintes historiques, dont six
 (HTTP/XML/TLS) retrouvés après retrait de leurs copies versionnées. Les
-11 tests couvrent notamment l'absence, le manifeste ou membre divergent,
+12 tests couvrent notamment l'absence, le manifeste ou membre divergent,
 la redirection et le profil non autorisé. Les anciennes versions remplacées
 par des binaires différents ne sont pas déclarées présentes : refaire
 leur qualification demanderait de reconstruire les artefacts exacts

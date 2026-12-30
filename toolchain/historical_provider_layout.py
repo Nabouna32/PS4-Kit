@@ -19,6 +19,13 @@ RELOCATIONS = {
 }
 
 
+# Racines header-only promues à l'identique vers active/common (#726).
+COMMON_ROOT_RELOCATIONS = {
+    "ps4-kit-nlohmann-json": ("a691d9b19bba195b518436a7124d3c76253d1594", "nlohmann-json"),
+    "ps4-kit-utfcpp": ("d8ba989b7c742c96593c8f1ec7aaaccfecb1b23c", "utfcpp"),
+}
+
+
 def require(condition, reason):
     if not condition:
         raise ValueError(reason)
@@ -41,12 +48,19 @@ def historical_path(root, relative):
 
 def relocated_path(root, relative):
     _, path = historical_path(root, relative)
-    mapping = RELOCATIONS.get(path.parts[0])
-    require(mapping is not None and path.parts[1] == mapping[0]
-            and len(path.parts) == 5 and path.parts[2] in ("debug", "release")
-            and path.parts[3:] == ("share", mapping[1] + "-artifacts.sha256"),
-            "Relocalisation historique non attestée : " + relative)
-    file = root / path.parts[0] / "active" / Path(*path.parts[2:])
+    common = COMMON_ROOT_RELOCATIONS.get(path.parts[0])
+    if common is not None:
+        require(path.parts[1] == common[0]
+                and path.parts[2:] == ("share", common[1] + "-artifacts.sha256"),
+                "Relocalisation historique common non attestée : " + relative)
+        file = root / path.parts[0] / "active/common" / Path(*path.parts[2:])
+    else:
+        mapping = RELOCATIONS.get(path.parts[0])
+        require(mapping is not None and path.parts[1] == mapping[0]
+                and len(path.parts) == 5 and path.parts[2] in ("debug", "release")
+                and path.parts[3:] == ("share", mapping[1] + "-artifacts.sha256"),
+                "Relocalisation historique non attestée : " + relative)
+        file = root / path.parts[0] / "active" / Path(*path.parts[2:])
     require(file.resolve() == file, "Manifeste actif redirigé : " + relative)
     return file
 
