@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.47 | Dernière mise à jour : 2026-12-30 23:42 (Europe/Paris)
+> Version : 1.48 | Dernière mise à jour : 2026-12-30 23:51 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -15,7 +15,7 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Métadonnées | [Exiv2](#-exiv2-statique-0289) · [TagLib](#-taglib-statique-232) |
 | Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
 | Données SQL/XML/JSON/YAML/TOML/CBOR et configuration | [libcbor](#-libcbor-0152--sérialisation-binaire-cbor) · [toml++](#-toml-353--configuration-toml-header-only) · [LibYAML](#-libyaml-027-statique--analyse-et-émission-yaml) · [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
-| SIMD et traitement d'images | [Highway](#-highway-140-statique--simd-jaguar) · [libyuv](#-libyuv-2000--conversion-et-mise-à-léchelle) |
+| SIMD et traitement d'images | [Earcut](#-earcut-325--triangulation-de-polygones) · [Highway](#-highway-140-statique--simd-jaguar) · [libyuv](#-libyuv-2000--conversion-et-mise-à-léchelle) |
 | Codes matriciels | [qrcodegen](#-qrcodegen-180--génération-de-qr-codes) |
 | Hachage non cryptographique | [xxHash](#-xxhash-084-statique--hachage-rapide) |
 | C++ et texte | [fmt statique](#-fmt-statique-1221) · [spdlog](#-spdlog-statique-1170--fermeture-fmt-compilée) · [PCRE2](#-pcre2-statique-1050--unicode-sans-jit) · [fstrcmp](#-fstrcmp-statique-07d001) · [FlatBuffers](#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) · [CrossGUID](#-crossguid-statique-023--uuid-v4) · [UtfCpp](#-utfcpp-421-header-only) · [utf8proc](#-utf8proc-2120--unicode-18) |
@@ -23,6 +23,41 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
 Autres fournisseurs et contrats : [réseau](network-contract.md), [libnfs 5.0.2](network-contract.md#-libnfs-502--compatibilité-kodi-piers-660), [audio et GLM](integration.md), [vidéo et disques](video-codecs.md), [zlib du SDK](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk). Les versions et profils historiques restent dans chaque fiche, sans retag ni promotion automatique.
+
+## 📐 Earcut 3.2.5 · Triangulation de polygones
+
+Transforme les contours 2D et leurs trous en indices de triangles pour
+des maillages GLES/GLM (cartes, interfaces vectorielles, overlays).
+Bibliothèque C++17 header-only, aucune dépendance ni archive binaire,
+un seul paquet `common` pour tous les profils. Pas de modification Kodi.
+
+| Interface | Contrat |
+|---|---|
+| Header | `include/mapbox/earcut.hpp` |
+| pkg-config | `earcut = 3.2.5`, aucun flag de liaison |
+| CMake | `find_package(earcut 3.2.5 EXACT CONFIG REQUIRED)`, `earcut::earcut` |
+| Source | [v3.2.5 officiel](https://github.com/mapbox/earcut.hpp/releases/tag/v3.2.5), 17/12/2026, ISC |
+
+[Verrou](../toolchain/earcut.lock.json) : commit
+`90269656e5fddf8facd511d8bd6e77cbf2e492e7` non signé, identifiants
+des blobs Git officiels et SHA-256 de l'archive contrôlés. Le seul
+en-tête et la notice ISC originale sont installés ; aucun test ou
+fichier de géométrie tiers embarqué.
+
+```bash
+./ps4-kit source earcut --archive "$ARCHIVE" --download
+./ps4-kit port earcut --archive "$ARCHIVE" --output "$CANDIDATE/common"
+```
+
+🟡 **Qualification logicielle (#780).** Deux exécutions hôte ASan/UBSan
+en C++17/20 : polygone concave (4 triangles, aire 7), carré avec trou
+(8 triangles, aire 12), indices distincts valides, entrée vide.
+Quatre liaisons Orbis C++17/20 Debug/Release et tables dynamiques
+contrôlées, métadonnées relocalisables et inventaire common de 8 fichiers
+(manifeste `5f3e6a0e154c349c576ae0bd46a9c0dc5e9a59ad2dd544e67479aaf52b8ec9de`).
+Ne pas déduire une garantie pour tous les contours auto-intersectés,
+données non fiables ou grandes géométries ; à l'application de borner
+et valider les entrées. Aucun test matériel. Promotion après CI.
 
 ## 🖼️ QOI 1.0 · Images RGB/RGBA sans perte
 
