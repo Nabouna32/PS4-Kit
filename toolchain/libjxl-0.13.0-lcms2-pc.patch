@@ -1,0 +1,20 @@
+--- a/cmake/FindLCMS2.cmake
++++ b/cmake/FindLCMS2.cmake
+@@ -5,7 +5,7 @@
+ 
+ find_package(PkgConfig QUIET)
+ if (PkgConfig_FOUND)
+-  pkg_check_modules(PC_LCMS2 QUIET libLCMS2)
++  pkg_check_modules(PC_LCMS2 QUIET lcms2)
+   set(LCMS2_VERSION ${PC_LCMS2_VERSION})
+ endif ()
+ 
+@@ -24,7 +24,7 @@
+   HINTS ${PC_LCMS2_LIBDIR} ${PC_LCMS2_LIBRARY_DIRS}
+ )
+ 
+-if (LCMS2_INCLUDE_DIR AND NOT LCMS_VERSION)
++if (LCMS2_INCLUDE_DIR AND NOT LCMS2_VERSION)
+     file(READ ${LCMS2_INCLUDE_DIR}/lcms2.h LCMS2_VERSION_CONTENT)
+     string(REGEX MATCH "#define[ \t]+LCMS_VERSION[ \t]+([0-9]+)[ \t]*\n" LCMS2_VERSION_MATCH ${LCMS2_VERSION_CONTENT})
+     if (LCMS2_VERSION_MATCH)
