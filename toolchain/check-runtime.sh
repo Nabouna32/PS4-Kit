@@ -51,6 +51,12 @@ echo "PASS audio"
 mkdir "$tmp/clé"
 timeout 10 "$tmp/volumes" "$tmp/clé"
 echo "PASS volumes"
+"${HOST_CC:-clang-${llvm_major}}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
+    -fno-sanitize-recover=all toolchain/test-volumes-partial.c -o "$tmp/volumes-partial"
+"$tmp/volumes-partial"
+"${HOST_CXX:-clang++-${llvm_major}}" -x c++ -std=c++20 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
+    -fno-sanitize-recover=all toolchain/test-volumes-partial.c -o "$tmp/volumes-partial-cpp"
+"$tmp/volumes-partial-cpp"
 bash toolchain/test-fd-contract.sh "$@"
 bash toolchain/test-network-info.sh "$@"
 for lang in c cpp; do
