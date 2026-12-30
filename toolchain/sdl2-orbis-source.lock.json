@@ -498,6 +498,10 @@
       "blob": "7e8acd04f42ea9d8bd3c0c3e4dbf10f101c9d451",
       "bytes": 1658
     },
+    "src/core/linux/SDL_dbus.h": {
+      "blob": "5fc118f7a8d2a8d294235426a8974fe758e4f5fd",
+      "bytes": 5575
+    },
     "src/cpuinfo/SDL_cpuinfo.c": {
       "blob": "b0e31531ba38b0115b42267945bab70e52f6dbd6",
       "bytes": 39717
@@ -717,6 +721,14 @@
     "src/joystick/controller_type.h": {
       "blob": "ead45f109663ca145931aaeb6cccf7468ca02fc4",
       "bytes": 3087
+    },
+    "src/joystick/hidapi/SDL_hidapi_nintendo.h": {
+      "blob": "4247828331cec241db2b0b0489a8d2ccc65e5959",
+      "bytes": 2174
+    },
+    "src/joystick/hidapi/SDL_hidapijoystick_c.h": {
+      "blob": "a46151594a33ce848813501cc9bc21bdc0f5e3aa",
+      "bytes": 7992
     },
     "src/joystick/orbis/SDL_sysjoystick.c": {
       "blob": "4b563df3c740446eebe5ec34af5b33f935aad68c",
@@ -1303,5 +1315,5 @@
       "bytes": 6566
     }
   },
-  "source_inventory_sha256": "645681585944c089385f8171babd6b660eee79e4ccc75dbe321250b297dd00b5"
+  "source_inventory_sha256": "8bc4ef8d936c87fddeb2ceb8040857e05598d53d0d7a1c4af8eb42bb7a6b5700"
 }

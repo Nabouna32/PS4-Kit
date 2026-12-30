@@ -90,7 +90,8 @@ def fetch(name, record, commit, opener=None):
     raise AssertionError("Requête source non terminée")
 
 
-def verify(directory, lock):
+def inspect_sources(directory, lock):
+    """Inventaire strict des blobs présents ; seul un sous-ensemble exact est admis."""
     files = validate(lock)
     if not directory.is_dir() or directory.resolve() != directory:
         raise ValueError("Répertoire de sources absent ou redirigé")
@@ -98,15 +99,25 @@ def verify(directory, lock):
     if any(p.is_symlink() or not (p.is_dir() or p.is_file()) for p in entries):
         raise ValueError("Entrée de source non régulière")
     actual = {p.relative_to(directory).as_posix() for p in entries if p.is_file()}
-    if actual != files.keys():
+    if not actual <= files.keys():
         raise ValueError("Inventaire exact de sources différent")
-    hashes = []
-    for name, record in sorted(files.items()):
+    hashes = {}
+    for name in sorted(actual):
         path = directory / name
+        record = files[name]
         if path.stat().st_size != record["bytes"]:
             raise ValueError(f"Taille source différente : {name}")
-        hashes.append(verified_bytes(name, path.read_bytes(), record) + "  " + name + "\n")
-    identity = hashlib.sha256("".join(hashes).encode()).hexdigest()
+        hashes[name] = verified_bytes(name, path.read_bytes(), record)
+    return hashes
+
+
+def verify(directory, lock):
+    files = validate(lock)
+    hashes = inspect_sources(directory, lock)
+    if hashes.keys() != files.keys():
+        raise ValueError("Inventaire exact de sources incomplet")
+    identity = hashlib.sha256("".join(
+        digest + "  " + name + "\n" for name, digest in sorted(hashes.items())).encode()).hexdigest()
     if lock.get("source_inventory_sha256") not in (None, identity):
         raise ValueError("SHA-256 de l'inventaire source différent")
     return identity
@@ -120,11 +131,15 @@ def acquire(directory, lock, *, download=False, downloader=fetch):
         raise ValueError("Destination non canonique")
     if any((path / "sdk-manifest.json").exists() for path in (parent, *parent.parents)):
         raise ValueError("Ne pas installer les sources dans le SDK")
-    if directory.exists() or directory.is_symlink():
+    present = directory.exists() or directory.is_symlink()
+    previous = inspect_sources(directory, lock) if present else {}
+    missing = {name: record for name, record in files.items() if name not in previous}
+    if not missing:
         return verify(directory, lock)
     if not download:
-        raise ValueError("Sources absentes ; utiliser --download explicitement")
-    # Une seule transaction temporaire, hors SDK. L'inventaire publié est exact.
+        raise ValueError("Sources absentes ou incomplètes ; utiliser --download explicitement")
+    # Télécharger seulement les blobs absents, sans réécrire les sources existantes.
+    # Une publication interrompue reste un sous-ensemble exact, vérification totale requise.
     with tempfile.TemporaryDirectory(prefix=".sdl2-source-", dir=parent) as temporary:
         stage = Path(temporary) / "source"
         stage.mkdir()
@@ -137,7 +152,7 @@ def acquire(directory, lock, *, download=False, downloader=fetch):
             with path.open("xb") as out:
                 out.write(data)
         with ThreadPoolExecutor(max_workers=8) as pool:
-            tasks = [pool.submit(copy, item) for item in files.items()]
+            tasks = [pool.submit(copy, item) for item in missing.items()]
             try:
                 for task in as_completed(tasks):
                     task.result()
@@ -145,11 +160,25 @@ def acquire(directory, lock, *, download=False, downloader=fetch):
                 for task in tasks:
                     task.cancel()
                 raise
-        identity = verify(stage, lock)
-        if directory.exists() or directory.is_symlink():
-            raise ValueError("Destination créée pendant l'acquisition")
-        stage.rename(directory)
-    return identity
+        staged = inspect_sources(stage, lock)
+        if staged.keys() != missing.keys():
+            raise ValueError("Sources récupérées incomplètes")
+        if present:
+            if inspect_sources(directory, lock) != previous:
+                raise ValueError("Sources modifiées pendant l'acquisition")
+            for name in sorted(missing):
+                target = directory / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if target.parent.resolve() != target.parent:
+                    raise ValueError("Chemin de source redirigé")
+                # Publication atomique exclusive par blob, même sur reprise.
+                os.link(stage/name, target, follow_symlinks=False)
+        else:
+            verify(stage, lock)
+            if directory.exists() or directory.is_symlink():
+                raise ValueError("Destination créée pendant l'acquisition")
+            stage.rename(directory)
+        return verify(directory, lock)
 
 
 def main():
@@ -161,7 +190,7 @@ def main():
         lock = json.loads(LOCK.read_text())
         files = validate(lock)
         directory = args.directory.absolute()
-        if args.download and not directory.exists():
+        if args.download and (not directory.exists() or inspect_sources(directory, lock).keys() != files.keys()):
             guard = runpy.run_path(str(LOCK.parents[1] / "scripts/disk_guard.py"))
             guard["admit_build"](directory.parent, MAX_TOTAL + 16 * 1024 * 1024)
         identity = acquire(directory, lock, download=args.download)
