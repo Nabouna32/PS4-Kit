@@ -12,7 +12,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def qualify(provider, sources_map, cmake, pc_name, required_libs):
+def qualify(provider, sources_map, cmake, pc_name, required_libs, cmake_package=None):
+    cmake_package = cmake_package or provider
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk", type=Path)
     parser.add_argument("archive", type=Path)
@@ -53,7 +54,7 @@ def qualify(provider, sources_map, cmake, pc_name, required_libs):
                 raise ValueError("Fermeture pkg-config incomplète ou non relocalisable")
             consumer = work / (mode + "-consumer")
             cmd = ["cmake", "-S", sources, "-B", consumer, "-G", "Ninja",
-                   f"-D{provider}_DIR={prefix}/lib/cmake/{provider}",
+                   f"-D{cmake_package}_DIR={prefix}/lib/cmake/{cmake_package}",
                    f"-DCMAKE_BUILD_TYPE={'Release' if mode=='host' else mode.capitalize()}"]
             if mode != "host":
                 cmd.append(f"-DCMAKE_TOOLCHAIN_FILE={sdk}/cmake/ps4-kit.cmake")

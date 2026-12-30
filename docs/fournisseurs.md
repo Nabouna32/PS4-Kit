@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.11 | Dernière mise à jour : 2026-12-30 15:04 (Europe/Paris)
+> Version : 1.12 | Dernière mise à jour : 2026-12-30 15:20 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -16,9 +16,30 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
 | Données SQL/XML/JSON et configuration | [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
 | C++ et texte | [fmt statique](#-fmt-statique-1221) · [spdlog](#-spdlog-statique-1170--fermeture-fmt-compilée) · [PCRE2](#-pcre2-statique-1050--unicode-sans-jit) · [fstrcmp](#-fstrcmp-statique-07d001) · [FlatBuffers](#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) · [CrossGUID](#-crossguid-statique-023--uuid-v4) · [UtfCpp](#-utfcpp-421-header-only) |
+| Audio : compatibilité SRC | [Libsamplerate](#-libsamplerate-022-statique--conversion-de-fréquence) |
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
 Autres fournisseurs et contrats : [réseau](network-contract.md), [libnfs 5.0.2](network-contract.md#-libnfs-502--compatibilité-kodi-piers-660), [audio et GLM](integration.md), [vidéo et disques](video-codecs.md), [zlib du SDK](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk). Les versions et profils historiques restent dans chaque fiche, sans retag ni promotion automatique.
+
+## 🎛️ Libsamplerate 0.2.2 statique · conversion de fréquence
+
+Fournisseur facultatif [#679](https://github.com/Nabouna32/PS4-Kit/issues/679) : API C SRC de [Libsamplerate 0.2.2](https://github.com/libsndfile/libsamplerate/releases/tag/0.2.2), BSD-2-Clause, [verrou](../toolchain/libsamplerate.lock.json). L’arbre Git de publication confirme les 96 fichiers exportés, avec la normalisation CRLF du fichier Windows et les exclusions .git prescrites par .gitattributes. Deux corrections CMake officielles sont reprises à empreinte verrouillée. Aucun fichier musical externe, exemple audio ni dépendance libsndfile ; les cinq convertisseurs amont sont conservés. Le choix SoXR/FFmpeg de Kodi ne change pas.
+
+| Accès | Sélection |
+|---|---|
+| CMake | `find_package(SampleRate 0.2.2 EXACT CONFIG REQUIRED)` ; `SampleRate::samplerate` |
+| pkg-config | `pkg-config --static --cflags --libs samplerate` |
+
+### 🧪 Qualification
+
+La [recette](../toolchain/build-libsamplerate.sh) conserve le chemin de clipping logiciel prévu par le projet pour la compilation croisée, au lieu de supposer le comportement CPU. La [qualification](../toolchain/qualify-libsamplerate.py) utilise l’orchestrateur H/D/R déjà partagé avec Libconfig et json-c. Les tests hôte C/C++ utilisent uniquement 1 024 valeurs numériques constantes (aucun son joué) pour les cinq modes. Ratio 1,5 : 1 536 trames dans quatre modes, 1 537 dans ZOH ; le mode linéaire consomme 1 023 trames, les autres 1 024. Valeurs finies, amplitude intérieure et refus de ratio nul contrôlés. Relocation CMake/pkg-config et liens Orbis D/R : 🟢. Exécution cible et performance réelle : ⚪.
+
+| Profil candidat | SHA-256 du manifeste |
+|---|---|
+| Debug | `6a4ccc8637ad402d952a38df82c6a036435de9591a31608ec926e8968214b3ba` |
+| Release | `1e2dc6cadff3b7eafcf6fb7311393f1297bd7a43be372c672e2fe6adc414ca17` |
+
+SDK de qualification 34ef602, LLVM 23.1.8. Ne pas confondre soumission AudioOut, resampling, qualité perçue ou support des formats de fichiers. Le profil hôte ne reste pas stocké après la qualification.
 
 ## 📄 json-c 0.19 statique · JSON en C
 

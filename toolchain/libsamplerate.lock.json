@@ -1,0 +1,21 @@
+{
+  "version": "0.2.2",
+  "commit": "c96f5e3de9c4488f4e6c97f59f5245f22fda22f7",
+  "url": "https://codeload.github.com/libsndfile/libsamplerate/tar.gz/c96f5e3de9c4488f4e6c97f59f5245f22fda22f7",
+  "sha256": "35ceb3e63eb8884ec802b5be685a9aacf2458c4eb3c0ea38dc18ef1b00648c44",
+  "license": "BSD-2-Clause",
+  "license_sha256": "2c1f76ce2effdddb425018405d5690c0b1ab4e6976e35296b0a6db65c5e1a55d",
+  "patches": [
+    {
+      "commit": "e4a0ab46887029e0f65f145ba3987cc592f18200",
+      "path": "libsamplerate-0.2.2-e4a0ab4.patch",
+      "sha256": "7e3af72521659de281ce5ed38b347d7915aa2f9b30ff7c7e50a8656c2d33bfbd"
+    },
+    {
+      "commit": "1abc639420b2df8b9ff2e0bdcc28cf6613c7c0d0",
+      "path": "libsamplerate-0.2.2-1abc639.patch",
+      "sha256": "00a347208014e6aca4d610dc750953d21283c125e144212747d70cac2f12a485"
+    }
+  ],
+  "provenance": "Tag officiel 0.2.2 : les 96 blobs exportés correspondent à l’arbre Git à l’exception de la normalisation CRLF du fichier .def prescrite par .gitattributes ; les trois fichiers .git* sont exclus par export-ignore. Deux correctifs CMake amont exacts."
+}
