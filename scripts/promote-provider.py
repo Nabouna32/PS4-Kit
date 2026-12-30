@@ -59,13 +59,13 @@ def files(directory):
     return result
 
 
-def verify(directory, specs):
-    expected = set()
+def verified_inventory(directory, specs):
+    expected = {}
     for name, checksum in specs.items():
         manifest = directory / name
         require(digest(manifest) == checksum, f"Manifeste différent : {manifest}")
         package = manifest.parent.parent
-        listed = {name}
+        listed = {name: checksum}
         for line in manifest.read_text().splitlines():
             match = re.fullmatch(r"([0-9a-f]{64})  (?:\./)?(.+)", line)
             require(match is not None, f"Format SHA256 non accepté : {manifest}")
@@ -74,12 +74,16 @@ def verify(directory, specs):
             item = path.relative_to(directory).as_posix()
             require(item not in listed and path != manifest, f"Entrée dupliquée : {item}")
             require(digest(path) == content_sha, f"Artefact modifié : {path}")
-            listed.add(item)
+            listed[item] = content_sha
         require(len(listed) > 1, f"Manifeste vide : {manifest}")
-        require(not (expected & listed), "Fermetures de paquets superposées")
+        require(not (expected.keys() & listed.keys()), "Fermetures de paquets superposées")
         expected.update(listed)
-    require(files(directory) == expected, f"Inventaire non attesté : {directory}")
-    return len(expected)
+    require(files(directory) == expected.keys(), f"Inventaire non attesté : {directory}")
+    return expected
+
+
+def verify(directory, specs):
+    return len(verified_inventory(directory, specs))
 
 
 def present(path):
@@ -171,13 +175,18 @@ def apply(plan):
                 and active.stat().st_ino == previous_receipt["active_inode"]
                 and candidate.stat().st_ino == previous_receipt["candidate_inode"],
                 "Transaction de fournisseur précédente non résolue")
+    dates = {}
+    if plan["current"] is not None:
+        previous = verified_inventory(active, plan["current"])
+        incoming = verified_inventory(candidate, plan["incoming"])
+        dates = SDK["TIMES"]["synchronize"](active, candidate, previous, incoming)
     SDK["exchange"](active, candidate, plan["current"] is not None)
     verify(active, plan["incoming"])
     if plan["current"] is not None:
         verify(candidate, plan["current"])
         write_receipt(active.parent, rollback_identity(plan))
     return dict(plan, status="PROMOTED_NOT_CONSUMER_VALIDATED",
-                rollback=str(candidate) if plan["current"] is not None else None)
+                rollback=str(candidate) if plan["current"] is not None else None, **dates)
 
 
 def retirement_plan(family, selected, linked, references):
