@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: MIT
+"""Résoudre une identité historique sans substituer une version plus récente."""
+import hashlib
+from pathlib import Path, PurePosixPath
+import re
+import subprocess
+import sys
+
+# Déplacements octet pour octet attestés dans #710/#712 et #719.
+# Le SHA de fabrication reste celui des verrous historiques, jamais celui
+# de main actuel. Seuls ces couples explicites autorisent la relocalisation.
+RELOCATIONS = {
+    "ps4-kit-microhttpd": ("206ebe397b49195e1cc159fb404c7ef705e96d88", "microhttpd"),
+    "ps4-kit-pugixml": ("fa9357a13fd06313140db4d5b0ce94c92566ab17", "pugixml"),
+    "ps4-kit-tls": ("da67dc9b4132c17db1aa4fec9fbc6c494ad056da", "tls"),
+    "ps4-kit-libdvdnav": ("62ef10add0f1f5e3fe9991ea8142b2ea6cd21ccd", "dvdnav"),
+    "ps4-kit-libdvdread": ("da92cc0be606d882bb726f43cc5b74f14711275f", "dvdread"),
+    "ps4-kit-libudfread": ("797c0cfe099b41223eef8699e544f29f8f0b94c1", "libudfread"),
+}
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def historical_path(root, relative):
+    path = PurePosixPath(relative)
+    require(root.is_absolute() and root.is_dir() and root.resolve() == root,
+            "Racine historique non canonique")
+    require(path.as_posix() == relative and not path.is_absolute()
+            and ".." not in path.parts and len(path.parts) >= 4
+            and re.fullmatch(r"ps4-kit-[a-z0-9][a-z0-9-]*", path.parts[0])
+            and re.fullmatch(r"[a-f0-9]{40}", path.parts[1])
+            and path.name.endswith(".sha256"),
+            "Chemin historique invalide : " + relative)
+    file = root / path
+    require(file.resolve() == file, "Manifeste historique redirigé : " + relative)
+    return file, path
+
+
+def relocated_path(root, relative):
+    _, path = historical_path(root, relative)
+    mapping = RELOCATIONS.get(path.parts[0])
+    require(mapping is not None and path.parts[1] == mapping[0]
+            and len(path.parts) == 5 and path.parts[2] in ("debug", "release")
+            and path.parts[3:] == ("share", mapping[1] + "-artifacts.sha256"),
+            "Relocalisation historique non attestée : " + relative)
+    file = root / path.parts[0] / "active" / Path(*path.parts[2:])
+    require(file.resolve() == file, "Manifeste actif redirigé : " + relative)
+    return file
+
+
+def verify_digest(file, expected):
+    require(re.fullmatch(r"[a-f0-9]{64}", expected) and file.is_file()
+            and not file.is_symlink(),
+            "Manifeste historique absent ou invalide : " + str(file))
+    with file.open("rb") as stream:
+        require(hashlib.file_digest(stream, "sha256").hexdigest() == expected,
+                "Manifeste historique différent : " + str(file))
+    return file
+
+
+def resolve_manifest(root, relative, expected):
+    old, _ = historical_path(root, relative)
+    # Une installation historique exacte reste reproductible. Une source
+    # présente mais divergente est une erreur, jamais un prétexte de repli.
+    if old.exists():
+        return verify_digest(old, expected)
+    active = relocated_path(root, relative)
+    verified = verify_digest(active, expected)
+    print(f"Relocalisation attestée : {relative} -> {active.relative_to(root)}",
+          file=sys.stderr)
+    return verified
+
+
+def verify_contents(manifest):
+    prefix = manifest.parent.parent if manifest.parent.name == "share" else manifest.parent
+    subprocess.run(["sha256sum", "--quiet", "-c", str(manifest)], cwd=prefix, check=True)
+    return prefix
+
+
+def verify_manifest(root, relative, expected):
+    return verify_contents(resolve_manifest(root, relative, expected))

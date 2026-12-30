@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.21 | Dernière mise à jour : 2026-12-30 19:35 (Europe/Paris)
+> Version : 1.22 | Dernière mise à jour : 2026-12-30 19:40 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -363,6 +363,29 @@ a vérifié le préfixe et les trois sondes Orbis, puis lié son ELF Debug sur
 SDK 368109b : 10 actions Ninja, aucune recompilation des bibliothèques
 précompilées. Les preuves exactes sont dans son guide workflow. Aucun
 accès au lecteur physique ni support CSS ajouté, aucun test console.
+
+### 🧾 Relire une attestation historique après migration (#721)
+
+Les verrous de compatibilité wchar et AVC sont immuables : ils identifient
+la fabrication et les manifestes exacts. Le résolveur
+[historical_provider_layout.py](../toolchain/historical_provider_layout.py)
+autorise seulement les six couples famille/révision explicitement promus
+octet pour octet (#710/#712, #719). Un dossier historique présent doit
+être valide ; une absence permet uniquement la relocalisation explicitement
+attestée vers le même profil actif, avec diagnostic et empreinte exacte.
+Une redirection, un manifeste différent ou une version non attestée est
+refusé. La vérification contrôle aussi les fichiers du manifeste.
+
+Les outils de contrôle wchar/AVC et leurs matrices de reliaison
+emploient le même résolveur. Sur le poste de référence, 12 manifestes
+actifs ont été vérifiés avec les empreintes historiques, dont six
+(HTTP/XML/TLS) retrouvés après retrait de leurs copies versionnées. Les
+11 tests couvrent notamment l'absence, le manifeste ou membre divergent,
+la redirection et le profil non autorisé. Les anciennes versions remplacées
+par des binaires différents ne sont pas déclarées présentes : refaire
+leur qualification demanderait de reconstruire les artefacts exacts
+depuis leurs verrous et sources. Aucun ancien SDK n'a été reconstitué,
+aucune réexécution de la matrice entière ni validation PS4 revendiquée.
 
 Préparer la fermeture qualifiée dans `candidate`, frère de `active`,
 sur le même volume. Fournir tous les manifestes exacts déjà attestés
