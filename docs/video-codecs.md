@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.18 | Dernière mise à jour : 2026-12-30 23:33 (Europe/Paris)
+> Version : 1.19 | Dernière mise à jour : 2026-12-30 23:42 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -331,14 +331,25 @@ H/D/R construits RC0. H C/C++/CMake × dossier/image UDF/callback : neuf exécut
 
 ## 📀 libcdio 2.4.0 — images ISO9660 et UDF explicites
 
-🔧 **Disposition active (#775).** Le plan de promotion vérifie les trois
-manifestes H/D/R du paquet Stat RAII b5a90f4 (PR #483 fusionnée, 189 fichiers,
-3 800 375 octets logiques). Le chemin stable sera
+🟢 **Disposition active (#775).** Les trois manifestes H/D/R du paquet
+Stat RAII b5a90f4 (PR #483 fusionnée, 189 fichiers, 3 800 375 octets
+logiques) sont promus à l'identique vers
 `ps4-kit-libcdio/active/{host,debug,release}` ; le résolveur historique
-autorise exclusivement cette relocalisation exacte pour les manifestes AVC.
-Aucune nouvelle compilation, aucune modification du profil image-only,
-aucune adoption Kodi ni suppression historique avant preuves. La variante
-initiale 9a9a3f8 reste distincte.
+autorise cette seule relocalisation exacte des manifestes AVC.
+
+🟢 **Consommation et retrait.** Kodi [#1089](https://github.com/Nabouna32/Kodi-PS4/pull/1089)
+fusionnée avec CI verte : 53 tests ciblés, 1/29 recettes rejouée pour
+matérialisation, 10 actions Ninja, cinq fermetures PC et trois archives
+réellement liées avec symboles ISO. Sous garde C/WSL, workspace et recettes,
+les inventaires et modes des 189 fichiers identiques ont été vérifiés ;
+aucune référence absolue au chemin remplacé dans le graphe actif ni les
+144 métadonnées des familles concernées. Retrait de b5a90f4 : 4 341 760
+octets alloués libérés, trois manifestes relocalisés vérifiés après retrait.
+La variante initiale 9a9a3f8 reste distincte. Aucune nouvelle compilation
+libcdio ni essai matériel. Le paquet historique ne porte pas de marqueur
+SDK générique ; `ps4-kit info` inventorie les fichiers mais refuse de
+générer des arguments de build sans attestation SDK appropriée. Kodi a
+sa propre preuve de compatibilité et de consommation.
 
 
 Cinq fournisseurs statiques du même source [officielle 2.4.0](https://github.com/libcdio/libcdio-C/releases/tag/2.4.0), publication 12/08/2026, commit ee2f9e38 vérifié GitHub et SHA256 publié de l'archive contrôlé (pas de signature détachée de l'archive constatée). GPL-3.0-or-later et notices BSD UDF/NetBSD conservées ; aucune redistribution binaire du Kit. Version plus récente que 2.3.0 avec améliorations de contrôle des champs Rock Ridge/UDF et images ; aucune batterie d'entrées déformées.
