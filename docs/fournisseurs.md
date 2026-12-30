@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.10 | Dernière mise à jour : 2026-12-30 14:51 (Europe/Paris)
+> Version : 1.11 | Dernière mise à jour : 2026-12-30 15:04 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -14,11 +14,39 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Polices et sous-titres | [FreeType](#-freetype-2150-facultatif) · [Fontconfig](#-fontconfig-statique-2182) · [libass](#-libass-statique-0175--rendu-ass-riche) · [libunibreak](#-libunibreak-statique-801--unicode-1700) · [FriBidi](#-fribidi-statique-1018--unicode-1800) |
 | Métadonnées | [Exiv2](#-exiv2-statique-0289) · [TagLib](#-taglib-statique-232) |
 | Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
-| Données SQL/XML/JSON et configuration | [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
+| Données SQL/XML/JSON et configuration | [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
 | C++ et texte | [fmt statique](#-fmt-statique-1221) · [spdlog](#-spdlog-statique-1170--fermeture-fmt-compilée) · [PCRE2](#-pcre2-statique-1050--unicode-sans-jit) · [fstrcmp](#-fstrcmp-statique-07d001) · [FlatBuffers](#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) · [CrossGUID](#-crossguid-statique-023--uuid-v4) · [UtfCpp](#-utfcpp-421-header-only) |
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
 Autres fournisseurs et contrats : [réseau](network-contract.md), [libnfs 5.0.2](network-contract.md#-libnfs-502--compatibilité-kodi-piers-660), [audio et GLM](integration.md), [vidéo et disques](video-codecs.md), [zlib du SDK](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk). Les versions et profils historiques restent dans chaque fiche, sans retag ni promotion automatique.
+
+## 📄 json-c 0.19 statique · JSON en C
+
+Fournisseur facultatif [#675](https://github.com/Nabouna32/PS4-Kit/issues/675), [source officielle sans documentation](https://github.com/json-c/json-c/releases/tag/json-c-0.19-20260627) et empreinte de publication consignées dans [le verrou](../toolchain/json-c.lock.json). Licence MIT. Le Kit expose aussi nlohmann/json pour C++, mais il n'est pas un substitut à l'API C json-c. Aucun changement de fournisseur Kodi ni du SDK de base.
+
+| Accès | Sélection |
+|---|---|
+| CMake | `find_package(json-c 0.19 EXACT CONFIG REQUIRED)` et `json-c::json-c` |
+| pkg-config | `pkg-config --static --cflags --libs json-c` |
+
+La [recette](../toolchain/build-json-c.sh) rétablit les sondes de symboles CMake normalement omises pour une cible Generic : math et snprintf sont réellement contrôlés, pas forcés. Le profil cible exige `getrandom` du Kit. RDRAND et bibliothèques hôtes supplémentaires restent désactivés ; support de threading partiel amont activé (pas de promesse de sécurité d'accès concurrent à un objet partagé). Le germe de table de hachage **n'est pas un générateur de secrets** : l'amont peut se rabattre sur le temps si l'entropie système échoue ; Orbis signale explicitement ce repli, sans modifier l'API. Aucune affirmation d'entropie ou locale réellement testée sur PS4.
+
+### 🧪 Qualification
+
+La commande [qualify-json-c.py](../toolchain/qualify-json-c.py) utilise le même [orchestrateur H/D/R](../toolchain/qualify-static-provider.py) que Libconfig ; pas de duplication des builds hôte ni de la procédure de relocation. Sous garde :
+
+```bash
+python3 -B scripts/disk_guard.py --kit-build --dest "$(dirname "$CANDIDATE")" \
+  --peak-bytes 1000000000 -- python3 -B toolchain/qualify-json-c.py \
+  "$SDK" "$JSON_C_ARCHIVE" "$CANDIDATE"
+```
+
+🟢 LLVM 23.1.8, SDK 34ef602 : tests hôte C/C++ (parseur strict, pointeur JSON, entier 64 bits, référence/libération et entrée invalide), contrôle des manifestes après déplacement, CMake/pkg-config et quatre liaisons Orbis D/R. Profil hôte temporaire supprimé. ⚪ Exécution PS4 non effectuée.
+
+| Profil candidat | SHA-256 du manifeste |
+|---|---|
+| Debug | `dd01ec95d182cd6d7bd400cc82de00e758f7f8b7c3b1c609ff346afcce2ef1cc` |
+| Release | `ef6b6ee74135923291b5731619b5df785b9d7861d325c8dffc76dd313cf1fa1e` |
 
 ## ⚙️ Libconfig 1.8.3 statique · configuration C et C++
 

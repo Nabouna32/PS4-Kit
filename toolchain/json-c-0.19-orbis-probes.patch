@@ -1,0 +1,33 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -195,7 +195,7 @@
+     endif()
+ endif()
+ 
+-if ((MSVC AND NOT (MSVC_VERSION LESS 1800)) OR MINGW OR CYGWIN OR UNIX OR AMIGA OR CLANG_CL)
++if ((MSVC AND NOT (MSVC_VERSION LESS 1800)) OR MINGW OR CYGWIN OR UNIX OR AMIGA OR CLANG_CL OR DEFINED PS4_KIT_ROOT)
+     check_symbol_exists(INFINITY    "math.h" HAVE_DECL_INFINITY)
+     check_symbol_exists(isinf       "math.h" HAVE_DECL_ISINF)
+     check_symbol_exists(isnan       "math.h" HAVE_DECL_ISNAN)
+@@ -203,7 +203,7 @@
+ endif()
+ 
+ check_symbol_exists(_doprnt         "stdio.h" HAVE_DOPRNT)
+-if (UNIX OR MINGW OR CYGWIN OR AMIGA)
++if (UNIX OR MINGW OR CYGWIN OR AMIGA OR DEFINED PS4_KIT_ROOT)
+     check_symbol_exists(snprintf    "stdio.h" HAVE_SNPRINTF)
+ endif()
+ check_symbol_exists(vasprintf       "stdio.h" HAVE_VASPRINTF)
+--- a/random_seed.c
++++ b/random_seed.c
+@@ -352,6 +352,10 @@
+ 			return seed;
+ 	}
+ #endif
++#if defined(__ORBIS__)
++	/* L'API du germe de hachage ne retourne pas de code d'erreur. */
++	fputs("json-c: system random seed unavailable; using upstream time-based hash seed\n", stderr);
++#endif
+ 	return get_time_seed();
+ #endif /* !HAVE_ARC4RANDOM */
+ }
