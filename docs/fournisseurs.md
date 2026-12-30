@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.46 | Dernière mise à jour : 2026-12-30 23:41 (Europe/Paris)
+> Version : 1.47 | Dernière mise à jour : 2026-12-30 23:42 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -58,14 +58,18 @@ if (image.status == PS4_KIT_QOI_OK) {
 }
 ```
 
-🟡 **Qualification logicielle (#777).** Deux exécutions hôte C/C++ et un
+🟢 **Qualification logicielle (#777).** Deux exécutions hôte C/C++ et un
 témoin ASan/UBSan instrumentant le décodeur et le contrôle de structure :
 image RGB indépendante, round-trip RGBA/RGB, refus de budget insuffisant,
 opération tronquée, run trop long, flux excédentaire, terminaison et
 signature invalides. Quatre liens Orbis D/R C/C++ et tables dynamiques
 contrôlés, CMake/pkg-config relocalisés. Manifestes D/R `d3f6263d…` /
 `237679c0…`. Aucun essai console ; une image décodée ne prouve pas son
-rendu graphique. Promotion distincte après CI.
+rendu graphique. [PR #778](https://github.com/Nabouna32/PS4-Kit/pull/778)
+fusionnée, CI verte. Profils promus sous garde vers
+`ps4-kit-qoi/active/{debug,release}` (24 fichiers, 88 804 octets) sans
+copie historique ; `ps4-kit info` vérifie les identités SDK, CMake Debug
+et pkg-config Release.
 
 ## 📦 libcbor 0.15.2 · Sérialisation binaire CBOR
 
