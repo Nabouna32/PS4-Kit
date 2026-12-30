@@ -461,6 +461,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     copy_file(KIT / "runtime/ps4-kit/socket.h", output / "include/ps4-kit/socket.h")
     copy_file(KIT / "runtime/ps4-kit/network_info.h", output / "include/ps4-kit/network_info.h")
     copy_file(KIT / "runtime/ps4-kit/keyboard.h", output / "include/ps4-kit/keyboard.h")
+    copy_file(KIT / "runtime/ps4-kit/pad.h", output / "include/ps4-kit/pad.h")
     copy_file(KIT / "runtime/ps4-kit/mdns.h", output / "include/ps4-kit/mdns.h")
     copy_file(KIT / "runtime/ps4-kit/capabilities.h", output / verifier.CAPABILITY_HEADER)
     copy_file(KIT / "runtime/ps4-kit/videodec2.h", output / "include/ps4-kit/videodec2.h")
