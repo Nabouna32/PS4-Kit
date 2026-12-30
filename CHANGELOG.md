@@ -4,6 +4,8 @@
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
 
+- 🎮 Contrat C/C++ public de conversion d’amplitude et fenêtre de vibration Pad, sans appel matériel (#685).
+
 - [Libsamplerate 0.2.2 #679](docs/fournisseurs.md#-libsamplerate-022-statique--conversion-de-fréquence) : cinq modes SRC facultatifs, tests numériques C/C++ et liens H/D/R qualifiés ; aucun changement Kodi.
 
 - [Consultation des fournisseurs #677](docs/integration.md#-consulter-le-sdk-installé) : `info --provider` vérifie les préfixes actifs, versions/profils et identité SDK déclarée.
