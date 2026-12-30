@@ -1,6 +1,6 @@
 # 🔊 AudioOut, mixage et horloge PCM
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-30 05:45 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-30 09:00 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -25,6 +25,8 @@ Inclure `<ps4-kit/audio.h>`. Utiliser une horloge par file et sérialiser les ap
 2. Enregistrer les trames admises avec `ps4_kit_audio_queue`. Appeler `ps4_kit_audio_advance` à chaque demande constatée avec le **nombre incrémental** de trames demandées, silence inclus. Ne pas compter deux fois une trame. Le retour de Output ne prouve pas sa restitution physique.
 3. `ps4_kit_audio_delay` calcule le stock en microsecondes, arrondi vers le bas. 256 trames représentent 5 333 µs. `missing_frames` cumule la sous-alimentation. `drift_us` mesure la durée de la demande moins celle de référence. Un résultat positif indique une demande en avance. Pour la synchronisation vidéo, confronter séparément les PTS à une référence commune validée.
 4. Si le tampon est conservé, utiliser pause et resume. La reprise recale la dérive. Si la sortie disparaît, utiliser lost avec le code natif, fermer la ressource détenue puis redémarrer les compteurs après réouverture. Toute file abandonnée doit être invalidée.
+
+Une file active ou suspendue incohérente (capacité nulle ou dépassée, format/cadence invalide, origine après le dernier instant, intervalle ou compteur hors borne) est refusée avant mutation ou calcul du délai (#653). Le code de perte permet toujours d'invalider une file active. Le témoin #653 échoue sur l'ancien en-tête (délai accepté malgré un stock invalide). Avec le correctif : sept états incohérents et deux bornes extrêmes, simulation existante sur 60 000 demandes, ASan/UBSan C et C++ réussis. Liaisons Orbis ciblées avec l'en-tête candidat et SDK 1813019/LLVM 23.1.8 : Debug C/C++ 789 208/789 936 octets, Release C/C++ 763 280/763 328 octets. Pas d'export SDK ni d'exécution sur PS4.
 
 ## 🧪 Validation #214
 
