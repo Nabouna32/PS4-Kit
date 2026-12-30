@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.51 | Dernière mise à jour : 2026-12-30 22:38 (Europe/Paris)
+> Version : 1.52 | Dernière mise à jour : 2026-12-30 23:09 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -246,6 +246,29 @@ Le résultat est un ELF Orbis. Son édition de liens ne vérifie ni le rendu ni 
 > Une fonctionnalité présente dans le dépôt n'est pas nécessairement qualifiée sur matériel. Distinguer compilation, liaison, exécution locale et validation sur PS4.
 
 ## 📦 Qualifier un fournisseur facultatif
+
+### 📥 Récupérer la source exacte
+
+Les ports à source unique enregistrés (liste `./ps4-kit source --help`)
+peuvent vérifier une archive sans réseau, ou la récupérer uniquement si
+elle est absente et que `--download` a été demandé :
+
+```bash
+archive=$(./ps4-kit source utf8proc --archive "$HOME/dev/archives/utf8proc-2.12.0.tar.gz" --download)
+./ps4-kit port utf8proc --sdk "$SDK" --archive "$archive" --output "$CANDIDATE"
+```
+
+Le dossier parent doit déjà exister. Une archive locale identique est
+réutilisée même avec `--download` ; un fichier différent ou redirigé est
+refusé et conservé. L'URL provient uniquement du verrou de source
+du composant. HTTPS et les redirections officielles autorisées,
+plafond de 256 Mio, délai borné et SHA-256 sont vérifiés avant publication
+atomique sans écrasement (garde disque commun si installé). Aucun fichier
+source n'est extrait ou exécuté par cette commande, aucun cache
+supplémentaire ; les ports à plusieurs archives, dont Xiph, gardent leurs
+procédures et verrous actuels.
+
+### 🔧 Qualifier le port
 
 `./ps4-kit port --help` liste les composants pris en charge. Pour json-c,
 Libconfig, Libsamplerate, LibYAML ou xxHash, la même commande prépare un candidat
