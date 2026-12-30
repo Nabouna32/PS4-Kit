@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.44 | Dernière mise à jour : 2026-12-30 23:18 (Europe/Paris)
+> Version : 1.45 | Dernière mise à jour : 2026-12-30 23:20 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -44,14 +44,17 @@ Le [verrou source](../toolchain/libcbor.lock.json) identifie le commit signé
 ./ps4-kit port libcbor --sdk "$SDK" --archive "$ARCHIVE" --output "$CANDIDATE"
 ```
 
-🟡 **Qualification logicielle (#770).** Clang 23.1.8 et SDK actif
+🟢 **Qualification logicielle (#770).** Clang 23.1.8 et SDK actif
 (2 948 fichiers vérifiés) : deux exécutions hôte C/C++ (carte, copie,
 sérialisation déterministe, tampon trop court, toutes troncatures, entrée
 vide et dimension déclarée excessive rejetées) ; quatre consommateurs C/C++
 Orbis D/R liés et tables dynamiques vérifiées. CMake/pkg-config relocalisés et
 symboles `cbor_load`, `cbor_serialize` et `cbor_copy` attestés.
-Manifestes D/R `930c6d1c…` / `e4f004a3…`. Promotion locale distincte
-après CI, aucune exécution sur PS4.
+Manifestes D/R `930c6d1c…` / `e4f004a3…`. [PR #771](https://github.com/Nabouna32/PS4-Kit/pull/771) fusionnée, CI verte.
+Les deux paquets (72 fichiers, 770 228 octets) sont promus sous garde vers
+`ps4-kit-libcbor/active/{debug,release}` sans copie historique. `ps4-kit info
+--provider libcbor` vérifie les inventaires, la version 0.15.2, les métadonnées
+et l'identité SDK des deux profils. Aucune exécution sur PS4.
 
 ## 🌐 utf8proc 2.12.0 · Unicode 18
 
