@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.29 | Dernière mise à jour : 2026-12-30 20:44 (Europe/Paris)
+> Version : 1.30 | Dernière mise à jour : 2026-12-30 20:48 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -770,7 +770,7 @@ Le 2026-12-30 20:31 (Paris), promotion à l'identique du paquet construit au com
 | Debug | `3d4e1bd94560bac848f259370f86635b3cab59009b9437cefd035cd9f588a4e8` |
 | Release | `0da634cb1f8928e675ba446700295329c3e944d4e525a7b223df686c77d8a3f4` |
 
-Requalification avec LLVM 23.1.8 et SDK actif 368109bd : 3 exécutions hôte (compression, erreurs, allocation et cycles multithread) et 6 liaisons Orbis/OELF conformes (C, C++, CMake). Le [résolveur historique](../toolchain/historical_provider_layout.py) accepte uniquement la relocalisation explicitement attestée, avec vérification SHA du manifeste et de ses membres. L'ancien paquet reste présent jusqu'à validation des consommateurs Kodi ; le fournisseur hôte séparé reste hors de ce retrait.
+Requalification avec LLVM 23.1.8 et SDK actif 368109bd : 3 exécutions hôte (compression, erreurs, allocation et cycles multithread) et 6 liaisons Orbis/OELF conformes (C, C++, CMake). Le [résolveur historique](../toolchain/historical_provider_layout.py) accepte uniquement la relocalisation explicitement attestée, avec vérification SHA du manifeste et de ses membres. Après fusion Kodi #1058 (e7af782f), le 2026-12-30 20:48, preuve de liaison main et 1 330 métadonnées actives vérifiées : aucun ancien chemin. Les 50 fichiers (2 173 728 octets logiques) de l'ancien paquet cible ont été retirés sous garde du volume et verrou workspace uniquement après comparaison complète avec active. Les deux manifests historiques sont vérifiés depuis active ; le fournisseur hôte distinct et les sources sont conservés. Aucun SDK exporté ni candidat PKG touché.
 
 ### 🧪 Qualification
 
