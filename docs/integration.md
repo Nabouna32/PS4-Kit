@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.47 | Dernière mise à jour : 2026-12-30 21:05 (Europe/Paris)
+> Version : 1.48 | Dernière mise à jour : 2026-12-30 21:39 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -143,6 +143,46 @@ de profil, d'identité et de redirection. Script réutilisable
 `toolchain/test-app-providers.py` ; projet temporaire propre et supprimé
 après qualification, aucun PKG ni exécution console.
 
+
+### 🧰 Consommer sans CMake : pkg-config isolé
+
+Pour un Makefile ou un build direct C/C++, le Kit peut préparer la commande
+de consultation statique du profil demandé :
+
+~~~bash
+./ps4-kit info "$PS4_KIT_SDK" --provider xxhash --provider libyuv --pkg-config-args debug
+./ps4-kit info "$PS4_KIT_SDK" --provider xxhash --provider libyuv --pkg-config-args release
+~~~
+
+Recopier la commande affichée et y ajouter `--cflags --libs libxxhash libyuv`.
+Avec `--json`, transmettre directement le tableau `args` et ces quatre
+arguments à un exécuteur de processus, sans évaluation du shell.
+Le rapport fournit aussi `search_dirs`, `modules` et les manifestes des
+paquets sélectionnés. La commande n'exécute pas pkg-config, n'installe
+rien et ne copie aucun SDK.
+
+L'exécution de la commande préparée part d'un environnement vide
+(`env -i`) ; seuls les répertoires attestés du SDK et des fournisseurs
+sélectionnés alimentent PKG_CONFIG_LIBDIR. Les variables de recherche
+de l'hôte ne sont pas héritées. Un profil hôte, un binaire associé à un
+autre SDK, une métadonnée absente, redirigée ou un module présent dans
+deux préfixes sont refusés ; sélectionner explicitement les dépendances
+supplémentaires si une fermeture statique les exige. Une bibliothèque
+sans fichier .pc peut utiliser la voie CMake ci-dessus. Il ne s'agit pas
+d'une validation automatique de tous les drapeaux produits par les
+métadonnées d'un fournisseur : vérifier version et carte de lien.
+
+🟢 Qualification #739 sur le SDK actif 368109b : 14 tests d'inventaire,
+dont sélection D/R et common, profils incompatibles, ambiguïté,
+absence, redirection et chemins à séparateurs interdits. Le
+[témoin mixte C/C++](../toolchain/test-app-pkg-config.py) compile par
+les drivers du SDK avec les drapeaux réellement émis, vérifie les
+archives actives dans la carte de lien, les symboles XXH64/I420ToNV12
+et la cohérence des tables ELF. Un module hôte synthétique est
+effectivement trouvé par pkg-config ordinaire puis refusé par la
+commande isolée, même avec les variables de l'hôte préremplies.
+ELF bruts Debug 2 321 200 octets, Release 1 440 880 octets ;
+aucun OELF, PKG, test console, réexport SDK ou cache persistant.
 
 ## 🩺 Diagnostiquer son environnement
 
