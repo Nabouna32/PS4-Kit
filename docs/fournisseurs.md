@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.55 | Dernière mise à jour : 2026-12-31 00:50 (Europe/Paris)
+> Version : 1.56 | Dernière mise à jour : 2026-12-31 00:55 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -8,7 +8,7 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 
 ## 🔧 SDL2 : modernisation en préparation
 
-**État : 🟡 sources de portage vérifiées, aucune nouvelle bibliothèque active.**
+**État : 🟡 archive Debug candidate et liaison Orbis réussies, aucune nouvelle bibliothèque active.**
 Le SDK expose SDL 2.0.9 ; le [chantier #791](https://github.com/Nabouna32/PS4-Kit/issues/791)
 vise la version classique 2.32.10. Le [tag officiel](https://github.com/libsdl-org/SDL/releases/tag/release-2.32.10)
 `5d249570` et le [port PS4 public](https://github.com/orbis-ports/SDL2/tree/8967814a1e2c1a7ffd9da5c3eb8ffbeec4aed81a)
@@ -42,7 +42,28 @@ réutilise les objets précédents et atteint le pilote audio, où
 `orbis_log.h` du SDK tiers manque : adapter les diagnostics au Kit,
 sans introduire de second SDK. Le pilote audio tiers évite aussi la
 fermeture du port ; son cycle doit être revu, pas présumé compatible.
-Aucun résultat de liaison SDL2 moderne ni validation console à ce stade.
+La [préparation versionnée](../toolchain/prepare-sdl2.py) utilise uniquement
+les diagnostics SDL, le contrat de fenêtre du Kit, aucun logger tiers ni
+structure SystemService aux droits incertains. Notifications natives du
+cycle et dialogue système non qualifiés ; le messagebox retourne une
+erreur plutôt que choisir un bouton à la place de l'utilisateur.
+
+```bash
+python3 -B toolchain/prepare-sdl2.py --source "$SDL_SOURCE" --output "$WORK/source"
+cmake -S "$WORK/source/orbis" -B "$WORK/debug" -G Ninja -DPS4=ON \
+  -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" -DCMAKE_BUILD_TYPE=Debug \
+  -DORBIS_MESA_SRC="$SDK" -DSDL_ORBIS_AUDIO=ON -DSDL_ORBIS_JOYSTICK=ON -DSDL_ORBIS_VIDEO=ON
+cmake --build "$WORK/debug" --target SDL2-static
+python3 -B toolchain/test-sdl2-link.py "$SDK" "$WORK" debug "$SDL_SOURCE"
+```
+
+Debug : 132 objets, archive candidate 5 712 366 octets SHA-256
+`ad4cb6271b5694f3848dd53dcd0749d0e15465dfc50b948391514a656bf3a606`.
+Deuxième Ninja : zéro travail. Témoin C réellement lié avec PS4Kit::Graphics
+et les trois pilotes (trace des archives, ancien SDL2 du SDK absent, OELF
+contrôlé) ; aucune exécution réelle. Release, contrats audio et manette,
+droits/notices complets, métadonnées et consommateurs SDL2_image/mixer/ttf
+restent à qualifier. L'ancien SDL2 ne change pas.
 
 ## 🧭 Trouver un fournisseur
 
