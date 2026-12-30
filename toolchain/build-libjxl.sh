@@ -31,17 +31,19 @@ python3 -B - "$toolchain/libjxl.lock.json" "$mode" "$sdk" "$hwy" "$brotli" "$lcm
 import hashlib,json,sys,subprocess
 from pathlib import Path
 lock=json.loads(Path(sys.argv[1]).read_text());mode=sys.argv[2];sdk=Path(sys.argv[3])
+def require(condition,message):
+ if not condition: raise ValueError(message)
 if mode!="host":
- assert hashlib.sha256((sdk/"sdk-manifest.json").read_bytes()).hexdigest()==lock["sdk_manifest_sha256"],"SDK exact requis"
+ require(hashlib.sha256((sdk/"sdk-manifest.json").read_bytes()).hexdigest()==lock["sdk_manifest_sha256"],"SDK exact requis")
 for name, path in zip(("highway","brotli","lcms2"),map(Path,sys.argv[4:])):
- assert (path/"share"/(name+"-profile")).read_text().strip()==mode
+ require((path/"share"/(name+"-profile")).read_text().strip()==mode,f"Profil {name} divergent")
  manifest=path/"share"/(name+"-artifacts.sha256")
  if mode!="host":
-  assert hashlib.sha256(manifest.read_bytes()).hexdigest()==lock["providers"][name]["profiles"][mode],f"Manifeste {name} divergent"
+  require(hashlib.sha256(manifest.read_bytes()).hexdigest()==lock["providers"][name]["profiles"][mode],f"Manifeste {name} divergent")
  subprocess.run(["sha256sum","-c","--quiet",str(manifest)],cwd=path,check=True)
 for mod,version,root in (("libhwy","1.4.0",Path(sys.argv[4])),("libbrotlienc","1.2.1",Path(sys.argv[5])),("libbrotlidec","1.2.1",Path(sys.argv[5])),("lcms2","2.20",Path(sys.argv[6]))):
- assert subprocess.check_output(["pkg-config","--modversion",mod],text=True).strip()==version
- assert Path(subprocess.check_output(["pkg-config","--path",mod],text=True).strip()) == root/"lib/pkgconfig"/(mod+".pc")
+ require(subprocess.check_output(["pkg-config","--modversion",mod],text=True).strip()==version,f"Version {mod} différente")
+ require(Path(subprocess.check_output(["pkg-config","--path",mod],text=True).strip()) == root/"lib/pkgconfig"/(mod+".pc"),f"Chemin {mod} différent")
 PYDEPS
 identity=$( { printf '%s\n' "$mode"; sha256sum "$archive" "$toolchain/libjxl.lock.json" "$toolchain/libjxl-0.13.0-lcms2-pc.patch" "$sdk/sdk-manifest.json" "$hwy/share/highway-artifacts.sha256" "$brotli/share/brotli-artifacts.sha256" "$lcms/share/lcms2-artifacts.sha256"; } | sha256sum | cut -d' ' -f1)
 src="$out/libjxl-$commit"
@@ -71,8 +73,18 @@ cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" "${hwy_flags[@]}" \
   -DBROTLIENC_LIBRARY="$brotli/lib/libbrotlienc.a" -DBROTLIENC_DEBUG_LIBRARY="$brotli/lib/libbrotlienc.a" \
   -DBROTLIDEC_LIBRARY="$brotli/lib/libbrotlidec.a" -DBROTLIDEC_DEBUG_LIBRARY="$brotli/lib/libbrotlidec.a" \
   -DLCMS2_INCLUDE_DIR="$lcms/include" -DLCMS2_LIBRARY="$lcms/lib/liblcms2.a" -DLCMS2_DEBUG_LIBRARY="$lcms/lib/liblcms2.a"
-# Every decoder/encoder C++ translation unit gets the explicit mask.
-grep -Fq 'HWY_COMPILE_ONLY_STATIC=1' "$out/build/build.ninja"
+# Every C++ translation unit gets the explicit mask and target stack guard.
+python3 -B - "$out/build/compile_commands.json" "$mode" <<'PYFLAGS'
+import json,shlex,sys
+entries=[x for x in json.load(open(sys.argv[1])) if x["file"].endswith((".cc",".cpp",".cxx"))]
+if not entries: raise ValueError("Graphe C++ JXL absent")
+required={"-DHWY_COMPILE_ONLY_STATIC=1","-DHWY_BASELINE_TARGETS=HWY_SSE4"}
+if sys.argv[2]!="host": required.add("-Werror=frame-larger-than")
+for entry in entries:
+ if not required<=set(shlex.split(entry["command"])):
+  raise ValueError("Masque SIMD ou garde pile absent : "+entry["file"])
+print(f"{len(entries)} commandes C++ : masque SIMD et profil exacts")
+PYFLAGS
 cmake --build "$out/build" --target jxl jxl_cms jxl_threads --parallel "${JOBS:-6}"
 cmake --install "$out/build"
 test -z "$(find "$prefix" -type l -print -quit)"
@@ -84,13 +96,13 @@ import sys
 prefix=Path(sys.argv[1])
 for name in ("libjxl","libjxl_cms","libjxl_threads"):
  p=prefix/"lib/pkgconfig"/(name+".pc");text=p.read_text()
- assert text.count("prefix=")>=1
+ if text.count("prefix=")<1: raise ValueError("Préfixe pkg-config absent")
  text="\n".join("prefix=${pcfiledir}/../.." if line.startswith("prefix=") else line for line in text.splitlines())+"\n"
  if name=="libjxl":
-  assert "Requires: libhwy libbrotlienc libbrotlidec libjxl_cms" in text
+  if "Requires: libhwy libbrotlienc libbrotlidec libjxl_cms" not in text: raise ValueError("Fermeture JXL inattendue")
   text=text.replace("Requires: libhwy libbrotlienc libbrotlidec libjxl_cms","Requires: libhwy = 1.4.0, libbrotlienc = 1.2.1, libbrotlidec = 1.2.1, libjxl_cms = 0.13.0")
  if name=="libjxl_cms":
-  assert "Requires: lcms2" in text
+  if "Requires: lcms2" not in text: raise ValueError("Fermeture CMS inattendue")
   text=text.replace("Requires: lcms2","Requires: lcms2 = 2.20, libhwy = 1.4.0")
  p.write_text(text)
 PYPC
