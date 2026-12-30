@@ -25,7 +25,7 @@ Le [candidat typé](../../runtime/ps4-kit/mouse.h) est écrit pour le Kit, sans 
 ## 🎮 Scénario matériel à autoriser
 
 - [ ] Appareil USB déjà configuré : préparer le PKG uniquement après coordination. Démarrer klog, lancer la sonde, déplacer la souris, cliquer gauche/droite/milieu et utiliser la molette pendant les 25 s. Attendre le retour au menu.
-- [ ] Relever `MOUSE213 module/user/init/open rc=0`, puis rapport de lot avec `connected>0`, mouvement, boutons et molette cohérents avec les gestes. `empty` seul n'indique ni connexion ni déconnexion. `close rc=0`, `end rc=0`. Aucun coordinateur individualisé, nom, saisie ni code utilisateur.
+- [ ] Relever `MOUSE213 module/user/init/open rc=0`, puis rapport de lot avec `connected>0`, mouvement, boutons et molette cohérents avec les gestes. `empty` seul n'indique ni connexion ni déconnexion. `close rc=0`, `end rc=0`. Aucune coordonnée individuelle, nom, saisie ni code utilisateur.
 - [ ] Si un code d'erreur, `invalid-read`, fermeture non confirmée ou aucune observation de gestes, arrêter et consigner le code. Ne pas essayer un module privé ou un autre droit.
 - [ ] Répéter séparément avec un appareil Bluetooth déjà associé si disponible ; aucun appairage automatique et aucune déduction du transport à partir des données. Reconnexion et coexistence avec Pad à tester séparément.
 
