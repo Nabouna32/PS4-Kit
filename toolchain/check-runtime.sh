@@ -68,6 +68,7 @@ timeout 15 "$tmp/mix"
 python3 -B toolchain/test-diff-orbis-sdk.py
 python3 -B toolchain/test-sdk-additive.py
 python3 -B toolchain/test-openorbis-coverage.py
+python3 -B toolchain/test-orbis-memory-abi.py
 python3 -B toolchain/test-network-contract.py
 python3 -B toolchain/test-save-contract.py
 python3 -B toolchain/test-dialog-contract.py
