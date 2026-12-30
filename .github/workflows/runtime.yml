@@ -65,6 +65,10 @@ jobs:
         run: python3 -B toolchain/test-port-glm-metadata.py
       - name: Vérifier les en-têtes libc ajoutés par l’export
         run: python3 -B toolchain/test-sdk-libc-headers.py
+      - name: Vérifier la recette xxHash et son verrou
+        run: |
+          bash -n toolchain/build-xxhash.sh
+          python3 -B toolchain/qualify-xxhash.py --help
       - name: Vérifier la recette LibYAML et son verrou
         run: |
           bash -n toolchain/build-libyaml.sh

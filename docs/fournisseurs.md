@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.13 | Dernière mise à jour : 2026-12-30 16:06 (Europe/Paris)
+> Version : 1.14 | Dernière mise à jour : 2026-12-30 17:07 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -15,11 +15,46 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Métadonnées | [Exiv2](#-exiv2-statique-0289) · [TagLib](#-taglib-statique-232) |
 | Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
 | Données SQL/XML/JSON/YAML et configuration | [LibYAML](#-libyaml-027-statique--analyse-et-émission-yaml) · [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
+| Hachage non cryptographique | [xxHash](#-xxhash-084-statique--hachage-rapide) |
 | C++ et texte | [fmt statique](#-fmt-statique-1221) · [spdlog](#-spdlog-statique-1170--fermeture-fmt-compilée) · [PCRE2](#-pcre2-statique-1050--unicode-sans-jit) · [fstrcmp](#-fstrcmp-statique-07d001) · [FlatBuffers](#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) · [CrossGUID](#-crossguid-statique-023--uuid-v4) · [UtfCpp](#-utfcpp-421-header-only) |
 | Audio : compatibilité SRC | [Libsamplerate](#-libsamplerate-022-statique--conversion-de-fréquence) |
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
 Autres fournisseurs et contrats : [réseau](network-contract.md), [libnfs 5.0.2](network-contract.md#-libnfs-502--compatibilité-kodi-piers-660), [audio et GLM](integration.md), [vidéo et disques](video-codecs.md), [zlib du SDK](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk). Les versions et profils historiques restent dans chaque fiche, sans retag ni promotion automatique.
+
+## 🧮 xxHash 0.8.4 statique · hachage rapide
+
+Fournisseur facultatif [#696](https://github.com/Nabouna32/PS4-Kit/issues/696),
+[release officielle](https://github.com/Cyan4973/xxHash/releases/tag/v0.8.4)
+et [verrou source](../toolchain/xxhash.lock.json). Licence BSD-2-Clause
+de la bibliothèque ; l’exécutable xxhsum et les tests amont ne sont pas
+livrés. Les 100 blobs source comparés au commit officiel sont conformes,
+dont cinq fichiers .bat convertis CRLF suivant .gitattributes.
+Hachage XXH32, XXH64 et XXH3 (64/128 bits) destiné aux ressources et
+caches : **ne pas l'utiliser comme primitive cryptographique**.
+
+| Accès | Sélection |
+|---|---|
+| CMake | `find_package(xxHash 0.8.4 EXACT CONFIG REQUIRED)` et `xxHash::xxhash` |
+| pkg-config | `pkg-config --static --cflags --libs libxxhash` |
+
+La recette compile seulement xxhash.c, sans dispatch x86 dynamique ni
+CLI, selon les capacités de compilation du Kit. Qualification :
+`./ps4-kit port xxhash --sdk "$SDK" --archive "$XXHASH_ARCHIVE" --output "$CANDIDATE"`.
+🟢 LLVM 23.1.8, SDK 368109b : vecteurs connus XXH32/64 et XXH3, lecture
+d’entrée non alignée, hachage progressif multibloc, réinitialisation d’état et
+conversion canonique 128 bits en C/C++ hôte ; relecture des manifestes,
+CMake/pkg-config relocalisés et quatre liaisons Orbis D/R. Archive composée
+du seul objet xxhash.c (suffixe .o hôte/.obj Orbis), aucune bibliothèque
+partagée ni exécutable. 13 fichiers par profil.
+
+| Profil | SHA-256 manifeste |
+|---|---|
+| Debug | `4408621852244cdeeb575a23ff3ce6fe742ddb8736bf5f386e08025783acdc1a` |
+| Release | `d8f98428ec2b0098547b0120bad46263e31ce010db8b1f2b2c71071e5c6563e2` |
+
+⚪ Exécution et performance sur PS4 non mesurées. Aucun remplacement
+du sysroot ni changement nécessaire pour Kodi.
 
 ## 📄 LibYAML 0.2.7 statique · analyse et émission YAML
 
