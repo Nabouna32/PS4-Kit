@@ -1,6 +1,6 @@
 # 💾 Volumes visibles et capacité disponible
 
-> Version : 1.2 | Dernière mise à jour : 2026-12-28 18:52 (Europe/Paris)
+> Version : 1.3 | Dernière mise à jour : 2026-12-30 07:48 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -9,6 +9,12 @@
 ## 🔧 Liaison
 
 Après `find_package(PS4Kit CONFIG REQUIRED)`, lier `PS4Kit::Volumes` ou placer `-lps4kit-volumes` après les objets via les pilotes du kit. La bibliothèque facultative utilise le fournisseur fstatvfs du runtime sur un descripteur déjà ouvert. Aucun remplacement global de statvfs. Conserver un seul fournisseur en cas de runtime reconstruit localement.
+
+## 🛡️ Fournisseurs incomplets (#641)
+
+Le relevé initialise les structures avant `fstat` et `fstatvfs`, en distinguant une sortie absente d’un volume réellement plein. Un retour de succès sans identité, type de fichier ou capacité complète reste une erreur. `UINT64_MAX` est réservé pour une identité et une disponibilité non renseignées dans le contrat de callbacks ; `device == 0` et `available_bytes == 0` peuvent rester légitimes. Un résultat incohérent de callback ne devient jamais une absence ni une présence confirmée. L'erreur explicite ne dépend pas d'un ancien `errno`, et l'échec de fermeture ne remplace pas l'échec initial.
+
+Contrôle hôte ASan/UBSan C11 et C++20 : doubles système et callbacks incomplets, anciens tests volumes conservés, cas de volume plein et identité zéro ; test négatif sur l'ancien en-tête échoue. Liens ciblés du candidat Debug C 787 928/C++ 788 280 octets, Release C 763 296/C++ 763 360 octets avec SDK 1813019/LLVM 23.1.8 et nouveau header. L’export actif n’est pas modifié ; consommation à la prochaine promotion qualifiée. Pas de preuve d’accès USB ni test matériel supplémentaire.
 
 ## 🔎 Détection indépendante de la capacité
 
