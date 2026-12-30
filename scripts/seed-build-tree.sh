@@ -10,7 +10,7 @@ if [[ -v PS4_KIT_DISK_GUARD && $PS4_KIT_DISK_GUARD != required ]]; then
     echo "PS4_KIT_DISK_GUARD invalide, valeur attendue required" >&2
     exit 75
 fi
-if [[ -v PS4_KIT_DISK_GUARD || -v PS4_KIT_DISK_FD ]]; then
+if [[ -v PS4_KIT_DISK_GUARD || -v PS4_KIT_DISK_FD || -e /var/lib/ps4-kit || -L /var/lib/ps4-kit ]]; then
     guard=(python3 -B "$repo/scripts/disk_guard.py" --dest "$root"
            --copy-tree "$SEED_SYSROOT" --margin-bytes 5000000000 --)
 else

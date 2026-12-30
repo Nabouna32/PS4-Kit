@@ -196,12 +196,25 @@ def admit(dest, peak, margin, extra=()):
     return fd
 
 
+def installed_guard():
+    """L'installation administrateur existante implique l'admission obligatoire.
+
+    Un dossier incomplet ou redirigé n'est pas une désactivation : admit()
+    vérifiera sa topologie, ses droits et le verrou réel, puis refusera.
+    """
+    try:
+        LOCKS.lstat()
+        return True
+    except FileNotFoundError:
+        return False
+
+
 def admit_build(dest, peak, extra=(), command=None):
-    """Entrées Kit facultatives. Un FD hérité impose toujours la validation."""
+    """Un garde installé ou un FD hérité impose toujours la validation."""
     try:
         mode = os.environ.get("PS4_KIT_DISK_GUARD")
         require(mode in (None, "required"), "PS4_KIT_DISK_GUARD invalide")
-        if mode is None and TOKEN not in os.environ:
+        if mode is None and TOKEN not in os.environ and not installed_guard():
             print("Attention, admission disque inactive (voir scripts/disk-guard.md)",
                   file=sys.stderr)
             if command:
