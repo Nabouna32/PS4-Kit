@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.25 | Dernière mise à jour : 2026-12-30 20:11 (Europe/Paris)
+> Version : 1.26 | Dernière mise à jour : 2026-12-30 20:26 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -346,8 +346,14 @@ consomment réellement les chemins communs actifs, 18 cas réussis.
 JSON : objets, tableaux, Unicode, CBOR/MessagePack et erreurs API ;
 UtfCpp : conversions UTF-8/16/32, non-BMP et itérateurs. OELF D/R
 inspectés, aucun PKG ni exécution PS4.
-Les anciennes racines restent protégées tant que les consommateurs
-Kodi qui construisent encore leur ancien chemin ne sont pas migrés.
+Retrait réel après [Kodi #1055](https://github.com/Nabouna32/Kodi-PS4/pull/1055)
+(main 7df84e44), le 30/12/2026 à 20:26 : sous garde et verrou workspace,
+preuve du consommateur réel revalidée, 1 325 métadonnées sans ancien
+chemin, trois caches Kodi remplacés retirés. Les deux copies
+historiques exactes ont alors été supprimées (69 fichiers, 1 034 660
+octets logiques). Les deux manifestes wchar/AVC sont intégralement
+vérifiés depuis le chemin commun actif après retrait ; aucun SDK,
+autre fournisseur ni candidat PKG touché.
 
 Promotion réelle #711 : microhttpd 1.0.11, fabrication 206ebe3,
 Debug/Release, 16 fichiers, 3 131 868 octets (PR #340) ; pugixml 1.16,
