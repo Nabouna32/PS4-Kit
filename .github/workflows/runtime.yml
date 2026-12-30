@@ -65,6 +65,8 @@ jobs:
         run: python3 -B toolchain/test-port-command.py
       - name: Tester les sources verrouillées sans réseau
         run: python3 -B toolchain/test-port-source.py
+      - name: Vérifier la sélection de sources SDL2 sans médias
+        run: python3 -B toolchain/test-sdl2-source.py
       - name: Vérifier le contrat du paquet commun toml++
         run: python3 -B toolchain/test-port-tomlplusplus.py
       - name: Vérifier les métadonnées Earcut
