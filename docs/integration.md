@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.27 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
+> Version : 1.28 | Dernière mise à jour : 2026-12-30 14:45 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -11,6 +11,18 @@
 - **Fabrication et packaging facultatifs** : définir OPENORBIS sur les ressources 0.5.4 et PKGTOOL sur la commande de packaging compatible. Ajouter create-fself au PATH.
 - **Graphisme/Mesa facultatifs** : glslangValidator ; Mesa requiert aussi Meson, Mako et PyYAML.
 - **Console (uniquement pour les essais autorisés)** : PS4 compatible homebrew avec serveur FTP. Port par défaut : 2121 ; réglage par `PS4_FTP_PORT`.
+
+## 🔎 Consulter le SDK installé
+
+Sans compiler ni créer de cache, contrôler le SDK local et afficher ses véritables interfaces :
+
+```bash
+./ps4-kit info "$SDK"
+./ps4-kit info "$SDK" --json
+./ps4-kit info "$SDK" --expect-kit-commit <commit-complet>
+```
+
+La commande vérifie l’intégralité de l’inventaire par le vérificateur du Kit, puis expose manifeste SHA-256, commit, en-têtes (publics et privés distingués dans le JSON), archives statiques, modules de liaison et cibles CMake **déclarées**. `--expect-manifest-sha256` permet d’imposer une empreinte connue. Une modification, un fichier imprévu ou un lien redirigé est refusé. Un inventaire cohérent ne constitue ni une signature de distribution ni une exécution réelle sur PS4. Le JSON versionné peut être consommé par un futur outil d’installation, sans dépendre des chemins personnels du poste.
 
 ## Premier exécutable
 
