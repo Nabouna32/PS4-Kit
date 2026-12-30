@@ -1,10 +1,10 @@
 # 🎮 Manettes, clavier, souris et Bluetooth sur Orbis
 
-> Version : 1.1 | Dernière mise à jour : 2026-12-30 05:48 (Europe/Paris)
+> Version : 1.2 | Dernière mise à jour : 2026-12-30 06:52 (Europe/Paris)
 
 ## 📌 Résumé
 
-Le kit propose une liaison clavier expérimentale optionnelle et une comparaison de relevés. Les tests hôtes simulent les touches. Aucune connexion USB ou Bluetooth n’a été testée dans ce lot. La manette reste indépendante.
+Le Kit fournit des helpers de relevés clavier et manette ainsi qu’un composant de saisie système IME. Les tests hôtes simulent les événements ; connexion de périphériques USB/Bluetooth et dialogues natifs sont qualifiés séparément.
 
 ## 🔍 Ce que les sources établissent
 
@@ -58,6 +58,26 @@ ps4_kit_pad_update(&state, &changes, 0, 0, NULL, 2);
 🟢 Source `e3482e2c` : tests hôtes C/C++ sous ASan/UBSan, fronts, deux manettes indépendantes, déconnexion/reconnexion et 195 072 évaluations d'axes (254 centres × 3 zones mortes × 256 valeurs). Liaison Orbis C/C++ Debug/Release avec le SDK actif et l'en-tête candidat séparé : PASS. Recettes d'export et de contrôle enrichies ; nouvel export actif et adoption Kodi non réalisés.
 
 ⚪ Le comportement de la manette physique, la vibration, les capteurs, l'appairage et les événements spécifiques à Kodi restent à qualifier séparément. Ne pas faire de correspondance avec une touche ou un utilisateur sans l'interface native et le contexte appropriés.
+
+## ⌨️ Dialogue de saisie système · #619
+
+`<ps4-kit/ime.hpp>` fournit le composant C++ `ps4kit::ime::Dialog` pour ouvrir un clavier virtuel système dans une application Orbis. Il n'est pas le pilote du clavier USB/Bluetooth et ne remplace pas les entrées masquées ou temporisées du consommateur.
+
+- Lier `SceImeDialog`, `SceCommonDialog`, `SceSysmodule` et le service utilisateur standard ; préparer un utilisateur actif via l’interface applicative.
+- Sur le thread UI, conserver **une seule instance statique par processus** pour que les buffers survivent même à une terminaison non confirmée. Fournir l'appel de rendu/polling (sans bloquer la boucle de façon indéfinie) et un callback de validation. Le composant traite des unités UTF-16 ; la traduction depuis/vers UTF-8 appartient au consommateur.
+- `Outcome::accepted` signifie texte retourné et accepté par le callback ; `cancelled` laisse la valeur du consommateur inchangée. `unavailable` permet au consommateur de proposer son clavier avant ouverture. `failed` doit rester visible : ne pas réouvrir si la terminaison a échoué.
+- Garde de 500 ms après fermeture, observée suffisante sur le scénario 01.02 ; ce n'est pas une garantie de délai minimal ni de toutes les langues et fonctions de la saisie.
+
+```cpp
+#include <ps4-kit/ime.hpp>
+
+// UI thread, user service initialized; pump returns false on cancellation/shutdown.
+// commit copies the accepted UTF-16 text without logging it.
+static ps4kit::ime::Dialog dialog;
+auto result = dialog.show(user, u"Café", u"Texte", pump, commit);
+```
+
+🟢 [Sonde IME 01.02](a-tester.md#-ime-619) : édition accentuée et annulation confirmées sur PS4 par Benjamin ; revue #620, huit résultats hôtes sous ASan/UBSan et liens Orbis D/R du composant. ⚪ En-tête fusionné mais pas encore dans l’export actif 1813019. Les parcours Kodi autres que le test utilisateur attribué à 01.06, notamment météo et masquage natif, restent à qualifier. Ne pas publier de texte saisi.
 
 ## 🧪 Essai à autoriser dans #213
 
