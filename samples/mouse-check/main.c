@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-#include <ps4-kit/mouse.h>
+#include <ps4-kit/mouse_events.h>
 #include <orbis/Sysmodule.h>
 #include <orbis/UserService.h>
 #include <stdio.h>
