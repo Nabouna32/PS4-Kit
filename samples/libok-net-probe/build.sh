@@ -37,4 +37,4 @@ fi
 create-fself -in="$d/probe.elf" -out="$d/probe.oelf" --eboot "$d/stage/eboot.bin" --paid 0x3800000000000055
 cp samples/kit-test/sce_sys/icon0.png "$d/stage/sce_sys/"
 GP4_FILES_MODE=1 NO_RIGHT_SPRX=1 bash scripts/make-pkg.sh "$d/stage" \
-    KITD00615 "PS4 Kit - libok multicast probe" 01.00 LIBOKPROBE000001 "$d/out"
+    KITD00615 "PS4 Kit - libok multicast probe" 01.01 LIBOKPROBE000001 "$d/out"
