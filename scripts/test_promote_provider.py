@@ -9,6 +9,7 @@ import tempfile
 import unittest
 
 M = runpy.run_path(str(Path(__file__).with_name("promote-provider.py")))
+L = runpy.run_path(str(Path(__file__).with_name("promote-provider-layout.py")))
 
 
 class ProviderPromotionTests(unittest.TestCase):
@@ -29,6 +30,47 @@ class ProviderPromotionTests(unittest.TestCase):
         manifest = prefix / "share/test-artifacts.sha256"
         manifest.write_text(hashlib.sha256(data).hexdigest() + "  ./lib/libtest.a\n")
         return {manifest.relative_to(root).as_posix(): M["digest"](manifest)}
+
+    def test_exact_legacy_layout_preserves_source_and_timestamps(self):
+        revision = "a"*40
+        source = self.family / revision
+        specs = self.package(source, b"old")
+        specs.update(self.package(source, b"release", "release"))
+        lib = source / "debug/lib/libtest.a"
+        before = lib.stat().st_mtime_ns
+        expected = L["plan"](self.family, revision, specs)
+        self.assertFalse(self.active.exists())
+        self.assertFalse(self.candidate.exists())
+        result = L["promote"](expected)
+        self.assertTrue(result["source_preserved"])
+        self.assertEqual(M["verify"](source, specs), 4)
+        self.assertEqual(M["verify"](self.active, specs), 4)
+        self.assertEqual((self.active/"debug/lib/libtest.a").stat().st_mtime_ns, before)
+        self.assertFalse(self.candidate.exists())
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, revision, specs)
+
+    def test_legacy_layout_refuses_changed_unknown_and_redirected_inputs(self):
+        revision = "a"*40
+        source = self.family / revision
+        specs = self.package(source, b"old")
+        expected = L["plan"](self.family, revision, specs)
+        extra = source / "unknown"
+        extra.write_text("not attested")
+        with self.assertRaises(ValueError):
+            L["promote"](expected)
+        extra.unlink()
+        extra.symlink_to(source/"debug/lib/libtest.a")
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, revision, specs)
+        extra.unlink()
+        (source/"debug/lib/libtest.a").write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            L["promote"](expected)
+        self.assertFalse(self.active.exists())
+        self.assertFalse(self.candidate.exists())
+        with self.assertRaises(ValueError):
+            L["plan"](self.family, "../invalid", specs)
 
     def test_plan_and_exchange_then_rollback(self):
         old = self.package(self.active, b"old")
