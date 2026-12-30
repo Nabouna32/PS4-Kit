@@ -1,16 +1,11 @@
 # Admission disque du Kit et des consommateurs
 
-> Version 0.7 | 2026-12-29 18:43 (Europe/Paris)
+> Version 0.8 | 2026-12-30 14:15 (Europe/Paris)
 
 ## Périmètre
 
 Le premier appel intégré est [seed-build-tree.sh](seed-build-tree.sh).
-Par défaut, le parcours historique affiche **admission disque inactive**
-et continue sans protection, y compris en conteneur. Après qualification,
-définir durablement `PS4_KIT_DISK_GUARD=required` dans les environnements
-de lancement du développeur et du runner. Une autre valeur explicite
-est refusée. Un FD hérité impose également le garde. Dans ces deux cas
-(activation ou héritage), toute erreur bloque la copie, sans repli.
+Sur une machine non configurée, le parcours portable affiche **admission disque inactive**. Dès que le répertoire administré `/var/lib/ps4-kit` existe, le garde devient obligatoire pour les entrées Kit, même lorsque le lanceur ne transmet pas de variable (#667). Un répertoire invalide ou un verrou absent ne désactive pas le garde : l’admission refuse. `PS4_KIT_DISK_GUARD=required` reste utilisable pour imposer la vérification explicitement ; une autre valeur est refusée. Un FD hérité impose également le garde. Dans ces cas, toute erreur bloque la copie, sans repli.
 Le script lance alors [disk_guard.py](disk_guard.py) avant verify, mkdir et copie.
 Le pic est la taille apparente du sysroot (liens comptés séparément).
 La marge initiale de 5 Go couvre notamment les blocs et métadonnées.

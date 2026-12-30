@@ -155,7 +155,10 @@ class Tests(unittest.TestCase):
         scripts = Path("scripts")
         scripts.mkdir()
         seed = scripts / "seed-build-tree.sh"
-        seed.write_bytes(Path(__file__).with_name(seed.name).read_bytes())
+        # Isoler l'installation de garde réelle de la machine d'exécution.
+        text = Path(__file__).with_name(seed.name).read_text()
+        text = text.replace("/var/lib/ps4-kit", str(Path("configured-guard").absolute()))
+        seed.write_text(text)
         Path("ps4-kit").write_text("#!/bin/sh\n[ \"$1\" = verify ] && [ -f \"$3/item\" ]\n")
         Path("ps4-kit").chmod(0o700)
         Path("source").mkdir()
@@ -199,6 +202,17 @@ class Tests(unittest.TestCase):
         Path("free").write_text("210")
         sp.run(["bash", seed], env=env, check=True, timeout=6)
         self.assertEqual(Path("new tree/sysroot/item").read_text(), "sdk")
+        self.assertFalse(busy(C))
+        Path("configured-guard").mkdir()
+        automatic = dict(os.environ, SEED_SYSROOT="source", PSB="auto tree")
+        Path("free").write_text("99")
+        self.assertEqual(sp.run(["bash", seed], env=automatic, timeout=6).returncode, 75)
+        self.assertFalse(Path("auto tree").exists())
+        Path("free").write_text("210")
+        result = sp.run(["bash", seed], env=automatic, capture_output=True, text=True, check=True, timeout=6)
+        self.assertIn(f"inode={C.stat().st_ino}", result.stderr)
+        self.assertNotIn("inactive", result.stderr)
+        self.assertEqual(Path("auto tree/sysroot/item").read_text(), "sdk")
         self.assertFalse(busy(C))
 
     def test_build_entries(self):
@@ -250,13 +264,27 @@ assert g.acquire('windows-C') == fd
 g.Path('result').write_text('ok')
 sys.exit(42)
 """
-        env = dict(os.environ, PS4_KIT_DISK_GUARD="required")
-        for free, status in (("99", 75), ("210", 42)):
-            Path("free").write_text(free)
-            result = sp.run([sys.executable, "-B", "-c", script], env=env, timeout=5)
-            self.assertEqual(result.returncode, status)
-            self.assertEqual(Path("result").exists(), status == 42)
-            self.assertFalse(busy(C))
+        for env in (dict(os.environ, PS4_KIT_DISK_GUARD="required"), dict(os.environ)):
+            for free, status in (("99", 75), ("210", 42)):
+                Path("result").unlink(missing_ok=True)
+                Path("free").write_text(free)
+                result = sp.run([sys.executable, "-B", "-c", script], env=env, timeout=5)
+                self.assertEqual(result.returncode, status)
+                self.assertEqual(Path("result").exists(), status == 42)
+                self.assertFalse(busy(C))
+
+    def test_installed_guard_never_falls_back(self):
+        missing=Path("unconfigured")
+        with patch.object(guard,"LOCKS",missing), patch.object(guard,"admit") as admission:
+            guard.admit_build(".",1)
+            admission.assert_not_called()
+        broken=Path("broken-configuration")
+        broken.symlink_to(missing)
+        with patch.object(guard,"LOCKS",broken), patch.object(guard,"admit",side_effect=ValueError("lock invalid")) as admission:
+            with self.assertRaises(SystemExit) as failure:
+                guard.admit_build(".",1)
+            self.assertEqual(failure.exception.code,75)
+            admission.assert_called_once()
 
     def test_failure(self):
         self.assertEqual(sp.run([*HERE, "error"], timeout=5).returncode, 42)
