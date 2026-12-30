@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.52 | Dernière mise à jour : 2026-12-31 00:33 (Europe/Paris)
+> Version : 1.53 | Dernière mise à jour : 2026-12-31 00:35 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -59,7 +59,13 @@ entier et caractères UTF-16 ; quatre liaisons Orbis Debug/Release C++17/20
 avec structure OELF contrôlée. Pas de mesure de performance, couverture
 exhaustive ou exécution PS4 revendiquée. Le paquet commun contient 20
 fichiers (manifeste `c6649fad2a949249c4cbd4494c79505bb3a4f9bfe75cb348fdd87209d26c08cf`).
-Promotion active prévue après intégration du lot ; aucun doublon par mode.
+Promotion #789 (`f180e6b`, CI 52862887085) effectuée sous garde vers
+`ps4-kit-fast-float/active/common` : 242 712 octets, 20 fichiers exacts,
+aucun candidat ni rollback. Le consommateur créé par `ps4-kit new` utilise
+les arguments CMake émis par `ps4-kit info` pour ce préfixe ; configuration et
+liaison Debug réelles, OELF contrôlé, seconde compilation Ninja à zéro
+travail. Aucun doublon par mode. L'inventaire global vérifie 59 familles /
+122 paquets actifs, sans erreur.
 
 ## 📐 meshoptimizer 1.3 · Optimisation de maillages 3D
 
