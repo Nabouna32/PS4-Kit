@@ -1,0 +1,211 @@
+{
+  "version": "0.15.2",
+  "commit": "159421e6d116eec67e0eb7150940c27767298f37",
+  "url": "https://codeload.github.com/PJK/libcbor/tar.gz/159421e6d116eec67e0eb7150940c27767298f37",
+  "sha256": "5b73d77363b9186317ab32fc8dfb6d96d1f4f37fdb9127d17759ef76f0bc54a9",
+  "license": "MIT",
+  "release": "https://github.com/PJK/libcbor/releases/tag/v0.15.2",
+  "commit_signature_verified": true,
+  "files": {
+    "CMakeLists.txt": {
+      "blob": "5b77f5dd3e5bc4702bf29ee9ae25df5617fae8c6",
+      "sha256": "fe4156f80cef801d6ed5b9ef72ea7958e996079be2cd4219fa99dac3ef279aaa"
+    },
+    "CMakeModules/JoinPaths.cmake": {
+      "blob": "c68d91b84dbc7238d8202cd55c6022e8c94fac3d",
+      "sha256": "794b0d8fa62a3b798c7df12d50114580d1a47a234bfb6b4d83092eb646a6ecc4"
+    },
+    "LICENSE.md": {
+      "blob": "baff18c0beff2adce024a41091f62ef6329ad4ab",
+      "sha256": "aaf14d11b48def676ffb33aa93671a12314cebb5c658b336d1faaa93d791f5df"
+    },
+    "LICENSES/MIT.txt": {
+      "blob": "d817195dad53ec992418c28ffca5fbd1cd86502a",
+      "sha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+    },
+    "src/CMakeLists.txt": {
+      "blob": "6ab385725041f9c04d7f656c2a3dcb9ffd1ed1b3",
+      "sha256": "aaff3ffc2d21ac5287b064c6ecd463008b648a77385b37ee4e94fa907eb8a8ef"
+    },
+    "src/allocators.c": {
+      "blob": "4c8bbdf2c5ebea1a90ee326532c151bf85fa88dc",
+      "sha256": "fd8ea501ae07685473c9829e07c561e5d28caf04d2360da7bdd95e193cc898c6"
+    },
+    "src/cbor.c": {
+      "blob": "b721431c6eb0b29daa0996e90ca38b89b5379273",
+      "sha256": "f0aa59e4b9ae1d668091af90c0c5f71a03205a9695edbd7d88632acc2967cf4c"
+    },
+    "src/cbor.h": {
+      "blob": "7eb1c4ead7bac6338d3bc97217123f249f142c70",
+      "sha256": "313774e576e04a935b099ceea96242a5628f7c8cc902767bc64cde6a0a822c1d"
+    },
+    "src/cbor/arrays.c": {
+      "blob": "efa335d5d0b8a75013ffed3328e5d92298da2ef7",
+      "sha256": "d41d0003c465b0ea36ff7cb19b8d320bf876a70c59599f73997c66217ddb2d1a"
+    },
+    "src/cbor/arrays.h": {
+      "blob": "e33db09a0e8cbf88acbcce55079454076d8f5b3b",
+      "sha256": "daad27c2d20c9f6232ef1a08f7426c1628edc51468ab599d3cba8e87291d0b46"
+    },
+    "src/cbor/bytestrings.c": {
+      "blob": "46f3a661701476cc4a5522e541fecb5356e864ed",
+      "sha256": "3f283987009b2e5d9f06a1c19986739f51eae39645bca3a32f6a38589093726d"
+    },
+    "src/cbor/bytestrings.h": {
+      "blob": "79b13a995ec857c251dbb3c6ed3196ebb899da9e",
+      "sha256": "36567ff7d80f49ba47a3c7a330d75846f0fe0cc70821ca617fdec24f468f7cdf"
+    },
+    "src/cbor/callbacks.c": {
+      "blob": "3e96fc272f78f26a0fa7f326133999c194afa270",
+      "sha256": "9b07ba6ffc3a5e309a5901f74fe1f460b387fd24250b5129df24963a76f9a2a2"
+    },
+    "src/cbor/callbacks.h": {
+      "blob": "2a0e37d744e16fa0bb93a9aa9febfe68e6a52884",
+      "sha256": "f7dbecb9ea3138c08217eb567c83a660836aebdffe0183c17e81c786afb585cd"
+    },
+    "src/cbor/common.c": {
+      "blob": "e893afacd39e0bbb2af06a9a06dd9bb1a81b61c5",
+      "sha256": "a7bda02a539e210483e1e72536f0beb646b8dbcfd58a5313d676c561e6e9fb57"
+    },
+    "src/cbor/common.h": {
+      "blob": "c05ad3e2e0125d06c57c649e17edfbf700450f3a",
+      "sha256": "b42f05a79c56d04e6f54b9e1548d02fae10918e0f71c2a81237c2c6331c359a4"
+    },
+    "src/cbor/configuration.h.in": {
+      "blob": "605835d02c9b5405e6a6de46cc2604754464216d",
+      "sha256": "12d5f57f63db791e7c386809ffb4e6e04eb2acaa75f5f26d3dde8c450d52dce1"
+    },
+    "src/cbor/data.h": {
+      "blob": "eae0a39fbe6eac96d61fe38e3d96aaf1f8705956",
+      "sha256": "8793da8c976826218e05b30ddaac713c76b4090d2c779e243d18b6325d039d71"
+    },
+    "src/cbor/encoding.c": {
+      "blob": "cbab8eeb9307af235d288f84d103c91bda90862f",
+      "sha256": "7ba7e1388d9af0a661310391a4592d3921d1bf970480d20b9ac1df4866ef7dc4"
+    },
+    "src/cbor/encoding.h": {
+      "blob": "a4046cd3032fe0fda6b0d2a6707f40ac382589aa",
+      "sha256": "e4dbf594b8ea23c512cd371ff35c15daac128b7df6621953195d3d66691b8f49"
+    },
+    "src/cbor/floats_ctrls.c": {
+      "blob": "811865863d95f4f0545de541fa7b92cc0403cb47",
+      "sha256": "35760fb8a726b7f3b35a18ef945406d43eefc13695a9c55e2f89d98982839b82"
+    },
+    "src/cbor/floats_ctrls.h": {
+      "blob": "662a943b286765b9dfdc4aa6fe0026c114e6781c",
+      "sha256": "65cd0ca2739828f8f83ddac9d2ed07b2c44312b9f0bc48d45cef3bfc90825fb0"
+    },
+    "src/cbor/internal/array_utils.h": {
+      "blob": "ed81ff4b24fa00a9ea7ea5a40164dd745b86b53f",
+      "sha256": "83ad4bbabf30437ad0279eeb568b68fd6e882a8bb17eda4a6260c8cf24d2ec95"
+    },
+    "src/cbor/internal/builder_callbacks.c": {
+      "blob": "afbbf016ffdda40391da0ad113605a370e250a50",
+      "sha256": "f8b335803fb20c0e4a2bec729d7d4574bef8f05ebc860d5197ca2dd38bcd56e7"
+    },
+    "src/cbor/internal/builder_callbacks.h": {
+      "blob": "1e8e282be252e3298c16fbce013a278e9c34a0fe",
+      "sha256": "046a2bc7af64629daeb6219dee9f1939cf99f0726d825b20892c7448d2468c62"
+    },
+    "src/cbor/internal/encoders.c": {
+      "blob": "789642a81835df80b9c5e55fb438865f5dbc2c8a",
+      "sha256": "26b40a070bce3d9c76ba5e3e937c6dce95c47984599c1dd1ea4125573061f525"
+    },
+    "src/cbor/internal/encoders.h": {
+      "blob": "98bf1eab1072b6159461dc6ec84273fa35e5fa07",
+      "sha256": "83460c1d74510b526ab38a8b9ac570fdd712f28b89b857b0806718ca9e752eb2"
+    },
+    "src/cbor/internal/loaders.c": {
+      "blob": "0af79037fe0979df102659b4e0717887acdc83fa",
+      "sha256": "cd0f9e2a99a1028ea3bbb913a4eb3978292bf175ce655407fb61c8e504ae3a82"
+    },
+    "src/cbor/internal/loaders.h": {
+      "blob": "572bdcdc0909ac1b6fd959ffa5de3e73fb1abe96",
+      "sha256": "14c16cddb0452a0d83fb4c87fe7abb5a407c1e04b0192f4f44715b9f008d56f7"
+    },
+    "src/cbor/internal/map_utils.h": {
+      "blob": "b941fe6d9aa68d7b94ae7b3f5bdc523ff5fefcc6",
+      "sha256": "5910217e7af594bbcb5239661e7995b72d02a19f486e16a93191fd1b7a8e640a"
+    },
+    "src/cbor/internal/memory_utils.c": {
+      "blob": "34bb884cac18e6da85b360791ab0c5fd4f31b520",
+      "sha256": "3be1c1e4270f37ee9cdca7ded8fa36761e728469739cd893117e9a7f0dc9520b"
+    },
+    "src/cbor/internal/memory_utils.h": {
+      "blob": "3886c789db4267d3db3035b0ea3ff0e5c360e4b5",
+      "sha256": "bec6eef567129f64fd6587b945b399308be0db41c26f0060263465c336f6e1f5"
+    },
+    "src/cbor/internal/stack.c": {
+      "blob": "fa7f036b040e28aed817b13464f22a2b49d6fcae",
+      "sha256": "212b7638dbbe6988dc739f5794bc63ab2d329ce8de08d7901c004cd4ec02ad62"
+    },
+    "src/cbor/internal/stack.h": {
+      "blob": "6e7613061c0912d5d4d287ed2f3cc2537ac87c69",
+      "sha256": "d2d5e3efafb8b440c7992319b995b925168f6b2dec550ada4c7e71cb0b2a3e2c"
+    },
+    "src/cbor/internal/unicode.c": {
+      "blob": "c4a26359efa8c1fb5ad660c30c5dbe2873c1cbc8",
+      "sha256": "586c4fd49ce0842d7f13c5e5f81a41bca9ecf0d032f6d02648da4cf68b0ace21"
+    },
+    "src/cbor/internal/unicode.h": {
+      "blob": "d708ffce6f606f125e3d3949fc9bd184ce6570e3",
+      "sha256": "46d1b74c035e750b9228ff23623fe27a46f3780d6867c1f300a8791652c96d91"
+    },
+    "src/cbor/ints.c": {
+      "blob": "07552a746d43ce72d458a6cbe368584457aed7a0",
+      "sha256": "4f275151b56009918413c97a2fac7a8c765a541a862e673e94cd98da2ee709ce"
+    },
+    "src/cbor/ints.h": {
+      "blob": "fa35993117c2d4fc9b5751735772167d705ef3c2",
+      "sha256": "8e64087b96e899725bfa8754189a4e1f0bcba0d4e15a6a1f3640eaa0f2248010"
+    },
+    "src/cbor/maps.c": {
+      "blob": "e6ccce2d4bd8fafc629517b85ef2ce2581b0eabf",
+      "sha256": "e0b4d944b39df9e1b6adc9b1df4b0e9dd5f78d12821dc72f6a472e5da67028aa"
+    },
+    "src/cbor/maps.h": {
+      "blob": "8de8cd53ebfa36203d8fc1dbfd330c4a8b320d6f",
+      "sha256": "a45daf45492262de2033850b12254abe7bc14bf3e35beadf8f6c8c031355882f"
+    },
+    "src/cbor/serialization.c": {
+      "blob": "8d0ee92c769780f65f5b57469f2ba294e84db025",
+      "sha256": "c74ef44a7483a3d5f3773061156423066edeed736b3b933a344a206b9f4dbabb"
+    },
+    "src/cbor/serialization.h": {
+      "blob": "f372e1e491c04c115d207edf59bafb0419c0bd99",
+      "sha256": "3433942d9d0b17367da9b5f25763b05c68c21617dff7b361afefe8f2a7fe44bc"
+    },
+    "src/cbor/streaming.c": {
+      "blob": "87120be49d606349f5e4d1178c86e70516ff43b2",
+      "sha256": "c9bfeaf952e2621b0baa86b7ad8ff09f9d34df2f490f5aba52a86b06cfa45a11"
+    },
+    "src/cbor/streaming.h": {
+      "blob": "319d528e5580c3de1d0dece66d758fbd51b677c5",
+      "sha256": "4c0d5648c43471432cf15f6cf10ea0ce72ad6bf8d08841b144ba48c1f2f3d447"
+    },
+    "src/cbor/strings.c": {
+      "blob": "872ae62e97608d2d6ea708429c6789f46485bb92",
+      "sha256": "58c75e68449352dd430c6010406999894bc63dee945bf104609b96de0ffa16de"
+    },
+    "src/cbor/strings.h": {
+      "blob": "f6ee4449a0141647c70898587c7736c3cd8e982e",
+      "sha256": "3ef589373dd442e22316baa2439ab5d61a0b4a4d3b698d13ca3331c46e44f68b"
+    },
+    "src/cbor/tags.c": {
+      "blob": "5988561679446f3cf08dcc637bf308780b983bec",
+      "sha256": "eafbef7e08046a94f1e2a36a0f65feae2cee197242682dd31787161d858a83ba"
+    },
+    "src/cbor/tags.h": {
+      "blob": "3a921eb9ec81eec584670d2aa8480752e4fc20d6",
+      "sha256": "247516824f3ab6f2246dc56a54fe5fb6339545fdaca1ad83281cdec334c34930"
+    },
+    "src/libcbor.pc.in": {
+      "blob": "358f0c03427b86b3ade8de364bfbe56803508282",
+      "sha256": "ecbef3b0fa80330ee892b8ee4c351e3256d4bdc25c5b1b739cbba6b33127e46d"
+    },
+    "src/libcborConfig.cmake.in": {
+      "blob": "6157909cd13aced7aacab07f47adce26198c4549",
+      "sha256": "449ef0063ec1f6251b0925f34886e046c575fb5f13e8e55a2594deff9e002d09"
+    }
+  }
+}
