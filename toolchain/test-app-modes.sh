@@ -8,6 +8,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 cp "$(dirname "$0")/test-videodec2.c" "$tmp/video.c"
 cp "$source_dir/test-keyboard.c" "$tmp/keyboard.c"
 cp "$source_dir/test-volumes.c" "$tmp/volumes.c"
+cp "$source_dir/../samples/ime-edit/main.cpp" "$tmp/ime.cpp"
 cd "$tmp"
 cp volumes.c volumes.cpp
 cp keyboard.c keyboard.cpp
@@ -37,6 +38,8 @@ foreach(ext c cpp)
     add_executable(video_${ext} video.${ext})
     target_link_libraries(video_${ext} PRIVATE PS4Kit::Videodec2)
 endforeach()
+add_executable(ime ime.cpp)
+target_link_libraries(ime PRIVATE PS4Kit::Ime)
 get_target_property(volume_lib PS4Kit::Volumes INTERFACE_LINK_LIBRARIES)
 file(WRITE "${CMAKE_BINARY_DIR}/volume_lib" "${volume_lib}")
 get_target_property(libs PS4Kit::Graphics INTERFACE_LINK_LIBRARIES)
@@ -86,6 +89,11 @@ for mode in debug release; do
     cmake --build "$mode"
     check "$mode/c"
     check "$mode/cpp"
+    for lib in SceImeDialog SceCommonDialog SceSysmodule SceUserService; do
+        readelf -dW "$mode/ime" | grep -F "[lib${lib}.so]"
+    done
+    nm -u "$mode/ime" | grep -w sceImeDialogInit
+    nm -u "$mode/ime" | grep -w sceImeDialogTerm
     for ext in c cpp; do
         test "$(nm -u "$mode/keyboard_$ext" | grep -c sceKeyboard)" = 5
         nm -u "$mode/volumes_$ext" | grep -w _fstatfs
