@@ -32,11 +32,11 @@ Deux lancements de la sonde ont produit le même résultat. Le second a été ca
 | SSDP `239.255.255.250:1900` | socket, bind et `IP_ADD_MEMBERSHIP` réussissent avant et après |
 | mDNS `224.0.0.251:5353` | bind avant : `errno=13 (EACCES)` ; après : `errno=48 (EADDRINUSE)` ; pas d’adhésion au groupe |
 | Montage USB | `sys_mount_in_sandbox rc=0` |
-| Rapport sur USB v1 avant redémarrage | écriture de `/usb0/probe_result.txt` échoue avec `errno=13 (EACCES)` |
+| Rapport sur USB v2 avant redémarrage | écriture de `/usb0/probe_result.txt` échoue avec `errno=13 (EACCES)` |
 | USB v2 après redémarrage | 10 entrées énumérées ; lecture d’un octet d’un fichier média réussie ; écriture du rapport réussie |
 | `/app0` | ouverture et `fstat` réussis |
 
-La v1 avait échoué à écrire lorsque la clé était mal détectée après redémarrage ; la v2, exécutée après un redémarrage où GoldHEN voyait la clé, a pu lire un fichier et écrire son rapport. Klog confirme que les deux lancements v2 sont revenus normalement à l’accueil. L’occupation de UDP/5353 reste distincte et son propriétaire n’est pas identifié.\n\nLa v2 relit le contexte après le montage, rappelle explicitement `sys_init_net_caps()` juste avant les accès disque, puis énumère `/usb0` et lit un octet du premier fichier régulier. Après redémarrage de la PS4, elle a énuméré 10 entrées, ouvert un fichier média et lu un octet ; l’écriture de `/usb0/probe_result.txt` a réussi. Le second lancement a compté 11 entrées, le rapport du premier passage étant alors sur la clé. Son PKG est version système `01.01`, taille 6 619 136 octets, SHA-256 `351927c5bf4a38794dc9f12a848f28d9c7193bf1467b95cc20ebbf43ca1f42d2`.
+Avant le redémarrage, la v2 a échoué à écrire alors que le chemin `/mnt/usb0` était vide. Après redémarrage, GoldHEN a vu les fichiers ; la v2 a pu en lire un et écrire son rapport. Klog confirme que les deux lancements v2 sont revenus normalement à l’accueil. L’occupation de UDP/5353 reste distincte et son propriétaire n’est pas identifié.\n\nLa v2 relit le contexte après le montage, rappelle explicitement `sys_init_net_caps()` juste avant les accès disque, puis énumère `/usb0` et lit un octet du premier fichier régulier. Après redémarrage de la PS4, elle a énuméré 10 entrées, ouvert un fichier média et lu un octet ; l’écriture de `/usb0/probe_result.txt` a réussi. Le second lancement a compté 11 entrées, le rapport du premier passage étant alors sur la clé. Son PKG est version système `01.01`, taille 6 619 136 octets, SHA-256 `351927c5bf4a38794dc9f12a848f28d9c7193bf1467b95cc20ebbf43ca1f42d2`.
 
 ## 🧪 Mesures consignées
 
