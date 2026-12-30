@@ -74,11 +74,18 @@ case "$action" in
     inputs) exec python3 -B "$root/toolchain/link_tools.py" "$@" ;;
     mesa) exec python3 -B "$root/gpu/qualify-mesa.py" "$@" ;;
     port)
-        if [[ ${1-} == xiph ]]; then
-            shift
-            exec python3 -B "$root/toolchain/install-xiph.py" "$@"
-        fi
-        exec python3 -B "$root/toolchain/install-port.py" "$@" ;;
+        case "${1-}" in
+            ""|-h|--help)
+                printf '%s\n' 'Usage : ./ps4-kit port COMPOSANT [OPTIONS]' \
+                    'Composants : glm, xiph, json-c, libconfig, libsamplerate, libyaml' \
+                    'Utiliser ./ps4-kit port COMPOSANT --help pour les options.'
+                exit 0 ;;
+            xiph) shift; exec python3 -B "$root/toolchain/install-xiph.py" "$@" ;;
+            glm) exec python3 -B "$root/toolchain/install-port.py" "$@" ;;
+            json-c|libconfig|libsamplerate|libyaml)
+                exec python3 -B "$root/toolchain/port-qualify.py" "$@" ;;
+            *) echo "Composant inconnu : $1" >&2; exit 2 ;;
+        esac ;;
     export|verify|runtime) exec python3 -B "$root/toolchain/export-sdk.py" "$action" "$@" ;;
     new) exec python3 -B "$root/toolchain/new-app.py" "$@" ;;
     info) exec python3 -B "$root/toolchain/sdk-info.py" "$@" ;;
