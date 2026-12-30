@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.57 | Dernière mise à jour : 2026-12-31 00:08 (Europe/Paris)
+> Version : 1.58 | Dernière mise à jour : 2026-12-31 00:35 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -245,6 +245,12 @@ Le résultat est un ELF Orbis. Son édition de liens ne vérifie ni le rendu ni 
 > [!NOTE]
 > Une fonctionnalité présente dans le dépôt n'est pas nécessairement qualifiée sur matériel. Distinguer compilation, liaison, exécution locale et validation sur PS4.
 
+Pour lire des nombres sans dépendre de la locale, le fournisseur header-only
+[fast_float 9.0.2](fournisseurs.md#-fast_float-902--lecture-numérique-c) utilise
+la cible CMake amont `FastFloat::fast_float`. Sélectionner la fermeture
+commune par `./ps4-kit info "$SDK" --provider fast-float --cmake-args debug` ;
+même préfixe pour Release, aucune archive supplémentaire à relier.
+
 ## 📦 Qualifier un fournisseur facultatif
 
 ### 📥 Récupérer la source exacte
@@ -309,7 +315,7 @@ La procédure est indépendante de tout projet consommateur.
 Les composants uniquement composés d'en-têtes peuvent partager
 un seul profil `common` attesté, sans archives natives à dupliquer. Earcut suit ce parcours C++17/20 :
   `./ps4-kit port earcut --archive "$ARCHIVE" --output "$CANDIDATE/common"`.
-GLM, toml++ et Earcut acceptent également `--check-only` : la source régulière
+GLM, toml++, Earcut et fast_float acceptent également `--check-only` : la source régulière
 non redirigée, son empreinte verrouillée, le contenu des métadonnées et la
 destination sont vérifiés en mémoire sans créer de dossier ni réserver de
 budget disque. Le résultat distingue un cache exact d'une installation neuve.
