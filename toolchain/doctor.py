@@ -58,7 +58,8 @@ def llvm_requirements(llvm):
     return [(f"{name}-{major}", pattern, llvm, None) for name, pattern in (
         ("clang", r"\bclang version "), ("clang++", r"\bclang version "),
         ("ld.lld", r"(?m)^LLD "), ("llvm-ar", r"\bLLVM version "),
-        ("llvm-ranlib", r"\bLLVM version "), ("llvm-readelf", r"\bLLVM version "))]
+        ("llvm-ranlib", r"\bLLVM version "), ("llvm-readelf", r"\bLLVM version "),
+        ("llvm-nm", r"\bLLVM version "), ("llvm-objdump", r"\bLLVM version "))]
 
 
 def diagnose(llvm, which=shutil.which, probe=version_output):

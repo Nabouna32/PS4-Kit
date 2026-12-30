@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.53 | Dernière mise à jour : 2026-12-30 23:18 (Europe/Paris)
+> Version : 1.54 | Dernière mise à jour : 2026-12-30 23:31 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -195,8 +195,8 @@ incompatible ; 2 : SDK ou verrou invalide. Rien n'est installé ou compilé.
 Ce diagnostic ne remplace ni `check`, ni un build, ni un essai sur PS4.
 
 Si les outils LLVM sont absents du PATH, mais que l'installation
-voisine `llvm-<version>/bin` du SDK existe, doctor vérifie les six
-outils à cet emplacement et affiche une commande d'activation
+voisine `llvm-<version>/bin` du SDK existe, doctor vérifie les huit
+outils (dont nm et objdump) à cet emplacement et affiche une commande d'activation
 copiable. Le PATH du terminal n'est jamais modifié ; le résultat
 principal garde le code 1 tant que le diagnostic courant échoue.
 Le champ JSON `llvm_path_hint` distingue un candidat vérifié,
@@ -280,6 +280,26 @@ avec les recettes et verrous existants :
 
 Utiliser le nom du composant (`json-c`, `libconfig`, `libsamplerate`,
 `libyaml`, `xxhash`, `highway`, `libyuv`, `qrcodegen`, `utf8proc`, `libcbor`) et son archive attestée (voir [les fiches des fournisseurs](fournisseurs.md)).
+Avant toute extraction, ce parcours vérifie l'export SDK, l'identité LLVM
+du verrou de la recette, les huit outils LLVM exacts, les prérequis hôtes
+et le SHA-256 de l'archive. Si seuls des outils LLVM manquent du PATH,
+il peut sélectionner le répertoire voisin exact vérifié de l'export
+(`llvm-<version>/bin`) pour le seul processus du port, avec un message
+explicite. Un outil présent mais incompatible, un répertoire redirigé
+ou un autre prérequis absent est refusé ; aucun écrasement du PATH du
+terminal ni téléchargement automatique. L'ajout ne masque pas les outils
+hôtes déjà sélectionnés.
+
+```bash
+./ps4-kit port libyaml --sdk "$SDK" --archive "$LIBYAML_ARCHIVE" --output "$CANDIDATE" --check-only
+```
+
+`--check-only` s'arrête après ces contrôles sans écriture ni réservation
+du budget disque. Le garde disque reste obligatoire pour la qualification
+réelle, qui revalide les sources et l'export dans les recettes.
+🟢 #773 : contrôle réel de libcbor sur SDK 368109b avec PATH Linux minimal
+(sélection LLVM 23.1.8 voisin) puis PATH explicite, sans créer le candidat.
+
 Le garde disque existant réserve le budget de travail : aucun dossier du SDK
 actif n'est modifié. La sortie doit être nouvelle, hors SDK, et son parent
 doit déjà exister. Les tests hôte C/C++ et les liaisons Orbis Debug/Release
