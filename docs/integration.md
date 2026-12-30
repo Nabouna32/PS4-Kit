@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.32 | Dernière mise à jour : 2026-12-30 16:30 (Europe/Paris)
+> Version : 1.33 | Dernière mise à jour : 2026-12-30 16:35 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -71,6 +71,24 @@ Le résultat est un ELF Orbis. Son édition de liens ne vérifie ni le rendu ni 
 
 > [!NOTE]
 > Une fonctionnalité présente dans le dépôt n'est pas nécessairement qualifiée sur matériel. Distinguer compilation, liaison, exécution locale et validation sur PS4.
+
+## 📦 Qualifier un fournisseur facultatif
+
+`./ps4-kit port --help` liste les composants pris en charge. Pour json-c,
+Libconfig, Libsamplerate ou LibYAML, la même commande prépare un candidat
+avec les recettes et verrous existants :
+
+```bash
+./ps4-kit port libyaml --sdk "$SDK" --archive "$LIBYAML_ARCHIVE" --output "$CANDIDATE"
+```
+
+Utiliser le nom du composant (`json-c`, `libconfig`, `libsamplerate`,
+`libyaml`) et son archive attestée (voir [les fiches des fournisseurs](fournisseurs.md)).
+Le garde disque existant réserve le budget de travail : aucun dossier du SDK
+actif n'est modifié. La sortie doit être nouvelle, hors SDK, et son parent
+doit déjà exister. Les tests hôte C/C++ et les liaisons Orbis Debug/Release
+sont exécutés par la recette ; le résultat est un candidat, pas une promotion.
+La procédure est indépendante de tout projet consommateur.
 
 ## 📐 GLM 1.0.3 en C++17 et C++20
 

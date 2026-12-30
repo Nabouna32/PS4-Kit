@@ -12,6 +12,17 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def validate_paths(sdk, archive, output):
+    sdk, archive, output = (p.absolute() for p in (sdk, archive, output))
+    if (not sdk.is_dir() or not archive.is_file() or sdk.resolve() != sdk
+            or archive.resolve() != archive or output.is_relative_to(sdk)
+            or output.resolve() != output or output.exists() or output.is_symlink()
+            or not output.parent.is_dir()
+            or any((parent / "sdk-manifest.json").exists() for parent in output.parents)):
+        raise ValueError("Chemins réels et sortie nouvelle hors SDK requis")
+    return sdk, archive, output
+
+
 def qualify(provider, sources_map, cmake, pc_name, required_libs, cmake_package=None):
     cmake_package = cmake_package or provider
     parser = argparse.ArgumentParser(description=__doc__)
@@ -19,11 +30,10 @@ def qualify(provider, sources_map, cmake, pc_name, required_libs, cmake_package=
     parser.add_argument("archive", type=Path)
     parser.add_argument("output", type=Path, help="Nouveau répertoire candidat D/R")
     args = parser.parse_args()
-    sdk, archive, output = (p.absolute() for p in (args.sdk, args.archive, args.output))
-    if (not sdk.is_dir() or not archive.is_file() or sdk.resolve() != sdk or archive.resolve() != archive or
-            output.resolve() != output or output.exists() or output.is_symlink() or
-            not output.parent.is_dir()):
-        parser.error("Chemins réels et sortie nouvelle requis")
+    try:
+        sdk, archive, output = validate_paths(args.sdk, args.archive, args.output)
+    except ValueError as error:
+        parser.error(str(error))
 
     def run(*cmd, **kwargs):
         return subprocess.run([str(x) for x in cmd], cwd=ROOT, check=True, **kwargs)
