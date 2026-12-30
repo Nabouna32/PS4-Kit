@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.38 | Dernière mise à jour : 2026-12-30 22:38 (Europe/Paris)
+> Version : 1.39 | Dernière mise à jour : 2026-12-30 22:41 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -73,7 +73,17 @@ SDK actif 368109b, aucune modification du sysroot.
 
 ⚪ Exécution PS4 non effectuée ; le [témoin](../toolchain/test-utf8proc.c)
 reste disponible pour une application de qualification autorisée.
-Promotion du candidat sous garde après fusion, aucun consommateur Kodi modifié.
+🟢 **Fournisseur actif et consommé (#757).** Les 24 fichiers du candidat
+exact ont été promus après fusion et CI sous garde volume, vers
+`ps4-kit-utf8proc/active/{debug,release}` (851 930 octets logiques,
+aucun rollback ni candidat résiduel). Les deux identités SDK correspondent.
+Les commandes `info --provider utf8proc --pkg-config-args` et
+`--cmake-args` désignent réellement ce fournisseur. Deux applications C
+temporaires liées à l'archive active (carte de liaison, dynamique cohérente)
+produisent 1 163 952 octets en Debug et 1 125 320 en Release ; seconde
+compilation Ninja sans travail dans les deux profils. `info --all-providers`
+vérifie 50 familles / 103 paquets actifs, aucune erreur. Aucun consommateur
+Kodi modifié et aucune exécution réelle sur PS4.
 
 ## 📱 qrcodegen 1.8.0 · génération de QR codes
 
