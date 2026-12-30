@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.43 | Dernière mise à jour : 2026-12-30 23:15 (Europe/Paris)
+> Version : 1.44 | Dernière mise à jour : 2026-12-30 23:18 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -14,7 +14,7 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Polices et sous-titres | [FreeType](#-freetype-2150-facultatif) · [Fontconfig](#-fontconfig-statique-2182) · [libass](#-libass-statique-0175--rendu-ass-riche) · [libunibreak](#-libunibreak-statique-801--unicode-1700) · [FriBidi](#-fribidi-statique-1018--unicode-1800) |
 | Métadonnées | [Exiv2](#-exiv2-statique-0289) · [TagLib](#-taglib-statique-232) |
 | Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
-| Données SQL/XML/JSON/YAML/TOML et configuration | [toml++](#-toml-353--configuration-toml-header-only) · [LibYAML](#-libyaml-027-statique--analyse-et-émission-yaml) · [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
+| Données SQL/XML/JSON/YAML/TOML/CBOR et configuration | [libcbor](#-libcbor-0152--sérialisation-binaire-cbor) · [toml++](#-toml-353--configuration-toml-header-only) · [LibYAML](#-libyaml-027-statique--analyse-et-émission-yaml) · [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
 | SIMD et traitement d'images | [Highway](#-highway-140-statique--simd-jaguar) · [libyuv](#-libyuv-2000--conversion-et-mise-à-léchelle) |
 | Codes matriciels | [qrcodegen](#-qrcodegen-180--génération-de-qr-codes) |
 | Hachage non cryptographique | [xxHash](#-xxhash-084-statique--hachage-rapide) |
@@ -23,6 +23,35 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
 Autres fournisseurs et contrats : [réseau](network-contract.md), [libnfs 5.0.2](network-contract.md#-libnfs-502--compatibilité-kodi-piers-660), [audio et GLM](integration.md), [vidéo et disques](video-codecs.md), [zlib du SDK](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk). Les versions et profils historiques restent dans chaque fiche, sans retag ni promotion automatique.
+
+## 📦 libcbor 0.15.2 · Sérialisation binaire CBOR
+
+[Version officielle 0.15.2](https://github.com/PJK/libcbor/releases/tag/v0.15.2) (19 décembre 2026).
+Format binaire compact pour échanger des données structurées entre applications C/C++, par exemple configurations ou états, sans dépendance réseau ou Kodi. Aucun remplacement du JSON de Kodi.
+
+| Interface | Contrat |
+|---|---|
+| Archive | `lib/libcbor.a` et les en-têtes `cbor.h` / `cbor/` |
+| pkg-config | `libcbor = 0.15.2`, `-lcbor` |
+| CMake | `find_package(libcbor 0.15.2 EXACT CONFIG REQUIRED)`, `libcbor::libcbor` |
+| Profils | Debug / Release Orbis, témoin hôte |
+
+Le [verrou source](../toolchain/libcbor.lock.json) identifie le commit signé
+`159421e`, son archive SHA-256 et les 50 fichiers nécessaires par SHA-256 et identifiant blob Git. Les sources sont MIT ; le module CMake JoinPaths est sous MIT ou CC0, choix MIT. Deux notices MIT conservées. La recette utilise la configuration CMake amont statique ; tests/exemples amont, sanitizers cibles et LTO désactivés. Croissance des buffers 2, pile de décodage 2048 et préallocation non vérifiée limitée à 16 éléments selon les paramètres amont. Ces paramètres ne constituent pas une limite mémoire globale : à l'application de borner la taille et la complexité des entrées non fiables et vérifier la consommation complète du message.
+
+```bash
+./ps4-kit source libcbor --archive "$ARCHIVE" --download
+./ps4-kit port libcbor --sdk "$SDK" --archive "$ARCHIVE" --output "$CANDIDATE"
+```
+
+🟡 **Qualification logicielle (#770).** Clang 23.1.8 et SDK actif
+(2 948 fichiers vérifiés) : deux exécutions hôte C/C++ (carte, copie,
+sérialisation déterministe, tampon trop court, toutes troncatures, entrée
+vide et dimension déclarée excessive rejetées) ; quatre consommateurs C/C++
+Orbis D/R liés et tables dynamiques vérifiées. CMake/pkg-config relocalisés et
+symboles `cbor_load`, `cbor_serialize` et `cbor_copy` attestés.
+Manifestes D/R `930c6d1c…` / `e4f004a3…`. Promotion locale distincte
+après CI, aucune exécution sur PS4.
 
 ## 🌐 utf8proc 2.12.0 · Unicode 18
 

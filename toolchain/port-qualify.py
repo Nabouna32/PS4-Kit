@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-PROVIDERS = ("json-c", "libconfig", "libsamplerate", "libyaml", "xxhash", "highway", "libyuv", "qrcodegen", "utf8proc")
+PROVIDERS = ("json-c", "libconfig", "libsamplerate", "libyaml", "xxhash", "highway", "libyuv", "qrcodegen", "utf8proc", "libcbor")
 
 
 def command(provider, sdk, archive, output):
