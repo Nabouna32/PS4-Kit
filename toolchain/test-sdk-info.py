@@ -157,6 +157,46 @@ class InfoTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 API["inspect_provider"](sdk, "openssl-host", self.digest)
 
+    def test_pkg_config_versions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            sdk = base / "ps4-kit"
+            sdk.mkdir()
+            package = base / "ps4-kit-example/active/debug"
+            self.package(package, "example", "debug")
+            pc = package / "lib/pkgconfig"
+            pc.mkdir()
+            a, b = pc / "a.pc", pc / "b.pc"
+            a.write_text("Version: 1.2.3\n")
+            b.write_text("Version: 1.2.3\n")
+            manifest = package / "share/example-artifacts.sha256"
+            def regenerate():
+                manifest.write_text("".join(
+                    f"{hashlib.sha256(p.read_bytes()).hexdigest()}  ./{p.relative_to(package).as_posix()}\n"
+                    for p in sorted(package.rglob("*")) if p.is_file() and p != manifest))
+            def report():
+                return API["inspect_provider"](sdk, "example", self.digest)["packages"][0]
+            regenerate()
+            self.assertEqual(report()["version"], "1.2.3")
+            self.assertEqual(report()["version_source"], "pkg_config")
+            b.write_text("Version: 2.0\n")
+            regenerate()
+            info = report()
+            self.assertIsNone(info["version"])
+            self.assertEqual(info["pkg_config_versions"], {"a": "1.2.3", "b": "2.0"})
+            b.write_text("Version: ${release}\n")
+            regenerate()
+            self.assertIsNone(report()["pkg_config_versions"]["b"])
+            a.write_text("Version: 9.9\n")
+            with self.assertRaises(ValueError):
+                report()
+            regenerate()
+            (package / "share/example.lock.json").write_text('{"version":"4.0"}')
+            regenerate()
+            self.assertEqual(report()["version"], "4.0")
+            self.assertEqual(report()["version_source"], "lock")
+            self.assertEqual(report()["pkg_config_versions"]["a"], "9.9")
+
     def test_noncanonical(self):
         with self.assertRaises(ValueError):
             API["inspect"](self.root / "lib" / "..")

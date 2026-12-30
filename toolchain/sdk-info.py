@@ -117,6 +117,15 @@ def provider_inventory(active, family, api):
     return specs, api["verified_inventory"](active, specs)
 
 
+def pc_version(content):
+    """Lire seulement un champ Version littéral, sans interpréter de variables."""
+    fields = [line.partition(":")[2].strip() for line in content.splitlines()
+              if line.startswith("Version:")]
+    if len(fields) != 1 or not re.fullmatch(r"[0-9][A-Za-z0-9.+_~\-]*", fields[0]):
+        return None
+    return fields[0]
+
+
 def inspect_provider(sdk, family, sdk_identity):
     """Sélection stricte du préfixe actif, sans recherche de versions historiques."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", family):
@@ -144,6 +153,18 @@ def inspect_provider(sdk, family, sdk_identity):
         version = json.loads(lock_text).get("version") if lock_text else None
         if version is not None and not isinstance(version, str):
             raise ValueError("Version fournisseur invalide")
+        version_source = "lock" if version is not None else "not_recorded"
+        pc_versions = {}
+        for folder in (package / "lib/pkgconfig", package / "share/pkgconfig"):
+            for path in sorted(folder.glob("*.pc")):
+                content = recorded(path)
+                if content is None or path.stem in pc_versions:
+                    raise ValueError("Métadonnée pkg-config ambiguë ou non attestée")
+                pc_versions[path.stem] = pc_version(content)
+        versions = set(pc_versions.values())
+        if version is None and len(versions) == 1 and None not in versions:
+            version = versions.pop()
+            version_source = "pkg_config"
         sdk_manifest = marker_text.strip() if marker_text else None
         if sdk_manifest is not None and not re.fullmatch(r"[0-9a-f]{64}", sdk_manifest):
             raise ValueError("Identité SDK fournisseur invalide")
@@ -152,6 +173,8 @@ def inspect_provider(sdk, family, sdk_identity):
             "name": label,
             "package": package.relative_to(active).as_posix(),
             "version": version,
+            "version_source": version_source,
+            "pkg_config_versions": pc_versions,
             "manifest_sha256": fingerprint,
             "sdk_manifest_sha256": sdk_manifest,
             "sdk_identity": ("not_recorded" if sdk_manifest is None else
@@ -204,7 +227,14 @@ def main():
                 for package in provider["packages"]:
                     identity = {"matches":"SDK identique", "differs":"SDK différent, compatibilité à établir",
                                 "not_recorded":"identité SDK non enregistrée"}[package["sdk_identity"]]
-                    print(f"  {package['profile']} · {package['name']} {package['version'] or '(version non déclarée)'} · {identity}")
+                    version = package["version"] or "(version non déclarée)"
+                    if package["version_source"] == "pkg_config":
+                        version += " (pkg-config)"
+                    print(f"  {package['profile']} · {package['name']} {version} · {identity}")
+                    if package["version"] is None and package["pkg_config_versions"]:
+                        detail = ", ".join(f"{key}={value or 'non résolue'}"
+                                           for key, value in package["pkg_config_versions"].items())
+                        print("    Versions déclarées : " + detail)
             for error in errors:
                 print(f"Fournisseur refusé {error['family']} : {error['error']}")
             print("Exécution matérielle : non effectuée. Utiliser --json pour l'inventaire complet.")
