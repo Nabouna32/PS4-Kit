@@ -1,0 +1,45 @@
+{
+  "version": "2.12.0",
+  "unicode": "18.0.0",
+  "commit": "79cdd5ab40c79afa559f689ffc13b76812dee1ac",
+  "url": "https://codeload.github.com/JuliaStrings/utf8proc/tar.gz/79cdd5ab40c79afa559f689ffc13b76812dee1ac",
+  "sha256": "e8fadfcd531d65525cbef157b866c5408e2e3f0d7c0f3aefb0bce01a7a08e35d",
+  "license": "MIT + Unicode data license (notice upstream, copyright 1991-2007)",
+  "release": "https://github.com/JuliaStrings/utf8proc/releases/tag/v2.12.0",
+  "commit_signature_verified": true,
+  "files": {
+    "utf8proc.c": {
+      "blob": "0e277e0c27ed0d9cc3d1b254b24d6a4bfc8c9019",
+      "sha256": "f38438eb986ba7eedad0f2e820a70fae1aaf05197364ba0381a5e84775099ef8"
+    },
+    "utf8proc.h": {
+      "blob": "d842f6bcdf3a2e4a70de82fda94371851cfd5567",
+      "sha256": "08da85e820efaa3613500946c26b2dc427a07f76001ed7c16bc90f298b814c35"
+    },
+    "utf8proc_data.c": {
+      "blob": "5d6bcc2fd81c335f4dabcca5f3242f29d440cdd8",
+      "sha256": "b4911d4162d216afa612317a9b981851e15d672f4d93b25f3a1eb986f8c0aedb"
+    },
+    "LICENSE.md": {
+      "blob": "f18b1f3abdcb55e82ecdd84f476e7f366b00183b",
+      "sha256": "3b510150d34f248a221bb88e1d811238d6c6c18b51231822c42974c39bb07256"
+    },
+    "CMakeLists.txt": {
+      "blob": "f9f1542180c1d66bb6ed29900d6dadb7278a92b5",
+      "sha256": "6058b0450cabbbd543cf6e55da67f64c1e492071d7da27879b0c2dc4e5116f88"
+    },
+    "utils.cmake": {
+      "blob": "63fc426a3d02e91dd65ef83da878fc27efcd7ee3",
+      "sha256": "0704a84a2f74587b90a0d83a33ad6952be3ef95dad4dd0226cca7ebbaa1ce95c"
+    },
+    "cmake/utf8proc-config.cmake.in": {
+      "blob": "b9149bc426742863e5c897a8435bc03286c8e754",
+      "sha256": "754d291e1a357de2a3009ea27c3d651918c95b89d2629b2f99203b03838593d5"
+    },
+    "libutf8proc.pc.cmakein": {
+      "blob": "a8638be4fbc6dd637f74d694099349f029439620",
+      "sha256": "726cb104601d0ef682fc86d1acfeae1d56a870bffceaf37e77578562bc487833"
+    }
+  },
+  "provenance": "Arbre officiel de 53 blobs, source et données Unicode, aucun média ; 8 fichiers nécessaires à la compilation et à la notice verrouillés."
+}
