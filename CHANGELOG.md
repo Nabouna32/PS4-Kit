@@ -1,8 +1,14 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.125 | Dernière mise à jour : 2026-12-30 15:20 (Europe/Paris)
+> Version : 1.126 | Dernière mise à jour : 2026-12-30 15:47 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
+
+- [Contrat de vibration Pad #685](docs/entrees-orbis.md) : conversion d’amplitude et fenêtre temporelle sans appel matériel.
+
+- [Création de projet #683](docs/integration.md#-créer-une-application-indépendante) : commande ps4-kit new, modèle C/C++ et presets D/R.
+
+- [Inventaire global #681](docs/integration.md#-consulter-le-sdk-installé) : tous les fournisseurs actifs, y compris paire FreeType/HarfBuzz et OpenSSL hôte.
 
 - [Libsamplerate 0.2.2 #679](docs/fournisseurs.md#-libsamplerate-022-statique--conversion-de-fréquence) : cinq modes SRC facultatifs, tests numériques C/C++ et liens H/D/R qualifiés ; aucun changement Kodi.
 

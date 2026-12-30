@@ -12,11 +12,17 @@ for lang in c c++; do
     compiler="${HOST_CC:-clang-${llvm_major}}"
     standard=c11
     if [[ $lang == c++ ]]; then compiler="${HOST_CXX:-clang++-${llvm_major}}"; standard=c++17; fi
-    for api in pixels pcm pad pad-sensors; do
+    for api in pixels pcm pad pad-sensors pad-haptics; do
         "$compiler" -x "$lang" -std="$standard" -Wall -Wextra -Werror -Iruntime \
             -fsanitize=address,undefined -fno-sanitize-recover=all "toolchain/test-$api.c" -o "$tmp/$api"
         "$tmp/$api"
         echo "PASS $api $lang"
+    done
+    for api in pad-sensors pad-haptics; do
+        "$compiler" -x "$lang" -std="$standard" -Wall -Wextra -Werror -Iruntime \
+            -ffast-math -fsanitize=address,undefined -fno-sanitize-recover=all "toolchain/test-$api.c" -o "$tmp/$api-fast"
+        "$tmp/$api-fast"
+        echo "PASS $api $lang fast-math"
     done
 done
 python3 -B toolchain/test-thread-dtors.py --host-cc "${HOST_CC:-clang-${llvm_major}}"
