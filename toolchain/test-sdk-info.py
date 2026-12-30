@@ -41,6 +41,11 @@ class InfoTests(unittest.TestCase):
         info = API["inspect"](self.root, expected_manifest=self.digest,
                               expected_commit="a"*40)
         self.assertEqual(info["file_count"], 6)
+        expected = sum(p.stat().st_size for p in self.root.rglob("*")
+                       if p.is_file() and p != self.manifest)
+        self.assertEqual(info["file_bytes"], expected)
+        self.assertEqual(info["manifest_bytes"], self.manifest.stat().st_size)
+        self.assertEqual(info["logical_bytes"], expected + self.manifest.stat().st_size)
         self.assertEqual(info["cmake_targets_declared"], ["PS4Kit::Example"])
         self.assertEqual(info["public_headers"], ["include/ps4-kit/example.h"])
         self.assertEqual(info["private_headers"], ["include/ps4-kit/private/example.h"])
@@ -95,6 +100,9 @@ class InfoTests(unittest.TestCase):
             self.assertEqual(info["packages"][0]["sdk_identity"], "matches")
             self.assertEqual(info["packages"][0]["version"], "1.0")
             self.assertEqual(info["packages"][0]["prefix"], str(active))
+            expected = sum(p.stat().st_size for p in active.rglob("*") if p.is_file())
+            self.assertEqual(info["logical_bytes"], expected)
+            self.assertEqual(info["packages"][0]["logical_bytes"], expected)
             self.assertEqual(info["packages"][0]["cmake_config_files"], [str(cmake)])
             self.assertEqual(info["packages"][0]["pkg_config_files"], {"example": str(pc)})
             cmake.write_text("altered")
@@ -138,6 +146,10 @@ class InfoTests(unittest.TestCase):
             info = API["inspect_provider"](sdk, "freetype-rich", self.digest)
             self.assertEqual(len(info["packages"]), 4)
             self.assertEqual({p["profile"] for p in info["packages"]}, {"debug", "release"})
+            pair_bytes = sum((active / mode / "pair.sha256").stat().st_size
+                             for mode in ("debug", "release"))
+            self.assertEqual(info["logical_bytes"],
+                             sum(p["logical_bytes"] for p in info["packages"]) + pair_bytes)
             for package in info["packages"]:
                 prefix = active / package["profile"] / package["name"]
                 self.assertEqual(package["prefix"], str(prefix))
@@ -165,15 +177,21 @@ class InfoTests(unittest.TestCase):
             info = API["inspect_provider"](sdk, "openssl-host", self.digest)
             self.assertEqual(info["packages"][0]["profile"], "host")
             self.assertEqual(API["discover_providers"](sdk), ["openssl-host"])
-            broken = base / "ps4-kit-broken/active"
-            broken.mkdir(parents=True)
             cmd = [sys.executable, "-B", str(Path(__file__).with_name("sdk-info.py")),
                    str(sdk), "--all-providers", "--json"]
+            good = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual(good.returncode, 0, good.stderr)
+            totals = json.loads(good.stdout)
+            self.assertEqual(totals["active_logical_bytes"],
+                             totals["logical_bytes"] + info["logical_bytes"])
+            broken = base / "ps4-kit-broken/active"
+            broken.mkdir(parents=True)
             result = subprocess.run(cmd, capture_output=True, text=True)
             self.assertEqual(result.returncode, 1)
             report = json.loads(result.stdout)
             self.assertEqual([x["family"] for x in report["optional_providers"]], ["openssl-host"])
             self.assertEqual([x["family"] for x in report["provider_errors"]], ["broken"])
+            self.assertIsNone(report["active_logical_bytes"])
             (active / "share/openssl-profile").write_text("debug")
             with self.assertRaises(ValueError):
                 API["inspect_provider"](sdk, "openssl-host", self.digest)

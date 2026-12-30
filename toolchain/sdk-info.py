@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import runpy
+import stat
 
 VERIFY = runpy.run_path(str(Path(__file__).with_name("verify-orbis-sdk.py")))
 CONFIG = "lib/cmake/PS4Kit/PS4KitConfig.cmake"
@@ -14,6 +15,22 @@ CONFIG = "lib/cmake/PS4Kit/PS4KitConfig.cmake"
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def logical_file_sizes(root, paths):
+    """Mesurer uniquement les fichiers du manifeste déjà vérifié."""
+    sizes = {}
+    for name in paths:
+        path = root / name
+        info = path.lstat()
+        if path.resolve() != path or not stat.S_ISREG(info.st_mode):
+            raise ValueError(f"Fichier absent ou redirigé pendant la mesure : {name}")
+        sizes[name] = info.st_size
+    return sizes
+
+
+def format_bytes(size):
+    return f"{size / (1024 ** 2):.2f} Mio ({size} octets)"
 
 
 def inspect(root, *, expected_manifest=None, expected_commit=None):
@@ -32,6 +49,7 @@ def inspect(root, *, expected_manifest=None, expected_commit=None):
     record = VERIFY["verify"](root, expect_manifest_sha256=identity,
                               expect_kit_commit=expected_commit)
     files = record["files"]
+    size_bytes = sum(logical_file_sizes(root, files).values())
     targets = []
     if CONFIG in files:
         config = root / CONFIG
@@ -55,6 +73,9 @@ def inspect(root, *, expected_manifest=None, expected_commit=None):
         "wchar_bits": record.get("prepared_runtime", {}).get("wchar_bits"),
         "inventory_verified": True,
         "file_count": len(files),
+        "file_bytes": size_bytes,
+        "manifest_bytes": len(raw),
+        "logical_bytes": size_bytes + len(raw),
         "public_headers": sorted(p for p in files if p.startswith("include/ps4-kit/")
                                  and not p.startswith("include/ps4-kit/private/")),
         "private_headers": sorted(p for p in files if p.startswith("include/ps4-kit/private/")),
@@ -135,6 +156,7 @@ def inspect_provider(sdk, family, sdk_identity):
         raise ValueError("Préfixe actif absent ou redirigé : " + family)
     api = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/promote-provider.py"))
     specs, inventory = provider_inventory(active, family, api)
+    sizes = logical_file_sizes(active, inventory)
     packages = []
     for name, fingerprint in sorted(specs.items()):
         manifest = active / name
@@ -155,9 +177,11 @@ def inspect_provider(sdk, family, sdk_identity):
         if sha(manifest_text) != fingerprint:
             raise ValueError("Manifeste fournisseur modifié")
         config_files = []
+        package_names = [name]
         for line in manifest_text.decode("utf-8").splitlines():
             checksum, _, relative = line.partition("  ")
             path = package / api["canonical_rel"](relative.removeprefix("./"))
+            package_names.append(path.relative_to(active).as_posix())
             if path.name.endswith(("Config.cmake", "-config.cmake")):
                 if inventory.get(path.relative_to(active).as_posix()) != checksum or recorded(path) is None:
                     raise ValueError("Configuration CMake non attestée")
@@ -188,6 +212,8 @@ def inspect_provider(sdk, family, sdk_identity):
             "name": label,
             "package": package.relative_to(active).as_posix(),
             "prefix": str(package),
+            "file_count": len(package_names),
+            "logical_bytes": sum(sizes[n] for n in package_names),
             "cmake_config_files": sorted(config_files),
             "pkg_config_files": pc_files,
             "version": version,
@@ -199,7 +225,8 @@ def inspect_provider(sdk, family, sdk_identity):
                              "matches" if sdk_manifest == sdk_identity else "differs"),
         })
     return {"family": family, "inventory_verified": True,
-            "file_count": len(inventory), "packages": packages,
+            "file_count": len(inventory), "logical_bytes": sum(sizes.values()),
+            "packages": packages,
             "target_execution": "NOT_PERFORMED"}
 
 
@@ -231,6 +258,8 @@ def main():
                 errors.append({"family": name, "error": str(error)})
         if args.all_providers:
             info["provider_errors"] = errors
+            info["active_logical_bytes"] = (None if errors else info["logical_bytes"] +
+                sum(p["logical_bytes"] for p in info["optional_providers"]))
         if args.json:
             print(json.dumps(info, indent=2, ensure_ascii=False))
         else:
@@ -238,10 +267,12 @@ def main():
             print(f"Manifeste : {info['manifest_sha256']}")
             print(f"{info['file_count']} fichiers · {len(info['static_archives'])} archives statiques · "
                   f"{len(info['link_modules'])} modules de liaison")
+            print("Taille logique SDK, manifeste compris : " + format_bytes(info["logical_bytes"]))
             print("En-têtes Kit : " + ", ".join(info["public_headers"]))
             print("Cibles CMake déclarées : " + (", ".join(info["cmake_targets_declared"]) or "aucune"))
             for provider in info["optional_providers"]:
-                print(f"Fournisseur actif {provider['family']} — {provider['file_count']} fichiers vérifiés")
+                print(f"Fournisseur actif {provider['family']} — {provider['file_count']} fichiers vérifiés · "
+                      + format_bytes(provider["logical_bytes"]))
                 for package in provider["packages"]:
                     identity = {"matches":"SDK identique", "differs":"SDK différent, compatibilité à établir",
                                 "not_recorded":"identité SDK non enregistrée"}[package["sdk_identity"]]
@@ -251,6 +282,7 @@ def main():
                     print(f"  {package['profile']} · {package['name']} {version} · {identity}")
                     if not args.all_providers:
                         print("    Préfixe : " + package["prefix"])
+                        print("    Taille logique : " + format_bytes(package["logical_bytes"]))
                         for config in package["cmake_config_files"]:
                             print("    CMake : " + config)
                         for module, path in package["pkg_config_files"].items():
@@ -259,6 +291,9 @@ def main():
                         detail = ", ".join(f"{key}={value or 'non résolue'}"
                                            for key, value in package["pkg_config_versions"].items())
                         print("    Versions déclarées : " + detail)
+            if args.all_providers:
+                total = info["active_logical_bytes"]
+                print("Total SDK + fournisseurs actifs : " + (format_bytes(total) if total is not None else "incomplet"))
             for error in errors:
                 print(f"Fournisseur refusé {error['family']} : {error['error']}")
             print("Exécution matérielle : non effectuée. Utiliser --json pour l'inventaire complet.")
