@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.12 | Dernière mise à jour : 2026-12-30 15:20 (Europe/Paris)
+> Version : 1.13 | Dernière mise à jour : 2026-12-30 16:06 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -14,12 +14,34 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Polices et sous-titres | [FreeType](#-freetype-2150-facultatif) · [Fontconfig](#-fontconfig-statique-2182) · [libass](#-libass-statique-0175--rendu-ass-riche) · [libunibreak](#-libunibreak-statique-801--unicode-1700) · [FriBidi](#-fribidi-statique-1018--unicode-1800) |
 | Métadonnées | [Exiv2](#-exiv2-statique-0289) · [TagLib](#-taglib-statique-232) |
 | Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
-| Données SQL/XML/JSON et configuration | [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
+| Données SQL/XML/JSON/YAML et configuration | [LibYAML](#-libyaml-027-statique--analyse-et-émission-yaml) · [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
 | C++ et texte | [fmt statique](#-fmt-statique-1221) · [spdlog](#-spdlog-statique-1170--fermeture-fmt-compilée) · [PCRE2](#-pcre2-statique-1050--unicode-sans-jit) · [fstrcmp](#-fstrcmp-statique-07d001) · [FlatBuffers](#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) · [CrossGUID](#-crossguid-statique-023--uuid-v4) · [UtfCpp](#-utfcpp-421-header-only) |
 | Audio : compatibilité SRC | [Libsamplerate](#-libsamplerate-022-statique--conversion-de-fréquence) |
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
 Autres fournisseurs et contrats : [réseau](network-contract.md), [libnfs 5.0.2](network-contract.md#-libnfs-502--compatibilité-kodi-piers-660), [audio et GLM](integration.md), [vidéo et disques](video-codecs.md), [zlib du SDK](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk). Les versions et profils historiques restent dans chaque fiche, sans retag ni promotion automatique.
+
+## 📄 LibYAML 0.2.7 statique · analyse et émission YAML
+
+Fournisseur facultatif [#688](https://github.com/Nabouna32/PS4-Kit/issues/688), MIT, [version officielle 0.2.7](https://github.com/yaml/libyaml/releases/tag/0.2.7). La version 0.2.6 corrige CVE-2026-44842 (limite de profondeur), 0.2.7 corrige les métadonnées ABI libtool. Le tarball de distribution officiel ne comporte pas les deux fichiers de configuration CMake nécessaires ; les 70 blobs du tarball source du tag 1ebd83d correspondent exactement à son arbre Git. [Verrou](../toolchain/libyaml.lock.json), aucun patch Orbis ni dépendance externe.
+
+| Accès | Sélection |
+|---|---|
+| CMake | find_package(yaml 0.2.7 EXACT CONFIG REQUIRED), cible yaml |
+| pkg-config | pkg-config --static --cflags --libs yaml-0.1 |
+
+La [recette](../toolchain/build-libyaml.sh) utilise le projet CMake natif statique, sans tests amont installés. Le fichier pkg-config provient du modèle officiel et reste relocalisable. L'API globale de limite de profondeur est conservée ; ne pas augmenter cette limite pour traiter des données non fiables.
+
+### 🧪 Qualification
+
+Sur SDK 368109b et LLVM 23.1.8 : analyse/émission aller-retour d'un document original simple, rejet de syntaxe invalide, limite par défaut de 1 000 niveaux et limite réduite vérifiées sur hôte C/C++. Liaison Orbis D/R C/C++ et relocation CMake/pkg-config réussies. Le profil hôte temporaire est retiré ; aucun accès matériel ni bibliothèque de Kodi modifiée.
+
+| Profil candidat | SHA-256 du manifeste |
+|---|---|
+| Debug | 0e3deffd12c86824c6dbbe9d3e6b75f453d7f96b6e5bd80a7a592beeab6c5b28 |
+| Release | 8dc02df3a6c07f9a13744369f7a302c2c518b72e60d1dd5e9d8eb200a85dff9b |
+
+24 fichiers au total dans les deux profils, aucune archive hôte persistante. Exécution PS4 ⚪.
 
 ## 🎛️ Libsamplerate 0.2.2 statique · conversion de fréquence
 
