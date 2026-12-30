@@ -1,6 +1,10 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.127 | Dernière mise à jour : 2026-12-30 17:32 (Europe/Paris)
+> Version : 1.128 | Dernière mise à jour : 2026-12-30 20:42 (Europe/Paris)
+
+## 🎨 Conversion de pixels libyuv #732
+
+- [ ] ⚪ Exécuter le [témoin libyuv](../toolchain/test-libyuv.c) lié au profil Orbis actif dans une application de qualification autorisée. Attendre les conversions I420/NV12 et P010 exactes, rotation et réduction, largeur nulle refusée et comparaison ARGB scalaire/SSE ≤1 ; conserver le résultat et les drapeaux CPU effectivement détectés. Aucune revendication d'accélération matérielle ni de performance. C/C++ hôte et six liaisons OELF D/R déjà réussis, aucune exécution PS4.
 
 ## 🖱️ Souris #213
 

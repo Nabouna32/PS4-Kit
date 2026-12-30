@@ -5,6 +5,7 @@ from pathlib import Path
 import os
 import runpy
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 QUALIFY = runpy.run_path(str(ROOT / "toolchain/qualify-static-provider.py"))["qualify"]
@@ -25,9 +26,11 @@ def inspect(mode, prefix, consumer):
         raise ValueError("Dépendance JPEG inattendue")
     if mode != "host":
         fself = os.environ.get("CREATE_FSELF")
-        sdk = os.environ.get("PS4_KIT_ROOT")
-        if not fself or not sdk:
-            raise ValueError("CREATE_FSELF et PS4_KIT_ROOT requis pour inspecter les OELF")
+        # Le SDK est celui validé par le point d'entrée de qualification.
+        sdk = str(Path(sys.argv[1]).absolute())
+        if not fself:
+            print(f"{mode}: ELF lié, OELF non inspecté (CREATE_FSELF non fourni)")
+            return
         subprocess.run(["python3", "-B", str(ROOT / "toolchain/verify-orbis-sdk.py"), "--output", sdk], check=True)
         for name in ("c-test", "cxx17-test", "cxx20-test"):
             binary = consumer / name
