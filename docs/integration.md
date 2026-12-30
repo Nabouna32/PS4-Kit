@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.39 | Dernière mise à jour : 2026-12-30 18:19 (Europe/Paris)
+> Version : 1.40 | Dernière mise à jour : 2026-12-30 18:24 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -54,6 +54,22 @@ Windows ne sont pas inclus ; aucun scan supplémentaire de ces dossiers.
 Relevé 30/12/2026, 17:34, SDK 368109b : 118 922 177 octets SDK,
 867 555 303 octets pour 31 familles/66 paquets actifs, total logique
 986 477 480 octets. Aucun fournisseur refusé, aucun fichier supprimé.
+
+### 📁 Repérer les préfixes hors disposition active
+
+Le JSON complet contient aussi provider_families_without_active : les noms
+des répertoires frères ps4-kit-* sans entrée active, et non leur contenu.
+Ce sont des dispositions anciennes, des recettes non promues ou d'autres
+installations possibles ; ne pas en conclure que les bibliothèques sont
+inutilisées, absentes ou à supprimer. Une famille redirigée est refusée
+sans suivre son chemin ; le total active_logical_bytes reste alors null.
+Les fichiers ne correspondant pas à une famille sont ignorés.
+
+Relevé de référence à 18:24 : 32 familles actives, 67 paquets vérifiés,
+53 autres noms sans active ; total logique actif 987 055 606 octets,
+SDK 368109b inchangé. Aucun parcours des fichiers hors active, aucune
+suppression ou preuve de compatibilité de ces 53 dispositions. Leur
+migration doit partir des consommateurs et des manifestes réels.
 
 ## 🚀 Créer une application indépendante
 

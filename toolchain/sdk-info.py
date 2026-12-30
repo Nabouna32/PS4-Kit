@@ -87,16 +87,22 @@ def inspect(root, *, expected_manifest=None, expected_commit=None):
     }
 
 
-def discover_providers(sdk):
-    """Toutes les familles actives, sans suivre un candidat ni choisir une version."""
-    names = []
+def discover_provider_layouts(sdk):
+    """Lister les familles immédiates sans suivre une redirection ni un candidat."""
+    layouts = {"active": [], "without_active": [], "redirected": []}
     for family in sdk.absolute().parent.iterdir():
         if not re.fullmatch(r"ps4-kit-[a-z0-9][a-z0-9-]*", family.name):
             continue
+        name = family.name.removeprefix("ps4-kit-")
+        if family.is_symlink():
+            layouts["redirected"].append(name)
+            continue
+        if not family.is_dir():
+            continue
         active = family / "active"
-        if active.exists() or active.is_symlink():
-            names.append(family.name.removeprefix("ps4-kit-"))
-    return sorted(names)
+        key = "active" if active.is_symlink() or active.exists() else "without_active"
+        layouts[key].append(name)
+    return {key: sorted(names) for key, names in layouts.items()}
 
 
 def provider_inventory(active, family, api):
@@ -152,7 +158,7 @@ def inspect_provider(sdk, family, sdk_identity):
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", family):
         raise ValueError("Nom de famille fournisseur invalide")
     active = sdk.absolute().parent / ("ps4-kit-" + family) / "active"
-    if not active.is_dir() or active.resolve() != active:
+    if active.is_symlink() or not active.is_dir() or active.resolve() != active:
         raise ValueError("Préfixe actif absent ou redirigé : " + family)
     api = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/promote-provider.py"))
     specs, inventory = provider_inventory(active, family, api)
@@ -246,9 +252,14 @@ def main():
                        expected_commit=args.expect_kit_commit)
         if len(set(args.provider)) != len(args.provider):
             raise ValueError("Famille fournisseur dupliquée")
-        names = discover_providers(args.sdk) if args.all_providers else sorted(args.provider)
+        layouts = discover_provider_layouts(args.sdk) if args.all_providers else None
+        names = layouts["active"] if layouts is not None else sorted(args.provider)
         info["optional_providers"] = []
         errors = []
+        if layouts is not None:
+            info["provider_families_without_active"] = layouts["without_active"]
+            errors.extend({"family": name, "error": "Famille fournisseur redirigée"}
+                          for name in layouts["redirected"])
         for name in names:
             try:
                 info["optional_providers"].append(inspect_provider(args.sdk, name, info["manifest_sha256"]))
@@ -292,6 +303,9 @@ def main():
                                            for key, value in package["pkg_config_versions"].items())
                         print("    Versions déclarées : " + detail)
             if args.all_providers:
+                unmanaged = info["provider_families_without_active"]
+                print(f"Familles sans préfixe active ({len(unmanaged)}, contenu non vérifié) : "
+                      + (", ".join(unmanaged) or "aucune"))
                 total = info["active_logical_bytes"]
                 print("Total SDK + fournisseurs actifs : " + (format_bytes(total) if total is not None else "incomplet"))
             for error in errors:
