@@ -1,6 +1,6 @@
 # 🎮 Manettes, clavier, souris et Bluetooth sur Orbis
 
-> Version : 1.11 | Dernière mise à jour : 2026-12-30 15:47 (Europe/Paris)
+> Version : 1.12 | Dernière mise à jour : 2026-12-30 15:54 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -67,7 +67,7 @@ Le contrat générique `<ps4-kit/pad_sensors.h>` partage désormais la validatio
 
 ### 🎮 Amplitude et fenêtre de vibration
 
-Le nouvel en-tête public <ps4-kit/pad_haptics.h> fournit ps4_kit_haptic_amplitude (conversion 8 bits, saturation des nombres finis, NaN/Inf refusés sans modifier la sortie) et ps4_kit_haptic_window (active, expirée ou horloge en recul). L’application décide de sa durée et de la neutralisation ; ce contrat ne lit ni ne pilote la manette et n’atteste aucun moteur physique. Hôte C11/C++17 ASan/UBSan avec et sans fast-math : 🟢. Quatre liaisons Orbis D/R du candidat, SDK 34ef602 et en-tête isolé : 🟢. Export actif et essai réel : ⚪, voir #685 et #217.
+Le nouvel en-tête public <ps4-kit/pad_haptics.h> fournit ps4_kit_haptic_amplitude (conversion 8 bits, saturation des nombres finis, NaN/Inf refusés sans modifier la sortie) et ps4_kit_haptic_window (active, expirée ou horloge en recul). L’application décide de sa durée et de la neutralisation ; ce contrat ne lit ni ne pilote la manette et n’atteste aucun moteur physique. Hôte C11/C++17 ASan/UBSan avec et sans fast-math : 🟢. Quatre liaisons Orbis D/R du candidat, SDK 34ef602 et en-tête isolé : 🟢. Export 368109b : 🟢 (2 948 fichiers, 19 archives Mesa, manifeste ed6ed04e3ed6ec98acf866ccb0e7e2abbc27dfc99d31aa6f41feaba0f57b84d4). Check SDK complet D/R réussi, 2 947 fichiers et dates antérieurs conservés : seul cet en-tête ajouté. Kodi #1019 a réellement réutilisé les dix archives d’extensions et leurs marqueurs sans travail Ninja lors de la transition, puis lié son ELF Debug. L’adoption de la politique de vibration reste distincte ; essai réel ⚪. Voir #685 et #217.
 
 ## ⌨️ Dialogue de saisie système · #619
 
