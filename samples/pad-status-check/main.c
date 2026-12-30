@@ -5,37 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
-// Contrat de sonde. Ne pas convertir des coordonnées en gestes Kodi ni
-// interpréter les composantes de mouvement avant qualification matérielle.
-typedef struct { uint16_t x, y; uint8_t id; } Touch;
-enum { TOUCH_INVALID=-1, TOUCH_NO_BOUNDS=0, TOUCH_VALID=1 };
-static int touch_status(unsigned count, const Touch touch[2], unsigned width, unsigned height)
-{
-    if (count > 2 || (count && !touch)) return TOUCH_INVALID;
-    if (!count) return TOUCH_VALID;
-    if (count == 2 && touch[0].id == touch[1].id) return TOUCH_INVALID;
-    if (!width || !height) return TOUCH_NO_BOUNDS;
-    for (unsigned i=0; i<count; ++i)
-        if (touch[i].x >= width || touch[i].y >= height) return TOUCH_INVALID;
-    return TOUCH_VALID;
-}
-
-// IEEE 754 binaire32 ; inspection des bits, indépendante d'un éventuel
-// réglage fast-math. 0 et -0 sont finis mais ne prouvent aucun mouvement.
-_Static_assert(sizeof(float) == sizeof(uint32_t) && FLT_RADIX == 2 &&
-               FLT_MANT_DIG == 24 && FLT_MAX_EXP == 128, "binary32 ABI required");
-static int vector_status(const float *values, unsigned count)
-{
-    if (!values || (count != 3 && count != 4)) return -1;
-    int any = 0;
-    for (unsigned i=0; i<count; ++i) {
-        uint32_t bits;
-        memcpy(&bits, values+i, sizeof(bits));
-        if ((bits & UINT32_C(0x7f800000)) == UINT32_C(0x7f800000)) return -1;
-        any |= (bits & UINT32_C(0x7fffffff)) != 0;
-    }
-    return any;
-}
+#include <ps4-kit/pad_sensors.h>
 
 static int guard_intact(const unsigned char *tail, size_t count)
 {
@@ -71,7 +41,7 @@ static void report(const char *fmt, ...)
 struct Counters { unsigned invalid, zero, nonzero; };
 static void count_vector(struct Counters *c, const float *v, unsigned n)
 {
-    int status=vector_status(v,n);
+    int status=ps4_kit_motion_status(v,n);
     if (status<0) ++c->invalid; else if (!status) ++c->zero; else ++c->nonzero;
 }
 
@@ -112,12 +82,12 @@ int main(void)
         if (d->connected>1) { ++invalid; failed=1; break; }
         if (!d->connected) { ++disconnected; usleep(100000); continue; }
         ++connected;
-        Touch contacts[2];
+        Ps4KitPadContact contacts[2];
         for (unsigned i=0; i<2; ++i) {
             contacts[i].x=d->touch.touch[i].x; contacts[i].y=d->touch.touch[i].y;
             contacts[i].id=d->touch.touch[i].finger;
         }
-        int status=touch_status(d->touch.fingers,contacts,
+        int status=ps4_kit_touch_status(d->touch.fingers,contacts,
                                 bounds?info.value.touchResolutionX:0,bounds?info.value.touchResolutionY:0);
         if (status<0) ++invalid;
         else if (!status) ++unknown;
@@ -142,26 +112,26 @@ int main(void)
 #include <assert.h>
 int main(void)
 {
-    Touch t[2]={{0,0,1},{1919,941,2}};
-    assert(touch_status(0,NULL,0,0)==TOUCH_VALID);
-    assert(touch_status(1,t,1920,942)==TOUCH_VALID);
-    assert(touch_status(2,t,1920,942)==TOUCH_VALID);
-    assert(touch_status(3,t,1920,942)==TOUCH_INVALID);
-    assert(touch_status(1,NULL,1920,942)==TOUCH_INVALID);
-    assert(touch_status(1,t,0,942)==TOUCH_NO_BOUNDS);
-    assert(touch_status(1,t,1920,0)==TOUCH_NO_BOUNDS);
-    assert(touch_status(2,t,1919,942)==TOUCH_INVALID);
-    assert(touch_status(2,t,1920,941)==TOUCH_INVALID);
+    Ps4KitPadContact t[2]={{0,0,1},{1919,941,2}};
+    assert(ps4_kit_touch_status(0,NULL,0,0)==PS4_KIT_TOUCH_VALID);
+    assert(ps4_kit_touch_status(1,t,1920,942)==PS4_KIT_TOUCH_VALID);
+    assert(ps4_kit_touch_status(2,t,1920,942)==PS4_KIT_TOUCH_VALID);
+    assert(ps4_kit_touch_status(3,t,1920,942)==PS4_KIT_TOUCH_INVALID);
+    assert(ps4_kit_touch_status(1,NULL,1920,942)==PS4_KIT_TOUCH_INVALID);
+    assert(ps4_kit_touch_status(1,t,0,942)==PS4_KIT_TOUCH_NO_BOUNDS);
+    assert(ps4_kit_touch_status(1,t,1920,0)==PS4_KIT_TOUCH_NO_BOUNDS);
+    assert(ps4_kit_touch_status(2,t,1919,942)==PS4_KIT_TOUCH_INVALID);
+    assert(ps4_kit_touch_status(2,t,1920,941)==PS4_KIT_TOUCH_INVALID);
     t[1].id=t[0].id;
-    assert(touch_status(2,t,1920,942)==TOUCH_INVALID);
-    assert(touch_status(2,t,0,0)==TOUCH_INVALID);
+    assert(ps4_kit_touch_status(2,t,1920,942)==PS4_KIT_TOUCH_INVALID);
+    assert(ps4_kit_touch_status(2,t,0,0)==PS4_KIT_TOUCH_INVALID);
     float vec[4]={0,-0.0f,0,0};
-    assert(vector_status(vec,3)==0 && vector_status(vec,4)==0);
-    assert(vector_status(NULL,3)==-1 && vector_status(vec,2)==-1 && vector_status(vec,5)==-1);
-    vec[2]=1.0f; assert(vector_status(vec,3)==1);
+    assert(ps4_kit_motion_status(vec,3)==0 && ps4_kit_motion_status(vec,4)==0);
+    assert(ps4_kit_motion_status(NULL,3)==-1 && ps4_kit_motion_status(vec,2)==-1 && ps4_kit_motion_status(vec,5)==-1);
+    vec[2]=1.0f; assert(ps4_kit_motion_status(vec,3)==1);
     uint32_t nan=UINT32_C(0x7fc00000), inf=UINT32_C(0x7f800000);
-    memcpy(&vec[3],&nan,sizeof(nan)); assert(vector_status(vec,4)==-1 && vector_status(vec,3)==1);
-    memcpy(&vec[1],&inf,sizeof(inf)); assert(vector_status(vec,3)==-1);
+    memcpy(&vec[3],&nan,sizeof(nan)); assert(ps4_kit_motion_status(vec,4)==-1 && ps4_kit_motion_status(vec,3)==1);
+    memcpy(&vec[1],&inf,sizeof(inf)); assert(ps4_kit_motion_status(vec,3)==-1);
     unsigned char guard[64]; memset(guard,0xa5,sizeof(guard));
     assert(guard_intact(guard,sizeof(guard)));
     guard[sizeof(guard)-1]=0; assert(!guard_intact(guard,sizeof(guard)));

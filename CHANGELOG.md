@@ -1,8 +1,10 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.119 | Dernière mise à jour : 2026-12-30 08:20 (Europe/Paris)
+> Version : 1.120 | Dernière mise à jour : 2026-12-30 14:33 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
+
+- [Contrat tactile et mouvement #217](docs/entrees-orbis.md#-pavé-tactile-et-mouvement--217) : validation C/C++ réutilisable des contacts, bornes réelles et vecteurs finis ; sonde consommant le contrat, tests hôtes et liens D/R sur SDK actif avec en-tête candidat. Aucun essai console.
 
 - [Horloge monotone #651](docs/sdk-llvm22.md#-conversion-rapide-de-lhorloge-monotone--651) : TSC antérieur/débordement refusés, fournisseur noyau réel et compteur diagnostique atomique ; Hôte et objets Orbis vérifiés.
 

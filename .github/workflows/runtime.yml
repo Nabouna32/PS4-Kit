@@ -85,5 +85,5 @@ jobs:
           scratch="$(mktemp -d)"
           trap 'rm -rf -- "$scratch"' EXIT
           clang-18 -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \
-            samples/pad-status-check/main.c -o "$scratch/pad-status-check"
+            -Iruntime samples/pad-status-check/main.c -o "$scratch/pad-status-check"
           "$scratch/pad-status-check"
