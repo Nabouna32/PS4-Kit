@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.34 | Dernière mise à jour : 2026-12-30 16:41 (Europe/Paris)
+> Version : 1.35 | Dernière mise à jour : 2026-12-30 17:06 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -85,7 +85,7 @@ Le résultat est un ELF Orbis. Son édition de liens ne vérifie ni le rendu ni 
 ## 📦 Qualifier un fournisseur facultatif
 
 `./ps4-kit port --help` liste les composants pris en charge. Pour json-c,
-Libconfig, Libsamplerate ou LibYAML, la même commande prépare un candidat
+Libconfig, Libsamplerate, LibYAML ou xxHash, la même commande prépare un candidat
 avec les recettes et verrous existants :
 
 ```bash
@@ -93,7 +93,7 @@ avec les recettes et verrous existants :
 ```
 
 Utiliser le nom du composant (`json-c`, `libconfig`, `libsamplerate`,
-`libyaml`) et son archive attestée (voir [les fiches des fournisseurs](fournisseurs.md)).
+`libyaml`, `xxhash`) et son archive attestée (voir [les fiches des fournisseurs](fournisseurs.md)).
 Le garde disque existant réserve le budget de travail : aucun dossier du SDK
 actif n'est modifié. La sortie doit être nouvelle, hors SDK, et son parent
 doit déjà exister. Les tests hôte C/C++ et les liaisons Orbis Debug/Release
