@@ -80,6 +80,13 @@ class InfoTests(unittest.TestCase):
             (active / "lib/libexample.a").write_text("archive")
             (active / "share/example.lock.json").write_text('{"version":"1.0"}')
             (active / "share/sdk-manifest.sha256").write_text("1"*64+"\n")
+            cmake = active / "lib/cmake/example/ExampleConfig.cmake"
+            cmake.parent.mkdir(parents=True)
+            cmake.write_text("not executed")
+            (cmake.parent / "ExampleConfigVersion.cmake").write_text("not executed")
+            pc = active / "lib/pkgconfig/example.pc"
+            pc.parent.mkdir()
+            pc.write_text("Version: 1.0\n")
             manifest = active / "share/example-artifacts.sha256"
             manifest.write_text("".join(
                 f"{hashlib.sha256(p.read_bytes()).hexdigest()}  ./{p.relative_to(active)}\n"
@@ -87,6 +94,13 @@ class InfoTests(unittest.TestCase):
             info = API["inspect_provider"](sdk, "example", "1"*64)
             self.assertEqual(info["packages"][0]["sdk_identity"], "matches")
             self.assertEqual(info["packages"][0]["version"], "1.0")
+            self.assertEqual(info["packages"][0]["prefix"], str(active))
+            self.assertEqual(info["packages"][0]["cmake_config_files"], [str(cmake)])
+            self.assertEqual(info["packages"][0]["pkg_config_files"], {"example": str(pc)})
+            cmake.write_text("altered")
+            with self.assertRaises(ValueError):
+                API["inspect_provider"](sdk, "example", "1"*64)
+            cmake.write_text("not executed")
             self.assertEqual(API["inspect_provider"](sdk, "example", "2"*64)["packages"][0]["sdk_identity"], "differs")
             (active / "lib/libexample.a").write_text("altered")
             with self.assertRaises(ValueError):
@@ -98,7 +112,8 @@ class InfoTests(unittest.TestCase):
     @staticmethod
     def package(base, name, profile):
         for relative, content in {"lib/libfixture.a": "archive",
-                                  f"share/{name}-profile": profile}.items():
+                                  f"share/{name}-profile": profile,
+                                  f"lib/cmake/{name}/{name}Config.cmake": "not executed"}.items():
             f = base / relative
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text(content)
@@ -123,6 +138,12 @@ class InfoTests(unittest.TestCase):
             info = API["inspect_provider"](sdk, "freetype-rich", self.digest)
             self.assertEqual(len(info["packages"]), 4)
             self.assertEqual({p["profile"] for p in info["packages"]}, {"debug", "release"})
+            for package in info["packages"]:
+                prefix = active / package["profile"] / package["name"]
+                self.assertEqual(package["prefix"], str(prefix))
+                self.assertEqual(package["cmake_config_files"],
+                                 [str(prefix / "lib/cmake" / package["name"] /
+                                      (package["name"] + "Config.cmake"))])
             pair = active / "debug/pair.sha256"
             old = pair.read_text()
             pair.write_text(old.replace(old[:64], "0"*64))

@@ -149,18 +149,33 @@ def inspect_provider(sdk, family, sdk_identity):
             if api["digest"](path) != inventory[relative]:
                 raise ValueError("Métadonnée fournisseur modifiée")
             return path.read_text()
+        # Lister uniquement les métadonnées appartenant à ce manifeste,
+        # pas celles d'un autre sous-paquet du même fournisseur.
+        manifest_text = manifest.read_bytes()
+        if sha(manifest_text) != fingerprint:
+            raise ValueError("Manifeste fournisseur modifié")
+        config_files = []
+        for line in manifest_text.decode("utf-8").splitlines():
+            checksum, _, relative = line.partition("  ")
+            path = package / api["canonical_rel"](relative.removeprefix("./"))
+            if path.name.endswith(("Config.cmake", "-config.cmake")):
+                if inventory.get(path.relative_to(active).as_posix()) != checksum or recorded(path) is None:
+                    raise ValueError("Configuration CMake non attestée")
+                config_files.append(str(path))
         lock_text, marker_text = recorded(lock), recorded(marker)
         version = json.loads(lock_text).get("version") if lock_text else None
         if version is not None and not isinstance(version, str):
             raise ValueError("Version fournisseur invalide")
         version_source = "lock" if version is not None else "not_recorded"
         pc_versions = {}
+        pc_files = {}
         for folder in (package / "lib/pkgconfig", package / "share/pkgconfig"):
             for path in sorted(folder.glob("*.pc")):
                 content = recorded(path)
                 if content is None or path.stem in pc_versions:
                     raise ValueError("Métadonnée pkg-config ambiguë ou non attestée")
                 pc_versions[path.stem] = pc_version(content)
+                pc_files[path.stem] = str(path)
         versions = set(pc_versions.values())
         if version is None and len(versions) == 1 and None not in versions:
             version = versions.pop()
@@ -172,6 +187,9 @@ def inspect_provider(sdk, family, sdk_identity):
             "profile": "host" if family == "openssl-host" else Path(name).parts[0],
             "name": label,
             "package": package.relative_to(active).as_posix(),
+            "prefix": str(package),
+            "cmake_config_files": sorted(config_files),
+            "pkg_config_files": pc_files,
             "version": version,
             "version_source": version_source,
             "pkg_config_versions": pc_versions,
@@ -231,6 +249,12 @@ def main():
                     if package["version_source"] == "pkg_config":
                         version += " (pkg-config)"
                     print(f"  {package['profile']} · {package['name']} {version} · {identity}")
+                    if not args.all_providers:
+                        print("    Préfixe : " + package["prefix"])
+                        for config in package["cmake_config_files"]:
+                            print("    CMake : " + config)
+                        for module, path in package["pkg_config_files"].items():
+                            print(f"    pkg-config {module} : {path}")
                     if package["version"] is None and package["pkg_config_versions"]:
                         detail = ", ".join(f"{key}={value or 'non résolue'}"
                                            for key, value in package["pkg_config_versions"].items())
