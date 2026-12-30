@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.44 | Dernière mise à jour : 2026-12-30 19:53 (Europe/Paris)
+> Version : 1.45 | Dernière mise à jour : 2026-12-30 20:11 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -65,8 +65,8 @@ inutilisées, absentes ou à supprimer. Une famille redirigée est refusée
 sans suivre son chemin ; le total active_logical_bytes reste alors null.
 Les fichiers ne correspondant pas à une famille sont ignorés.
 
-Relevé de référence à 19:54 : 41 familles actives, 85 paquets vérifiés,
-46 autres noms sans active ; total logique actif 1 209 944 941 octets,
+Relevé de référence à 20:10 : 43 familles actives, 87 paquets vérifiés,
+44 autres noms sans active ; total logique actif 1 210 979 601 octets,
 SDK 368109b inchangé. Le rapport info ne parcourt pas les fichiers
 hors active et ne les déclare ni inutiles ni incompatibles. Leur
 migration doit partir des consommateurs et des manifestes réels.

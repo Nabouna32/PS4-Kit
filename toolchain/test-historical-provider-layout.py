@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import unittest
 
-from historical_provider_layout import (RELOCATIONS, historical_path, relocated_path,
+from historical_provider_layout import (RELOCATIONS, COMMON_ROOT_RELOCATIONS, historical_path, relocated_path,
                                          resolve_manifest, verify_manifest)
 
 
@@ -96,15 +96,34 @@ class RelocationTests(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             verify_manifest(self.root, self.relative, expected)
 
+    def test_explicit_common_root_relocation(self):
+        for family, (revision, name) in COMMON_ROOT_RELOCATIONS.items():
+            relative = f"{family}/{revision}/share/{name}-artifacts.sha256"
+            active = self.root / family / "active/common/share" / (name+"-artifacts.sha256")
+            expected = self.create(active)
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(verify_manifest(self.root, relative, expected), active.parent.parent)
+            with self.assertRaisesRegex(ValueError, "non attestée"):
+                resolve_manifest(self.root, relative.replace(revision, "b"*40), expected)
+            with self.assertRaisesRegex(ValueError, "non attestée"):
+                resolve_manifest(self.root, relative.replace("/share/", "/debug/share/"), expected)
+
     def test_explicit_mappings_correspond_to_exact_historical_lock(self):
         toolchain = Path(__file__).resolve().parent
         locks = json.loads((toolchain / "wchar-sdk-compatibility.json").read_text())["packages"]
+        locks.update(json.loads((toolchain / "avc-sdk-compatibility.json").read_text())["additional_packages"])
         for family, (revision, name) in RELOCATIONS.items():
             for mode in ("debug", "release"):
                 key = f"{family}/{revision}/{mode}/share/{name}-artifacts.sha256"
                 self.assertIn(key, locks)
                 self.assertEqual(relocated_path(self.root, key),
                                  self.root / family / "active" / mode / "share" / (name + "-artifacts.sha256"))
+        for family, (revision, name) in COMMON_ROOT_RELOCATIONS.items():
+            key = f"{family}/{revision}/share/{name}-artifacts.sha256"
+            self.assertIn(key, locks)
+            self.assertEqual(relocated_path(self.root,key),
+                             self.root / family / "active/common/share" / (name + "-artifacts.sha256"))
+
 
 
 if __name__ == "__main__":
