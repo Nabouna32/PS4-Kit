@@ -106,7 +106,7 @@ bash toolchain/test-network-info.sh "$@"
 for lang in c cpp; do
     compiler="${HOST_CC:-clang-${llvm_major}}"; std=c11; xlang=c
     if [ "$lang" = cpp ]; then compiler="${HOST_CXX:-clang++-${llvm_major}}"; std=c++20; xlang=c++; fi
-    for witness in firmware memory-info mouse; do
+    for witness in firmware memory-info mouse mouse-phase; do
         "$compiler" -std="$std" -Wall -Wextra -Werror -Iruntime -x "$xlang" \
           -fsanitize=address,undefined -fno-sanitize-recover=all "toolchain/test-$witness.c" -o "$tmp/$witness-$lang"
         timeout 10 "$tmp/$witness-$lang"

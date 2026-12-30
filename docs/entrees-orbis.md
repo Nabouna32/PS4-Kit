@@ -1,6 +1,6 @@
 # 🎮 Manettes, clavier, souris et Bluetooth sur Orbis
 
-> Version : 1.12 | Dernière mise à jour : 2026-12-30 15:54 (Europe/Paris)
+> Version : 1.13 | Dernière mise à jour : 2026-12-30 17:32 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -98,6 +98,12 @@ L’export actif 958be85 expose `<ps4-kit/mouse.h>` et `PS4Kit::Mouse`, qui cent
 Le nouvel en-tête public `<ps4-kit/mouse_events.h>` étend le relevé existant sans modifier `mouse.h` (#665). `Ps4KitMouseSnapshot` conserve un état par périphérique/contexte et `ps4_kit_mouse_update` produit fronts pressé/relâché, deltas signés des deux axes et molettes, connexion/déconnexion. Le numéro de séquence strictement croissant est attribué par le consommateur ; le champ natif timestamp n’est pas interprété. Un relevé vide ou une erreur de lecture ne provoque aucune déconnexion implicite. Les valeurs d’un relevé déconnecté sont ignorées et les boutons sont relâchés une seule fois ; un relevé invalide ou dupliqué laisse état et résultat inchangés. Aucun mapping des boutons ou déplacement écran imposé. La sonde existante compte les fronts observés sans ajouter de contrôle HID/radio.
 
 Ce contrat est testé sur hôte indépendamment du comportement réel de la souris. L’ABI native reste candidate et aucun fonctionnement matériel ni intégration Kodi n’est revendiqué. Tests à mener avec la sonde #213, puis consommation Kodi après qualification.
+
+#700 prépare les phases manuelles de la sonde pour déterminer les bits
+des boutons et les signes des axes/molettes avant tout mapping Kodi.
+Agrégats uniquement, Hôte C/C++ et liens Orbis D/R réussis avec SDK 368109b ;
+[scénario et preuves](../samples/mouse-check/README.md#-scénario-matériel-à-autoriser).
+Aucun ABI promu ou test console.
 
 ## 🧪 Essai à autoriser dans #213
 
