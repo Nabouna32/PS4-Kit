@@ -65,6 +65,33 @@ class InfoTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             API["inspect"](self.root)
 
+    def test_optional_provider(self):
+        # Le répertoire extérieur du test isole le SDK et les fournisseurs frères.
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            sdk = base / "ps4-kit"
+            sdk.mkdir()
+            active = base / "ps4-kit-example/active/debug"
+            (active / "share").mkdir(parents=True)
+            (active / "lib").mkdir()
+            (active / "lib/libexample.a").write_text("archive")
+            (active / "share/example.lock.json").write_text('{"version":"1.0"}')
+            (active / "share/sdk-manifest.sha256").write_text("1"*64+"\n")
+            manifest = active / "share/example-artifacts.sha256"
+            manifest.write_text("".join(
+                f"{hashlib.sha256(p.read_bytes()).hexdigest()}  ./{p.relative_to(active)}\n"
+                for p in sorted(active.rglob("*")) if p.is_file()))
+            info = API["inspect_provider"](sdk, "example", "1"*64)
+            self.assertEqual(info["packages"][0]["sdk_identity"], "matches")
+            self.assertEqual(info["packages"][0]["version"], "1.0")
+            self.assertEqual(API["inspect_provider"](sdk, "example", "2"*64)["packages"][0]["sdk_identity"], "differs")
+            (active / "lib/libexample.a").write_text("altered")
+            with self.assertRaises(ValueError):
+                API["inspect_provider"](sdk, "example", "1"*64)
+            for family in ("other", "../example"):
+                with self.assertRaises(ValueError):
+                    API["inspect_provider"](sdk, family, "1"*64)
+
     def test_noncanonical(self):
         with self.assertRaises(ValueError):
             API["inspect"](self.root / "lib" / "..")

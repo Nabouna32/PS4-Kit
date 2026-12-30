@@ -1,8 +1,10 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.123 | Dernière mise à jour : 2026-12-30 15:04 (Europe/Paris)
+> Version : 1.124 | Dernière mise à jour : 2026-12-30 15:10 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
+
+- [Consultation des fournisseurs #677](docs/integration.md#-consulter-le-sdk-installé) : `info --provider` vérifie les préfixes actifs, versions/profils et identité SDK déclarée.
 
 - [json-c 0.19 #675](docs/fournisseurs.md#-json-c-019-statique--json-en-c) : API JSON C, sondes de symboles Orbis, qualification H/D/R et orchestrateur de fournisseurs partagé. Aucun essai console.
 
