@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+cmake_minimum_required(VERSION 3.24)
+project(packaged_module_check LANGUAGES C)
+find_package(PS4Kit CONFIG REQUIRED)
+add_executable(module-check main.c)
+add_library(module-probe-object OBJECT probe.c)
+foreach(target IN ITEMS module-check module-probe-object)
+  target_compile_features(${target} PRIVATE c_std_11)
+  target_compile_options(${target} PRIVATE -Wall -Wextra -Werror)
+endforeach()
