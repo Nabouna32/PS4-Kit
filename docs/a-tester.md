@@ -1,6 +1,14 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.121 | Dernière mise à jour : 2026-12-29 22:46 (Europe/Paris)
+> Version : 1.124 | Dernière mise à jour : 2026-12-30 03:21 (Europe/Paris)
+
+## ⌨️ IME #619
+
+[Sonde 01.00](../samples/ime-check/README.md) PIME00619, SDK 1813019. Sept scénarios simulés réussis, ELF lié et PKG produit (SHA-256 `20e6fc618ad3a0bbfd121fc5d7d63e56731de2ebce893a4d71c7c4728957cfb7`). PS4 réelle, validation du texte intact puis annulation (end 0 et 1), deux term 0 et done 0. Un autre passage a rendu 2 au second dialogue, geste inconnu.
+
+La sonde 01.01 utilise le composant C++ [ime.hpp](../runtime/ps4-kit/ime.hpp). Ajouter 7 à Café puis valider et annuler le second dialogue. Attendre edit-ok puis cancel-ok. SHA-256 `64bc98b0e9cbbd63fdd2d5327bf26ddbc59c62103459195f0ab87107bdf7af38`. PS4 réelle, edit-ok puis sortie sans second dialogue.
+
+La 01.02 (SHA-256 `acaf896c7e45159d5825ac7de643f9a5678798cf091171a13466d2257a329e10`) réintroduit une garde de 500 ms entre term et init. Relecture FTP conforme. Sur PS4, start, edit-ok et cancel-ok dans cet ordre. Ce résultat ne démontre ni délai minimal ni masquage natif. Compiler samples/ime-edit comme ime-check avec la cible ime_edit et la version 01.02. Tester le composant sur hôte via `g++ -std=c++20 -Iruntime -idirafter "$SDK/include" toolchain/test-ime.cpp -o "$B/test-ime" && "$B/test-ime"`.
 
 ## 📌 Résumé
 

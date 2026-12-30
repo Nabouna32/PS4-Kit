@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.20)
+project(ime_check C)
+add_executable(ime_check main.c)
+target_compile_options(ime_check PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(ime_check PRIVATE SceImeDialog SceSysmodule SceUserService SceCommonDialog)
+ps4_kit_add_eboot(ime_check)
