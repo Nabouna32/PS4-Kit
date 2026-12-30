@@ -63,6 +63,8 @@ jobs:
         run: python3 -B toolchain/test-port-glm-metadata.py
       - name: Vérifier les en-têtes libc ajoutés par l’export
         run: python3 -B toolchain/test-sdk-libc-headers.py
+      - name: Vérifier la consultation du SDK
+        run: python3 -B toolchain/test-sdk-info.py
       - name: Vérifier l’inventaire public des en-têtes et la cible souris
         run: python3 -B toolchain/test-sdk-public-headers.py
       - name: Vérifier la sélection de l’ABI du runtime Orbis

@@ -1,8 +1,10 @@
 # 📝 PS4 Kit — Journal des changements
 
-> Version : 1.120 | Dernière mise à jour : 2026-12-30 14:33 (Europe/Paris)
+> Version : 1.121 | Dernière mise à jour : 2026-12-30 14:45 (Europe/Paris)
 
 ## 📦 Depuis 0.1.0-alpha.3 · Non publié
+
+- [Consultation SDK #671](docs/integration.md#-consulter-le-sdk-installé) : inventaire vérifié en texte ou JSON, sans compilation ni exécution console.
 
 - [Contrat tactile et mouvement #217](docs/entrees-orbis.md#-pavé-tactile-et-mouvement--217) : validation C/C++ réutilisable des contacts, bornes réelles et vecteurs finis ; sonde consommant le contrat, tests hôtes et liens D/R sur SDK actif avec en-tête candidat. Aucun essai console.
 
