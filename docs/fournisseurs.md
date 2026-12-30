@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.17 | Dernière mise à jour : 2026-12-30 18:54 (Europe/Paris)
+> Version : 1.18 | Dernière mise à jour : 2026-12-30 19:03 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -15,6 +15,7 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 | Métadonnées | [Exiv2](#-exiv2-statique-0289) · [TagLib](#-taglib-statique-232) |
 | Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
 | Données SQL/XML/JSON/YAML/TOML et configuration | [toml++](#-toml-353--configuration-toml-header-only) · [LibYAML](#-libyaml-027-statique--analyse-et-émission-yaml) · [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
+| SIMD et traitement d'images | [Highway](#-highway-140-statique--simd-jaguar) |
 | Hachage non cryptographique | [xxHash](#-xxhash-084-statique--hachage-rapide) |
 | C++ et texte | [fmt statique](#-fmt-statique-1221) · [spdlog](#-spdlog-statique-1170--fermeture-fmt-compilée) · [PCRE2](#-pcre2-statique-1050--unicode-sans-jit) · [fstrcmp](#-fstrcmp-statique-07d001) · [FlatBuffers](#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) · [CrossGUID](#-crossguid-statique-023--uuid-v4) · [UtfCpp](#-utfcpp-421-header-only) |
 | Audio : compatibilité SRC | [Libsamplerate](#-libsamplerate-022-statique--conversion-de-fréquence) |
@@ -81,6 +82,46 @@ partagée ni exécutable. 13 fichiers par profil.
 
 ⚪ Exécution et performance sur PS4 non mesurées. Aucun remplacement
 du sysroot ni changement nécessaire pour Kodi.
+
+## ⚡ Highway 1.4.0 statique · SIMD Jaguar
+
+Fournisseur facultatif [#714](https://github.com/Nabouna32/PS4-Kit/issues/714),
+[release officielle 1.4.0](https://github.com/google/highway/releases/tag/1.4.0)
+et [verrou source](../toolchain/highway.lock.json). Licence au choix Apache-2.0
+ou BSD-3-Clause pour le cœur ; contrib non construit. Archive officielle
+3 691 557 octets, SHA GitHub exact, licence originale vérifiée. Le masque
+static SSE4 (128 bits) est propagé aux consommateurs CMake et pkg-config :
+pas de dispatch AVX2/AVX-512 sur Jaguar. Clang -march=btver2 est le profil
+matériel du Kit ; il inclut les instructions SSE4, AES et PCLMUL requises
+par ce backend Highway. Le choix reste explicite, sans prétendre à une
+mesure de performance réelle.
+
+| Accès | Sélection |
+|---|---|
+| CMake | find_package(hwy 1.4.0 EXACT CONFIG REQUIRED), hwy::hwy |
+| pkg-config | libhwy, HWY_COMPILE_ONLY_STATIC=1, HWY_BASELINE_TARGETS=HWY_SSE4 |
+| Recette | ps4-kit port highway --sdk "$SDK" --archive "$HWY_ARCHIVE" --output "$CANDIDATE" |
+
+🟢 LLVM 23.1.8 et SDK 368109b : port statique cœur uniquement, aucun
+hwy_test, outil ou bibliothèque partagée livré. Le témoin C++17 et C++20
+exécuté sur hôte additionne 71 octets non alignés avec saturation, vérifie
+chaque valeur, les sentinelles et le dernier bloc partiel. Les quatre liens
+Orbis Debug/Release, les manifestes et les métadonnées relocalisables sont
+vérifiés. Le témoin contient l'instruction d'addition saturée SIMD ;
+le masque statique et un contrôle complémentaire de symboles/mnémoniques
+refusent les familles plus récentes identifiées. Ce contrôle n'est pas une
+preuve exhaustive de l'ISA ni un essai console.
+
+| Profil | SHA-256 manifeste |
+|---|---|
+| Debug | 08e4fac8d2f552206b7155c4e8eb27e5959908276d73068f6a94b4459d57f178 |
+| Release | ff6ac9b41d9c7c1d42b7ca9eee16cf03c6d09afdfbfe80a5a23df755c8ef26c1 |
+
+48 fichiers par profil (96 et 9 579 512 octets au total), archive Debug
+1 522 474 octets, Release 95 688. Highway est un prérequis possible de
+JPEG XL ; la compatibilité libjxl 0.13.0 et son intégration FFmpeg/Kodi
+restent à qualifier indépendamment. Aucun SDK de base modifié,
+aucune exécution PS4 revendiquée.
 
 ## 📄 LibYAML 0.2.7 statique · analyse et émission YAML
 
