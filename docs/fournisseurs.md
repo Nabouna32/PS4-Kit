@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.40 | Dernière mise à jour : 2026-12-30 22:44 (Europe/Paris)
+> Version : 1.41 | Dernière mise à jour : 2026-12-30 22:52 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1315,9 +1315,17 @@ sont copiés à l'identique vers `ps4-kit-pcre2/active/{host,debug,release}`
 Le résolveur de preuves historiques AVC accepte uniquement cet emplacement
 actif avec les mêmes identités H/D/R ; toutes les archives, notices,
 métadonnées et modes sont conservés. Le producteur a promu sous garde
-sans recompiler. La seule copie historique reste jusqu'à l'adoption
-réelle Kodi et contrôle des références. Pas de modification Unicode/JIT
-ni de preuve matérielle supplémentaire.
+sans recompiler. Kodi [#1082](https://github.com/Nabouna32/Kodi-PS4/pull/1082)
+fusionnée et CI verte consomme réellement le fournisseur actif
+(main `d0705117`, lien Debug attesté, 8 bits uniquement). Les 786 fichiers
+et modes H/D/R étaient identiques. La copie historique `0a31024` a été
+retirée sous garde volume, workspace et recette PCRE2 le 30/12/2026
+(23 117 824 octets alloués libérés), après contrôle exhaustif des chemins
+connus et preuve réelle. Le résolveur historique vérifie toujours les
+trois manifestes et leurs contenus exacts après retrait. Le PC et
+pcre2-config sont relocalisables pour les trois profils. `info --all-providers`
+vérifie 51 familles / 106 paquets actifs sans erreur. Pas de modification
+Unicode/JIT ni de preuve matérielle supplémentaire.
 
 
 Fournisseur générique C/PIC, largeur 8/16/32 et POSIX, interpréteur Unicode uniquement. [Release officielle 10.50](https://github.com/PCRE2Project/pcre2/releases/tag/pcre2-10.50) : archive et signature SHA exacts, tag signé et archive VALIDSIG BACF71F10404D5761C09D392021DE40BFB63B406 (primaire A95536204A3BB489715231282A98E77EB6F24CA8, clé Ubuntu keyserver, confiance locale non certifiée), licence BSD-3-Clause avec exception PCRE2 et notice scripts CMake conservées. Aucune activation JIT, mémoire exécutable, fuzz, grep ou outil de commande cible. Pas de dépendance externe système.
