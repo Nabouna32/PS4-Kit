@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.30 | Dernière mise à jour : 2026-12-30 15:39 (Europe/Paris)
+> Version : 1.31 | Dernière mise à jour : 2026-12-30 15:44 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -24,6 +24,20 @@ Sans compiler ni créer de cache, contrôler le SDK local et afficher ses vérit
 ```
 
 La commande vérifie l’intégralité de l’inventaire par le vérificateur du Kit, puis expose manifeste SHA-256, commit, en-têtes (publics et privés distingués dans le JSON), archives statiques, modules de liaison et cibles CMake **déclarées**. `--expect-manifest-sha256` permet d’imposer une empreinte connue. Une modification, un fichier imprévu ou un lien redirigé est refusé. Un inventaire cohérent ne constitue ni une signature de distribution ni une exécution réelle sur PS4. Le JSON versionné peut être consommé par un futur outil d’installation, sans dépendre des chemins personnels du poste. Pour les fournisseurs facultatifs, ajouter `--provider libconfig --provider json-c` (par exemple). La commande contrôle le préfixe `active` frère du SDK, l’ensemble des fichiers de chaque manifeste et les profils. Elle affiche la version et l’identité SDK si elles sont enregistrées, ou leur indisponibilité explicite ; elle ne choisit jamais un ancien paquet et ne parcourt pas les candidats. Un SDK identique ne démontre ni les API matérielles ni la compatibilité d’un autre consommateur. Pour découvrir toutes les familles actives en une seule commande, utiliser --all-providers au lieu de --provider. La paire FreeType/HarfBuzz vérifie aussi ses deux manifestes extérieurs et OpenSSL hôte vérifie son profil direct. Le JSON contient provider_errors ; les familles refusées restent visibles et la commande sort avec le code 1 si une seule est invalide, même si les autres sont valides. Aucun candidat ni préfixe versionné n’est parcouru. Sur le poste de référence (SDK 34ef602), 29 familles, 62 paquets et 3 515 fichiers facultatifs vérifiés, sans mutation ni compilation.
+
+## 🚀 Créer une application indépendante
+
+Depuis le checkout du Kit, créer un répertoire neuf (le parent doit déjà exister) :
+
+    ./ps4-kit new MonApp /chemin/projets/MonApp
+    cd /chemin/projets/MonApp
+    export PS4_KIT_SDK=/chemin/export
+    cmake --preset debug
+    cmake --build build/debug
+
+Le projet comprend CMake, deux sources C/C++, des presets Debug et Release, la notice MIT du modèle et un .gitignore. Il référence le SDK externe par PS4_KIT_SDK : aucun téléchargement, SDK copié ou chemin personnel. Le mode Release ne crée build/release que si demandé explicitement ; le SDK exige des dossiers distincts par mode. Refus explicite des destinations existantes, redirigées ou situées dans un export SDK.
+
+Qualification du modèle indépendant sur LLVM 23.1.8 et SDK 34ef602 : trois actions C/C++/liaison en Debug, trois en Release, puis aucun travail Ninja dans les deux profils. ELF x86-64 inspectés ; aucun PKG, aucune exécution sur PS4. Le dossier temporaire de qualification a été retiré.
 
 ## Premier exécutable
 
