@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.14 | Dernière mise à jour : 2026-12-30 17:06 (Europe/Paris)
+> Version : 1.14 | Dernière mise à jour : 2026-12-30 17:07 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -41,7 +41,20 @@ caches : **ne pas l'utiliser comme primitive cryptographique**.
 La recette compile seulement xxhash.c, sans dispatch x86 dynamique ni
 CLI, selon les capacités de compilation du Kit. Qualification :
 `./ps4-kit port xxhash --sdk "$SDK" --archive "$XXHASH_ARCHIVE" --output "$CANDIDATE"`.
-Candidat H/D/R et qualification logicielle en cours ; aucun test sur PS4.
+🟢 LLVM 23.1.8, SDK 368109b : vecteurs connus XXH32/64 et XXH3, lecture
+d’entrée non alignée, hachage progressif multibloc, réinitialisation d’état et
+conversion canonique 128 bits en C/C++ hôte ; relecture des manifestes,
+CMake/pkg-config relocalisés et quatre liaisons Orbis D/R. Archive composée
+du seul objet xxhash.c (suffixe .o hôte/.obj Orbis), aucune bibliothèque
+partagée ni exécutable. 13 fichiers par profil.
+
+| Profil | SHA-256 manifeste |
+|---|---|
+| Debug | `4408621852244cdeeb575a23ff3ce6fe742ddb8736bf5f386e08025783acdc1a` |
+| Release | `d8f98428ec2b0098547b0120bad46263e31ce010db8b1f2b2c71071e5c6563e2` |
+
+⚪ Exécution et performance sur PS4 non mesurées. Aucun remplacement
+du sysroot ni changement nécessaire pour Kodi.
 
 ## 📄 LibYAML 0.2.7 statique · analyse et émission YAML
 

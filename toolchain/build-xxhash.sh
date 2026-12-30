@@ -29,7 +29,8 @@ cmake -S "$src/build/cmake" -B "$out/build" -G Ninja "${args[@]}" \
 cmake --build "$out/build" --parallel "${JOBS:-4}"
 cmake --install "$out/build"
 test -s "$prefix/lib/libxxhash.a"
-[[ $(llvm-ar-"$major" t "$prefix/lib/libxxhash.a") == xxhash.c.o ]]
+member=$(llvm-ar-"$major" t "$prefix/lib/libxxhash.a")
+case "$mode:$member" in host:xxhash.c.o|debug:xxhash.c.obj|release:xxhash.c.obj) ;; *) echo "Membre d’archive inattendu : $member" >&2; exit 1 ;; esac
 mkdir -p "$prefix/share/licenses/xxhash"
 cp "$src/LICENSE" "$prefix/share/licenses/xxhash/"
 cp "$toolchain/xxhash.lock.json" "$prefix/share/"
