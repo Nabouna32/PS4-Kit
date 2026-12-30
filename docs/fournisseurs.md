@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.48 | Dernière mise à jour : 2026-12-30 23:51 (Europe/Paris)
+> Version : 1.49 | Dernière mise à jour : 2026-12-30 23:53 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -49,7 +49,7 @@ fichier de géométrie tiers embarqué.
 ./ps4-kit port earcut --archive "$ARCHIVE" --output "$CANDIDATE/common"
 ```
 
-🟡 **Qualification logicielle (#780).** Deux exécutions hôte ASan/UBSan
+🟢 **Qualification logicielle (#780).** Deux exécutions hôte ASan/UBSan
 en C++17/20 : polygone concave (4 triangles, aire 7), carré avec trou
 (8 triangles, aire 12), indices distincts valides, entrée vide.
 Quatre liaisons Orbis C++17/20 Debug/Release et tables dynamiques
@@ -57,7 +57,11 @@ contrôlées, métadonnées relocalisables et inventaire common de 8 fichiers
 (manifeste `5f3e6a0e154c349c576ae0bd46a9c0dc5e9a59ad2dd544e67479aaf52b8ec9de`).
 Ne pas déduire une garantie pour tous les contours auto-intersectés,
 données non fiables ou grandes géométries ; à l'application de borner
-et valider les entrées. Aucun test matériel. Promotion après CI.
+et valider les entrées. Aucun test matériel. [PR #781](https://github.com/Nabouna32/PS4-Kit/pull/781)
+fusionnée, CI verte ; promotion sous garde vers `ps4-kit-earcut/active/common`
+(8 fichiers, 52 777 octets). CMake Debug/Release pointe vers le même
+paquet, sans duplication. Rejeu du port avec cache vérifié : inode et date
+du header préservés.
 
 ## 🖼️ QOI 1.0 · Images RGB/RGBA sans perte
 
