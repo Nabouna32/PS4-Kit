@@ -2193,6 +2193,17 @@ ou `--pkg-config-args debug` : six fournisseurs attestés plus zlib intégré.
 N'utiliser qu'un profil LibArchive par application. Aucun résultat matériel
 ni budget général de mémoire 7z revendiqué (#559).
 
+**CPIO (#850).** Le [témoin](../toolchain/test-libarchive.c) vérifie les
+formats CPIO newc (304 octets) et odc POSIX (228 octets) par écriture/lecture
+mémoire, ainsi qu'un newc de 304 octets construit séparément (en-tête ASCII,
+alignement, entrée de fin). Le format détecté, le nom, le type, la taille,
+les octets et EOF sont contrôlés. Hôte C/C++/CMake 3/3 le 31/12/2026 ;
+six OELF Debug/Release liés et inspectés contre la fermeture LZ4 active,
+sans reconstruction de bibliothèque. Les anciens témoins tar, ZIP, XAR
+et filtres restent réussis. Pas d'extraction dans le système de fichiers,
+de test PS4 ou de qualification 7z déduite.
+
+
 
 ## 📦 nlohmann/json 3.12.0 (en-têtes C++)
 
