@@ -1,0 +1,11 @@
+{
+  "version": "2.1.13",
+  "release": "2.1.13-stable",
+  "tag": "release-2.1.13-stable",
+  "tree": "79ddfb460847999b807cba76d04e73891f29c6ee",
+  "url": "https://github.com/libevent/libevent/releases/download/release-2.1.13-stable/libevent-2.1.13-stable.tar.gz",
+  "sha256": "f7e9383b8c0baa81b687e5b5eecc01beefaf1b19b64151d95ed61647fe7a315c",
+  "license": "BSD-3-Clause",
+  "license_sha256": "ff02effc9b331edcdac387d198691bfa3e575e7d244ad10cb826aa51ef085670",
+  "patch_sha256": "dc15935b96f0ffb6adf83ddd7fdf5c936c1412f3ff09684d586c900f7cf1ccdf"
+}
