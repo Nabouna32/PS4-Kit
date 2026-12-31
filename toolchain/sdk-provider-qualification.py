@@ -5,7 +5,7 @@ from pathlib import Path
 import runpy
 
 ROOT=Path(__file__).resolve().parents[1]
-FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers"}
+FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4"}
 
 
 def dependency_pc(roots,inputs):
@@ -41,6 +41,9 @@ def qualify(sdk,family,mode):
         data=api["resolve"](sdk,mode)
         args=["-DAVIF_FEATURE_PROFILE=decode","-DAVIF_DAV1D_ROOT="+data["dav1d"]]
         pc=dependency_pc((data["dav1d"],),data["inputs"])
+    elif family=="lz4":
+        api=runpy.run_path(str(ROOT/"toolchain/lz4-active-provider.py"))
+        api["resolve"](sdk,mode)
     elif family in ("flatbuffers","flatbuffers-piers"):
         api=runpy.run_path(str(ROOT/"toolchain/flatbuffers-active-provider.py"))
         data=api["resolve"](sdk,family,mode)
