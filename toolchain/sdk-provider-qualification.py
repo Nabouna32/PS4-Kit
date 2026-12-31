@@ -5,7 +5,7 @@ from pathlib import Path
 import runpy
 
 ROOT=Path(__file__).resolve().parents[1]
-FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack","soxr","speexdsp","libopusenc","libffi","libtheora","libzip","libsodium","bzip2","liblzma","zstd","ffmpeg-rich"}
+FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack","soxr","speexdsp","libopusenc","libffi","libtheora","libzip","libsodium","bzip2","liblzma","zstd","ffmpeg-rich","matroska","mbedtls"}
 
 
 def dependency_pc(roots,inputs):
@@ -63,6 +63,12 @@ def qualify(sdk,family,mode):
     elif family in ("bzip2","liblzma","zstd"):
         api=runpy.run_path(str(ROOT/"toolchain/libzip-codec-providers.py"))
         api["qualify_independent"](sdk,mode,family)
+    elif family in ("matroska", "mbedtls"):
+        api=runpy.run_path(str(ROOT/"toolchain/media-tls-active-provider.py"))
+        data=api["resolve"](sdk,family,mode)
+        args=data["cmake_args"]
+        pc=data["pkg_config_files"]
+        version=data["version"]
     elif family=="libsodium":
         api=runpy.run_path(str(ROOT/"toolchain/libsodium-active-provider.py"))
         api["resolve"](sdk,mode)
