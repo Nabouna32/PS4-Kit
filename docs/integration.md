@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.67 | Dernière mise à jour : 2026-12-31 19:47 (Europe/Paris)
+> Version : 1.66 | Dernière mise à jour : 2026-12-31 19:35 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -8,7 +8,7 @@
 
 - **Hôte** : Linux ou WSL 2. Construire dans le système de fichiers Linux de WSL est nettement plus rapide que sur un lecteur Windows.
 - **Outils de base** : Clang/LLD/outils LLVM 23.1.8 dans le `PATH` (suivre le verrou SDK), Python 3.11+, CMake 3.24+, Ninja et pkg-config.
-- **Fabrication et packaging facultatifs** : définir OPENORBIS sur les ressources 0.5.4 et PKGTOOL sur la commande de packaging compatible. Ajouter create-fself au PATH. Pour toute application Kit destinée à un paquet, respecter le [contrat commun des modules runtime](app-runtime.md) et consulter [l’outillage hôte de packaging](packaging-host.md) : le packager générique refuse un stage ou un manifeste incomplet ; la compilation ne démontre pas la présence des modules runtime.
+- **Fabrication et packaging facultatifs** : définir OPENORBIS sur les ressources 0.5.4 et PKGTOOL sur la commande de packaging compatible. Ajouter create-fself au PATH. Pour toute application Kit destinée à un paquet, respecter le [contrat commun des modules runtime](app-runtime.md) : le packager générique refuse un stage ou un manifeste incomplet ; la compilation ne démontre pas la présence des modules runtime.
 - **Graphisme/Mesa facultatifs** : glslangValidator ; Mesa requiert aussi Meson, Mako et PyYAML.
 - **Console (uniquement pour les essais autorisés)** : PS4 compatible homebrew avec serveur FTP. Port par défaut : 2121 ; réglage par `PS4_FTP_PORT`.
 
