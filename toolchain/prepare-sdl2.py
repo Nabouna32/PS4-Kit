@@ -4,8 +4,12 @@
 import argparse
 import hashlib
 import json
+import os
+import re
+import tempfile
 from pathlib import Path
 import runpy
+import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 FETCH = runpy.run_path(str(ROOT/"toolchain/fetch-sdl2-source.py"))
@@ -95,12 +99,105 @@ def prepared_files(source):
     return files
 
 
-def prepare(source, output):
-    files = prepared_files(source)
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+RECEIPT = Path("ps4-kit-sdl2-prepared.json")
+
+
+def verify_previous(output, expected):
+    """Refuser les fichiers inconnus, même si une ancienne préparation existe."""
+    if not output.is_dir() or output.resolve() != output:
+        raise ValueError("Source préparée absente ou redirigée")
+    receipt = output/RECEIPT
+    if not receipt.is_file() or receipt.resolve() != receipt:
+        raise ValueError("Reçu préparé absent ou redirigé")
+    raw = receipt.read_bytes()
+    record = json.loads(raw)
+    if not isinstance(record, dict):
+        raise ValueError("Reçu préparé invalide")
+    entries = record.get("files")
+    identity = record.get("source_inventory_sha256")
+    if (not isinstance(entries, dict) or not isinstance(identity, str) or not re.fullmatch(r"[a-f0-9]{64}", identity)
+            or not entries or not entries.keys() <= {p.as_posix() for p in expected if p != RECEIPT}):
+        raise ValueError("Reçu de préparation incohérent")
+    paths = list(output.rglob("*"))
+    if any(p.is_symlink() or not (p.is_dir() or p.is_file()) for p in paths):
+        raise ValueError("Entrée préparée non régulière")
+    names = {p.relative_to(output).as_posix() for p in paths if p.is_file()}
+    if names != entries.keys() | {RECEIPT.as_posix()}:
+        raise ValueError("Inventaire préparé non attesté")
+    hashes = {}
+    for name, value in entries.items():
+        path = Path(name)
+        if not isinstance(value, str) or not re.fullmatch(r"[a-f0-9]{64}", value) or path.is_absolute() or ".." in path.parts:
+            raise ValueError("Chemin ou empreinte préparée invalide")
+        found = digest((output/path).read_bytes())
+        if found != value:
+            raise ValueError("Source préparée modifiée : " + name)
+        # Hors adaptation explicitement versionnée, la source doit rester
+        # identique au blob original de la sélection courante.
+        if name not in ADAPTED and value != digest(expected[path]):
+            raise ValueError("Source originale différente : " + name)
+        hashes[path] = found
+    hashes[RECEIPT] = digest(raw)
+    return hashes
+
+
+def sync_prepared(files, output):
     installer = runpy.run_path(str(ROOT/"toolchain/install-port.py"))
-    # Même contrat de copie que les ports header-only : aucun fichier existant
-    # non attesté n'est écrasé et aucune écriture dans le sysroot actif.
-    return installer["install"](files, output)
+    if not output.exists() and not output.is_symlink():
+        return installer["install"](files, output)
+    if output.resolve() != output or any(
+            (parent/"sdk-manifest.json").exists() for parent in (output, *output.parents)):
+        raise ValueError("Destination redirigée ou intégrée au SDK")
+    previous = verify_previous(output, files)
+    desired = {path: digest(data) for path, data in files.items()}
+    if previous == desired:
+        return "Cache vérifié"
+    # Échange atomique de deux inventaires exacts sous garde. Les fichiers
+    # inchangés sont des liens physiques du même inode, pas des copies.
+    tmp = Path(tempfile.mkdtemp(prefix=".sdl2-prepare-", dir=output.parent))
+    exchanged = False
+    checked = False
+    try:
+        stage = tmp/"source"
+        stage.mkdir()
+        unchanged = 0
+        for path, data in files.items():
+            dest = stage/path
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if previous.get(path) == desired[path]:
+                os.link(output/path, dest, follow_symlinks=False)
+                unchanged += 1
+            else:
+                with dest.open("xb") as stream:
+                    stream.write(data)
+        if not installer["check_destination"](files, stage):
+            raise ValueError("Candidat de préparation incomplet")
+        if verify_previous(output, files) != previous:
+            raise ValueError("Préparation modifiée pendant la mise à jour")
+        exchange = runpy.run_path(str(ROOT/"scripts/promote-sdk.py"))["exchange"]
+        exchanged = True  # En cas d'échec ambigu, conserver les deux inventaires.
+        exchange(output, stage, True)
+        if not installer["check_destination"](files, output):
+            raise ValueError("Préparation publiée incomplète")
+        checked = True
+        return f"Préparation actualisée : {unchanged} fichiers inchangés, {len(files)-unchanged} remplacés ou ajoutés"
+    except (OSError, ValueError) as error:
+        if exchanged and not checked:
+            raise ValueError(f"Échange à vérifier, inventaire temporaire conservé : {tmp}") from error
+        raise
+    finally:
+        if not exchanged or checked:
+            shutil.rmtree(tmp)
+
+
+
+def prepare(source, output):
+    return sync_prepared(prepared_files(source), output)
 
 
 if __name__ == "__main__":
