@@ -4,17 +4,12 @@ set -euo pipefail
 { [ "$#" = 9 ] || [ "$#" = 10 ]; } || { echo "Usage : $0 MODE LICENSE_PROFILE SDK ARCHIVE OPENSSL DAV1D BZIP2 XZ OUTPUT [RICH_SPEC]" >&2; exit 2; }
 mode=$1 license=$2 sdk=$3 archive=$4 openssl=$5 dav1d=$6 bzip2=$7 xz=$8 out=$9
 rich_spec=${10:-}
-rich_args=()
-case "${PS4_KIT_FFMPEG_TARGET_CANDIDATE:-0}" in
-    0) rich_lock=ffmpeg-rich.lock.json ;;
-    1)
-        [[ -n "$rich_spec" && ( "$mode" == debug || "$mode" == release ) ]] || {
-            echo "Le candidat FFmpeg riche est limité aux profils cibles explicites" >&2; exit 2;
-        }
-        rich_args+=(--target-candidate)
-        rich_lock=ffmpeg-rich-target.lock.json
-        ;;
-    *) echo "Sélection du contrat FFmpeg riche inconnue" >&2; exit 2 ;;
+# Cibles : fermeture active la plus récente qualifiée ; le verrou historique
+# reste la référence du paquet hôte, non requalifié ici.
+case "$mode" in
+    debug|release) rich_lock=ffmpeg-rich-target.lock.json ;;
+    host) rich_lock=ffmpeg-rich.lock.json ;;
+    *) exit 2 ;;
 esac
 source="$out/ffmpeg-9.1"
 prefix="$out/prefix"
@@ -25,7 +20,7 @@ else
     zliblib="$sdk/lib/libz.a"; zlibinc="$sdk/include"
 fi
 if [ -n "$rich_spec" ]; then
-    resolved=$(python3 -B "$toolchain/resolve-ffmpeg-rich.py" "$mode" "$sdk" "$rich_spec" "${rich_args[@]}")
+    resolved=$(python3 -B "$toolchain/resolve-ffmpeg-rich.py" "$mode" "$sdk" "$rich_spec")
     declare -A rich_root=()
     while read -r name root; do rich_root[$name]=$root; done <<<"$resolved"
     for pair in "openssl:$openssl" "dav1d:$dav1d" "bzip2:$bzip2" "xz:$xz"; do
