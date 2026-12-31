@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.107 | Dernière mise à jour : 2026-12-31 08:02 (Europe/Paris)
+> Version : 1.108 | Dernière mise à jour : 2026-12-31 09:10 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -443,7 +443,27 @@ Le lot [#632](https://github.com/Nabouna32/PS4-Kit/issues/632) corrige les point
 
 ✅ Tests hôtes de transformation et refus (3 cas), échec de compilation attendu de l’ancien en-tête, quatre liaisons C/C++ Debug/Release avec le nouvel en-tête et LLVM 23.1.8, imports exacts. ⚪ Nouveau SDK non exporté : le SDK actif 1813019 contient encore l’en-tête original. Aucun résultat de mémoire réelle revendiqué ; aucune allocation ni mesure de la console par ce témoin. Kodi pourra supprimer ses déclarations locales à l’adoption de l’export.
 
-La compilation isolée ne démontre ni présence de bibliothèque ni droit d’accès. Les cas Usbd (libusb.h) et Font/FontFt (types manquants) restent suivis dans #216 et #225. Les autres en-têtes hérités hors sélection gardent les limites de [l’inventaire historique](capacites-orbis.md).
+La compilation isolée ne démontre ni présence de bibliothèque ni droit d’accès. Le cas Usbd est traité au niveau de l’en-tête ci-dessous ; Font/FontFt et les interfaces matérielles restent suivis dans #225 et #216. Les autres en-têtes hérités hors sélection gardent les limites de [l’inventaire historique](capacites-orbis.md).
+
+### 🔌 En-tête Usbd autonome (#874)
+
+La copie OpenOrbis 0.5.4 inclut un `libusb.h` absent. La recette
+[de correction](../toolchain/orbis-usbd-header.py) vérifie les empreintes des
+deux en-têtes originaux, remplace uniquement l'inclusion par
+`orbis/_types/libusb.h` déjà fourni et déclare `libusb_control_setup` comme
+type opaque. Toutes les signatures natives sont conservées.
+
+Le [témoin](../toolchain/test-orbis-usbd-header.py) vérifie l'échec de
+l'inclusion historique, puis C/C++ hôte, Debug et Release avec les en-têtes
+SDK exacts et sans lien ni appel de périphérique. Les quatre refus de
+transformation et le refus de types divergents sont également testés.
+Aucune nouvelle bibliothèque libusb, aucun backend USB, aucune preuve d'ABI
+matérielle ou d'autorisation d'accès. Ne pas mélanger ces types natifs
+avec un en-tête libusb portable. L'accès aux volumes montés et les transferts
+USB applicatifs sont deux sujets distincts (#216).
+La correction est dans la recette et non dans le SDK actif tant que la
+transition d'un en-tête existant n'est pas qualifiée avec ses consommateurs.
+Le contrat d'export additif ne doit pas être contourné pour ce changement.
 
 ## 🎨 Compléments OpenOrbis 0.5.4
 

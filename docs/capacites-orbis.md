@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.11 | Dernière mise à jour : 2026-12-31 07:53 (Europe/Paris)
+> Version : 1.12 | Dernière mise à jour : 2026-12-31 09:10 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -41,7 +41,7 @@ P0 protège les consommateurs existants. P1 couvre les contrats partagés et les
 | Clavier, souris et Bluetooth | Keyboard et Mouse distincts de Pad. BluetoothHid.h donne un prototype insuffisant. Aucune preuve de radio générique ni d’appairage applicatif. | P1 [#213](https://github.com/Nabouna32/PS4-Kit/issues/213) |
 | Sorties audio | AudioOut lié. Étudier PCM, horloge, casque, routage et HDMI avant les codecs. La capacité HID ne renseigne pas sur le transport audio. | P1 [#214](https://github.com/Nabouna32/PS4-Kit/issues/214) |
 | Stockage amovible | statvfs testé sur hôte. Volumes visibles, permissions, retrait et reconnexion restent à qualifier avec [#33](https://github.com/Nabouna32/PS4-Kit/issues/33). | P1 [#215](https://github.com/Nabouna32/PS4-Kit/issues/215) |
-| USB direct | Usbd.h demande libusb.h absent. Distinguer une bibliothèque portable, les droits d’accès et le montage de fichiers. | P2 [#216](https://github.com/Nabouna32/PS4-Kit/issues/216) |
+| USB direct | Usbd.h : correction d’inclusion native qualifiée en logiciel #874 ; aucun fournisseur libusb ni accès périphérique attesté. Distinguer bibliothèque portable et volumes montés. | P2 [#216](https://github.com/Nabouna32/PS4-Kit/issues/216) |
 | Manettes | Pad lié. Définir événements, capteurs, retour haptique, coexistence et déconnexion au-dessus des sessions utilisateur. | P2 [#217](https://github.com/Nabouna32/PS4-Kit/issues/217) |
 | Interface et accessibilité | IME, dialogues, clavier logiciel, langues et synthèse vocale à étudier après gestion du focus et de la reprise. | P2 [#218](https://github.com/Nabouna32/PS4-Kit/issues/218) |
 | Sauvegardes | SaveData et SaveDataDialog dans l’archive. Vérifier quotas, droits par utilisateur et intégrité des écritures. | P2 [#219](https://github.com/Nabouna32/PS4-Kit/issues/219) |
