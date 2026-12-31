@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.71 | Dernière mise à jour : 2026-12-31 03:30 (Europe/Paris)
+> Version : 1.72 | Dernière mise à jour : 2026-12-31 03:36 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -2151,6 +2151,21 @@ Sélection PC explicite ; lier la fermeture statique en groupe et zlib exact (cy
 H/D/R RC0, C/C++/CMake 3/3 deux fois hôte, sous-titre synthétique Latin/Arabe/Hébreu : quatre images, 8300 pixels, somme1484386, aucun rendu avant/après événement. Avec/ sans wrap Unicode, géométrie distincte sur mots à traits d'union. D/R six OELF puis six après relocation, liaison des douze archives exactes et table dynamique validée #442, sans exécution PS4. 19 fichiers attestés par profil, SDK 5b55519, recette a0af84d. Aucun résultat matériel ni mesure performance console revendiqués.
 
 ## 🔤 libunibreak statique 8.0.1 / Unicode 17.0.0
+
+🟢 **Préfixes actifs H/D/R (#828).** FriBidi 1.0.18 (102 fichiers,
+1 002 041 octets) et libunibreak 8.0.1 (45 fichiers, 617 255 octets)
+ont été déplacés à l'identique vers `ps4-kit-fribidi/active/<mode>`
+et `ps4-kit-libunibreak/active/<mode>`. Les quatre identités D/R
+du [verrou wchar](../toolchain/wchar-sdk-compatibility.json) demeurent
+valides ; aucune recompilation des bibliothèques. Les deux manifestes
+hôte déplacés sont respectivement
+`66d252306a0eba54961b8dde205695adcab60388dc8f4446e3cb8d612555f1ca`
+et `82c097e75d6c7fcc4cbd209a33bf0ee870b3d8401e44a9719f709e2e2ef83bd1`.
+Six témoins exécutés sur hôte (hébreu/arabe/latin, segmentation
+UTF-8/16/32, CJK et emoji ZWJ) et douze ELF D/R liés et contrôlés
+après promotion. ⚪ Pas de validation PS4.
+
+
 
 Fournisseur sans dépendance de segmentation lignes/mots/graphèmes, source officielle épinglée, notices zlib et Unicode. Version release et PC 8.0.1, API entière 0x0800 (inchangée) ; tables et corpus Unicode17.0.0, indépendamment de la version Unicode de FriBidi. Aucun téléchargement de tables lors du build, aucun alias archive liblinebreak ni .la exporté.
 
