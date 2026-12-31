@@ -33,6 +33,37 @@ static int ORBIS_RequireEGL(_THIS)
     return 0;
 }
 
+/* A failed setup may still have allocated SDL metadata, or leave
+ * native initialization uncertain. The former can be freed; for the
+ * latter do not retry an unproven partial device lifecycle. */
+static void ORBIS_EGLAbortLoad(_THIS)
+{
+    if (!_this->egl_data) {
+        return;
+    }
+    if (_this->egl_data->egl_display != EGL_NO_DISPLAY) {
+        ORBIS_EGLQuarantine(_this, "eglInitialize", SDL_TRUE);
+    } else if (_this->egl_data->eglGetError) {
+        SDL_SetError("orbis: eglGetDisplay failed (EGL 0x%04x)",
+                     (unsigned)_this->egl_data->eglGetError());
+    }
+    _this->egl_data->egl_display = EGL_NO_DISPLAY;
+    SDL_EGL_UnloadLibrary(_this);
+}
+
+/* SDL's common helper created a native context before the binding failed.
+ * It must not silently forget the result of the cleanup. */
+void SDL_OrbisEGLAbortContext(_THIS, EGLContext context)
+{
+    if (!context || ORBIS_RequireEGL(_this) < 0) {
+        ORBIS_EGLQuarantine(_this, "partially created context without usable EGL", SDL_FALSE);
+        return;
+    }
+    if (!_this->egl_data->eglDestroyContext(_this->egl_data->egl_display, context)) {
+        ORBIS_EGLQuarantine(_this, "eglDestroyContext after failed creation", SDL_TRUE);
+    }
+}
+
 static int ORBIS_EGLDetach(_THIS)
 {
     if (ORBIS_RequireEGL(_this) < 0) {

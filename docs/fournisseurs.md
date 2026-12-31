@@ -153,6 +153,17 @@ Archive Debug candidate 5 725 326 octets SHA-256
 Orbis trois pilotes vérifiée. Le comportement réel Mesa/VideoOut à la
 fermeture et lors d'une réinitialisation reste à tester sur console ; les
 échecs internes de création du helper SDL feront l'objet d'un lot séparé.
+Le chemin de création traite maintenant aussi les échecs intermédiaires :
+quatre appels de sélection d'API EGL sont contrôlés, uniquement dans les
+branches Orbis du fichier SDL commun. Un contexte créé mais non activable
+est détruit une fois et le résultat est contrôlé ; une libération incertaine
+met en quarantaine le processus. Un échec avant obtention du display libère les
+métadonnées et permet un nouvel essai ; une initialisation du display
+échouée reste incertaine et interdit réutilisation. Doubles hôte du fragment,
+8 tests de préparation et branches non-Orbis conservées, deux objets
+recompilés ; archive Debug 5 727 972 octets SHA-256
+`e04067dd5e94ab119127f3323b041c7ad7d2c06bbb533aa118407dc6fb9c7e09`, liaison Orbis trois pilotes vérifiée.
+Aucune exécution physique ; Release et consommateurs restent à qualifier.
 La préparation est incrémentale : le reçu atteste chaque fichier, toute
 modification locale ou entrée inconnue est refusée. Une évolution de la
 recette échange atomiquement le dossier généré sous garde ; les fichiers

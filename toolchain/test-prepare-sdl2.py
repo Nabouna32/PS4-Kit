@@ -43,6 +43,27 @@ class PreparationTests(unittest.TestCase):
         self.assertIn(b"PS4 Controller,a:b0,b:b1,touchpad:b9,", result)
         self.assertIn(b"other,back:b9,touchpad:b9,", result)
 
+    def test_common_egl_failures_are_orbis_only(self):
+        old = """        _this->egl_data->eglBindAPI(EGL_OPENGL_ES_API);
+        _this->egl_data->eglBindAPI(EGL_OPENGL_API);
+SDL_GLContext SDL_EGL_CreateContext(_THIS
+    _this->egl_data->eglBindAPI(_this->egl_data->apitype);
+
+    egl_context =
+        /* Delete the context */
+        SDL_EGL_DeleteContext(_this, egl_context);
+    if (_this->egl_data->eglBindAPI) {
+        _this->egl_data->eglBindAPI(_this->egl_data->apitype);
+    }
+"""
+        result = API["checked_egl_common"](old)
+        self.assertIn("SDL_OrbisEGLAbortContext(_this, egl_context);", result)
+        self.assertIn("#else\n        SDL_EGL_DeleteContext(_this, egl_context);\n#endif", result)
+        self.assertEqual(result.count("Unable to bind requested EGL API"), 4)
+        self.assertEqual(result.count("#ifdef SDL_VIDEO_DRIVER_ORBIS"), 6)
+        with self.assertRaises(ValueError):
+            API["checked_egl_common"](old.replace("SDL_EGL_DeleteContext", "missing"))
+
     def test_video_rejects_fallback_and_untracked_contexts(self):
         old = """ * SDL_ORBIS_KEEP_LEAKED_CONTEXTS=1 turns the reaping off (standalone reproduction test only). */
 static SDL_bool orbis_contexts_overflow = SDL_FALSE; /* table full once: stop refusing untracked handles */

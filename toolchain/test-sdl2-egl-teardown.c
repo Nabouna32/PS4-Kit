@@ -172,5 +172,33 @@ int main(void)
     ORBIS_GL_UnloadLibrary(&dev);
     assert(orbis_egl_quarantined && !terminate_calls && !context_calls && !surface_calls && unload_calls==1);
     ORBIS_DestroyWindow(&dev,&window);
+    setup();
+    SDL_OrbisEGLAbortContext(&dev,SECOND);
+    assert(context_calls==1 && !orbis_egl_quarantined && native_context==CONTEXT);
+    context_rc=0;
+    SDL_OrbisEGLAbortContext(&dev,SECOND);
+    assert(context_calls==2 && orbis_egl_quarantined && strstr(error,"0x3002"));
+    SDL_OrbisEGLAbortContext(&dev,SECOND);
+    assert(context_calls==2);
+    ORBIS_DestroyWindow(&dev,&window);
+    ORBIS_GL_UnloadLibrary(&dev);
+    assert(!surface_calls && !terminate_calls);
+
+    setup();
+    free(window.driverdata);window.driverdata=NULL;orbis_window=NULL;
+    memset(orbis_contexts,0,sizeof(orbis_contexts));
+    native_context=sdl_context=NULL;native_draw=native_read=NULL;
+    egl.egl_display=EGL_NO_DISPLAY;
+    ORBIS_EGLAbortLoad(&dev);
+    assert(unload_calls==1 && !terminate_calls && !orbis_egl_quarantined);
+    assert(strstr(error,"eglGetDisplay") && strstr(error,"0x3002"));
+
+    setup();
+    free(window.driverdata);window.driverdata=NULL;orbis_window=NULL;
+    memset(orbis_contexts,0,sizeof(orbis_contexts));
+    native_context=sdl_context=NULL;native_draw=native_read=NULL;
+    ORBIS_EGLAbortLoad(&dev);
+    assert(unload_calls==1 && !terminate_calls && orbis_egl_quarantined);
+    assert(strstr(error,"eglInitialize") && strstr(error,"0x3002"));
     return 0;
 }
