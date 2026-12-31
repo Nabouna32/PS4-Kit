@@ -1,6 +1,6 @@
 # 🔊 AudioOut, mixage et horloge PCM
 
-> Version : 1.6 | Dernière mise à jour : 2026-12-31 01:09 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2026-12-31 15:24 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -38,8 +38,7 @@ fermeture retournant un succès ne prouve pas la restitution physique des
 ressources. L'appelant définit les paramètres du port, le format et les
 opérations autorisées ; aucun accès matériel caché.
 
-🟡 Contrat candidat #791, inscrit dans l'export source, pas encore dans
-l'export actif. Le pilote SDL2 moderne utilise la même politique via les
+🟢 Contrat #791 disponible dans l’export actif et consommé par les adaptateurs AudioOut de Kodi et VLC. Le pilote SDL2 moderne utilise la même politique via les
 fonctions génériques du Kit. Test C et C++ avec ASan/UBSan, liaisons Orbis
 Debug/Release (quatre ELF), [doubles de son vrai pilote SDL2](../toolchain/test-sdl2-audio-glue.c)
 avec initialisations refusées, propriétaire concurrent, échec de volume,
@@ -51,6 +50,14 @@ Aucun test réel ni mesure de périphérique.
 - [ ] Après accord, ouvrir/fermer plusieurs fois le port MAIN stéréo, mesurer les retours et vérifier ouverture suivante, restitution et fermeture correcte.
 - [ ] Vérifier arrêt propre et comportement après déconnexion réelle sans injection de panne, sans déduire une libération effective d'un simple retour.
 - [ ] Tester le format et le routage indépendamment de cette politique.
+
+## 🧩 Assembler les blocs PCM communs (#905)
+
+Le nouvel en-tête MIT [pcm_block.h](../runtime/ps4-kit/pcm_block.h) rassemble les fragments de trames S16/F32 stéréo dans des blocs AudioOut de 256 trames. Il valide la taille de source, le décalage, le nombre de trames et l’absence de chevauchement avec son tampon de travail. La vidange complète un bloc partiel par des zéros ; la remise à zéro n’émet aucun bloc. Un callback qui échoue n’est pas rejoué. Le format, le pacing, la synchronisation, les compteurs d'application et la possession native restent séparés.
+
+🟢 [Témoin C/C++](../toolchain/test-pcm-block.c) : ASan/UBSan, fragments de 1 et 512 trames, décalage, deux blocs et vidange du reliquat, erreurs de bornes/chevauchement, arrêt après échec de callback, S16/F32. Liens Orbis Debug/Release, C et C++ (quatre ELF), réussis sans exécution cible.
+
+🟡 Export source du Kit prêt ; promotion et migration Kodi/VLC à effectuer avec le prochain SDK qualifié, après le test lstat #903. Aucun changement de rythme ou de port audio imposé aux lecteurs.
 
 ## ⏱️ Mesurer une file
 
