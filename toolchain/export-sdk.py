@@ -37,7 +37,7 @@ PUBLIC_RUNTIME_HEADERS = frozenset((
     "audio.h", "audio_port.h", "avc_session.hpp", "capabilities.h", "diagnostics.h", "fd.h",
     "firmware.h", "ime.hpp", "keyboard.h", "lifecycle.h", "mdns.h", "mdns_transport.h", "memory.h",
     "mixer.h", "mouse.h", "mouse_events.h", "network_info.h", "pad.h", "pad_haptics.h", "pad_sensors.h", "pcm.h", "pcm_block.h", "pixels.h", "plane_upload.h",
-    "socket.h", "videodec2.h", "volumes.h",
+    "readable_entry.h", "socket.h", "videodec2.h", "volumes.h",
 ))
 # Export distinct du fournisseur CPython, avec son propre manifeste.
 PRIVATE_PROVIDER_HEADERS = frozenset(("cpython-fd-policy.h",))

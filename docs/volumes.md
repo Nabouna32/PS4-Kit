@@ -1,6 +1,6 @@
 # 💾 Volumes visibles et capacité disponible
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-30 07:51 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2026-12-31 20:11 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -60,6 +60,14 @@ Ne pas substituer une normalisation de chaîne, une séquence de stat/lstat, ou 
 Le candidat VLC 01.03 atteint son interface, mais son parcours direct est vide alors que les mires existent. Sur l’ELF exact, lstat.lo appelle fstatat.lo qui retourne ENOSYS (78). L’export retire uniquement le membre lstat.lo identifié par empreinte et conserve l’alias faible lstat64, qui délègue à lstat natif de libkernel. Aucun recours à stat, qui suivrait les liens, ni traitement d’un refus de permissions comme un succès. Le stub fstatat reste inchangé.
 
 Le témoin [test-native-lstat.py](../toolchain/test-native-lstat.py) vérifie la sémantique de l’alias sur hôte (lien symbolique et ENOENT) puis, avec --sdk et LLVM verrouillé, la liaison Debug/Release de l’import natif et la conservation des autres membres. Ce lien ne prouve pas encore la sémantique ni l’accès sur PS4. L’export candidat et son adoption dans les applications doivent être qualifiés avant promotion.
+
+🔴 Console VLC 01.04 (31 décembre 2026, 20:09 Paris) : répertoire /data/VLC accessible, quatre entrées présentes au FTP, mais klog `storage scan entries=0 rejected=4 errno=78`. La liaison native ne suffit pas ; ne pas promouvoir le correctif lstat. La cause exacte du retour natif reste à établir.
+
+### Entrées ordinaires lisibles
+
+`<ps4-kit/readable_entry.h>` expose `ps4_kit_readable_entry(path, &st)` : ouvrir en lecture seule avec O_NOFOLLOW et O_NONBLOCK, relever le type et la taille par fstat, fermer une fois. Retour zéro uniquement pour un fichier régulier ou répertoire effectivement ouvert, sinon errno positif et sortie intacte. Aucune opération de lecture de données, écriture, montage ou changement de permissions. Le consommateur choisit ses chemins de confiance et exclut les entrées spéciales connues.
+
+Ce contrat exige l'accès en lecture ; il ne remplace pas lstat et ne reproduit pas sa sémantique. Il ne garantit pas le confinement des parents ni la sémantique O_NOFOLLOW sur Orbis, encore à qualifier. En particulier, ne pas l'utiliser comme mécanisme de sécurité sur des chemins non fiables. Tests hôte prévus, non exécutés : fichier, répertoire, refus des liens finaux (dont répertoire avec slash), FIFO non bloquant, ENOENT et arguments invalides. Console ⚪. Chantier suspendu à la demande de Benjamin le 31/12 à 20:11 Paris.
 
 ## 🧪 Validation #215
 
