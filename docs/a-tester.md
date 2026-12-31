@@ -1,6 +1,16 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.131 | Dernière mise à jour : 2026-12-30 22:38 (Europe/Paris)
+> Version : 1.132 | Dernière mise à jour : 2026-12-31 02:04 (Europe/Paris)
+
+## 🎮 SDL2 2.32.10 — fournisseur actif
+
+[Recettes, versions et qualification hors console](fournisseurs.md#-sdl2-23210--fournisseur-actif) ; profils D/R, aucun essai réel.
+
+- [ ] ⚪ Audio : signal stéréo original, ouverture/fermeture répétée, silence après erreur et retour au menu.
+- [ ] ⚪ Manettes : sticks au centre, boutons, vibrations, connexion/déconnexion et deux utilisateurs ; noter les événements et les valeurs attendues.
+- [ ] ⚪ EGL : mire de couleurs originale, permutation des buffers, création/destruction répétées et relance du sous-système sans écran noir ni erreur.
+- [ ] ⚪ SDL2_mixer : mixer deux signaux synthétiques, lecture des formats du fournisseur Xiph, arrêt et relance, sans conflit avec SDL audio.
+- [ ] ⚪ SDL2_ttf : exécuter les [témoins C/C++](../samples/ttf/) avec une police autorisée sous /app0/test.ttf, texte Latin/Unicode, libération des surfaces, code 0 attendu. Noter le profil et le résultat ; vérifier aussi la recette image ci-dessous.
 
 ## 🧩 Modules applicatifs #573
 
