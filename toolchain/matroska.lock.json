@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "version": "1.7.2",
+  "ebml_version": "1.4.7",
+  "origin": "https://www.matroska.org/downloads/libraries.html",
+  "license": "LGPL-2.1-or-later",
+  "signing_key_fingerprint": "D9199745B0545F2E8197062B0F92290A445B9007",
+  "sources": {
+    "libebml": {
+      "version": "1.4.7",
+      "url": "https://dl.matroska.org/downloads/libebml/libebml-1.4.7.tar.xz",
+      "sha256": "5b08214f929ee54c6187c370f84235fc9d0f2a2258c4d320d68eae6e2bdfd3f7",
+      "license_sha256": "a8746534d481c0d1046a1c6c02acc034231ad45b56f04ca35212e1f23e3f2712"
+    },
+    "libmatroska": {
+      "version": "1.7.2",
+      "url": "https://dl.matroska.org/downloads/libmatroska/libmatroska-1.7.2.tar.xz",
+      "sha256": "f3e4d406daf7f1399962c43940e4a87de089474d5bcfbf2e6ca516e98bb87cfc",
+      "license_sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+    }
+  },
+  "sdk_manifest_sha256": "b7ba906802d59caadb626789358c6de976e259da9d6be99479a2e65cc8582645",
+  "utfcpp_manifest_sha256": "35ba8b06db99de675916d916b5b638493aa7a267f66f78659d0bf54f84926ca2"
+}
