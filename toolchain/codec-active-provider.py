@@ -13,6 +13,7 @@ SPECS = {
     "libvpx": ("libvpx","vpx", "lib/cmake/vpx/vpx-config.cmake", "include/vpx/vpx_codec.h","libvpx.a"),
     "libaom": ("aom","aom", "lib/cmake/AOM/AOMConfig.cmake", "include/aom/aom_codec.h","libaom.a"),
     "mpg123": ("mpg123","libmpg123","lib/cmake/MPG123/MPG123Config.cmake","include/mpg123.h","libmpg123.a"),
+    "libopusenc": ("libopusenc","libopusenc","lib/cmake/OpusEnc/OpusEncConfig.cmake","include/opus/opusenc.h","libopusenc.a"),
     "soxr": ("soxr","soxr","lib/cmake/soxr/soxr-config.cmake","include/soxr.h","libsoxr.a"),
     "speexdsp": ("speexdsp","speexdsp","lib/cmake/SpeexDSP/SpeexDSPConfig.cmake","include/speex/speex_resampler.h","libspeexdsp.a"),
     "wavpack": ("wavpack","wavpack","lib/cmake/WavPack/WavPackConfig.cmake","include/wavpack/wavpack.h","libwavpack.a"),
@@ -49,7 +50,19 @@ def resolve(sdk,family,mode,prefix=None):
     with (prefix/"lib"/archive).open("rb") as stream:
         if stream.read(8)!=b"!<arch>\n":
             raise ValueError("Archive codec invalide")
-    return {"version":record["version"],"prefix":str(prefix)}
+    result={"version":record["version"],"prefix":str(prefix)}
+    if family=="libopusenc":
+        xiph=sdk.parent/"ps4-kit-xiph"/"active"/mode
+        api=runpy.run_path(str(ROOT/"toolchain/verify-xiph-provider.py"))
+        api["qualify"](xiph,mode,sdk)
+        opus=xiph/"opus"
+        identity=P["digest"](opus/"share/opus-artifacts.sha256")
+        if ("share/libopusenc-opus.identity" not in files
+                or (prefix/"share/libopusenc-opus.identity").read_text().strip()!=identity
+                or json.loads(lock.read_text())["opus_manifest_sha256"][mode]!=identity):
+            raise ValueError("Fermeture Opus de libopusenc différente")
+        result["opus_root"]=str(opus)
+    return result
 
 
 if __name__=="__main__":
