@@ -71,12 +71,23 @@ def main():
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path,
                         help="Nouveau candidat qualifié hors SDK (D/R et hôte selon le fournisseur), jamais promu automatiquement")
+    parser.add_argument("--ensure", action="store_true",
+                        help="Réutiliser ou reconstruire un candidat standard géré (libmodplug)")
     parser.add_argument("--check-only", action="store_true",
                         help="Contrôler SDK, outils et archive sans construire ni écrire")
     args = parser.parse_args()
     validate = runpy.run_path(str(ROOT / "toolchain/qualify-static-provider.py"))["validate_paths"]
     try:
-        sdk, archive, output = validate(args.sdk, args.archive, args.output)
+        if args.ensure:
+            if args.component != "libmodplug" or args.check_only:
+                raise ValueError("Rafraîchissement standard disponible uniquement pour libmodplug")
+            sdk, archive, output = (p.absolute() for p in (args.sdk, args.archive, args.output))
+            if (not sdk.is_dir() or sdk.resolve() != sdk or archive.resolve() != archive
+                    or output.resolve() != output or output.name != "candidate"
+                    or output.parent != sdk.parent / "ps4-kit-libmodplug" or not output.parent.is_dir()):
+                raise ValueError("Candidat standard canonique requis")
+        else:
+            sdk, archive, output = validate(args.sdk, args.archive, args.output)
         env, message = preflight(sdk)
         source = runpy.run_path(str(ROOT / "toolchain/port-source.py"))
         _, fingerprint, _ = source["read_lock"](args.component)
@@ -88,6 +99,9 @@ def main():
         print("SDK, outils et archive conformes ; aucun build ni admission disque.")
         return
     invocation = command(args.component, sdk, archive, output)
+    if args.ensure:
+        invocation[-4:] = [str(ROOT / "toolchain/port-cache.py"), args.component,
+                           str(sdk), str(archive), str(output)]
     os.execve(invocation[0], invocation, env)
 
 
