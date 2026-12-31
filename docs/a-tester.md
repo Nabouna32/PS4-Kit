@@ -1,6 +1,10 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.137 | Dernière mise à jour : 2026-12-31 03:08 (Europe/Paris)
+> Version : 1.138 | Dernière mise à jour : 2026-12-31 07:14 (Europe/Paris)
+
+## 📦 Archives ZIP modifiables #865
+
+- [ ] ⚪ Sur demande, intégrer le [témoin libzip](../toolchain/test-libzip.c) dans une application de qualification standard. Fournir un chemin ZIP neuf dans son propre dossier de test accessible en écriture. Attendre création Deflate, annulation sans modification, remplacement Store, contenu exact puis suppression du seul fichier généré ; aucun accès USB, fichier utilisateur, privilège ou PKG préparé ici. Résultat attendu : code 0 et PASS ; si échec, conserver le code et l’opération. [Qualification hôte/liens Orbis](fournisseurs.md#-libzip-1121--créer-et-modifier-des-archives-zip).
 
 ## 🎮 SDL2 2.32.10 — fournisseur actif
 

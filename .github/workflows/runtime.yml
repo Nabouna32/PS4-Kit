@@ -130,6 +130,9 @@ jobs:
           python3 -B toolchain/test-codec-active-provider.py
           python3 -B toolchain/test-libffi-active-provider.py
           python3 -B toolchain/test-theora-active-provider.py
+          python3 -B toolchain/test-libzip-active-provider.py
+          bash -n toolchain/build-libzip.sh
+          bash -n toolchain/test-libzip.sh
       - name: Vérifier la création d’un projet Orbis indépendant
         run: python3 -B toolchain/test-new-app.py
       - name: Vérifier l’inventaire public des en-têtes et la cible souris

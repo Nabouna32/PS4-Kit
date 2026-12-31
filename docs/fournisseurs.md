@@ -1,10 +1,59 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.76 | Dernière mise à jour : 2026-12-31 06:49 (Europe/Paris)
+> Version : 1.77 | Dernière mise à jour : 2026-12-31 07:14 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
 Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sources, licences, identités de paquets, profils et preuves exactes. Ils restent distincts du sysroot : sélectionner uniquement les manifestes et combinaisons attestés. Une liaison Orbis n’est pas une validation sur console. Le [contrat des descripteurs](sdk-llvm22.md#-contrat-descripteurs-posix-opt-in-357) et la [compatibilité des exports](sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) restent dans le guide SDK.
+
+## 📦 libzip 1.12.1 — créer et modifier des archives ZIP
+
+**État : 🟢 Hôte et liaisons Orbis D/R qualifiés ; ⚪ exécution matérielle.**
+Le [chantier #865](https://github.com/Nabouna32/PS4-Kit/issues/865) complète
+libarchive (profil lecture) pour les applications qui doivent exporter
+ou modifier des ressources ZIP. [Release officielle 1.12.1](https://github.com/nih-at/libzip/releases/tag/v1.12.1),
+SHA-256 publié contrôlé ; licence BSD-3-Clause et notice SipHash CC0
+conservées dans chaque paquet. Aucun changement de Kodi ni duplication de
+zlib : fournisseur unique 1.4 du Kit (trois fichiers attestés).
+
+### Contrat du profil
+
+- Stockage sans compression et Deflate, lecture/écriture/modification/annulation.
+- AES et les méthodes BZip2, LZMA et Zstd exclues de ce profil ; chiffrement
+  historique amont non qualifié. Aucun contenu tiers ni protection contournée.
+- SipHash et les noms temporaires utilisent `getrandom` exact, sans repli PRNG
+  en cas de panne. Échec explicite de l’ouverture ou de l’écriture.
+- Les sondes CMake des fonctions C11 sécurisées vérifient également leur
+  déclaration, pas seulement la présence d’un symbole de stub Orbis.
+
+| Profil | Fichiers | Octets logiques |
+|---|---:|---:|
+| Hôte | 13 | 367 892 |
+| Debug | 13 | 1 679 507 |
+| Release | 13 | 399 493 |
+
+[Verrou de source](../toolchain/libzip.lock.json) · [Manifestes de qualification](../toolchain/libzip-active.lock.json)
+· [Recette](../toolchain/build-libzip.sh) · [Témoins](../toolchain/test-libzip.sh).
+Préfixe de consommation stable `ps4-kit-libzip/active/{host,debug,release}`,
+après promotion attestée des trois paquets.
+
+~~~bash
+./ps4-kit info "$SDK" --provider libzip --cmake-args debug
+./ps4-kit info "$SDK" --provider libzip --pkg-config-args debug
+~~~
+
+~~~cmake
+find_package(libzip 1.12.1 EXACT CONFIG REQUIRED)
+target_link_libraries(application PRIVATE libzip::zip)
+~~~
+
+CMake transmet la racine zlib attestée ; un fournisseur existant identique
+est conservé, un autre est refusé. pkg-config : `libzip` avec `--static`.
+Hôte : 4096 octets synthétiques vérifiés après création, annulation et
+modification, méthodes Deflate puis Store, quatre fautes d’entropie
+refusées sans fichier résiduel. D/R : C, C++ et CMake liés et ELF inspectés.
+Aucune exécution cible, aucun PKG. La procédure réelle est dans la
+[grille PS4](a-tester.md#-archives-zip-modifiables-865).
 
 ## 🎬 libtheora 1.2.0 — codec vidéo Xiph
 
@@ -209,7 +258,7 @@ ne sont pas modifiées.
 | Images et raster | [QOI](#-qoi-10--images-rgbrgba-sans-perte) · [JPEG XL](#-libjxl-0130-statique--jpeg-xl) · [SDL2_image](#-sdl2_image-facultatif) · [WebP 1.6.0 facultatif](#-webp-160-facultatif) · [libjpeg-turbo](#-libjpeg-turbo-statique-322--jpeg-et-turbojpeg-simd) · [WebP statique](#-webp-statique-160--image-animation-et-sharpyuv) · [LibTIFF](#-libtiff-statique-472--cc-codecs-et-bigtiff) · [libavif](#-libavif-statique-142--image-av1) · [LibRaw](#-libraw-statique-0223--photos-rawdng) · [LERC](#-lerc-statique-431--compression-raster-numérique) · [Little CMS](#-little-cms-statique-220-icc) |
 | Polices et sous-titres | [FreeType](#-freetype-2150-facultatif) · [Fontconfig](#-fontconfig-statique-2182) · [libass](#-libass-statique-0175--rendu-ass-riche) · [libunibreak](#-libunibreak-statique-801--unicode-1700) · [FriBidi](#-fribidi-statique-1018--unicode-1800) |
 | Métadonnées | [Exiv2](#-exiv2-statique-0289) · [TagLib](#-taglib-statique-232) |
-| Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) |
+| Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) · [libzip](#-libzip-1121--créer-et-modifier-des-archives-zip) |
 | Données SQL/XML/JSON/YAML/TOML/CBOR et configuration | [fast_float](#-fast_float-902--lecture-numérique-c) · [libcbor](#-libcbor-0152--sérialisation-binaire-cbor) · [toml++](#-toml-353--configuration-toml-header-only) · [LibYAML](#-libyaml-027-statique--analyse-et-émission-yaml) · [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
 | Géométrie, SIMD et traitement d'images | [meshoptimizer](#-meshoptimizer-13--optimisation-de-maillages-3d) · [Earcut](#-earcut-325--triangulation-de-polygones) · [Highway](#-highway-140-statique--simd-jaguar) · [libyuv](#-libyuv-2000--conversion-et-mise-à-léchelle) |
 | Codes matriciels | [qrcodegen](#-qrcodegen-180--génération-de-qr-codes) |
