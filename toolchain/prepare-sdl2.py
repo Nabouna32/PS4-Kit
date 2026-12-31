@@ -131,6 +131,57 @@ static SDL_GLContext ORBIS_GL_CreateContext(_THIS, SDL_Window *window)
     return text
 
 
+def checked_egl_common(text):
+    """Les branches non-Orbis restent celles de SDL officiel."""
+    text = replace_once(text, "SDL_GLContext SDL_EGL_CreateContext(_THIS",
+        """#ifdef SDL_VIDEO_DRIVER_ORBIS
+/* Cleanup contract implemented by the Orbis driver, not a public SDL ABI. */
+extern void SDL_OrbisEGLAbortContext(_THIS, EGLContext context);
+#endif
+
+SDL_GLContext SDL_EGL_CreateContext(_THIS""")
+    for api in ("EGL_OPENGL_ES_API", "EGL_OPENGL_API"):
+        old = f"        _this->egl_data->eglBindAPI({api});"
+        text = replace_once(text, old, f"""#ifdef SDL_VIDEO_DRIVER_ORBIS
+        if (!_this->egl_data->eglBindAPI({api})) {{
+            return SDL_EGL_SetError("Unable to bind requested EGL API", "eglBindAPI");
+        }}
+#else
+{old}
+#endif""")
+    text = replace_once(text,
+        "    _this->egl_data->eglBindAPI(_this->egl_data->apitype);\n\n    egl_context =",
+        """#ifdef SDL_VIDEO_DRIVER_ORBIS
+    if (!_this->egl_data->eglBindAPI(_this->egl_data->apitype)) {
+        SDL_EGL_SetError("Unable to bind requested EGL API", "eglBindAPI");
+        return NULL;
+    }
+#else
+    _this->egl_data->eglBindAPI(_this->egl_data->apitype);
+#endif
+
+    egl_context =""")
+    text = replace_once(text, "        /* Delete the context */\n        SDL_EGL_DeleteContext(_this, egl_context);",
+        """        /* Delete the context */
+#ifdef SDL_VIDEO_DRIVER_ORBIS
+        SDL_OrbisEGLAbortContext(_this, egl_context);
+#else
+        SDL_EGL_DeleteContext(_this, egl_context);
+#endif""")
+    text = replace_once(text,
+        "    if (_this->egl_data->eglBindAPI) {\n        _this->egl_data->eglBindAPI(_this->egl_data->apitype);\n    }",
+        """    if (_this->egl_data->eglBindAPI) {
+#ifdef SDL_VIDEO_DRIVER_ORBIS
+        if (!_this->egl_data->eglBindAPI(_this->egl_data->apitype)) {
+            return SDL_EGL_SetError("Unable to bind requested EGL API", "eglBindAPI");
+        }
+#else
+        _this->egl_data->eglBindAPI(_this->egl_data->apitype);
+#endif
+    }""")
+    return text
+
+
 def checked_teardown(text):
     fragment = (ROOT/"toolchain/sdl2-egl-teardown.inc").read_text()
     text = replace_range(text, "static void ORBIS_GL_UnloadLibrary", "static void *ORBIS_GL_GetProcAddress", "")
@@ -143,8 +194,13 @@ def checked_teardown(text):
     if (orbis_egl_quarantined) {
         return SDL_SetError("orbis: graphics ownership uncertain; restart the process");
     }
+    if (_this->egl_data) {
+        return SDL_SetError("orbis: EGL already initialized");
+    }
 
     if (SDL_EGL_LoadLibrary''')
+    text = replace_once(text, '        ORBIS_Log("EGL load/initialize FAILED: %s", SDL_GetError());',
+        '        ORBIS_EGLAbortLoad(_this);\n        ORBIS_Log("EGL load/initialize FAILED: %s", SDL_GetError());')
     text = replace_once(text, "    EGLSurface surface = SDL_EGL_CreateSurface(_this, token);",
         '''    EGLSurface surface;
     if (ORBIS_RequireEGL(_this) < 0) {
@@ -180,6 +236,8 @@ def adapt(name, data):
         text = replace_once(text,
             "050000004c050000c405000000000000,PS4 Controller,a:b0,b:b1,back:b9,",
             "050000004c050000c405000000000000,PS4 Controller,a:b0,b:b1,")
+    elif name == "src/video/SDL_egl.c":
+        text = checked_egl_common(text)
     elif name == "src/video/orbis/SDL_orbisvideo.c":
         text = replace_once(text, "#include <orbis_log.h> /* orbis-compat: routed to netlog/klog once ps4_app_init() registered a sink */",
                             "#include <ps4-kit/window.h>")
@@ -222,7 +280,7 @@ static int ORBIS_ShowMessageBoxImpl(const SDL_MessageBoxData *messageboxdata, in
 
 ADAPTED = {"include/SDL_config_orbis.h", "src/audio/orbis/SDL_orbisaudio.c",
            "src/joystick/orbis/SDL_sysjoystick.c", "src/joystick/SDL_gamecontrollerdb.h",
-           "src/video/orbis/SDL_orbisvideo.c"}
+           "src/video/SDL_egl.c", "src/video/orbis/SDL_orbisvideo.c"}
 GENERATED_KIT_HEADERS = {"include/ps4-kit/audio_port.h"}
 
 
