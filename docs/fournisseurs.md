@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.73 | Dernière mise à jour : 2026-12-31 03:43 (Europe/Paris)
+> Version : 1.74 | Dernière mise à jour : 2026-12-31 03:46 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1795,6 +1795,19 @@ PC libpcre2-8, libpcre2-16, libpcre2-32, libpcre2-posix relocalisés et PCRE2_ST
 H/D/R C/C++/CMake 3/3 initial, relocalisé et permanent. Hôte : lettre BMP et supplémentaire, captures et offsets UTF8/16/32 exacts, NOMATCH ordinaire, POSIX groupe, CONFIG_UNICODE=1 et CONFIG_JIT=0. Cache/build config confirme JIT absent et aucune référence undefined mmap/mprotect/memfd_create/shm_open dans les quatre archives H/D/R. Six OELF D/R par étape (segments et section dynamique contrôlées), refus profil cible sur hôte. Aucun test de reproduction de vulnérabilité ni test PS4 réel. Préfixes immuables 0a31024 sur SDK1bec123, 261 fichiers chacun : manifestes H 8c415ad2fbfe076cc46731320418af46185b65222af1c9c1bcbcb2749b8f14cb, D d1548c1687546f67bfbb6458e02791e63c104fa771bc360e588fe4a2ed15c59f, R 27b89e96a9e0f1e8da6a80a129bcbfbf089a0ba4af7c40190714ccb1b97f315a.
 
 ## 📦 LZO statique 2.10
+
+🟢 **Préfixes actifs H/D/R (#832).** LZO 2.10 (75 fichiers,
+1 861 977 octets) et fstrcmp 0.7.D001 (36 fichiers, 360 775 octets)
+sont relocalisés octet pour octet sous `ps4-kit-lzo/active/<mode>`
+et `ps4-kit-fstrcmp/active/<mode>`. Les six empreintes du
+[verrou AVC](../toolchain/avc-sdk-compatibility.json) restent valides.
+Six témoins hôte réussis (compression/décompression, scores et quatre
+appels concurrents à locale stable), douze ELF D/R inspectés via
+C/C++/CMake ; aucune reconstruction des bibliothèques. Correctif
+amont LZO et workspace par appel fstrcmp conservés. ⚪ Exécution
+PS4 non réalisée.
+
+
 
 Fournisseur générique C/PIC de compression LZO, [source officielle](https://www.oberhumer.com/opensource/lzo/) version 2.10, SHA1 publié vérifié et SHA256 épinglé, aucune signature disponible. Correctif produit LZO1F safe publié sur le même site (crédit XananasX7 et David Korczynski), SHA256 du diff exact e4267ec881724191c66c57113582a74ff7303f1e2690389ad74752357eb9d586, application sans fuzz. Version reste 2.10. Patch CMake distinct : compatibilité actuelle et options programmes/docs OFF, pas d'exemple/test cible. Licence GPL-2.0-or-later, COPYING et AUTHORS conservés ; toute redistribution statique doit respecter les termes applicables (source correspondante, licence). Aucun binaire publié par ce lot.
 
