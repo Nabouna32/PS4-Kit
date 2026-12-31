@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.35 | Dernière mise à jour : 2026-12-30 05:50 (Europe/Paris)
+> Version : 1.36 | Dernière mise à jour : 2026-12-31 02:04 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
@@ -14,8 +14,8 @@ Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique
 |---|---|---|
 | Socle et outils | Runtime C/C++, fils d'exécution, fichiers, compilateurs, CMake, Mesa/EGL/VideoOut et session AVC optionnelle | [Export et intégration](sdk-llvm22.md), [capacités natives](capacites-orbis.md), [session AVC](videodec2.md) ; l'exécution matérielle reste distincte. |
 | Vidéo | FFmpeg 9.1 local et profil riche LGPL3, encodeurs/décodeurs VP8/VP9 (libvpx) et AV1 (libaom), décodage AV1 logiciel dav1d, surfaces vidéo | [Codecs et limites](video-codecs.md) ; qualifier chaque profil et SDK exact, pas d’accélération généralisée ni de performance console déclarées. |
-| Audio | Primitives audio, fournisseurs Ogg/Vorbis/Opus/Opusfile local/FLAC C-C++ et SDL2_mixer, libopusenc, SoXR, SpeexDSP, WavPack, mpg123 | [Audio](audio.md), [pile Xiph](integration.md#-audio-xiph-statique-hdr) ; encode/décode hôte sur signaux originaux, liaisons D/R, pas de rendu audio réel. |
-| Images et typographie | SDL2_image, PNG/JPEG/WebP/TIFF riche, AVIF et RAW/DNG (fournisseurs), transformations ICC ; FreeType/HarfBuzz/Fontconfig riches, FriBidi/libunibreak/libass | [Images](images.md), [fournisseurs](fournisseurs.md) ; codecs raster et rendu texte qualifiés hors console, limites par profil. |
+| Audio | [SDL2 2.32.10 actif](fournisseurs.md#-sdl2-23210--fournisseur-actif), primitives audio, fournisseurs Ogg/Vorbis/Opus/Opusfile local/FLAC C-C++ et SDL2_mixer, libopusenc, SoXR, SpeexDSP, WavPack, mpg123 | [Audio](audio.md), [pile Xiph](integration.md#-audio-xiph-statique-hdr) ; encode/décode hôte sur signaux originaux, liaisons D/R, pas de rendu audio réel. |
+| Images et typographie | SDL2_image et SDL2_ttf modernes, PNG/JPEG/WebP/TIFF riche, AVIF et RAW/DNG (fournisseurs), transformations ICC ; FreeType/HarfBuzz/Fontconfig riches, FriBidi/libunibreak/libass | [Images](images.md), [fournisseurs](fournisseurs.md) ; codecs raster et rendu texte qualifiés hors console, limites par profil. |
 | Métadonnées | TagLib audio et Exiv2 riche EXIF/XMP/vidéo | [Fournisseurs](fournisseurs.md) ; propriétés et métadonnées sur mires originales, ne démontrent pas le décodage multimédia. |
 | Disques et médias | ISO/UDF (libcdio, libudfread), DVDRead/DVDNav et filesystem virtuel, libbluray | [Lecteurs et preuves](video-codecs.md) ; lecture DVD-Video/BDMV synthétique hors console, ni lecteur physique ni menus BD-J qualifiés. |
 | Réseau | TLS OpenSSL/GnuTLS, libmicrohttpd HTTPS, HTTP/2, SMB2/3, curl moderne, RTMP/RTMPS, libssh client, MariaDB Connector/C | [Contrats réseau](network-contract.md) ; SQL/TLS hôte isolé, libssh liaison/PKI sans transfert réel, aucun service par défaut ; NFS reste non promu. |

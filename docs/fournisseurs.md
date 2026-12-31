@@ -1,16 +1,17 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.63 | Dernière mise à jour : 2026-12-31 02:01 (Europe/Paris)
+> Version : 1.64 | Dernière mise à jour : 2026-12-31 02:04 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
 Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sources, licences, identités de paquets, profils et preuves exactes. Ils restent distincts du sysroot : sélectionner uniquement les manifestes et combinaisons attestés. Une liaison Orbis n’est pas une validation sur console. Le [contrat des descripteurs](sdk-llvm22.md#-contrat-descripteurs-posix-opt-in-357) et la [compatibilité des exports](sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) restent dans le guide SDK.
 
-## 🔧 SDL2 : modernisation en préparation
+## 🔧 SDL2 2.32.10 — fournisseur actif
 
-**État : 🟡 Debug et Release compilés et liés pour Orbis, fournisseur encore inactif.**
-Le SDK expose SDL 2.0.9 ; le [chantier #791](https://github.com/Nabouna32/PS4-Kit/issues/791)
-vise la version classique 2.32.10. Le [tag officiel](https://github.com/libsdl-org/SDL/releases/tag/release-2.32.10)
+**État : 🟢 fournisseur actif, compilé et lié pour Orbis D/R ; ⚪ exécution matérielle.**
+Le [chantier #791](https://github.com/Nabouna32/PS4-Kit/issues/791)
+a activé la version classique 2.32.10. Le SDK de base conserve SDL 2.0.9
+uniquement pour la compatibilité des applications existantes. Le [tag officiel](https://github.com/libsdl-org/SDL/releases/tag/release-2.32.10)
 `5d249570` et le [port PS4 public](https://github.com/orbis-ports/SDL2/tree/8967814a1e2c1a7ffd9da5c3eb8ffbeec4aed81a)
 `8967814` diffèrent de 17 fichiers (un commit). Aucun sysroot tiers ou code NDA.
 
@@ -77,7 +78,7 @@ SDK attesté, sans imposer un verrou de consommation à une révision
 particulière. Six liaisons et relocalisation contrôlées : trois pilotes
 réellement liés, ancien SDL exclu, ELF Orbis contrôlés.
 
-### 🔌 Consommer le candidat
+### 🔌 Consommer le fournisseur
 
 ```cmake
 find_package(SDL2 2.32.10 EXACT CONFIG REQUIRED
@@ -85,8 +86,9 @@ find_package(SDL2 2.32.10 EXACT CONFIG REQUIRED
 target_link_libraries(application PRIVATE SDL2::SDL2-static)
 ```
 
-Passer `SDL2_PREFIX=$WORK/candidate/debug` (ou release) avec le toolchain
-PS4 Kit et le profil correspondant. La cible alias `SDL2::SDL2` est
+Passer le préfixe actif D/R indiqué par `./ps4-kit info "$SDK" --provider sdl2`
+avec le toolchain et le profil correspondant, ou utiliser directement les
+arguments générés par `--cmake-args debug` / `--pkg-config-args release`. La cible alias `SDL2::SDL2` est
 également disponible, ainsi que `sdl2.pc` (résoudre depuis le préfixe
 candidat et le SDK ; utiliser `pkg-config --static`). Le chemin complet
 de l'archive dans les métadonnées évite de sélectionner le SDL 2.0.9 du
@@ -94,12 +96,12 @@ SDK par accident. Pas de `SDL2main` moderne séparé : les applications
 Orbis utilisent leur entrée `main`.
 
 SDL2_image 2.8.12 (C/C++) et SDL2_mixer 2.8.2 (C) consomment désormais
-le même préfixe candidat via `SDL2_PREFIX`. Avec `XIPH_PROVIDER_PREFIX`
+le même fournisseur, explicitement via `SDL2_PREFIX` lors de la qualification. Avec `XIPH_PROVIDER_PREFIX`
 profilé (ogg/vorbis/opus/opusfile/flac), le mixer réutilise la fermeture
 Xiph existante, 72 fichiers vérifiés par profil : pas de compilation
 dupliquée des bibliothèques. Six liaisons Orbis D/R, anciennes archives
 SDL2/SDL2main exclues et second build zéro travail. Deux témoins Debug
-additionnels ont lié l'ancien SDL du SDK sans option de sélection, donc
+additionnels ont lié l'ancien SDL du SDK avant activation, donc
 la compatibilité de l'existant reste disponible.
 
 ```bash
@@ -128,16 +130,20 @@ le préfixe stable `ps4-kit-sdl2/active/debug` ou `release` sans option
 supplémentaire ; un profil manquant ou une archive altérée est refusé.
 `SDL2_PREFIX` permet une qualification explicite ; `SDL2_USE_LEGACY=ON`
 permet de conserver volontairement le SDL 2.0.9 du SDK pour image/mixer
-(et ne convient pas à TTF 2.24.0). La promotion locale du candidat et
-les trois consommateurs en sélection automatique restent à attester
-dans l'issue #791.
+(et ne convient pas à TTF 2.24.0).
 
-### 🎮 Essais PS4 à préparer
+Le 31/12/2026, #808 (main `7efd542`, CI `52875312391` verte) a
+permis la promotion par renommage sous garde disque, sans copie ni
+mutation du SDK. Inventaire actif : 188 fichiers, 12 780 350 octets, SDK
+identique. `ps4-kit info` vérifie les deux profils et génère leurs
+arguments CMake/pkg-config ; dix liaisons Orbis D/R supplémentaires
+(6 image/mixer + 4 TTF C/C++) ont réellement sélectionné le chemin
+stable sans SDL2_PREFIX. Second build zéro travail pour chaque
+consommateur, anciens SDL2/SDL2main exclus. Aucun candidat résiduel.
+Les applications existantes qui lient explicitement l'ancien SDK
+ne sont pas modifiées.
 
-- [ ] Audio : sortie stéréo, répétition ouverture/fermeture, silence après erreur.
-- [ ] Manettes : sticks au centre, boutons, vibrations, connexion/déconnexion et deux utilisateurs.
-- [ ] EGL : couleurs, permutation, répétition création/destruction et relance du sous-système.
-- [ ] Vérifier séparément les consommateurs ; aucune preuve matérielle à ce stade.
+🎮 Les essais matériels restent dans la [grille permanente](a-tester.md#-sdl2-23210--fournisseur-actif).
 
 
 ## 🧭 Trouver un fournisseur
@@ -1012,7 +1018,7 @@ Les sections suivantes conservent leurs titres, commandes et preuves historiques
 
 ## 🖼️ SDL2_image facultatif
 
-Le Kit conserve SDL2 2.0.9 dans son export. SDL2_image 2.8.12 déclare SDL 2.0.9 comme version minimale ; cette révision peut donc être construite à côté du Kit sans remplacer son SDL ni modifier le sysroot. L’archive officielle et l’empreinte de sa licence sont verrouillées dans [`toolchain/image.lock.json`](../toolchain/image.lock.json).
+SDL2_image 2.8.12 déclare SDL 2.0.9 comme version minimale ; la recette utilise maintenant le [SDL2 moderne actif](#-sdl2-23210--fournisseur-actif) par défaut. La compatibilité explicite avec SDL 2.0.9 reste disponible sans modifier le sysroot. L’archive officielle et l’empreinte de sa licence sont verrouillées dans [`toolchain/image.lock.json`](../toolchain/image.lock.json).
 
 
 La cible statique facultative `PS4Kit::SDL2_image` est préparée à partir de l’archive vérifiée. Elle active BMP, GIF, JPEG, LBM, PCX, PNG, PNM, QOI, SVG, TGA, XCF, XPM et XV. JPEG et PNG utilisent le backend stb fourni dans la source. Le WebP est facultatif. AVIF, JPEG XL et TIFF restent désactivés dans cette recette : leurs dépendances externes ne sont pas intégrées. Le [fournisseur AVIF autonome](#-libavif-statique-142--image-av1) est qualifié ; son raccord à SDL2_image reste distinct. Les unités sources de ces backends restent présentes uniquement pour fournir les fonctions de repli requises par SDL_image.
@@ -1077,7 +1083,7 @@ target_link_libraries(app PRIVATE PS4Kit::FreeType)
 Le profil par défaut autonome utilise les modules portables de FreeType et le zlib embarqué.
 Elle ne cherche aucune bibliothèque système externe. HarfBuzz, Brotli,
 bzip2 et libpng externes sont absents. SDL2_ttf 2.24.0 demande SDL 2.0.10
-au minimum : voir la [qualification SDL2 moderne](#-sdl2--modernisation-en-préparation).
+au minimum : voir la [qualification SDL2 moderne](#-sdl2-23210--fournisseur-actif).
 
 ### 📦 Fournisseur précompilé relocalisable
 
