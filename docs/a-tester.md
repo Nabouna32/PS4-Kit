@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.132 | Dernière mise à jour : 2026-12-31 02:04 (Europe/Paris)
+> Version : 1.133 | Dernière mise à jour : 2026-12-31 02:39 (Europe/Paris)
 
 ## 🎮 SDL2 2.32.10 — fournisseur actif
 
@@ -94,6 +94,7 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 - [ ] ⚪ **libpng 1.6.59** — Préparer le [témoin RGBA](images.md#-libpng-1659-statique) en D/R avec zlib 1.4 exacte. Attendre code 0 : image originale 17×11, PNG en mémoire puis pixels/alpha identiques, CRC b160dc92 ; noter durée et erreurs. Aucun fichier utilisateur.
 - [ ] ⚪ **SDL2_image — sondes C/C++** — Lancer les [sondes C et C++](../samples/image/) en Debug et Release. Attendre 0 pour les quatre essais. Les sondes vérifient la version, l’initialisation PNG et JPEG, deux pixels PNG, un pixel JPEG avec tolérance et le refus d’un PNG tronqué. Voir les [codes de retour](fournisseurs.md#-sdl2_image-facultatif).
 - [ ] ⚪ **Décodage SDL2_image** — Dans une application de contrôle, charger un PNG transparent et un JPEG avec IMG_Load. Vérifier dimensions, couleurs et transparence du PNG. Libérer les surfaces puis vérifier le refus d’un fichier vide.
+- [ ] ⚪ **SDL2_image JPEG XL (#810)** — Compiler les [témoins C/C++](../samples/image/) avec `SDL_IMAGE_JXL=ON`, SDL2 moderne et la fermeture JXL active. Attendre code 0 : PNG/JPEG inchangés, mire RGB 2×2 originale générée en mémoire, quatre pixels RGBA opaques exacts, position RW restaurée après flux JXL tronqué. Aucun fichier utilisateur ; D/R liés mais exécution cible non réalisée. [Fournisseur](fournisseurs.md#-jpeg-xl-avec-les-fournisseurs-actifs).
 - [ ] ⚪ **Exiv2 — profil de base** — Préparer le [témoin métadonnées images](fournisseurs.md#-exiv2-statique-0289) D/R sur trois mires originales TIFF/PNG/JXL, EXIF 2×2 orientation1, commentaire PNG zTXt, Exif JXL brob et conversion Latin1→UTF8 exacts, code 0. Noter version, temps et résultat.
 - [ ] ⚪ **Exiv2 riche** — Préparer le [témoin XMP/vidéo](fournisseurs.md#-profil-riche-xmp-et-métadonnées-vidéo) D/R : conserver les trois images, vérifier aller-retour trois champs XMP Unicode, MP4/WebM/AVI 64×48 et durées 1000/1000/999 ms, avec paquet #480 ASF vidéo seule 64×48, durée10000000 (100 ns), codec wmv2 sans audio ; ASF vidéo+flux silencieux 64×48, durée10430000, vidéo wmv2 et audio Windows Media Audio V8 distincts, code 0. Noter version, temps et résultat ; ancien profil #440 préservé.
 - [ ] ⚪ **LibTIFF riche** — Lancer les [témoins TIFF riches](fournisseurs.md#-profil-tiff-riche-avec-lerc-et-libdeflate) D/R : ancien jeu complet, trois variantes LERC RGB exactes et paramètres relus, raster flottant ≤ 0,01, Deflate zlib sans appel libdeflate et parcours complet libdeflate avec appels de compression/décompression, code 0 attendu. Noter profil et version. JBIG non disponible, aucun test matériel effectué.

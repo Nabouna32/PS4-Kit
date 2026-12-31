@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.64 | Dernière mise à jour : 2026-12-31 02:04 (Europe/Paris)
+> Version : 1.65 | Dernière mise à jour : 2026-12-31 02:39 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1021,7 +1021,7 @@ Les sections suivantes conservent leurs titres, commandes et preuves historiques
 SDL2_image 2.8.12 déclare SDL 2.0.9 comme version minimale ; la recette utilise maintenant le [SDL2 moderne actif](#-sdl2-23210--fournisseur-actif) par défaut. La compatibilité explicite avec SDL 2.0.9 reste disponible sans modifier le sysroot. L’archive officielle et l’empreinte de sa licence sont verrouillées dans [`toolchain/image.lock.json`](../toolchain/image.lock.json).
 
 
-La cible statique facultative `PS4Kit::SDL2_image` est préparée à partir de l’archive vérifiée. Elle active BMP, GIF, JPEG, LBM, PCX, PNG, PNM, QOI, SVG, TGA, XCF, XPM et XV. JPEG et PNG utilisent le backend stb fourni dans la source. Le WebP est facultatif. AVIF, JPEG XL et TIFF restent désactivés dans cette recette : leurs dépendances externes ne sont pas intégrées. Le [fournisseur AVIF autonome](#-libavif-statique-142--image-av1) est qualifié ; son raccord à SDL2_image reste distinct. Les unités sources de ces backends restent présentes uniquement pour fournir les fonctions de repli requises par SDL_image.
+La cible statique facultative `PS4Kit::SDL2_image` est préparée à partir de l’archive vérifiée. Elle active BMP, GIF, JPEG, LBM, PCX, PNG, PNM, QOI, SVG, TGA, XCF, XPM et XV. JPEG et PNG utilisent le backend stb fourni dans la source. Le WebP et JPEG XL sont facultatifs. AVIF et TIFF restent désactivés dans cette recette : leurs dépendances externes ne sont pas intégrées. Le [fournisseur AVIF autonome](#-libavif-statique-142--image-av1) est qualifié ; son raccord à SDL2_image reste distinct. Les unités sources de ces backends restent présentes uniquement pour fournir les fonctions de repli requises par SDL_image.
 
 Exemple CMake :
 
@@ -1061,6 +1061,30 @@ la signature seule. Le JPEG de 1 × 1 pixel doit restituer le triplet RVB (32, 1
 | 17 ou 18 | Décodage WebP en échec, dimensions ou pixels incorrects |
 
 Reporter les résultats dans la [grille PS4](a-tester.md). Le chargement depuis un fichier reste un essai distinct.
+
+### 🖼️ JPEG XL avec les fournisseurs actifs
+
+`-DSDL_IMAGE_JXL=ON` active le backend officiel statique LOAD_JXL
+dans SDL2_image 2.8.12 ; OFF conserve la recette de base. La fermeture
+libjxl 0.13.0 / Highway 1.4.0 / Brotli 1.2.1 / LCMS2 2.20 est sélectionnée
+dans les préfixes actifs D/R, sans compiler une autre bibliothèque.
+Le [sélecteur](../toolchain/image-jxl-flags.py) vérifie inventaires
+complets, profils, verrou libjxl, identité SDK et dépendances exactes ;
+pkg-config isolé fournit les drapeaux et les archives sont toutes
+passées par chemin absolu. Aucun chargement dynamique, libstdc++ hôte
+ni fallback vers un autre fournisseur.
+
+🟢 Quatre liaisons Orbis D/R C/C++ avec SDL2 2.32.10 actif et
+`IMG_LoadJXL_RW`, `JxlDecoderCreate`, `JxlEncoderCreate` réellement
+définis ; l'archive Highway figure dans la fermeture de liaison, aucun
+membre supplémentaire requis pour le chemin SIMD statique considéré.
+Deux liaisons Debug sans option confirment l'absence de JXL ; chaque
+second build ne recompile rien. Le [témoin](../toolchain/test-image-jxl.py)
+prépare uniquement les sources autorisées et ne conserve pas de build
+supplémentaire. Exécution du décodage SDL sur PS4 encore ⚪ : la sonde
+génère une mire RGB originale 2×2 en mémoire, vérifie les quatre pixels
+RGBA opaques et le refus d'une entrée de deux octets. Aucun fichier
+externe ni essai matériel.
 
 ## 🔤 FreeType 2.15.0 facultatif
 
