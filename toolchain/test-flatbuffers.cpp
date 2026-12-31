@@ -10,6 +10,20 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <type_traits>
+
+// Piers 23 renvoie un booléen de succès ; 26 renvoie un pointeur
+// sur l’erreur (nullptr en cas de succès). Tester les deux contrats.
+template<typename Result>
+static bool json_success(Result result)
+{
+    if constexpr (std::is_same_v<Result, bool>)
+        return result;
+    else {
+        static_assert(std::is_pointer_v<Result>);
+        return result == nullptr;
+    }
+}
 #endif
 
 #define CHECK(expr) do { if (!(expr)) { std::fprintf(stderr, "FlatBuffers ligne %d : %s\n", __LINE__, #expr); return 1; } } while (0)
@@ -71,7 +85,7 @@ int main(int argc, char **argv)
     CHECK(parser.ParseJson(json.c_str()));
     CHECK(inspect(parser.builder_.GetBufferPointer(), parser.builder_.GetSize()) == 0);
     std::string generated_json;
-    CHECK(flatbuffers::GenerateText(parser, parser.builder_.GetBufferPointer(), &generated_json) == nullptr);
+    CHECK(json_success(flatbuffers::GenerateText(parser, parser.builder_.GetBufferPointer(), &generated_json)));
     CHECK(parser.ParseJson(generated_json.c_str()));
     CHECK(inspect(parser.builder_.GetBufferPointer(), parser.builder_.GetSize()) == 0);
 #else
