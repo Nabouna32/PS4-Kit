@@ -53,6 +53,9 @@ typedef struct OrbisPadSlot
 {
     int32_t user_id;
     int32_t handle;
+    SDL_bool occupied, owned, tried_open;
+    Uint32 last_open;
+    int32_t open_error;
     SDL_JoystickID instance_id;
     SDL_bool connected;      /* as last reported by scePadReadState */
     SDL_bool connection_known;
@@ -67,11 +70,13 @@ static OrbisPadSlot orbis_pads[ORBIS_PAD_MAX];
 static int orbis_num_pads = 0; /* owned native handles */
 static OrbisPadSlot *orbis_visible[ORBIS_PAD_MAX];
 static int orbis_visible_count;
-static Uint32 orbis_last_detect;
+static Uint32 orbis_last_detect, orbis_last_users;
+static SDL_bool orbis_list_failed;
 
 static void ORBISPAD_StopRumble(OrbisPadSlot *slot);
 static void ORBISPAD_ReportReleased(SDL_Joystick *joystick);
 static SDL_bool orbis_pad_lib_up = SDL_FALSE;
+static SDL_bool orbis_driver_active = SDL_FALSE;
 static SDL_bool orbis_close_uncertain = SDL_FALSE;
 
 static void ORBISPAD_Log(const char *fmt, ...) SDL_PRINTF_VARARG_FUNC(1);
@@ -87,39 +92,61 @@ static void ORBISPAD_Log(const char *fmt, ...)
     SDL_Log("SDL_ORBIS_PAD: %s", line);
 }
 
-static int32_t ORBISPAD_OpenForUser(int32_t user_id)
+static SDL_bool ORBISPAD_ValidUser(int32_t user_id)
 {
-    const int32_t handle = scePadOpen(user_id, ORBIS_PAD_PORT_TYPE_STANDARD, 0, NULL);
-    if (handle < 0) {
-        ORBISPAD_Log("scePadOpen failed: 0x%08x", (unsigned)handle);
-    }
-    /* ALREADY_OPENED may belong to another component; never borrow it. */
-    return handle;
+    return user_id >= 0 && user_id != ORBIS_USER_SERVICE_USER_ID_SYSTEM;
 }
 
-static void ORBISPAD_AddSlot(int32_t user_id)
+static void ORBISPAD_TryOpen(OrbisPadSlot *slot, Uint32 now)
 {
-    int i;
     int32_t handle;
-
-    if (user_id < 0 || user_id == ORBIS_USER_SERVICE_USER_ID_SYSTEM || orbis_num_pads >= ORBIS_PAD_MAX) {
+    if (slot->owned || orbis_close_uncertain ||
+        (slot->tried_open && now - slot->last_open < 5000)) {
         return;
     }
-    for (i = 0; i < orbis_num_pads; i++) {
-        if (orbis_pads[i].user_id == user_id) {
+    slot->last_open = now;
+    handle = scePadOpen(slot->user_id, ORBIS_PAD_PORT_TYPE_STANDARD, 0, NULL);
+    if (handle < 0) {
+        if (!slot->tried_open || slot->open_error != handle) {
+            ORBISPAD_Log("scePadOpen failed: 0x%08x", (unsigned)handle);
+        }
+        slot->tried_open = SDL_TRUE;
+        slot->open_error = handle;
+        /* ALREADY_OPENED may belong to another component; never borrow it. */
+        return;
+    }
+    if (slot->tried_open) {
+        ORBISPAD_Log("scePadOpen recovered");
+    }
+    slot->owned = SDL_TRUE;
+    slot->handle = handle;
+    orbis_num_pads++;
+}
+
+static void ORBISPAD_AddSlot(int32_t user_id, Uint32 now)
+{
+    int i, free_index = -1;
+    OrbisPadSlot *slot;
+    if (!ORBISPAD_ValidUser(user_id)) {
+        return;
+    }
+    for (i = 0; i < ORBIS_PAD_MAX; ++i) {
+        if (orbis_pads[i].occupied && orbis_pads[i].user_id == user_id) {
+            ORBISPAD_TryOpen(&orbis_pads[i], now);
             return;
         }
+        if (!orbis_pads[i].occupied && free_index < 0) {
+            free_index = i;
+        }
     }
-
-    handle = ORBISPAD_OpenForUser(user_id);
-    if (handle < 0) {
+    if (free_index < 0 || orbis_close_uncertain) {
         return;
     }
-
-    SDL_zero(orbis_pads[orbis_num_pads]);
-    orbis_pads[orbis_num_pads].user_id = user_id;
-    orbis_pads[orbis_num_pads].handle = handle;
-    orbis_num_pads++;
+    slot = &orbis_pads[free_index];
+    SDL_zero(*slot);
+    slot->occupied = SDL_TRUE;
+    slot->user_id = user_id;
+    ORBISPAD_TryOpen(slot, now);
 }
 
 /* SDL serializes Init/Detect/Update under its joystick lock. Native slots
@@ -202,6 +229,61 @@ static SDL_bool ORBISPAD_ReadSlot(OrbisPadSlot *slot, OrbisPadData *data, SDL_Jo
     return slot->connected;
 }
 
+static void ORBISPAD_CloseSlot(OrbisPadSlot *slot)
+{
+    if (slot->owned) {
+        int32_t rc;
+        if (slot->announced) {
+            ORBISPAD_Withdraw(slot);
+        } else {
+            ORBISPAD_StopRumble(slot);
+        }
+        rc = scePadClose(slot->handle);
+        if (rc < 0) {
+            orbis_close_uncertain = SDL_TRUE;
+            ORBISPAD_Log("scePadClose failed: 0x%08x; no reopen", (unsigned)rc);
+        }
+        --orbis_num_pads;
+    }
+    SDL_zero(*slot);
+}
+
+static SDL_bool ORBISPAD_UserListed(const OrbisUserServiceLoginUserIdList *users, int32_t id)
+{
+    int i;
+    for (i = 0; i < ORBIS_PAD_MAX; ++i) {
+        if (users->userId[i] == id) {
+            return SDL_TRUE;
+        }
+    }
+    return SDL_FALSE;
+}
+
+static int32_t ORBISPAD_ReadUsers(OrbisUserServiceLoginUserIdList *users)
+{
+    int i;
+    for (i = 0; i < ORBIS_PAD_MAX; ++i) {
+        users->userId[i] = ORBIS_USER_SERVICE_USER_ID_INVALID;
+    }
+    return sceUserServiceGetLoginUserIdList(users);
+}
+
+/* Only a successful authoritative list can retire a user. A partial failed
+ * call is not a logout. Slots never move, even if a different user arrives. */
+static void ORBISPAD_SyncUsers(const OrbisUserServiceLoginUserIdList *users, Uint32 now)
+{
+    int i;
+    for (i = 0; i < ORBIS_PAD_MAX; ++i) {
+        OrbisPadSlot *slot = &orbis_pads[i];
+        if (slot->occupied && !ORBISPAD_UserListed(users, slot->user_id)) {
+            ORBISPAD_CloseSlot(slot);
+        }
+    }
+    for (i = 0; i < ORBIS_PAD_MAX; ++i) {
+        ORBISPAD_AddSlot(users->userId[i], now);
+    }
+}
+
 static int ORBISPAD_JoystickInit(void)
 {
     OrbisUserServiceInitializeParams params;
@@ -209,6 +291,7 @@ static int ORBISPAD_JoystickInit(void)
     int32_t user_rc, pad_rc, initial_rc, list_rc;
     int32_t initial_user = ORBIS_USER_SERVICE_USER_ID_INVALID;
     int i;
+    Uint32 now;
 
     if (orbis_close_uncertain) {
         return SDL_SetError("Previous Orbis pad close failed, ownership uncertain");
@@ -227,33 +310,33 @@ static int ORBISPAD_JoystickInit(void)
         orbis_pad_lib_up = SDL_TRUE;
     }
 
+    now = SDL_GetTicks();
     initial_rc = sceUserServiceGetInitialUser(&initial_user);
-    for (i = 0; i < ORBIS_USER_SERVICE_MAX_LOGIN_USERS; i++) {
-        users.userId[i] = ORBIS_USER_SERVICE_USER_ID_INVALID;
-    }
-    list_rc = sceUserServiceGetLoginUserIdList(&users);
+    list_rc = ORBISPAD_ReadUsers(&users);
     if (list_rc < 0 && initial_rc < 0) {
         return SDL_SetError("Orbis user enumeration failed: 0x%08x / 0x%08x",
                             (unsigned)initial_rc, (unsigned)list_rc);
     }
-    if (initial_rc >= 0) {
-        ORBISPAD_AddSlot(initial_user);
-    } else {
+    if (initial_rc >= 0 && (list_rc < 0 || ORBISPAD_UserListed(&users, initial_user))) {
+        ORBISPAD_AddSlot(initial_user, now);
+    } else if (initial_rc < 0) {
         ORBISPAD_Log("sceUserServiceGetInitialUser failed: 0x%08x", (unsigned)initial_rc);
     }
+    orbis_list_failed = list_rc < 0;
     if (list_rc >= 0) {
-        for (i = 0; i < ORBIS_USER_SERVICE_MAX_LOGIN_USERS; i++) {
-            ORBISPAD_AddSlot(users.userId[i]);
-        }
+        ORBISPAD_SyncUsers(&users, now);
     } else {
         ORBISPAD_Log("sceUserServiceGetLoginUserIdList failed: 0x%08x", (unsigned)list_rc);
     }
 
-    for (i = 0; i < orbis_num_pads; i++) {
+    for (i = 0; i < ORBIS_PAD_MAX; i++) {
         OrbisPadData data;
-        ORBISPAD_ReadSlot(&orbis_pads[i], &data, NULL);
+        if (orbis_pads[i].owned) {
+            ORBISPAD_ReadSlot(&orbis_pads[i], &data, NULL);
+        }
     }
-    orbis_last_detect = SDL_GetTicks();
+    orbis_last_users = orbis_last_detect = now;
+    orbis_driver_active = SDL_TRUE;
     ORBISPAD_Log("init: %d native port(s), %d connected", orbis_num_pads, orbis_visible_count);
     return 0;
 }
@@ -267,15 +350,34 @@ static void ORBISPAD_JoystickDetect(void)
 {
     int i;
     const Uint32 now = SDL_GetTicks();
+    if (!orbis_driver_active) {
+        return;
+    }
     /* Unsigned subtraction tolerates the 32-bit SDL tick wrap. Open
      * instances are sampled by Update; only other ports need polling. */
+    if (now - orbis_last_users >= 1000) {
+        OrbisUserServiceLoginUserIdList users;
+        int32_t rc;
+        orbis_last_users = now;
+        rc = ORBISPAD_ReadUsers(&users);
+        if (rc >= 0) {
+            if (orbis_list_failed) {
+                ORBISPAD_Log("sceUserServiceGetLoginUserIdList recovered");
+            }
+            orbis_list_failed = SDL_FALSE;
+            ORBISPAD_SyncUsers(&users, now);
+        } else if (!orbis_list_failed) {
+            orbis_list_failed = SDL_TRUE;
+            ORBISPAD_Log("sceUserServiceGetLoginUserIdList failed: 0x%08x", (unsigned)rc);
+        }
+    }
     if (now - orbis_last_detect < 250) {
         return;
     }
     orbis_last_detect = now;
-    for (i = 0; i < orbis_num_pads; ++i) {
+    for (i = 0; i < ORBIS_PAD_MAX; ++i) {
         OrbisPadData data;
-        if (!orbis_pads[i].opened) {
+        if (orbis_pads[i].owned && !orbis_pads[i].opened) {
             ORBISPAD_ReadSlot(&orbis_pads[i], &data, NULL);
         }
     }
@@ -325,7 +427,7 @@ static SDL_JoystickID ORBISPAD_JoystickGetDeviceInstanceID(int device_index)
 static OrbisPadSlot *ORBISPAD_SlotFor(SDL_Joystick *joystick)
 {
     OrbisPadSlot *slot = (OrbisPadSlot *)joystick->hwdata;
-    if (!slot || !slot->announced || !slot->opened || slot->instance_id != joystick->instance_id) {
+    if (!slot || !slot->owned || !slot->announced || !slot->opened || slot->instance_id != joystick->instance_id) {
         return NULL;
     }
     return slot;
@@ -514,16 +616,10 @@ static void ORBISPAD_JoystickClose(SDL_Joystick *joystick)
 static void ORBISPAD_JoystickQuit(void)
 {
     int i;
-    for (i = 0; i < orbis_num_pads; i++) {
-        OrbisPadSlot *slot = &orbis_pads[i];
-        int32_t rc;
-        ORBISPAD_StopRumble(slot);
-        rc = scePadClose(slot->handle);
-        if (rc < 0) {
-            orbis_close_uncertain = SDL_TRUE;
-            ORBISPAD_Log("scePadClose failed: 0x%08x; no reopen", (unsigned)rc);
-        }
-        SDL_zero(*slot);
+    orbis_driver_active = SDL_FALSE;
+    for (i = 0; i < ORBIS_PAD_MAX; i++) {
+        orbis_pads[i].announced = SDL_FALSE;
+        ORBISPAD_CloseSlot(&orbis_pads[i]);
     }
     orbis_num_pads = 0;
     orbis_visible_count = 0;
