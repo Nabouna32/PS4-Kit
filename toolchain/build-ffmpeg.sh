@@ -6,6 +6,18 @@ llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 9 ] || [ "$#" = 10 ]; } || { echo "Usage : $0 MODE LICENSE_PROFILE SDK ARCHIVE OPENSSL DAV1D BZIP2 XZ OUTPUT [RICH_SPEC]" >&2; exit 2; }
 mode=$1 license=$2 sdk=$3 archive=$4 openssl=$5 dav1d=$6 bzip2=$7 xz=$8 out=$9
 rich_spec=${10:-}
+rich_args=()
+case "${PS4_KIT_FFMPEG_TARGET_CANDIDATE:-0}" in
+    0) rich_lock=ffmpeg-rich.lock.json ;;
+    1)
+        [[ -n "$rich_spec" && ( "$mode" == debug || "$mode" == release ) ]] || {
+            echo "Le candidat FFmpeg riche est limité aux profils cibles explicites" >&2; exit 2;
+        }
+        rich_args+=(--target-candidate)
+        rich_lock=ffmpeg-rich-target.lock.json
+        ;;
+    *) echo "Sélection du contrat FFmpeg riche inconnue" >&2; exit 2 ;;
+esac
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
 case "$license" in lgpl3|gpl3) ;; *) echo "Profil de licence explicite lgpl3 ou gpl3 requis" >&2; exit 2;; esac
 for path in "$sdk" "$archive" "$openssl" "$dav1d" "$bzip2" "$xz" "$out"; do
@@ -59,7 +71,7 @@ fi
 declare -A rich_root=()
 rich_pc=""; rich_cflags=""; rich_ldflags=""
 if [ -n "$rich_spec" ]; then
-    resolved=$(python3 -B "$toolchain/resolve-ffmpeg-rich.py" "$mode" "$sdk" "$rich_spec")
+    resolved=$(python3 -B "$toolchain/resolve-ffmpeg-rich.py" "$mode" "$sdk" "$rich_spec" "${rich_args[@]}")
     while read -r name root; do rich_root[$name]=$root; done <<<"$resolved"
     for pair in "openssl:$openssl" "dav1d:$dav1d" "bzip2:$bzip2" "xz:$xz"; do
         name=${pair%%:*}; root=${pair#*:}; test "$(realpath "$root")" = "${rich_root[$name]}"

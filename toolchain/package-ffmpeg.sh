@@ -4,6 +4,18 @@ set -euo pipefail
 { [ "$#" = 9 ] || [ "$#" = 10 ]; } || { echo "Usage : $0 MODE LICENSE_PROFILE SDK ARCHIVE OPENSSL DAV1D BZIP2 XZ OUTPUT [RICH_SPEC]" >&2; exit 2; }
 mode=$1 license=$2 sdk=$3 archive=$4 openssl=$5 dav1d=$6 bzip2=$7 xz=$8 out=$9
 rich_spec=${10:-}
+rich_args=()
+case "${PS4_KIT_FFMPEG_TARGET_CANDIDATE:-0}" in
+    0) rich_lock=ffmpeg-rich.lock.json ;;
+    1)
+        [[ -n "$rich_spec" && ( "$mode" == debug || "$mode" == release ) ]] || {
+            echo "Le candidat FFmpeg riche est limité aux profils cibles explicites" >&2; exit 2;
+        }
+        rich_args+=(--target-candidate)
+        rich_lock=ffmpeg-rich-target.lock.json
+        ;;
+    *) echo "Sélection du contrat FFmpeg riche inconnue" >&2; exit 2 ;;
+esac
 source="$out/ffmpeg-9.1"
 prefix="$out/prefix"
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -13,7 +25,7 @@ else
     zliblib="$sdk/lib/libz.a"; zlibinc="$sdk/include"
 fi
 if [ -n "$rich_spec" ]; then
-    resolved=$(python3 -B "$toolchain/resolve-ffmpeg-rich.py" "$mode" "$sdk" "$rich_spec")
+    resolved=$(python3 -B "$toolchain/resolve-ffmpeg-rich.py" "$mode" "$sdk" "$rich_spec" "${rich_args[@]}")
     declare -A rich_root=()
     while read -r name root; do rich_root[$name]=$root; done <<<"$resolved"
     for pair in "openssl:$openssl" "dav1d:$dav1d" "bzip2:$bzip2" "xz:$xz"; do
@@ -37,7 +49,7 @@ for pair in "openssl:$openssl" "dav1d:$dav1d" "bzip2:$bzip2" "xz:$xz"; do
 done > "$prefix/share/ffmpeg-dependencies.sha256"
 if [ -n "$rich_spec" ]; then
     printf '%s\n' rich > "$prefix/share/ffmpeg-feature-profile"
-    cp "$toolchain/ffmpeg-rich.lock.json" "$prefix/share/"
+    cp "$toolchain/$rich_lock" "$prefix/share/ffmpeg-rich.lock.json"
     for name in aom libvpx soxr ogg opus vorbis libass fontconfig freetype harfbuzz fribidi libunibreak expat libpng brotli; do
         root=${rich_root[$name]}
         printf '%s  %s\n' "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)" "$name-artifacts.sha256"
