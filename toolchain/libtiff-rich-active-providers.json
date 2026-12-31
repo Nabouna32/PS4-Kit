@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "core_provider_lock_sha256": "ddd82c735520eef7553bf9dc6f86f760b1c25c53eab229d1097376c081227763",
+  "families": {
+    "lerc": {
+      "historical_revision": "14b75368dc81e7b2ac66567fc6783bde186ce640",
+      "version": "4.3.1",
+      "profiles": {
+        "host": "da310c8f6f5894395d770b91ba5d0b778ca9033657ee3222aa4e2bebe7a731dc",
+        "debug": "bb9d89bd4f8902f69c2d0e7976f2a24b43bbf51fde5a56cc093daf5e5f4ed430",
+        "release": "5111cf56c17420b2d086840ea07fed691aadf227678958499358193d8a3b31c1"
+      }
+    },
+    "libdeflate": {
+      "historical_revision": "7704d0f92788d6188860d218d3d44fba4ae923de",
+      "version": "1.27",
+      "profiles": {
+        "host": "f96ab239b5aa0513c2a16e823e365ca9b8afaab8ac535b8e5481b5ca70a070a8",
+        "debug": "db3f021317983423c5883cae2d7942db3b80a5f2eb49b037356a0c92de4d1220",
+        "release": "aca671dbf765f8e436d3817e02313f863cd383c251db342df370977f2285c2ab"
+      }
+    }
+  }
+}

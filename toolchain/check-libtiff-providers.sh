@@ -14,6 +14,12 @@ active)
     test "$zlib" = "$sdk"
     python3 -B "$toolchain/tiff-active-providers.py" "$sdk" "$mode" "$xz" "$zstd" "$jpeg" "$webp"
     ;;
+active-rich)
+    [[ "$mode" == debug || "$mode" == release ]]
+    test "${#extra[@]}" = 2
+    test "$zlib" = "$sdk"
+    python3 -B "$toolchain/tiff-active-providers.py" "$sdk" "$mode" "$xz" "$zstd" "$jpeg" "$webp" "${extra[@]}" --rich
+    ;;
 historical)
 expected_sdk=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["sdk_manifest_sha256"])' "$toolchain/libtiff.lock.json")
 test "$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)" = "$expected_sdk"

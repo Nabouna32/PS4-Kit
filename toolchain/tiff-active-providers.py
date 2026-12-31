@@ -12,7 +12,7 @@ SDK=runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))
 FAMILIES={"xz":"liblzma","zstd":"zstd","libjpeg-turbo":"libjpeg-turbo","libwebp":"libwebp"}
 
 
-def resolve(sdk,mode,explicit=None):
+def resolve(sdk,mode,explicit=None,rich=False):
     if mode not in ("debug","release") or not sdk.is_absolute() or sdk.resolve()!=sdk:
         raise ValueError("SDK ou profil TIFF invalide")
     lock_path=ROOT/"toolchain/libtiff.lock.json"
@@ -24,16 +24,38 @@ def resolve(sdk,mode,explicit=None):
     providers=lock["profiles"][mode]
     if set(providers)!=set(FAMILIES):
         raise ValueError("Fermeture TIFF incomplète")
+    families=dict(FAMILIES)
+    rich_lock=None
+    if rich:
+        rich_lock=json.loads((ROOT/"toolchain/libtiff-rich-active-providers.json").read_text())
+        if (rich_lock["schema_version"]!=1 or
+                rich_lock["core_provider_lock_sha256"]!=P["digest"](ROOT/"toolchain/libtiff-active-providers.json") or
+                set(rich_lock["families"])!={"lerc","libdeflate"}):
+            raise ValueError("Fermeture TIFF riche non attestée")
+        for name,row in rich_lock["families"].items():
+            if row["version"]!=old["providers"][name]["version"]:
+                raise ValueError("Version TIFF riche différente")
+            families[name]=name
+            providers[name]={"family":name,"version":row["version"],"manifest_sha256":row["profiles"][mode]}
+    if explicit is not None and set(explicit)!=set(families):
+        raise ValueError("Fermeture TIFF explicite incomplète")
     roots={}
     inputs=[]
     lines=[]
-    for name,family in FAMILIES.items():
+    for name,family in families.items():
         row=providers[name]
         if row["family"]!=family or row["version"]!=old["providers"][name]["version"]:
             raise ValueError("Fournisseur TIFF non reconnu : "+name)
         root=sdk.parent/("ps4-kit-"+family)/"active"/mode
         if explicit is not None and explicit[name]!=root:
-            raise ValueError("Fournisseur TIFF différent du préfixe actif : "+name)
+            # Avant migration, seuls les deux préfixes historiques attestés
+            # explicitement sélectionnés peuvent servir à la qualification.
+            if rich_lock is None or name not in rich_lock["families"]:
+                raise ValueError("Fournisseur TIFF différent du préfixe actif : "+name)
+            older=sdk.parent/("ps4-kit-"+family)/rich_lock["families"][name]["historical_revision"]/mode
+            if explicit[name]!=older:
+                raise ValueError("Fournisseur TIFF riche candidat différent : "+name)
+            root=older
         if root.resolve()!=root:
             raise ValueError("Préfixe TIFF redirigé")
         field=f"share/{name}-artifacts.sha256"
@@ -61,11 +83,13 @@ if __name__=="__main__":
     parser.add_argument("sdk",type=Path)
     parser.add_argument("mode",choices=("debug","release"))
     parser.add_argument("providers",nargs="*",type=Path)
+    parser.add_argument("--rich",action="store_true")
     args=parser.parse_args()
     try:
-        if args.providers and len(args.providers)!=len(FAMILIES):
-            raise ValueError("Quatre préfixes TIFF requis")
-        explicit=dict(zip(FAMILIES,args.providers)) if args.providers else None
-        print("\n".join(resolve(args.sdk,args.mode,explicit)["identity"]))
+        names=[*FAMILIES, *(("lerc","libdeflate") if args.rich else ())]
+        if args.providers and len(args.providers)!=len(names):
+            raise ValueError("Nombre de préfixes TIFF incorrect")
+        explicit=dict(zip(names,args.providers)) if args.providers else None
+        print("\n".join(resolve(args.sdk,args.mode,explicit,args.rich)["identity"]))
     except (OSError,ValueError,TypeError,KeyError) as error:
         parser.exit(1,f"Fermeture TIFF refusée : {error}\n")

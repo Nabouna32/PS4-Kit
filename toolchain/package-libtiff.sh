@@ -24,8 +24,11 @@ fi
 mkdir -p "$prefix/share/licenses/libtiff"
 cp "$out/tiff-4.7.2/LICENSE.md" "$prefix/share/licenses/libtiff/"
 cp "$toolchain/libtiff.lock.json" "$toolchain/libtiff-4.7.2-webp-config.patch" "$prefix/share/"
-if [ "${PS4_KIT_TIFF_CLOSURE:-historical}" = active ]; then
+if [[ "${PS4_KIT_TIFF_CLOSURE:-historical}" == active* ]]; then
  cp "$toolchain/libtiff-active-providers.json" "$prefix/share/"
+fi
+if [ "${PS4_KIT_TIFF_CLOSURE:-historical}" = active-rich ]; then
+ cp "$toolchain/libtiff-rich-active-providers.json" "$prefix/share/"
 fi
 cp "$out/providers.identity" "$prefix/share/libtiff-providers.identity"
 printf '%s\n' "$mode" >"$prefix/share/libtiff-profile"
