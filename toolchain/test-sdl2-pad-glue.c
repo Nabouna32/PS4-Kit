@@ -90,14 +90,18 @@ typedef struct {
 } OrbisPadData;
 
 static int user_rc, pad_rc, list_rc, initial_rc, read_rc, vibration_rc, close_rc;
-static int users, init_calls, opens, closes, reads, vibrations, added, reports, last_id;
-static OrbisPadData sample;
+static int users, init_calls, opens, closes, reads, vibrations, added, removed, reports, last_id;
+static Uint32 ticks;
+static Uint32 SDL_GetTicks(void) { return ticks; }
+static OrbisPadData sample, sample2;
+static int second_port;
 static OrbisPadVibeParam last_vibration;
 static int SDL_SetError(const char *fmt,...) { (void)fmt; return -1; }
 static int SDL_Unsupported(void) { return -1; }
 static void SDL_Log(const char *fmt,...) { (void)fmt; }
 static SDL_JoystickID SDL_GetNextJoystickInstanceID(void) { return ++last_id; }
 static void SDL_PrivateJoystickAdded(SDL_JoystickID id) { assert(id==last_id); ++added; }
+static void SDL_PrivateJoystickRemoved(SDL_JoystickID id) { assert(id<=last_id); ++removed; }
 static SDL_JoystickGUID SDL_CreateJoystickGUID(int bus,int vendor,int product,int version,
     const char *vendor_name,const char *name,int driver,int data)
 { (void)bus;(void)vendor;(void)product;(void)version;(void)vendor_name;(void)name;(void)driver;(void)data; SDL_JoystickGUID guid={{0}}; return guid; }
@@ -120,11 +124,11 @@ static int32_t scePadOpen(int32_t user,int32_t type,int32_t index,void *params)
 {
     assert(type==0 && index==0 && !params && (user==7 || user==8));
     ++opens;
-    return user==7 ? 17 : -204; /* deuxième port déjà pris : ne jamais l'emprunter */
+    return user==7 ? 17 : (second_port ? 18 : -204); /* ne jamais emprunter */
 }
-static int32_t scePadClose(int32_t handle) { assert(handle==17);++closes;return close_rc; }
+static int32_t scePadClose(int32_t handle) { assert(handle==17 || handle==18);++closes;return close_rc; }
 static int32_t scePadReadState(int32_t handle,OrbisPadData *data)
-{ assert(handle==17);++reads;if (read_rc>=0) *data=sample;return read_rc; }
+{ assert(handle==17 || handle==18);++reads;if (read_rc>=0) *data=handle==17 ? sample : sample2;return read_rc; }
 static int32_t scePadSetVibration(int32_t handle,const OrbisPadVibeParam *v)
 { assert(handle==17);++vibrations;if (vibration_rc>=0) last_vibration=*v;return vibration_rc; }
 static int32_t scePadSetLightBar(int32_t handle,OrbisPadColor *c)
@@ -142,8 +146,10 @@ int main(void)
     pad_rc=0;initial_rc=-12;list_rc=-13;
     assert(d->Init()<0 && init_calls==2 && !opens);
     initial_rc=0;list_rc=0;
-    assert(d->Init()==0 && init_calls==2 && opens==2 && d->GetCount()==1 && added==1);
-    assert(!orbis_pads[0].connection_known);
+    assert(d->Init()==0 && init_calls==2 && opens==2 && d->GetCount()==0 && added==0);
+    assert(orbis_pads[0].connection_known && !orbis_pads[0].connected);
+    sample.connected=1;ticks=249;d->Detect();assert(added==0 && reads==1);
+    ticks=250;d->Detect();assert(added==1 && reads==2 && d->GetCount()==1);
     SDL_Joystick j={0};
     assert(d->Open(&j,1)<0);
     assert(d->Open(&j,0)==0 && j.epowerlevel==SDL_JOYSTICK_POWER_UNKNOWN);
@@ -157,8 +163,16 @@ int main(void)
     read_rc=-14;d->Update(&j);int saved=reports;
     assert(j.buttons[0]==0 && j.axes[0]==0 && j.hat==0 && orbis_pads[0].connected);
     d->Update(&j);assert(reports==saved && orbis_pads[0].connected);
-    read_rc=0;sample.connected=0;d->Update(&j);assert(!orbis_pads[0].connected);
-    sample.connected=1;d->Update(&j);assert(j.buttons[0]==1 && orbis_pads[0].connected && reads==5);
+    read_rc=0;sample.connected=0;d->Update(&j);
+    assert(!orbis_pads[0].connected && removed==1 && d->GetCount()==0 && !orbis_pads[0].opened);
+    assert(d->Rumble(&j,65535,65535)<0 && vibrations==0);
+    d->Update(&j);assert(reads==6); /* instance retirée : aucun accès au port */
+    sample.connected=1;ticks=500;d->Detect();assert(added==2 && d->GetCount()==1 && reads==7);
+    SDL_Joystick reconnected={0};
+    assert(d->Open(&reconnected,0)==0 && reconnected.instance_id!=j.instance_id);
+    d->Close(&j);assert(!j.hwdata && orbis_pads[0].opened);
+    j=reconnected;d->Update(&j);assert(j.buttons[0]==1 && reads==8);
+    ticks=750;d->Detect();assert(reads==8); /* pas de double lecture du port ouvert */
     SDL_GamepadMapping mapping;
     memset(&mapping,0xff,sizeof(mapping));assert(d->Mapping(0,&mapping));
     assert(mapping.back.kind==EMappingKind_None && mapping.touchpad.kind==EMappingKind_Button && mapping.touchpad.target==9);
@@ -169,10 +183,18 @@ int main(void)
     d->Close(&j);assert(!j.hwdata && orbis_pads[0].vibration_uncertain);
     vibration_rc=0;d->Quit();assert(closes==1 && vibrations==4 && last_vibration.lgMotor==0 && d->GetCount()==0);
     d->Quit();assert(closes==1);
-    assert(d->Init()==0 && opens==4 && added==2 && init_calls==2);
-    assert(d->Open(&j,0)==0 && j.instance_id!=1);
-    d->Close(&j);close_rc=-16;d->Quit();assert(closes==2);
-    d->Quit();assert(closes==2);
+    second_port=1;sample2.connected=1;ticks=UINT32_MAX-100;
+    assert(d->Init()==0 && opens==4 && added==4 && init_calls==2 && d->GetCount()==2);
+    SDL_JoystickID first=d->Instance(0), second=d->Instance(1);
+    assert(first!=second && d->Player(0)==0 && d->Player(1)==1);
+    int prior=reads;sample.connected=0;ticks=148;d->Detect();assert(reads==prior);
+    ticks=149;d->Detect();assert(reads==prior+2 && d->GetCount()==1 && d->Instance(0)==second);
+    assert(d->Player(0)==1 && removed==2);
+    sample.connected=1;ticks=399;d->Detect();
+    assert(d->GetCount()==2 && d->Instance(0)==second && d->Instance(1)!=first && d->Player(1)==0);
+    assert(d->Open(&j,1)==0 && j.instance_id!=first);
+    d->Close(&j);close_rc=-16;d->Quit();assert(closes==3);
+    d->Quit();assert(closes==3);
     assert(d->Init()<0 && opens==4);
     return 0;
 }
