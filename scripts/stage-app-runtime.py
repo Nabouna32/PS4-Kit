@@ -21,7 +21,7 @@ def exact_file(path, expected):
 
 def check(stage, lock):
     dest = stage / "sce_module"
-    if not stage.is_dir() or stage.is_symlink() or not dest.is_dir() or dest.is_symlink():
+    if not stage.is_dir() or stage.resolve() != stage or not dest.is_dir() or dest.is_symlink():
         raise ValueError("Stage ou sce_module absent/redirigé")
     for name, meta in lock["members"].items():
         if not exact_file(dest / name, meta):
@@ -30,9 +30,9 @@ def check(stage, lock):
 
 
 def install(stage, archive, lock):
-    if not stage.is_dir() or stage.is_symlink():
+    if not stage.is_dir() or stage.resolve() != stage:
         raise ValueError("Stage absent ou redirigé")
-    if not archive.is_file() or archive.is_symlink() or digest(archive) != lock["archive_sha256"]:
+    if not archive.is_file() or archive.resolve() != archive or digest(archive) != lock["archive_sha256"]:
         raise ValueError("Archive locale différente du verrou")
     dest = stage / "sce_module"
     if dest.exists() and (not dest.is_dir() or dest.is_symlink()):
