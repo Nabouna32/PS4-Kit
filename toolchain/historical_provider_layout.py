@@ -26,6 +26,8 @@ RELOCATIONS = {
     "ps4-kit-libwebp": ("f099fb8080117ae390d4a9bf154e2545719e553b", "libwebp"),
     "ps4-kit-lerc": ("14b75368dc81e7b2ac66567fc6783bde186ce640", "lerc"),
     "ps4-kit-libdeflate": ("7704d0f92788d6188860d218d3d44fba4ae923de", "libdeflate"),
+    "ps4-kit-fribidi": ("d6024ab942dbf7d6b9dfc6216ea85b1e6ea0ded9", "fribidi"),
+    "ps4-kit-libunibreak": ("8133b52bd74f6d36b558756c7b8712df1e8d1d4e", "libunibreak"),
     "ps4-kit-libcdio": ("b5a90f49ac5e760253737c6fec577a077baa8b5f", "libcdio"),
 }
 

@@ -26,6 +26,8 @@ check() {
     selected=$(grep -m1 -E '/libunibreak.a(\(|$)' "$trace" | sed 's/(.*$//')
     test "$(realpath "$selected")" = "$prefix/lib/libunibreak.a"
     if [ "$mode" = host ]; then "$binary"
+    elif [ "$fself" = --link-only ]; then
+        python3 -B "$toolchain/check-oelf-dynamic.py" "$binary"
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
