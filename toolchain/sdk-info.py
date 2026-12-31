@@ -13,6 +13,8 @@ import stat
 
 VERIFY = runpy.run_path(str(Path(__file__).with_name("verify-orbis-sdk.py")))
 CONFIG = "lib/cmake/PS4Kit/PS4KitConfig.cmake"
+QUALIFICATION = runpy.run_path(str(Path(__file__).with_name("sdk-provider-qualification.py")))
+QUALIFIED_FAMILIES = QUALIFICATION["FAMILIES"]
 
 
 def sha(data):
@@ -204,6 +206,16 @@ def inspect_provider(sdk, family, sdk_identity):
                     raise ValueError("Configuration CMake non attestée")
                 config_files.append(str(path))
         lock_text, marker_text = recorded(lock), recorded(marker)
+        # Les contrats existants n'utilisent pas tous un marqueur séparé.
+        # Ne lire que les formats dont la provenance a été qualifiée.
+        identity_text = None
+        if family == "xiph":
+            identity_text = recorded(manifest.parent / (label + "-identity.json"))
+        elif family == "libavif-decode":
+            identity_text = lock_text
+        elif family == "libtiff":
+            active_lock = recorded(manifest.parent / "libtiff-active-providers.json")
+            identity_text = active_lock if active_lock is not None else lock_text
         version = json.loads(lock_text).get("version") if lock_text else None
         if version is not None and not isinstance(version, str):
             raise ValueError("Version fournisseur invalide")
@@ -222,6 +234,11 @@ def inspect_provider(sdk, family, sdk_identity):
             version = versions.pop()
             version_source = "pkg_config"
         sdk_manifest = marker_text.strip() if marker_text else None
+        identity_record = json.loads(identity_text).get("sdk_manifest_sha256") if identity_text else None
+        if identity_record is not None:
+            if sdk_manifest is not None and sdk_manifest != identity_record:
+                raise ValueError("Provenances SDK fournisseur incohérentes")
+            sdk_manifest = identity_record
         if sdk_manifest is not None and not re.fullmatch(r"[0-9a-f]{64}", sdk_manifest):
             raise ValueError("Identité SDK fournisseur invalide")
         packages.append({
@@ -241,9 +258,21 @@ def inspect_provider(sdk, family, sdk_identity):
             "sdk_identity": ("not_recorded" if sdk_manifest is None else
                              "matches" if sdk_manifest == sdk_identity else "differs"),
         })
+    qualifications = {}
+    if family in QUALIFIED_FAMILIES:
+        for mode in ("debug", "release"):
+            if not any(row["profile"] == mode for row in packages):
+                continue
+            try:
+                qualifications[mode] = QUALIFICATION["qualify"](sdk, family, mode)
+                qualifications[mode]["sdk_manifest_sha256"]=sdk_identity
+            except (OSError, KeyError, TypeError, ValueError) as error:
+                # L'inventaire physique reste utile, mais la génération des
+                # arguments exige une attestation positive du consommateur.
+                qualifications[mode] = {"state":"refused","error":str(error)}
     return {"family": family, "inventory_verified": True,
             "file_count": len(inventory), "logical_bytes": sum(sizes.values()),
-            "packages": packages,
+            "packages": packages, "consumer_qualification":qualifications,
             "target_execution": "NOT_PERFORMED"}
 
 
@@ -257,7 +286,10 @@ def target_packages(providers, mode):
             raise ValueError(f"Profil cible indisponible : {provider['family']}")
         for entry in packages:
             identity = entry["sdk_identity"]
-            if identity != "matches" and not (entry["profile"] == "common" and identity == "not_recorded"):
+            if provider["family"] in QUALIFIED_FAMILIES:
+                if provider.get("consumer_qualification",{}).get(mode,{}).get("state")!="qualified":
+                    raise ValueError(f"Fermeture consommateur non qualifiée : {provider['family']} {mode}")
+            elif identity != "matches" and not (entry["profile"] == "common" and identity == "not_recorded"):
                 raise ValueError(f"Identité SDK non qualifiée : {provider['family']} {entry['profile']}")
             yield provider["family"], entry
 
@@ -265,6 +297,22 @@ def target_packages(providers, mode):
 def cmake_arguments(providers, mode, sdk_identity):
     """Sélectionner uniquement les fichiers CMake attestés du profil demandé."""
     selected, flags, names = [], [], set()
+    closures={}
+    values={}
+    def append_flag(flag):
+        key=flag.partition("=")[0]
+        if key in values and values[key]!=flag:
+            raise ValueError(f"Argument CMake concurrent : {key}")
+        if key not in values:
+            flags.append(flag)
+            values[key]=flag
+    for provider in providers:
+        if provider["family"] in QUALIFIED_FAMILIES:
+            qualification=provider.get("consumer_qualification",{}).get(mode,{})
+            if qualification.get("state")=="qualified":
+                closures[provider["family"]]=qualification["cmake_args"]
+                for flag in qualification["cmake_args"]:
+                    append_flag(flag)
     for family, entry in target_packages(providers, mode):
         identity = entry["sdk_identity"]
         configs = entry["cmake_config_files"]
@@ -279,18 +327,20 @@ def cmake_arguments(providers, mode, sdk_identity):
             if not path.name.endswith(suffix):
                 raise ValueError("Nom de configuration CMake invalide")
             name = path.name.removesuffix(suffix)
+            if family=="libtiff" and name=="tiff":
+                name="TIFF"
             if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*", name) or name.casefold() in names:
                 raise ValueError(f"Configuration CMake ambiguë : {name}")
             names.add(name.casefold())
             arg = f"-D{name}_DIR={path.parent}"
             package_args.append(arg)
-            flags.append(arg)
+            append_flag(arg)
         selected.append({"family": family, "name": entry["name"],
                          "profile": entry["profile"], "version": entry["version"],
                          "manifest_sha256": entry["manifest_sha256"],
                          "sdk_identity": identity, "args": package_args})
     return {"schema_version": 1, "mode": mode, "sdk_manifest_sha256": sdk_identity,
-            "args": flags, "packages": selected, "target_execution": "NOT_PERFORMED"}
+            "args": flags, "packages": selected, "closure_args":closures, "target_execution": "NOT_PERFORMED"}
 
 
 def pkg_config_command(info, mode):
@@ -304,12 +354,17 @@ def pkg_config_command(info, mode):
                     or path.resolve() != path or not path.is_file()
                     or any(char in str(path.parent) for char in (":", "\n", "\r"))):
                 raise ValueError("Métadonnée pkg-config redirigée, absente ou chemin ambigu")
-            if name in modules:
+            if name in modules and modules[name] != str(path):
                 raise ValueError(f"Module pkg-config ambigu : {name}")
             modules[name] = str(path)
             if str(path.parent) not in dirs:
                 dirs.append(str(path.parent))
     add(info["pkg_config_files"])
+    for provider in info["optional_providers"]:
+        if provider["family"] in QUALIFIED_FAMILIES:
+            qualification=provider.get("consumer_qualification",{}).get(mode,{})
+            if qualification.get("state")=="qualified":
+                add(qualification["pkg_config_files"])
     for family, entry in target_packages(info["optional_providers"], mode):
         pc = entry["pkg_config_files"]
         if not pc:
@@ -396,6 +451,16 @@ def main():
                 for package in provider["packages"]:
                     identity = {"matches":"SDK identique", "differs":"SDK différent, compatibilité à établir",
                                 "not_recorded":"identité SDK non enregistrée"}[package["sdk_identity"]]
+                    qualification=provider["consumer_qualification"].get(package["profile"],{})
+                    if qualification.get("state")=="qualified":
+                        if package["sdk_identity"]=="differs":
+                            identity = "SDK de fabrication différent, consommation attestée"
+                        else:
+                            identity += " · consommation attestée"
+                    elif qualification.get("state")=="refused":
+                        identity += " · consommation refusée"
+                        if not args.all_providers:
+                            print("    "+qualification["error"])
                     version = package["version"] or "(version non déclarée)"
                     if package["version_source"] == "pkg_config":
                         version += " (pkg-config)"

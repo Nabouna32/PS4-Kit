@@ -160,6 +160,48 @@ class InfoTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"redirigée"):
             API["cmake_arguments"](providers[:1], "debug", self.digest)
 
+    def test_qualified_closure_arguments_and_refusal(self):
+        folder=self.root/"tiff"
+        folder.mkdir()
+        config=folder/"tiff-config.cmake"
+        config.write_text("not executed")
+        webp=self.root/"libwebp.pc"
+        webp.write_text("Version: 1.6.0")
+        tiff=folder/"libtiff-4.pc"
+        tiff.write_text("Version: 4.7.2")
+        entry={"profile":"debug","name":"libtiff","version":"4.7.2",
+               "sdk_identity":"differs","manifest_sha256":"a"*64,
+               "cmake_config_files":[str(config)],"pkg_config_files":{"libtiff-4":str(tiff)}}
+        proof={"state":"qualified","cmake_args":["-DTIFF_FEATURE_PROFILE=core"],
+               "pkg_config_files":{"libwebp":str(webp)}}
+        provider={"family":"libtiff","inventory_verified":True,"packages":[entry],
+                  "consumer_qualification":{"debug":proof}}
+        result=API["cmake_arguments"]([provider],"debug",self.digest)
+        self.assertEqual(result["args"],["-DTIFF_FEATURE_PROFILE=core",f"-DTIFF_DIR={folder}"])
+        info={"manifest_sha256":self.digest,"pkg_config_files":{"libwebp":str(webp)},
+              "optional_providers":[provider]}
+        pc=API["pkg_config_command"](info,"debug")
+        self.assertEqual(pc["modules"],{"libwebp":str(webp),"libtiff-4":str(tiff)})
+        self.assertEqual(len(pc["search_dirs"]),2)
+        # Mere identical source SDK does not authorize an unqualified closure.
+        entry["sdk_identity"]="matches"
+        proof["state"]="refused"
+        with self.assertRaisesRegex(ValueError,"Fermeture consommateur"):
+            API["cmake_arguments"]([provider],"debug",self.digest)
+        with self.assertRaisesRegex(ValueError,"Fermeture consommateur"):
+            API["pkg_config_command"](info,"debug")
+
+    def test_dependency_pc_only_from_verified_inventory(self):
+        folder=self.root/"dependency/lib/pkgconfig"
+        folder.mkdir(parents=True)
+        pc=folder/"dependency.pc"
+        pc.write_text("Version: 1")
+        api=API["QUALIFICATION"]
+        self.assertEqual(api["dependency_pc"]((folder.parent.parent,),[str(pc)]),
+                         {"dependency":str(pc)})
+        with self.assertRaisesRegex(ValueError,"non attestée"):
+            api["dependency_pc"]((folder.parent.parent,),[])
+
     def test_pkg_config_command_isolated(self):
         def entry(name, profile, identity="matches", module=None):
             folder = self.root / f"{name} with spaces" / profile
