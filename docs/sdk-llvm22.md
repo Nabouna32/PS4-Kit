@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.103 | Dernière mise à jour : 2026-12-31 06:16 (Europe/Paris)
+> Version : 1.104 | Dernière mise à jour : 2026-12-31 06:23 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -164,6 +164,13 @@ riche), 54 liaisons C/C++/CMake des codecs, LZ4 et libffi appel-only,
 historiques. Les résultats sont des ELF/OELF inspectés, pas des
 exécutions matérielles. Les tests de non-régression des résolveurs et
 de `info` passent ; preuve et manifestes de construction inchangés.
+
+Le contrôle complet `./ps4-kit check` de l'export 8184cd2
+(2702bdfeafe42cac41589ac80af4c3cab4a113d347ee36a808c6c5919c6eb796)
+a exposé une copie incomplète du témoin Mouse dans le script de test
+(l'en-tête privé phase_metrics.h manquait). Après correction, le contrôle
+complet hôte et Orbis Debug/Release passe, avec le nouveau témoin
+audio_port en C/C++ et les refus de mélange de profils. Aucun test PS4.
 
 Les recettes embarquent les deux fichiers de contrôle dans les futurs
 paquets ; les paquets actifs déjà qualifiés conservent leurs propres
