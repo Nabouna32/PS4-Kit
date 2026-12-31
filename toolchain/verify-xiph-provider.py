@@ -10,13 +10,14 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 P = runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
+SDK = runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))
 DEPS = {"ogg": (), "opus": (), "vorbis": ("ogg",),
         "opusfile": ("ogg","opus"), "flac": ("ogg",)}
 
 
 def verify(root, mode):
     root=root.absolute()
-    if root.resolve()!=root or not root.is_dir() or mode not in ("debug","release"):
+    if root.resolve()!=root or not root.is_dir() or mode not in ("host","debug","release"):
         raise ValueError("Préfixe Xiph non canonique ou profil invalide")
     lock=json.loads((ROOT/"toolchain/xiph.lock.json").read_text())
     specs={}
@@ -43,12 +44,38 @@ def verify(root, mode):
     return len(inventory)
 
 
+def historical_specs(mode):
+    proof=json.loads((ROOT/"toolchain/xiph-consumption.lock.json").read_text())
+    old=json.loads((ROOT/"toolchain/avc-sdk-compatibility.json").read_text())["additional_packages"]
+    prefix=f"ps4-kit-xiph/{proof['historical_revision']}/{mode}/"
+    specs={key.removeprefix(prefix):sha for key,sha in old.items() if key.startswith(prefix)}
+    if proof["schema_version"]!=1 or set(specs)!={f"{n}/share/{n}-artifacts.sha256" for n in DEPS}:
+        raise ValueError("Identités historiques Xiph incomplètes")
+    return proof,specs
+
+
+def qualify(root,mode,sdk):
+    # Le chemin stable ne change pas la preuve de fabrication. Accepter une
+    # nouvelle fermeture seulement si elle a été produite avec le SDK exact.
+    amount=verify(root,mode)
+    source=json.loads((root/"ogg/share/ogg-identity.json").read_text())["sdk_manifest_sha256"]
+    consumer=P["digest"](sdk/"sdk-manifest.json")
+    SDK["verify"](sdk,expect_manifest_sha256=consumer)
+    if source!=consumer:
+        proof,specs=historical_specs(mode)
+        if source!=proof["source_sdk_manifest_sha256"] or consumer!=proof["consumer_sdk_manifest_sha256"]:
+            raise ValueError("Compatibilité du SDK consommateur Xiph non attestée")
+        P["verified_inventory"](root,specs)
+    return amount
+
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root",type=Path)
-    parser.add_argument("mode",choices=("debug","release"))
+    parser.add_argument("mode",choices=("host","debug","release"))
+    parser.add_argument("--sdk",type=Path)
     args=parser.parse_args()
     try:
-        print("PASS inventaire Xiph",verify(args.root,args.mode),"fichiers")
+        print("PASS inventaire Xiph",(qualify(args.root,args.mode,args.sdk) if args.sdk else verify(args.root,args.mode)),"fichiers")
     except (OSError,ValueError,TypeError,KeyError) as error:
         parser.exit(1,f"Fournisseur Xiph refusé : {error}\n")

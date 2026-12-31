@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.58 | Dernière mise à jour : 2026-12-31 00:35 (Europe/Paris)
+> Version : 1.59 | Dernière mise à jour : 2026-12-31 02:52 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -496,20 +496,20 @@ MODE vaut host/debug/release. Le défaut historique reste Debug. Le cache vérif
 
 Depuis un export préparé, sélectionner les cinq racines XIPH_OGG_ROOT, XIPH_VORBIS_ROOT, XIPH_OPUS_ROOT, XIPH_OPUSFILE_ROOT, XIPH_FLAC_ROOT et importer les configurations EXACT depuis les préfixes voulus, sans recherche hôte. Cibles Ogg::ogg, Vorbis::vorbis/vorbisenc/vorbisfile, Opus::opus, OpusFile::opusfile, FLAC::FLAC/FLAC++. PC ogg, vorbis, vorbisenc, vorbisfile, opus, opusfile, flac et flac++ avec --static et répertoire de recherche fermé. Profil/manifestes de dépendances contrôlés par les configs ; runtime C++ de l'ABI correspondant propagé pour FLAC++.
 
-Le [module historique](../toolchain/PS4KitXiph.cmake) reste compatible, désormais Debug et Release ; définir KIT_SOURCE, XIPH_ARCHIVES et XIPH_PORTS avec chemins absolus, après project() et la chaîne Kit.
+Le [module](../toolchain/PS4KitXiph.cmake) sélectionne par défaut le fournisseur actif H/D/R (profil Debug ou Release à la compilation). Il exige la fermeture attestée, sans reconstruire ni chercher sur l’hôte. Après project() et la chaîne Kit :
 
 ```cmake
 include("${KIT_SOURCE}/toolchain/PS4KitXiph.cmake")
 target_link_libraries(mon_application PRIVATE PS4Kit::opusfile PS4Kit::vorbisfile PS4Kit::FLAC)
 ```
 
-Autres cibles PS4Kit::ogg, PS4Kit::opus, PS4Kit::vorbis, PS4Kit::vorbisenc et PS4Kit::FLAC++. Le module appelle le même préparateur : reconfigurer contrôle le cache. Le [témoin](../toolchain/test-xiph-audio.c) utilise huit archives réparties dans les cinq composants et le [témoin FLAC++](../toolchain/test-xiph-flacxx.cpp) la fermeture C++.
+Autres cibles PS4Kit::ogg, PS4Kit::opus, PS4Kit::vorbis, PS4Kit::vorbisenc et PS4Kit::FLAC++. Pour qualifier explicitement une fermeture, utiliser `XIPH_PROVIDER_PREFIX` (préfixe du profil). Pour produire depuis les sources, fournir ensemble `XIPH_ARCHIVES` et `XIPH_PORTS` absolus ; ce parcours explicite appelle le préparateur historique. Une fermeture manquante ou divergente est refusée. Le [témoin](../toolchain/test-xiph-audio.c) utilise huit archives réparties dans les cinq composants et le [témoin FLAC++](../toolchain/test-xiph-flacxx.cpp) la fermeture C++.
 
 ### 🧪 Qualification et identités
 
 Hôte : signal de référence 440 Hz, aucun contenu tiers. Opus/Ogg 985 octets, 3528 échantillons, lookahead312, tags/seek exacts ; Vorbis/Ogg 4139 octets, 3840 échantillons, tags et seek ; FLAC natif/Ogg 1502/1600 octets, PCM 3840 échantillons bit à bit ; FLAC++ mémoire 132 octets, verify encodeur actif. C/C++/CMake 5/5 par profil initial et export permanent reproduit, manifestes identiques à deux emplacements ; dix OELF D/R par phase. Mauvais profil refusé. Cache historique Debug, module Release et SDL2_mixer Debug vérifiés (liaison/segments, notices et refus, pas de rendu audio). Aucun test réel PS4 ni accès fichier utilisateur.
 
-Export immuable `ps4-kit-xiph/497fd748f4c8b6dfb1feda637c366ade3f2d1750/{host,debug,release}/{ogg,vorbis,opus,opusfile,flac}`, SDK1bec123 :
+Export de référence construit sous `ps4-kit-xiph/497fd748f4c8b6dfb1feda637c366ade3f2d1750`, SDK1bec123. Le même ensemble est relocalisé sous `ps4-kit-xiph/active/{host,debug,release}/{ogg,vorbis,opus,opusfile,flac}` (#814) :
 
 | Composant | Hôte | Debug | Release |
 |---|---|---|---|
@@ -519,7 +519,9 @@ Export immuable `ps4-kit-xiph/497fd748f4c8b6dfb1feda637c366ade3f2d1750/{host,deb
 | opusfile | `7ae101fa5340f272955bddf36c570ff884da1170bb3969e4f186cd5026806812` | `d19d8955ccbd09216a0a29ed308f3f9770021012d7a0a52419bb853257b86a6b` | `3d807866f6bdef4d41a7c71c4a2840a909f4958ee7dc3d0b752ead568bd60d07` |
 | flac | `66b3238478fffceb427c494a4b2186181b3395f5e200e536b5c3a55dbef5191e` | `315d0e56b6d712b0c63c00a0cf672225a850b103248bbced7aa734365714e10c` | `47ff40dc517f2c8eebdba5defe0961c83653e366d48a16a40f0fc43cf5652a4e` |
 
-Les SHA-256 identifient les manifestes propres à chaque fournisseur, à épingler par profil. Le verrou de fermeture des composants consommateurs reste distinct. Aucune migration implicite.
+Les SHA-256 restent identiques. La [preuve consommateur](../toolchain/xiph-consumption.lock.json) désigne le SDK actuel et la [preuve historique](../toolchain/avc-sdk-compatibility.json) conserve les 15 manifestes exacts. Le profil de fabrication ne change pas. 216 fichiers, 14 875 156 octets, aucune copie supplémentaire.
+
+🟢 Six ELF D/R : C Xiph, C++ FLAC++ et SDL2_mixer, fermeture statique exacte, sections dynamiques vérifiées, aucun travail sur seconde construction. Relance locale : `python3 -B toolchain/test-xiph-active.py "$SDK" "$MIXER_ARCHIVE" "$WORK"` (sous garde disque). ⚪ Exécution PS4 dans la [grille permanente](a-tester.md).
 
 ## 🎙️ libopusenc statique 0.3
 
@@ -600,13 +602,13 @@ Paquet permanent ps4-kit-mpg123/adb7e8d2d02c1ecfafaa6fc71063cf34f554a44f/{host,d
 
 ## 🎵 SDL2_mixer 2.8.2
 
-Définir les mêmes chemins que pour Xiph et fournir `SDL_MIXER_ARCHIVE` avec le chemin absolu du [tar.gz officiel](https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.2/SDL2_mixer-2.8.2.tar.gz). La [recette](../toolchain/prepare-mixer.py) contrôle son empreinte et conserve les fichiers nécessaires dans le dossier de compilation.
+Le fournisseur Xiph actif est sélectionné automatiquement ; fournir `SDL_MIXER_ARCHIVE` avec le chemin absolu du [tar.gz officiel](https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.2/SDL2_mixer-2.8.2.tar.gz). La [recette](../toolchain/prepare-mixer.py) contrôle son empreinte et conserve les fichiers nécessaires dans le dossier de compilation.
 
 ```cmake
 include("${KIT_SOURCE}/toolchain/PS4KitMixer.cmake")
 target_link_libraries(mon_application PRIVATE PS4Kit::SDL2_mixer)
 ```
 
-Le profil Debug statique utilise la SDL2 du Kit pour WAV, Vorbis, Opus, FLAC et MP3. Il exclut MIDI et MOD. Redistribuer les notices Xiph ainsi que les fichiers SDL2_mixer.txt (zlib) et minimp3.txt (CC0) du dossier licenses produit par CMake.
+Les profils Debug et Release statiques utilisent SDL2 moderne et Xiph actifs du Kit pour WAV, Vorbis, Opus, FLAC et MP3. Il exclut MIDI et MOD. Redistribuer les notices Xiph ainsi que les fichiers SDL2_mixer.txt (zlib) et minimp3.txt (CC0) du dossier licenses produit par CMake.
 
 Pour tester la [sonde](../samples/mixer/main.c), lancer `bash toolchain/test-mixer.sh "$SDK" "$ARCHIVES" "$PORTS" "$SDL_MIXER_ARCHIVE"` avec create-fself dans le PATH. La liaison et la conversion Orbis ne qualifient pas le rendu sonore sur console.

@@ -134,6 +134,19 @@ class RelocationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "non attestée"):
                 resolve_manifest(self.root, relative.replace("/share/", "/debug/share/"), expected)
 
+    def test_xiph_exact_historical_package_paths(self):
+        revision="497fd748f4c8b6dfb1feda637c366ade3f2d1750"
+        lock=json.loads((Path(__file__).with_name("avc-sdk-compatibility.json")).read_text())["additional_packages"]
+        for mode in ("host","debug","release"):
+            for name in ("ogg","opus","vorbis","opusfile","flac"):
+                relative=f"ps4-kit-xiph/{revision}/{mode}/{name}/share/{name}-artifacts.sha256"
+                self.assertIn(relative,lock)
+                active=self.root/"ps4-kit-xiph"/"active"/mode/name/"share"/(name+"-artifacts.sha256")
+                expected=self.create(active,relative.encode())
+                self.assertEqual(verify_manifest(self.root,relative,expected),active.parent.parent)
+                with self.assertRaisesRegex(ValueError,"non attestée"):
+                    resolve_manifest(self.root,relative.replace(revision,"a"*40),expected)
+
     def test_explicit_mappings_correspond_to_exact_historical_lock(self):
         toolchain = Path(__file__).resolve().parent
         locks = json.loads((toolchain / "wchar-sdk-compatibility.json").read_text())["packages"]
