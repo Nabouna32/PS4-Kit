@@ -1,10 +1,58 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.75 | Dernière mise à jour : 2026-12-31 03:55 (Europe/Paris)
+> Version : 1.76 | Dernière mise à jour : 2026-12-31 06:49 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
 Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sources, licences, identités de paquets, profils et preuves exactes. Ils restent distincts du sysroot : sélectionner uniquement les manifestes et combinaisons attestés. Une liaison Orbis n’est pas une validation sur console. Le [contrat des descripteurs](sdk-llvm22.md#-contrat-descripteurs-posix-opt-in-357) et la [compatibilité des exports](sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) restent dans le guide SDK.
+
+## 🎬 libtheora 1.2.0 — codec vidéo Xiph
+
+**État : 🟢 Hôte/Orbis Debug/Release qualifiés ; ⚪ exécution matérielle.**
+Le [chantier #863](https://github.com/Nabouna32/PS4-Kit/issues/863) fournit
+le codec vidéo Theora autonome pour les applications qui n'ont pas besoin
+de FFmpeg. Source officielle [Xiph](https://www.xiph.org/downloads/),
+SHA-256 publié vérifié, licence BSD-3-Clause et notice conservée.
+Réutilise libogg 1.3.6 active du Kit (manifestes H/D/R épinglés) ;
+aucune copie d'Ogg, aucune modification du lecteur Kodi.
+Encodeur/décodeur modernes et API historique statiques ; optimisations
+x86 amont compilées, exemples, outils et documentation générée exclus du
+paquet. Aucune dépendance Vorbis, SDL, TIFF ou PNG dans les imports des
+archives vérifiées. Pas de revendication d'accélération matérielle.
+
+| Profil | Fichiers | Octets logiques |
+|---|---:|---:|
+| Hôte | 19 | 868 674 |
+| Debug | 19 | 3 011 003 |
+| Release | 19 | 902 173 |
+
+Les trois manifestes et la fermeture Ogg sont attestés dans
+[libtheora-active.lock.json](../toolchain/libtheora-active.lock.json).
+Le chemin de consommation est le préfixe stable
+`ps4-kit-libtheora/active/{host,debug,release}` après promotion qualifiée.
+Les [recettes](../toolchain/build-libtheora.sh) construisent uniquement
+le profil choisi, avec la source et le SDK épinglés.
+
+~~~bash
+./ps4-kit info "$SDK" --provider libtheora --cmake-args debug
+./ps4-kit info "$SDK" --provider libtheora --pkg-config-args debug
+~~~
+
+~~~cmake
+find_package(Theora 1.2.0 EXACT CONFIG REQUIRED)
+target_link_libraries(application PRIVATE Theora::theoraenc)
+# Theora::theoradec pour décoder uniquement ; Theora::theora pour l'API
+# historique, ne pas lier ce dernier avec les deux archives modernes.
+~~~
+
+Les témoins C/C++/CMake et API historique passent sur hôte, puis sont
+liés et inspectés en Debug/Release ; mêmes résultats après relocation
+(24 exécutions/liaisons de témoins au total, dont 8 hôte et 16 ELF Orbis).
+La mire YUV originale de 32×32 en mémoire vérifie les trois en-têtes,
+l'encodage, le décodage, les dimensions et des valeurs de couleur dans
+une tolérance de compression. Les traces attestent les archives exactes,
+aucune archive Theora concurrente, et le second build Ninja n'a aucun
+travail. Aucun PKG, test PS4 ni contenu tiers.
 
 ## 🔧 SDL2 2.32.10 — fournisseur actif
 
