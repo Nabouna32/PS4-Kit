@@ -31,6 +31,84 @@ def replace_range(text, first, last, replacement):
     return text[:start] + replacement + text[end:]
 
 
+def strict_video(text):
+    """Refuser les demandes EGL non satisfaites et les contextes non suivis."""
+    text = replace_once(text,
+        " * SDL_ORBIS_KEEP_LEAKED_CONTEXTS=1 turns the reaping off (standalone reproduction test only). */",
+        " * The Kit always reaps tracked contexts; there is no leak opt-out. */")
+    text = replace_once(text,
+        "static SDL_bool orbis_contexts_overflow = SDL_FALSE; /* table full once: stop refusing untracked handles */\n", "")
+    text = replace_range(text, "static const char *ORBIS_EGLErrorName(EGLint err)",
+                         "/*****************************************************************************/\n/* Display                                                                   */", "")
+    text = replace_range(text, "    if (surface == EGL_NO_SURFACE) {\n        /* Ask again with only colour:",
+                         "    ORBIS_LogChosenConfig(_this);", """    if (surface == EGL_NO_SURFACE) {
+        ORBIS_Log("eglCreateWindowSurface FAILED: %s", SDL_GetError());
+        return EGL_NO_SURFACE;
+    }
+
+""")
+    text = replace_range(text, "static void ORBIS_TrackContext(", "static int ORBIS_GL_MakeCurrent", """static int ORBIS_FreeContextIndex(void)
+{
+    int i;
+    for (i = 0; i < ORBIS_MAX_CONTEXTS; ++i) {
+        if (!orbis_contexts[i].context) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static SDL_GLContext ORBIS_GL_CreateContext(_THIS, SDL_Window *window)
+{
+    SDL_WindowData *data = (SDL_WindowData *)window->driverdata;
+    SDL_GLContext ctx;
+    const int index = ORBIS_FreeContextIndex();
+
+    if (!data || data->egl_surface == EGL_NO_SURFACE) {
+        SDL_SetError("orbis: window has no EGL surface");
+        return NULL;
+    }
+    if (index < 0) {
+        SDL_SetError("orbis: maximum number of tracked GL contexts reached");
+        return NULL;
+    }
+    ctx = SDL_EGL_CreateContext(_this, data->egl_surface);
+    if (!ctx) {
+        ORBIS_Log("eglCreateContext FAILED: %s", SDL_GetError());
+        return NULL;
+    }
+    orbis_contexts[index].context = ctx;
+    orbis_contexts[index].window = window;
+    ORBIS_LogGLStrings(_this);
+    return ctx;
+}
+
+""")
+    text = replace_once(text, "if (context && !ORBIS_IsTrackedContext(context)) {",
+                        "if (context && ORBIS_FindContext(context) < 0) {")
+    text = replace_range(text, "static int ORBIS_GL_SetSwapInterval", "static int ORBIS_GL_GetSwapInterval", """static int ORBIS_GL_SetSwapInterval(_THIS, int interval)
+{
+    if (interval != 1) {
+        return SDL_SetError("orbis: only swap interval 1 is supported");
+    }
+    orbis_swap_interval = 1;
+    return 0;
+}
+
+""")
+    text = replace_once(text, "if (index < 0 && !orbis_contexts_overflow) {",
+                        "if (index < 0) {")
+    text = replace_once(text,
+        '    const char *keep = SDL_getenv("SDL_ORBIS_KEEP_LEAKED_CONTEXTS");\n'
+        "    const SDL_bool keep_leaked = (keep && *keep && *keep != '0') ? SDL_TRUE : SDL_FALSE;\n", "")
+    text = replace_range(text, "        if (keep_leaked) {",
+                         '        ORBIS_Log("window destroyed with GL context %p still alive - destroying it now', "")
+    if any(token in text for token in ("orbis_contexts_overflow", "ORBIS_IsTrackedContext", "SDL_ORBIS_KEEP_LEAKED_CONTEXTS",
+                                       "trying fallback versions", "retrying colour-only")):
+        raise ValueError("Repli EGL ou suivi dégradé encore présent")
+    return text
+
+
 def adapt(name, data):
     text = data.decode("utf-8")
     if name == "include/SDL_config_orbis.h":
@@ -80,6 +158,7 @@ static int ORBIS_ShowMessageBoxImpl(const SDL_MessageBoxData *messageboxdata, in
 }
 
 ''')
+        text = strict_video(text)
     else:
         raise ValueError("Source d'adaptation SDL2 inconnue")
     if "orbis_log(" in text or "orbis_log_enabled(" in text or "ORBIS_sceSystemService" in text:
