@@ -49,8 +49,17 @@
 #include "ps4_clock_math.h"
 
  
-// GoldHEN startup integration. The backup must remain alive for the process lifetime:
-// command 2 writes the previous credentials and sandbox pointers into it.
+// GoldHEN startup integration. Use the kernel's Orbis sigaction layout, not
+// the host/musl struct sigaction layout: the runtime supports several libc headers.
+struct Ps4Sigaction {
+    void (*handler)(int, void*, void*);
+    int flags;
+    uint32_t mask[4];
+};
+extern "C" int ps4k_sigaction(int sig, const Ps4Sigaction* action, Ps4Sigaction* old)
+    __asm__("sigaction");
+
+// The backup must remain alive for the process lifetime: command 2 fills it.
 #if !defined(PS4_KIT_DISABLE_GOLDHEN_STARTUP)
 namespace {
 struct Ps4KitGoldhenBackup {
@@ -66,16 +75,16 @@ struct Ps4KitGoldhenBackup {
     void* fd_rdir;
 };
 Ps4KitGoldhenBackup g_ps4KitGoldhenBackup{};
+// Diagnostic state is retained for debugger inspection; startup remains non-fatal
+// when GoldHEN is absent so ordinary homebrew can still launch.
+volatile long g_ps4KitGoldhenStartupResult = -1;
+volatile int g_ps4KitGoldhenStartupError = 0;
 
 __attribute__((constructor(101))) void ps4_kit_goldhen_startup() {
-    // GoldHEN SDK syscall 500, command 2: apply the SDK's process credential changes.
-    // Without GoldHEN, syscall 500 can raise SIGSYS; ignore it only for this call,
-    // then restore the application's previous handler.
-    struct sigaction ignore_action{};
-    struct sigaction previous_action{};
-    ignore_action.sa_handler = SIG_IGN;
-    sigemptyset(&ignore_action.sa_mask);
-    if (sigaction(SIGSYS, &ignore_action, &previous_action) != 0)
+    Ps4Sigaction ignore_action{};
+    Ps4Sigaction previous_action{};
+    ignore_action.handler = reinterpret_cast<void (*)(int, void*, void*)>(SIG_IGN);
+    if (ps4k_sigaction(SIGSYS, &ignore_action, &previous_action) != 0)
         return;
 
     long result;
@@ -84,9 +93,11 @@ __attribute__((constructor(101))) void ps4_kit_goldhen_startup() {
                      : "=a"(result), "=q"(failed)
                      : "a"(0L), "D"(500L), "S"(2L), "d"(&g_ps4KitGoldhenBackup)
                      : "rcx", "r8", "r9", "r10", "r11", "memory", "cc");
-    (void)result;
-    (void)failed;
-    (void)sigaction(SIGSYS, &previous_action, nullptr);
+
+    // Restore the original handler on both success and failure.
+    (void)ps4k_sigaction(SIGSYS, &previous_action, nullptr);
+    g_ps4KitGoldhenStartupResult = failed ? -1 : result;
+    g_ps4KitGoldhenStartupError = failed ? static_cast<int>(result) : 0;
 }
 }  // namespace
 #endif
@@ -144,14 +155,7 @@ int32_t ps4k_sceKernelGetModuleList(int32_t* handles, size_t count, size_t* avai
     __asm__("sceKernelGetModuleList");
 int32_t ps4k_sceKernelGetModuleInfo(int32_t handle, void* info) __asm__("sceKernelGetModuleInfo");
 
-// The kernel's (FreeBSD) sigaction, with its own layout: independent of which signal.h the build
-// uses (musl's has another layout and Linux signal numbers).
-struct Ps4Sigaction {
-    void (*handler)(int, void*, void*);
-    int flags;
-    uint32_t mask[4];
-};
-int ps4k_sigaction(int sig, const Ps4Sigaction* action, Ps4Sigaction* old) __asm__("sigaction");
+// ps4k_sigaction is declared near the GoldHEN startup hook using the Orbis ABI.
 
 // dlmalloc mspace API (ps4_dlmalloc.c).
 typedef void* mspace;
