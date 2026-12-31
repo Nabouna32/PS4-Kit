@@ -63,6 +63,13 @@ jobs:
           "$scratch/p010"
       - name: Vérifier la commande publique de qualification des ports
         run: python3 -B toolchain/test-port-command.py
+      - name: Vérifier les contrats Libevent Orbis et leurs erreurs
+        run: |
+          bash -n toolchain/build-libevent.sh
+          bash -n toolchain/package-libevent.sh
+          bash -n toolchain/test-libevent.sh
+          python3 -B toolchain/qualify-libevent.py --help
+          python3 -B toolchain/test-libevent-orbis.py
       - name: Tester les sources verrouillées sans réseau
         run: python3 -B toolchain/test-port-source.py
       - name: Vérifier la sélection de sources SDL2 sans médias

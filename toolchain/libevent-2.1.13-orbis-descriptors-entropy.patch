@@ -1,0 +1,277 @@
+--- a/evutil.c
++++ b/evutil.c
+@@ -26,6 +26,11 @@
+ 
+ #include "event2/event-config.h"
+ #include "evconfig-private.h"
++#ifdef __ORBIS__
++#include <ps4-kit/fd.h>
++#include <ps4-kit/socket.h>
++#endif
++
+ 
+ #ifdef _WIN32
+ #include <winsock2.h>
+@@ -315,10 +320,38 @@
+ #undef ERR
+ }
+ 
++#ifdef __ORBIS__
++/* Ordinary POSIX descriptor only. Socket flags on Orbis use SO_NBIO;
++ * a pipe/file retains the checked fcntl contract. Do not retry unknown
++ * descriptor failures as a different operation. */
++static int
++orbis_nonblocking(evutil_socket_t fd)
++{
++	int type = 0;
++	socklen_t length = sizeof(type);
++	int result;
++	errno = 0;
++	result = getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &length);
++	if (result == 0) {
++		if (length != sizeof(type)) {
++			errno = EIO;
++			return -1;
++		}
++		return ps4_kit_socket_request_nonblocking(fd, 1);
++	}
++	if (result < 0 && errno == ENOTSOCK)
++		return ps4_kit_fd_set_nonblocking(fd, 1);
++	if (!errno || result > 0) errno = EIO;
++	return -1;
++}
++#endif
++
+ int
+ evutil_make_socket_nonblocking(evutil_socket_t fd)
+ {
+-#ifdef _WIN32
++#ifdef __ORBIS__
++	return orbis_nonblocking(fd);
++#elif defined(_WIN32)
+ 	{
+ 		unsigned long nonblocking = 1;
+ 		if (ioctlsocket(fd, FIONBIO, &nonblocking) == SOCKET_ERROR) {
+@@ -351,7 +384,7 @@
+ static int
+ evutil_fast_socket_nonblocking(evutil_socket_t fd)
+ {
+-#ifdef _WIN32
++#if defined(_WIN32) || defined(__ORBIS__)
+ 	return evutil_make_socket_nonblocking(fd);
+ #else
+ 	if (fcntl(fd, F_SETFL, O_NONBLOCK) == -1) {
+@@ -419,7 +452,9 @@
+ int
+ evutil_make_socket_closeonexec(evutil_socket_t fd)
+ {
+-#if !defined(_WIN32) && defined(EVENT__HAVE_SETFD)
++#ifdef __ORBIS__
++	return ps4_kit_fd_set_inheritable(fd, 0);
++#elif !defined(_WIN32) && defined(EVENT__HAVE_SETFD)
+ 	int flags;
+ 	if ((flags = fcntl(fd, F_GETFD, NULL)) < 0) {
+ 		event_warn("fcntl(%d, F_GETFD)", fd);
+@@ -442,7 +477,9 @@
+ static int
+ evutil_fast_socket_closeonexec(evutil_socket_t fd)
+ {
+-#if !defined(_WIN32) && defined(EVENT__HAVE_SETFD)
++#ifdef __ORBIS__
++	return evutil_make_socket_closeonexec(fd);
++#elif !defined(_WIN32) && defined(EVENT__HAVE_SETFD)
+ 	if (fcntl(fd, F_SETFD, FD_CLOEXEC) == -1) {
+ 		event_warn("fcntl(%d, F_SETFD)", fd);
+ 		return -1;
+@@ -2597,7 +2634,7 @@
+ evutil_socket_(int domain, int type, int protocol)
+ {
+ 	evutil_socket_t r;
+-#if defined(SOCK_NONBLOCK) && defined(SOCK_CLOEXEC)
++#if defined(SOCK_NONBLOCK) && defined(SOCK_CLOEXEC) && !defined(__ORBIS__)
+ 	r = socket(domain, type, protocol);
+ 	if (r >= 0)
+ 		return r;
+@@ -2636,7 +2673,7 @@
+     ev_socklen_t *addrlen, int flags)
+ {
+ 	evutil_socket_t result;
+-#if defined(EVENT__HAVE_ACCEPT4) && defined(SOCK_CLOEXEC) && defined(SOCK_NONBLOCK)
++#if defined(EVENT__HAVE_ACCEPT4) && defined(SOCK_CLOEXEC) && defined(SOCK_NONBLOCK) && !defined(__ORBIS__)
+ 	result = accept4(sockfd, addr, addrlen, flags);
+ 	if (result >= 0 || (errno != EINVAL && errno != ENOSYS)) {
+ 		/* A nonnegative result means that we succeeded, so return.
+@@ -2682,14 +2719,19 @@
+ 	  or woken up and in the process of draining it.
+ 	*/
+ 
+-#if defined(EVENT__HAVE_PIPE2)
++#if defined(EVENT__HAVE_PIPE2) && !defined(__ORBIS__)
+ 	if (pipe2(fd, O_NONBLOCK|O_CLOEXEC) == 0)
+ 		return 0;
+ #endif
+ #if defined(EVENT__HAVE_PIPE)
+ 	if (pipe(fd) == 0) {
++#ifdef __ORBIS__
++		if (ps4_kit_fd_set_nonblocking(fd[0], 1) < 0 ||
++		    ps4_kit_fd_set_nonblocking(fd[1], 1) < 0 ||
++#else
+ 		if (evutil_fast_socket_nonblocking(fd[0]) < 0 ||
+ 		    evutil_fast_socket_nonblocking(fd[1]) < 0 ||
++#endif
+ 		    evutil_fast_socket_closeonexec(fd[0]) < 0 ||
+ 		    evutil_fast_socket_closeonexec(fd[1]) < 0) {
+ 			close(fd[0]);
+--- a/evutil_rand.c
++++ b/evutil_rand.c
+@@ -40,7 +40,56 @@
+ #include "util-internal.h"
+ #include "evthread-internal.h"
+ 
+-#ifdef EVENT__HAVE_ARC4RANDOM
++#if defined(__ORBIS__)
++#include <errno.h>
++#include <sys/random.h>
++#include "log-internal.h"
++
++/* Use the Kit's system entropy API, not the bundled legacy userspace PRNG.
++ * The public get_bytes API is void: a failure must never return weak bytes. */
++int
++evutil_secure_rng_set_urandom_device_file(char *fname)
++{
++	(void)fname;
++	return -1;
++}
++int
++evutil_secure_rng_init(void)
++{
++	unsigned char probe;
++	return getrandom(&probe, sizeof(probe), 0) == (ssize_t)sizeof(probe) ? 0 : -1;
++}
++#ifndef EVENT__DISABLE_THREAD_SUPPORT
++int
++evutil_secure_rng_global_setup_locks_(const int enable_locks)
++{
++	(void)enable_locks;
++	return 0; /* No mutable userspace entropy state. */
++}
++#endif
++static void
++evutil_free_secure_rng_globals_locks(void)
++{
++}
++static void
++ev_arc4random_buf(void *buf, size_t n)
++{
++	unsigned char *bytes = buf;
++	if (n && !buf)
++		event_errx(1, "Orbis entropy: invalid buffer");
++	while (n) {
++		size_t count = n < 256 ? n : 256;
++		ssize_t got = getrandom(bytes, count, 0);
++		if (got != (ssize_t)count) {
++			if (got >= 0 || !errno) errno = EIO;
++			event_err(1, "Orbis entropy unavailable");
++		}
++		bytes += count;
++		n -= count;
++	}
++}
++
++#elif defined(EVENT__HAVE_ARC4RANDOM)
+ #include <stdlib.h>
+ #include <string.h>
+ int
+@@ -190,7 +239,7 @@
+ 	ev_arc4random_buf(buf, n);
+ }
+ 
+-#if !defined(EVENT__HAVE_ARC4RANDOM) || defined(EVENT__HAVE_ARC4RANDOM_ADDRANDOM)
++#if !defined(__ORBIS__) && (!defined(EVENT__HAVE_ARC4RANDOM) || defined(EVENT__HAVE_ARC4RANDOM_ADDRANDOM))
+ void
+ evutil_secure_rng_add_bytes(const char *buf, size_t n)
+ {
+--- a/include/event2/util.h
++++ b/include/event2/util.h
+@@ -862,7 +862,7 @@
+ EVENT2_EXPORT_SYMBOL
+ int evutil_secure_rng_set_urandom_device_file(char *fname);
+ 
+-#if !defined(EVENT__HAVE_ARC4RANDOM) || defined(EVENT__HAVE_ARC4RANDOM_ADDRANDOM)
++#if !defined(__ORBIS__) && (!defined(EVENT__HAVE_ARC4RANDOM) || defined(EVENT__HAVE_ARC4RANDOM_ADDRANDOM))
+ /** Seed the random number generator with extra random bytes.
+ 
+     You should almost never need to call this function; it should be
+--- a/cmake/LibeventConfig.cmake.in
++++ b/cmake/LibeventConfig.cmake.in
+@@ -117,7 +117,7 @@
+     find_path(_event_h
+               NAMES event2/event.h
+               PATHS "${_INSTALL_PREFIX}/include"
+-              NO_DEFAULT_PATH)
++              NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+     if(_event_h)
+         set(LIBEVENT_INCLUDE_DIRS "${_event_h}")
+         message_if_needed(STATUS "Found libevent include directory: ${_event_h}")
+@@ -131,7 +131,7 @@
+         find_library(_event_lib
+                     NAMES "event_${_comp}"
+                     PATHS "${_INSTALL_PREFIX}/lib"
+-                    NO_DEFAULT_PATH)
++                    NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+         if(_event_lib)
+             list(APPEND LIBEVENT_LIBRARIES "libevent::${_comp}")
+             set_case_insensitive_found(${_comp})
+--- a/http.c
++++ b/http.c
+@@ -113,8 +113,12 @@
+ #include "bufferevent-internal.h"
+ 
+ #ifndef EVENT__HAVE_GETNAMEINFO
++#ifndef NI_MAXSERV
+ #define NI_MAXSERV 32
++#endif
++#ifndef NI_MAXHOST
+ #define NI_MAXHOST 1025
++#endif
+ 
+ #ifndef NI_NUMERICHOST
+ #define NI_NUMERICHOST 1
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -972,6 +972,18 @@
+ # go away in a future version of Libevent.
+ add_event_library(event SOURCES ${SRC_CORE} ${SRC_EXTRA})
+ 
++option(EVENT__PS4_KIT "PS4 Kit native socket library closure" OFF)
++if (EVENT__PS4_KIT)
++    if (NOT CMAKE_CROSSCOMPILING OR NOT TARGET event_core_static OR NOT TARGET event_static)
++        message(FATAL_ERROR "PS4 Kit requires the static cross-build")
++    endif()
++    # evutil/evdns reach the native resolver via the SDK libc. Preserve
++    # SceNet in the consumer closure rather than a host fallback resolver.
++    target_link_libraries(event_core_static SceNet)
++    target_link_libraries(event_static SceNet)
++endif()
++
++
+ set(WIN32_GETOPT)
+ if (WIN32)
+     set(_TMPLIBS)
+@@ -1452,14 +1464,14 @@
+ # Installation preparation.
+ #
+ 
+-set(EVENT_INSTALL_CMAKE_DIR
+-    "${CMAKE_INSTALL_PREFIX}/lib/cmake/libevent")
++set(EVENT_INSTALL_CMAKE_DIR "lib/cmake/libevent")
+ 
+ export(PACKAGE libevent)
+ 
+ function(gen_package_config forinstall)
+     if(${forinstall})
+         set(CONFIG_FOR_INSTALL_TREE 1)
++        set(EVENT__INCLUDE_DIRS "")
+         set(dir "${PROJECT_BINARY_DIR}${CMAKE_FILES_DIRECTORY}")
+     else()
+         set(CONFIG_FOR_INSTALL_TREE 0)
