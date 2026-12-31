@@ -138,6 +138,21 @@ avec fenêtre mais sans surface valide. Sept tests d'ancrage et préparation,
 un objet vidéo recompilé, archive candidate 5 720 558 octets SHA-256
 `1882a78863290f6383fd27a7f2a1a05ceda35e21c77ea8d22f17c05dbfc01d89`, liaison Orbis trois pilotes vérifiée.
 Toujours aucun test matériel ni promotion.
+Le cycle de fermeture des ressources SDL exposées vérifie les retours EGL :
+détachement réel (le helper SDL générique ignorait son résultat), destruction
+des contextes avant la surface, terminaison explicite lorsque plus aucune
+ressource ni liaison n'est connue. Un échec conserve l'incertitude, journalise
+le code EGL et interdit ensuite toute réutilisation native dans le processus ;
+seules les données SDL sont libérées, sans second appel destructif. Le
+[fragment réel](../toolchain/sdl2-egl-teardown.inc) est testé par doubles hôte
+ASan/UBSan : succès, erreurs de détachement, contexte, surface, terminaison
+et retrait manuel avec ressources vivantes, sans faux succès. Les clients
+doivent détacher leurs contextes sur tout autre thread avant fermeture.
+Archive Debug candidate 5 725 326 octets SHA-256
+`750f14af5b0eeb8f8cd36429326fab689170d1d862d1d5e155427dea13d3482d`, un objet vidéo recompilé, liaison
+Orbis trois pilotes vérifiée. Le comportement réel Mesa/VideoOut à la
+fermeture et lors d'une réinitialisation reste à tester sur console ; les
+échecs internes de création du helper SDL feront l'objet d'un lot séparé.
 La préparation est incrémentale : le reçu atteste chaque fichier, toute
 modification locale ou entrée inconnue est refusée. Une évolution de la
 recette échange atomiquement le dossier généré sous garde ; les fichiers

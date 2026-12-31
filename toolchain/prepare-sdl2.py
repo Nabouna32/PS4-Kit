@@ -131,6 +131,38 @@ static SDL_GLContext ORBIS_GL_CreateContext(_THIS, SDL_Window *window)
     return text
 
 
+def checked_teardown(text):
+    fragment = (ROOT/"toolchain/sdl2-egl-teardown.inc").read_text()
+    text = replace_range(text, "static void ORBIS_GL_UnloadLibrary", "static void *ORBIS_GL_GetProcAddress", "")
+    text = replace_range(text, "static int ORBIS_GL_MakeCurrent", "static int ORBIS_GL_SetSwapInterval", "")
+    text = replace_range(text, "static void ORBIS_GL_DeleteContext", "static int ORBIS_CreateWindow(_THIS", "")
+    text = replace_range(text, "static void ORBIS_DestroyWindow", "/* Notifications natives de cycle de vie", "")
+    text = replace_once(text, "static int ORBIS_GL_LoadLibrary(_THIS", fragment+"\n\nstatic int ORBIS_GL_LoadLibrary(_THIS")
+    text = replace_once(text, "    EGLDisplay dpy;\n\n    if (SDL_EGL_LoadLibrary",
+        '''    EGLDisplay dpy;
+    if (orbis_egl_quarantined) {
+        return SDL_SetError("orbis: graphics ownership uncertain; restart the process");
+    }
+
+    if (SDL_EGL_LoadLibrary''')
+    text = replace_once(text, "    EGLSurface surface = SDL_EGL_CreateSurface(_this, token);",
+        '''    EGLSurface surface;
+    if (ORBIS_RequireEGL(_this) < 0) {
+        return EGL_NO_SURFACE;
+    }
+    surface = SDL_EGL_CreateSurface(_this, token);''')
+    text = replace_once(text, "    if (!data || data->egl_surface == EGL_NO_SURFACE) {\n        SDL_SetError",
+        "    if (ORBIS_RequireEGL(_this) < 0) {\n        return NULL;\n    }\n    if (!data || data->egl_surface == EGL_NO_SURFACE) {\n        SDL_SetError")
+    text = replace_once(text, "    int ret;\n\n    if (!data || data->egl_surface == EGL_NO_SURFACE) {",
+        "    int ret;\n\n    if (ORBIS_RequireEGL(_this) < 0) {\n        return -1;\n    }\n    if (!data || data->egl_surface == EGL_NO_SURFACE) {")
+    text = replace_once(text, "    if (orbis_window && orbis_window != window) {",
+        '''    if (orbis_egl_quarantined) {
+        return SDL_SetError("orbis: graphics ownership uncertain; restart the process");
+    }
+    if (orbis_window && orbis_window != window) {''')
+    return text
+
+
 def adapt(name, data):
     text = data.decode("utf-8")
     if name == "include/SDL_config_orbis.h":
@@ -180,7 +212,7 @@ static int ORBIS_ShowMessageBoxImpl(const SDL_MessageBoxData *messageboxdata, in
 }
 
 ''')
-        text = strict_video(text)
+        text = checked_teardown(strict_video(text))
     else:
         raise ValueError("Source d'adaptation SDL2 inconnue")
     if "orbis_log(" in text or "orbis_log_enabled(" in text or "ORBIS_sceSystemService" in text:
