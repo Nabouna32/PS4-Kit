@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "version": "1.12.1",
+  "source_lock_sha256": "6fd4f56cc94c9c28668f6366821b4293cb8cfa795d6e757dfed3d6ac27561624",
+  "profiles": {
+    "host": "8afc77208b450ea89c5c50e39b76b3c66cf92c329c1261c3c77cf2e4dfd3c2cd",
+    "debug": "921160a71a62dac985ec133af1ddf75d3fca05a17e54011ac683421207b4d13a",
+    "release": "827d0af4d50f373dac51244cb720993f4f10199260a87ff44fddc575cde2c039"
+  }
+}

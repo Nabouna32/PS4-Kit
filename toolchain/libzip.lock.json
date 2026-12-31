@@ -7,7 +7,7 @@
   "sha256": "c40062022a1963c80573d48f6070792297cecd7c6bffe3aefcac0d8b9bee8913",
   "license": "BSD-3-Clause",
   "license_sha256": "84a3444c82344fe8e6e13e5745a3e74dc13abd714d307aa0eb41ae26e51f9ae7",
-  "patch_sha256": "de25014cc6356d5f372b13b9c8d9f0508259dfa15f57c6a0425ce4994f47c7b7",
+  "patch_sha256": "ab440570ec18b167d2eda52f43d7700ec442b677215aa6dbd26d80355ab51cb9",
   "sdk_manifest_sha256": "156db64fcd2d40a38407b21fc881fe3e9e0885e018dd8d0d42643412786f0ba6",
   "host_zlib_manifest_sha256": "12b4f40f8f69d10a7918c72d42a4e028ecb4332d43d3ad20eb9c6033052b482b",
   "zlib_files": {
@@ -21,5 +21,6 @@
       "include/zlib.h": "2c404dcaa08709c2a129aea18f3dad4fb5acc5cb52ef12b6223bf8e78c195801",
       "include/zconf.h": "62f885c2cc83e6177a44b254f5a2e0f2f4e81c018c08bc6ade4f641b4fa13978"
     }
-  }
+  },
+  "siphash_notice_sha256": "9f21fc188312d793d686e442d1ed5ea3dd2af38a5eff4913a93e84ff085cdd0e"
 }

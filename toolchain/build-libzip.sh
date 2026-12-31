@@ -53,6 +53,15 @@ mkdir -p "$prefix/include" "$prefix/lib/pkgconfig" "$prefix/lib/cmake/libzip" "$
 cp "$out/build/lib/libzip.a" "$prefix/lib/"
 cp "$src/lib/zip.h" "$out/build/zipconf.h" "$prefix/include/"
 cp "$src/LICENSE" "$prefix/share/licenses/libzip/"
+python3 -B - "$src" "$prefix/share/licenses/libzip/SipHash-CC0.txt" "$toolchain/libzip.lock.json" <<'PYNOTICE'
+import hashlib,json,sys
+from pathlib import Path
+src,out,lock=map(Path,sys.argv[1:])
+notice=b"".join((src/"lib"/name).read_bytes().split(b"*/",1)[0]+b"*/\n" for name in ("siphash.c","siphash.h"))
+assert hashlib.sha256(notice).hexdigest()==json.loads(lock.read_text())["siphash_notice_sha256"]
+out.write_bytes(notice)
+PYNOTICE
+
 cp "$toolchain/libzip.lock.json" "$prefix/share/"
 cp "$out/zlib.sha256" "$prefix/share/libzip-zlib.sha256"
 printf '%s\n' "$mode" > "$prefix/share/libzip-profile"

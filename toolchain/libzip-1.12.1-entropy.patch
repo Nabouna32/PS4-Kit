@@ -110,3 +110,38 @@
 
  int _zip_read(zip_source_t *src, zip_uint8_t *data, zip_uint64_t length, zip_error_t *error);
  int _zip_read_at_offset(zip_source_t *src, zip_uint64_t offset, unsigned char *b, size_t length, zip_error_t *error);
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -126,17 +126,17 @@
+ check_function_exists(GetSecurityInfo HAVE_GETSECURITYINFO)
+ check_symbol_exists(localtime_r time.h HAVE_LOCALTIME_R)
+ check_symbol_exists(localtime_s time.h HAVE_LOCALTIME_S)
+-check_function_exists(memcpy_s HAVE_MEMCPY_S)
++check_symbol_exists(memcpy_s string.h HAVE_MEMCPY_S)
+ check_function_exists(random HAVE_RANDOM)
+ check_function_exists(setmode HAVE_SETMODE)
+ check_symbol_exists(snprintf stdio.h HAVE_SNPRINTF)
+ check_symbol_exists(snprintf_s stdio.h HAVE_SNPRINTF_S)
+ check_symbol_exists(strcasecmp strings.h HAVE_STRCASECMP)
+ check_function_exists(strdup HAVE_STRDUP)
+-check_function_exists(strerror_s HAVE_STRERROR_S)
+-check_function_exists(strerrorlen_s HAVE_STRERRORLEN_S)
++check_symbol_exists(strerror_s string.h HAVE_STRERROR_S)
++check_symbol_exists(strerrorlen_s string.h HAVE_STRERRORLEN_S)
+ check_function_exists(stricmp HAVE_STRICMP)
+-check_function_exists(strncpy_s HAVE_STRNCPY_S)
++check_symbol_exists(strncpy_s string.h HAVE_STRNCPY_S)
+ check_function_exists(strtoll HAVE_STRTOLL)
+ check_function_exists(strtoull HAVE_STRTOULL)
+
+--- a/config.h.in
++++ b/config.h.in
+@@ -59,7 +59,7 @@
+ #cmakedefine HAVE_STRUCT_TM_TM_ZONE
+ #cmakedefine HAVE_STDBOOL_H
+ #cmakedefine HAVE_STRINGS_H
+-#cmakedefine HAVE_UNISTD_H
++#cmakedefine HAVE_UNISTD_H 1
+ #cmakedefine HAVE_WINDOWS_CRYPTO
+ #cmakedefine SIZEOF_OFF_T ${SIZEOF_OFF_T}
+ #cmakedefine SIZEOF_SIZE_T ${SIZEOF_SIZE_T}
