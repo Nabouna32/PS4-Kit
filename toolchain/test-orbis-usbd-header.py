@@ -31,7 +31,9 @@ def main():
     for data in (b"", old+b"\n"+old, new):
         rejects(lambda: API["replace_include"](data), "Inclusion")
     rejects(lambda: API["adapt"](b"incorrect", b"incorrect"), "Source")
-    print("Transformation Usbd et quatre refus : PASS")
+    coverage = (HERE.parent / "docs/evidence/openorbis-0.5.4.tsv").read_text().splitlines()
+    assert coverage.count("différent\tinclude/orbis/Usbd.h\tinclude/orbis/Usbd.h") == 1
+    print("Transformation Usbd, quatre refus et couverture export : PASS")
     if args.sdk is None:
         return
     sdk = args.sdk.resolve(strict=True)
