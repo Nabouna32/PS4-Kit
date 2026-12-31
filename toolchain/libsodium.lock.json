@@ -10,6 +10,6 @@
   "license": "ISC (additional upstream notices preserved)",
   "license_sha256": "508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683",
   "authors_sha256": "5ce6823cd8f8b4e2be0012403abec3d5f9600c621582e77a145735fa92093ec4",
-  "patch_sha256": "f906b44df3c03bbc5f76bb2976977cebd651b9c8bb16e08edf0522f966ad5458",
+  "patch_sha256": "0e84f843dcf427df3bceda89b8c15c5bb59b3e9ef9bb34b5d1b19adb9f02789d",
   "sdk_manifest_sha256": "b7ba906802d59caadb626789358c6de976e259da9d6be99479a2e65cc8582645"
 }
