@@ -1,0 +1,112 @@
+--- a/lib/zip_random_unix.c
++++ b/lib/zip_random_unix.c
+@@ -33,74 +33,17 @@
+
+ #include "zipint.h"
+
+-#ifdef HAVE_CRYPTO
+-#include "zip_crypto.h"
+-#endif
+-
+-#ifdef HAVE_ARC4RANDOM
+-
+-#include <stdlib.h>
+-
+-#ifndef HAVE_SECURE_RANDOM
+-bool zip_secure_random(zip_uint8_t *buffer, zip_uint16_t length) {
+-    arc4random_buf(buffer, length);
+-    return true;
+-}
+-#endif
+-
+-#ifndef HAVE_RANDOM_UINT32
+-zip_uint32_t zip_random_uint32(void) {
+-    return arc4random();
+-}
+-#endif
+-
+-#else /* HAVE_ARC4RANDOM */
+-
+-#ifndef HAVE_SECURE_RANDOM
+-#include <fcntl.h>
+-#include <unistd.h>
++/* PS4-Kit: exact secure entropy or visible failure, never a PRNG fallback. */
++#include <errno.h>
++#include <sys/random.h>
+
+ bool zip_secure_random(zip_uint8_t *buffer, zip_uint16_t length) {
+-    int fd;
+-
+-    if ((fd = open("/dev/urandom", O_RDONLY)) < 0) {
+-        return false;
++    ssize_t count = getrandom(buffer, length, 0);
++    if (count == (ssize_t)length) {
++        return true;
+     }
+-
+-    if (read(fd, buffer, length) != length) {
+-        close(fd);
+-        return false;
++    if (count >= 0) {
++        errno = EIO;
+     }
+-
+-    close(fd);
+-    return true;
++    return false;
+ }
+-#endif
+-
+-#ifndef HAVE_RANDOM_UINT32
+-#include <stdlib.h>
+-
+-#ifndef HAVE_RANDOM
+-#define srandom srand
+-#define random rand
+-#endif
+-
+-zip_uint32_t zip_random_uint32(void) {
+-    static bool seeded = false;
+-
+-    zip_uint32_t value;
+-
+-    if (zip_secure_random((zip_uint8_t *)&value, sizeof(value))) {
+-        return value;
+-    }
+-
+-    if (!seeded) {
+-        srandom((unsigned int)time(NULL));
+-        seeded = true;
+-    }
+-
+-    return (zip_uint32_t)random();
+-}
+-#endif
+-
+-#endif /* HAVE_ARC4RANDOM */
+--- a/lib/zip_source_file_stdio_named.c
++++ b/lib/zip_source_file_stdio_named.c
+@@ -329,7 +329,12 @@
+     start = end - 6;
+
+     for (;;) {
+-        zip_uint32_t value = zip_random_uint32();
++        zip_uint32_t value;
++        if (!zip_secure_random((zip_uint8_t *)&value, sizeof(value))) {
++            zip_error_set(&ctx->error, ZIP_ER_TMPOPEN, errno);
++            free(temp);
++            return -1;
++        }
+         char *xs = start;
+
+         while (xs < end) {
+--- a/lib/zipint.h
++++ b/lib/zipint.h
+@@ -651,7 +651,6 @@
+ bool zip_realloc(void **memory, zip_uint64_t *alloced_elements, zip_uint64_t element_size, zip_uint64_t additional_elements, zip_error_t *error);
+
+ bool zip_secure_random(zip_uint8_t *buffer, zip_uint16_t length);
+-zip_uint32_t zip_random_uint32(void);
+
+ int _zip_read(zip_source_t *src, zip_uint8_t *data, zip_uint64_t length, zip_error_t *error);
+ int _zip_read_at_offset(zip_source_t *src, zip_uint64_t offset, unsigned char *b, size_t length, zip_error_t *error);
