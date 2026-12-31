@@ -1,6 +1,6 @@
 # 🔊 AudioOut, mixage et horloge PCM
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-30 09:00 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-31 01:09 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -16,6 +16,41 @@ Le kit fournit des compteurs PCM indépendants du contenu et du périphérique p
 | Manette, multicanal, flux compressés | ⚪ Non qualifiés | Aucun choix implicite de port, conversion ou passthrough. [Sonde PCM huit slots #623](../samples/audio-multichannel-check/README.md) liée et en attente de qualification réelle. |
 
 Les en-têtes orbis/AudioOut.h et orbis/_types/audio_out.h du candidat nomment MAIN et les formats mono et stéréo S16 et flottant. Une constante ne fixe pas les combinaisons admises par port. Le [témoin](../toolchain/test-audio.c) lie Open, Output, GetLastOutputTime et Close avec `-lSceAudioOut`. Vérifier unité, origine, progression et discontinuités de l’horodatage natif avant toute comparaison. Le port système ne renseigne pas sur le transport Bluetooth.
+
+## 🔐 Posséder le port natif
+
+Le [contrat C/C++ audio_port.h](../runtime/ps4-kit/audio_port.h) est distinct
+des compteurs PCM. Une application sérialise les appels et fournit des
+callbacks natifs d'ouverture, de configuration facultative, de sortie et
+de fermeture. Un seul propriétaire par instance de port.
+
+| État | Opération |
+|---|---|
+| Fermé | Ouverture et configuration requises avant de déclarer le port prêt. |
+| Prêt | Seul le propriétaire peut soumettre un bloc. |
+| Erreur de sortie | Aucun bloc rejoué ; seul le propriétaire peut demander la fermeture. |
+| Fermeture incertaine | Aucun second appel natif ni réouverture automatique. |
+
+Une erreur de configuration après ouverture provoque une seule tentative de
+fermeture ; le code initial et celui de fermeture restent distincts. Un
+handle natif 0 est valable, les retours négatifs sont des erreurs. Une
+fermeture retournant un succès ne prouve pas la restitution physique des
+ressources. L'appelant définit les paramètres du port, le format et les
+opérations autorisées ; aucun accès matériel caché.
+
+🟡 Contrat candidat #791, inscrit dans l'export source, pas encore dans
+l'export actif. Le pilote SDL2 moderne utilise la même politique via les
+fonctions génériques du Kit. Test C et C++ avec ASan/UBSan, liaisons Orbis
+Debug/Release (quatre ELF), [doubles de son vrai pilote SDL2](../toolchain/test-sdl2-audio-glue.c)
+avec initialisations refusées, propriétaire concurrent, échec de volume,
+arrêt sans rejeu et fermeture incertaine ; le contrôle hôte complet passe.
+Aucun test réel ni mesure de périphérique.
+
+### 🧪 Essai matériel restant
+
+- [ ] Après accord, ouvrir/fermer plusieurs fois le port MAIN stéréo, mesurer les retours et vérifier ouverture suivante, restitution et fermeture correcte.
+- [ ] Vérifier arrêt propre et comportement après déconnexion réelle sans injection de panne, sans déduire une libération effective d'un simple retour.
+- [ ] Tester le format et le routage indépendamment de cette politique.
 
 ## ⏱️ Mesurer une file
 
