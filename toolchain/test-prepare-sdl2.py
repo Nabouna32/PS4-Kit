@@ -26,18 +26,22 @@ class PreparationTests(unittest.TestCase):
         self.assertNotIn(b"#define HAVE_PTHREAD_NP_H 1", result)
         self.assertIn(b"Adaptation PS4 Kit", result)
 
-    def test_logging_keeps_original_sdl_channel(self):
-        text = b'''#include <orbis_log.h>
-    if (orbis_log_enabled()) {
-        orbis_log("SDL_ORBIS_PAD: %s", line);
-    } else {
-        SDL_Log("SDL_ORBIS_PAD: %s", line);
-    }
-'''
-        result = API["adapt"]("src/joystick/orbis/SDL_sysjoystick.c", text)
+    def test_pad_glue_uses_owned_ports(self):
+        old = b"/* upstream notice */\n/* PS4 (Orbis) DualShock legacy owner */\n#endif /* SDL_JOYSTICK_ORBIS */\n"
+        result = API["adapt"]("src/joystick/orbis/SDL_sysjoystick.c", old)
+        self.assertIn(b"upstream notice", result)
         self.assertIn(b'SDL_Log("SDL_ORBIS_PAD: %s", line);', result)
+        self.assertIn(b"ps4_kit_pad_axis", result)
+        self.assertIn(b"scePadClose", result)
+        self.assertIn(b"SDL_JOYSTICK_POWER_UNKNOWN", result)
+        self.assertNotIn(b"scePadGetHandle", result)
         self.assertNotIn(b"orbis_log(", result)
 
+    def test_only_orbis_mapping_removes_duplicate_back(self):
+        old = b"050000004c050000c405000000000000,PS4 Controller,a:b0,b:b1,back:b9,touchpad:b9,\nother,back:b9,touchpad:b9,"
+        result = API["adapt"]("src/joystick/SDL_gamecontrollerdb.h", old)
+        self.assertIn(b"PS4 Controller,a:b0,b:b1,touchpad:b9,", result)
+        self.assertIn(b"other,back:b9,touchpad:b9,", result)
 
     def test_audio_port_glue_uses_kit_contract(self):
         old = b"/* upstream notice */\n/* PS4 (Orbis) audio output legacy owner */\n#endif /* SDL_AUDIO_DRIVER_ORBIS */\n"

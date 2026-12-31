@@ -75,6 +75,27 @@ Archive Debug candidate 5 716 318 octets, SHA-256
 Nouvelle liaison OELF réelle trois pilotes ; aucune exécution console.
 Une répétition d'ouverture/fermeture sur PS4 reste nécessaire pour
 confirmer l'effet matériel. Pas de nouveau SDK actif.
+Le pilote manette emprunte désormais zéro port : un handle obtenu par
+scePadOpen appartient au pilote, un échec ALREADY_OPENED n'autorise aucun
+emprunt, SDL_Quit ferme une fois chaque handle détenu. Après un échec de
+fermeture, toute réouverture est refusée jusqu'au prochain processus. Les
+services d'initialisation et d'énumération vérifient les erreurs natives.
+Les sticks utilisent le [contrat commun](../runtime/ps4-kit/pad.h) avec un
+centre 128 = 0 et les extrémités exactes de SDL ; les gâchettes restent
+linéaires. Une erreur de lecture neutralise les entrées une fois sans
+inventer de déconnexion ; le niveau de batterie reste inconnu. La
+vibration n'est acquittée qu'après succès natif, arrêt tenté en fermeture.
+La touche tactile n'est plus dupliquée en Back dans la seule entrée
+Orbis. Le témoin [du vrai fragment](../toolchain/test-sdl2-pad-glue.c)
+vérifie ces comportements par doubles hôte avec ASan/UBSan, les 256
+valeurs de stick et le refus de réouverture après fermeture échouée.
+Il reste à qualifier l'énumération dynamique des utilisateurs et le
+hotplug physique (slots logiques à l'initialisation actuellement),
+capteurs et coordonnées tactiles. Préparation : 326 fichiers inchangés,
+trois remplacés (reçu compris), deux objets recompilés. Archive Debug
+candidate 5 720 230 octets SHA-256
+`c6eb8d22ee9d8e2b5b88895878d30803d2fb77f7ac11afab3876fca17e426943`. Liaison OELF trois pilotes réussie ;
+matériel non testé, SDK actif inchangé.
 La préparation est incrémentale : le reçu atteste chaque fichier, toute
 modification locale ou entrée inconnue est refusée. Une évolution de la
 recette échange atomiquement le dossier généré sous garde ; les fichiers
