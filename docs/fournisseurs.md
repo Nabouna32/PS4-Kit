@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.83 | Dernière mise à jour : 2026-12-31 17:38 (Europe/Paris)
+> Version : 1.84 | Dernière mise à jour : 2026-12-31 18:14 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -450,6 +450,7 @@ ne sont pas modifiées.
 | Hachage non cryptographique | [xxHash](#-xxhash-084-statique--hachage-rapide) |
 | C++ et texte | [fmt statique](#-fmt-statique-1221) · [spdlog](#-spdlog-statique-1170--fermeture-fmt-compilée) · [PCRE2](#-pcre2-statique-1050--unicode-sans-jit) · [fstrcmp](#-fstrcmp-statique-07d001) · [FlatBuffers](#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) · [CrossGUID](#-crossguid-statique-023--uuid-v4) · [UtfCpp](#-utfcpp-421-header-only) · [utf8proc](#-utf8proc-2120--unicode-18) |
 | Audio : compatibilité SRC | [Libsamplerate](#-libsamplerate-022-statique--conversion-de-fréquence) |
+| Modules tracker | [Libmodplug](#-libmodplug-0892--décodage-de-modules-tracker) |
 | Boucles d’événements | [Libevent](#-libevent-2113--boucle-dévénements) |
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
@@ -2732,3 +2733,26 @@ target_link_libraries(application PRIVATE LibXslt::LibExslt)
 ```
 
 Hôte C/C++/CMake 3/3 : deux transformations mémoire originales identiques, Unicode/tri/math:max, droit local absent refusé visiblement puis lecture style synthétique choisie via callback. H/D/R RC0 ; six OELF puis six après relocalisation complète, PC/CMake/outils vérifiés. Aucun chemin de préfixe temporaire dans les chaînes de libxslt runtime ni métadonnées PC/CMake/outils. Aucun test PS4 réel, préfixes versionnés distincts du SDK actif. Requalification #408 sur SDK 5b55519/zlib 1.4 et libxml2 #406 : H/D/R RC0, trois exécutions hôte identiques, six OELF D/R puis six depuis préfixes relocalisés. 104 fichiers par profil ; manifestes D c01e9e4dcdc6ce71b823fe9ac6342c0fe81f9d22e233deebc6c0ebfe23c53ebc et R 035bb1acf87b0c6d4712fac696ff26b349dc190015c9596281e256db704d7cb4. Pas de modification I/O ni de promotion automatique.
+
+
+## 🎵 Libmodplug 0.8.9.2 · décodage de modules tracker
+
+Fournisseur facultatif [#919](https://github.com/Nabouna32/PS4-Kit/issues/919), [commit officiel e1930a2](https://github.com/Konstanty/libmodplug/commit/e1930a2f23607ae1af0ed2362bcc9e49293e2fc7), 17 corrections de robustesse après le tag v0.8.9.2. Le [verrou source](../toolchain/libmodplug.lock.json) atteste les 56 blobs de l’archive contre l’arbre Git non tronqué ; fichiers source/documentation uniquement, aucune musique ni fixture amont. COPYING déclare le domaine public, AUTHORS conservé. Pas de promesse de sûreté face à tout média non fiable.
+
+| Accès | Sélection |
+|---|---|
+| CMake | `find_package(ModPlug 0.8.9.2 EXACT CONFIG REQUIRED)` ; `ModPlug::modplug` |
+| pkg-config | `pkg-config --static --cflags --libs libmodplug` |
+
+La [recette](../toolchain/build-libmodplug.sh) utilise le projet CMake amont, archive statique, C++11 pour le code historique (LLVM 23.1.8) ; la cible relocalisée déclare le lien C++ et libm. Le PC cible utilise libc++/libc++abi du Kit, pas libstdc++ Linux ; le PC hôte reste distinct. Aucun changement de SDK global ni de profils FFmpeg des applications.
+
+### 🧪 Qualification
+
+[H/D/R](../toolchain/qualify-libmodplug.py) : test C et C++ CMake et lien C pkg-config dans les trois profils. Hôte : MOD original d’une seule pattern vide, huit octets de sample zéro à volume nul, aucune note ; titre, durée positive, 2 048 valeurs PCM nulles, retour au début et refus d’une entrée de trois octets. Le loader exige au moins six octets avant le sample (détection ADPCM), d’où huit octets synthétiques. Aucun son musical généré ou joué. Liens Orbis D/R : 🟢 ; exécution sur console et intégration dans une application : ⚪.
+
+| Profil candidat | SHA-256 du manifeste |
+|---|---|
+| Debug | `a6c63c8bd08e09f7b681b73bf45895d68732cea3eeffd737f50da5ed51f0661e` |
+| Release | `0d2d1ded5e6b04750903ffb771abd22f0a05da1f572f02ce1e80d40eab1cb0cb` |
+
+13 fichiers attestés par profil, archive Debug 2,5 Mio, Release 584 Kio. [Identités de promotion](../toolchain/libmodplug-active.lock.json) ; le fournisseur sera disponible sous `~/dev/toolchains/ps4-kit-libmodplug/active/{debug,release}` après promotion contrôlée. Le profil hôte ne reste pas stocké. Libopenmpt et la qualification de ses sources (#558) demeurent distincts.
