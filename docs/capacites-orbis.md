@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.15 | Dernière mise à jour : 2026-12-31 17:35 (Europe/Paris)
+> Version : 1.16 | Dernière mise à jour : 2026-12-31 17:38 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -16,9 +16,10 @@ Comparaison avec les recettes versionnées et les fournisseurs locaux du Kit au
 31 décembre 2026 ; pas une importation de ces anciennes versions. Les versions
 et licences actuelles restent dans les [fiches des fournisseurs](fournisseurs.md)
 et leurs verrous. Le contrôle `ps4-kit info --all-providers` du SDK actif
-8bf362e atteste 95 familles locales ; le fournisseur commun avc-gpl
-reste refusé pour un marqueur de profil manquant ([#917](https://github.com/Nabouna32/PS4-Kit/issues/917)).
-Cela ne prouve pas l'exécution des applications sur PS4.
+8bf362e atteste 96 familles locales sans erreur de vérification. Le paquet
+commun avc-gpl est désormais reconnu par sa fermeture source exacte
+([#917](https://github.com/Nabouna32/PS4-Kit/issues/917)), sans modification
+de son manifeste ni du SDK actif. Cela ne prouve pas l'exécution des applications sur PS4.
 
 | Groupe | Recettes historiques | État du Kit |
 |---|---|---|
