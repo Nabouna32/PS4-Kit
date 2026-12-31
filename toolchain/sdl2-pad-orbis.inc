@@ -2,12 +2,14 @@
  * Adaptation PS4 Kit: each opened standard port has exactly one owner.
  * Logical user slots persist while a controller sleeps, not across SDL quit.
  * A failed native read is not proof of disconnection. Battery and transport
- * are not measured by this driver. Physical hotplug remains to qualify.
+ * are not measured by this driver. Report only successful native connection
+ * samples to SDL; physical hotplug remains to test on the console.
  */
 #include "SDL_error.h"
 #include "SDL_events.h"
 #include "SDL_joystick.h"
 #include "SDL_log.h"
+#include "SDL_timer.h"
 #include "../SDL_sysjoystick.h"
 #include "../SDL_joystick_c.h"
 #include "../usb_ids.h"
@@ -54,13 +56,21 @@ typedef struct OrbisPadSlot
     SDL_JoystickID instance_id;
     SDL_bool connected;      /* as last reported by scePadReadState */
     SDL_bool connection_known;
+    SDL_bool announced;
+    SDL_bool opened;
     SDL_bool vibration_uncertain;
     SDL_bool read_failing;   /* last scePadReadState returned an error */
     OrbisPadVibeParam vibe;
 } OrbisPadSlot;
 
 static OrbisPadSlot orbis_pads[ORBIS_PAD_MAX];
-static int orbis_num_pads = 0;
+static int orbis_num_pads = 0; /* owned native handles */
+static OrbisPadSlot *orbis_visible[ORBIS_PAD_MAX];
+static int orbis_visible_count;
+static Uint32 orbis_last_detect;
+
+static void ORBISPAD_StopRumble(OrbisPadSlot *slot);
+static void ORBISPAD_ReportReleased(SDL_Joystick *joystick);
 static SDL_bool orbis_pad_lib_up = SDL_FALSE;
 static SDL_bool orbis_close_uncertain = SDL_FALSE;
 
@@ -112,6 +122,86 @@ static void ORBISPAD_AddSlot(int32_t user_id)
     orbis_num_pads++;
 }
 
+/* SDL serializes Init/Detect/Update under its joystick lock. Native slots
+ * never move, whereas visible indices compact only on a real removal and
+ * new instances append to the list. */
+static OrbisPadSlot *ORBISPAD_Device(int index)
+{
+    if (index < 0 || index >= orbis_visible_count) {
+        return NULL;
+    }
+    return orbis_visible[index];
+}
+
+static void ORBISPAD_Announce(OrbisPadSlot *slot)
+{
+    if (slot->announced) {
+        return;
+    }
+    ORBISPAD_StopRumble(slot); /* bounded retry of an uncertain stop on reconnect */
+    slot->instance_id = SDL_GetNextJoystickInstanceID();
+    slot->announced = SDL_TRUE;
+    orbis_visible[orbis_visible_count++] = slot;
+    SDL_PrivateJoystickAdded(slot->instance_id);
+}
+
+static void ORBISPAD_Withdraw(OrbisPadSlot *slot)
+{
+    int i;
+    const SDL_JoystickID removed_id = slot->instance_id;
+    if (!slot->announced) {
+        return;
+    }
+    ORBISPAD_StopRumble(slot);
+    for (i = 0; i < orbis_visible_count; ++i) {
+        if (orbis_visible[i] == slot) {
+            for (; i + 1 < orbis_visible_count; ++i) {
+                orbis_visible[i] = orbis_visible[i+1];
+            }
+            orbis_visible[--orbis_visible_count] = NULL;
+            break;
+        }
+    }
+    slot->announced = SDL_FALSE;
+    slot->opened = SDL_FALSE;
+    SDL_PrivateJoystickRemoved(removed_id);
+}
+
+/* Read errors release input for an opened instance without inventing a
+ * physical removal. Only successful samples change the visible device list. */
+static SDL_bool ORBISPAD_ReadSlot(OrbisPadSlot *slot, OrbisPadData *data, SDL_Joystick *joystick)
+{
+    int32_t rc;
+    SDL_zero(*data);
+    rc = scePadReadState(slot->handle, data);
+    if (rc < 0) {
+        if (!slot->read_failing) {
+            ORBISPAD_Log("scePadReadState failed: 0x%08x", (unsigned)rc);
+            slot->read_failing = SDL_TRUE;
+            if (joystick) {
+                ORBISPAD_ReportReleased(joystick);
+            }
+        }
+        return SDL_FALSE;
+    }
+    if (slot->read_failing) {
+        ORBISPAD_Log("scePadReadState recovered");
+        slot->read_failing = SDL_FALSE;
+    }
+
+    slot->connection_known = SDL_TRUE;
+    slot->connected = data->connected ? SDL_TRUE : SDL_FALSE;
+    if (slot->connected) {
+        ORBISPAD_Announce(slot);
+    } else {
+        if (slot->announced && joystick) {
+            ORBISPAD_ReportReleased(joystick);
+        }
+        ORBISPAD_Withdraw(slot);
+    }
+    return slot->connected;
+}
+
 static int ORBISPAD_JoystickInit(void)
 {
     OrbisUserServiceInitializeParams params;
@@ -160,26 +250,40 @@ static int ORBISPAD_JoystickInit(void)
     }
 
     for (i = 0; i < orbis_num_pads; i++) {
-        orbis_pads[i].instance_id = SDL_GetNextJoystickInstanceID();
-        SDL_PrivateJoystickAdded(orbis_pads[i].instance_id);
+        OrbisPadData data;
+        ORBISPAD_ReadSlot(&orbis_pads[i], &data, NULL);
     }
-
-    ORBISPAD_Log("init: %d pad(s) exposed as SDL joysticks", orbis_num_pads);
+    orbis_last_detect = SDL_GetTicks();
+    ORBISPAD_Log("init: %d native port(s), %d connected", orbis_num_pads, orbis_visible_count);
     return 0;
 }
 
 static int ORBISPAD_JoystickGetCount(void)
 {
-    return orbis_num_pads;
+    return orbis_visible_count;
 }
 
 static void ORBISPAD_JoystickDetect(void)
 {
+    int i;
+    const Uint32 now = SDL_GetTicks();
+    /* Unsigned subtraction tolerates the 32-bit SDL tick wrap. Open
+     * instances are sampled by Update; only other ports need polling. */
+    if (now - orbis_last_detect < 250) {
+        return;
+    }
+    orbis_last_detect = now;
+    for (i = 0; i < orbis_num_pads; ++i) {
+        OrbisPadData data;
+        if (!orbis_pads[i].opened) {
+            ORBISPAD_ReadSlot(&orbis_pads[i], &data, NULL);
+        }
+    }
 }
 
 static const char *ORBISPAD_JoystickGetDeviceName(int device_index)
 {
-    if (device_index < 0 || device_index >= orbis_num_pads) {
+    if (!ORBISPAD_Device(device_index)) {
         SDL_SetError("No joystick available with that index");
         return NULL;
     }
@@ -198,7 +302,8 @@ static int ORBISPAD_JoystickGetDeviceSteamVirtualGamepadSlot(int device_index)
 
 static int ORBISPAD_JoystickGetDevicePlayerIndex(int device_index)
 {
-    return device_index;
+    OrbisPadSlot *slot = ORBISPAD_Device(device_index);
+    return slot ? (int)(slot - orbis_pads) : -1;
 }
 
 static void ORBISPAD_JoystickSetDevicePlayerIndex(int device_index, int player_index)
@@ -213,16 +318,14 @@ static SDL_JoystickGUID ORBISPAD_JoystickGetDeviceGUID(int device_index)
 
 static SDL_JoystickID ORBISPAD_JoystickGetDeviceInstanceID(int device_index)
 {
-    if (device_index < 0 || device_index >= orbis_num_pads) {
-        return -1;
-    }
-    return orbis_pads[device_index].instance_id;
+    OrbisPadSlot *slot = ORBISPAD_Device(device_index);
+    return slot ? slot->instance_id : -1;
 }
 
 static OrbisPadSlot *ORBISPAD_SlotFor(SDL_Joystick *joystick)
 {
     OrbisPadSlot *slot = (OrbisPadSlot *)joystick->hwdata;
-    if (!slot || slot->instance_id != joystick->instance_id) {
+    if (!slot || !slot->announced || !slot->opened || slot->instance_id != joystick->instance_id) {
         return NULL;
     }
     return slot;
@@ -230,22 +333,21 @@ static OrbisPadSlot *ORBISPAD_SlotFor(SDL_Joystick *joystick)
 
 static int ORBISPAD_JoystickOpen(SDL_Joystick *joystick, int device_index)
 {
-    if (device_index < 0 || device_index >= orbis_num_pads) {
-        return SDL_SetError("No joystick available with that index");
+    OrbisPadSlot *slot = ORBISPAD_Device(device_index);
+    if (!slot || slot->opened) {
+        return SDL_SetError("No unopened joystick available with that index");
     }
 
-    joystick->instance_id = orbis_pads[device_index].instance_id;
-    joystick->hwdata = (struct joystick_hwdata *)&orbis_pads[device_index];
+    slot->opened = SDL_TRUE;
+    joystick->instance_id = slot->instance_id;
+    joystick->hwdata = (struct joystick_hwdata *)slot;
     joystick->nbuttons = ORBIS_PAD_NBUTTONS;
     joystick->naxes = ORBIS_PAD_NAXES;
     joystick->nhats = 1;
     joystick->epowerlevel = SDL_JOYSTICK_POWER_UNKNOWN;
-    orbis_pads[device_index].read_failing = SDL_FALSE;
-    orbis_pads[device_index].connection_known = SDL_FALSE;
+    slot->read_failing = SDL_FALSE;
 
-    ORBISPAD_Log("open: device %d user=0x%08x handle=0x%08x instance=%d",
-                 device_index, (unsigned)orbis_pads[device_index].user_id,
-                 (unsigned)orbis_pads[device_index].handle, (int)joystick->instance_id);
+    ORBISPAD_Log("open: device %d instance=%d", device_index, (int)joystick->instance_id);
     return 0;
 }
 
@@ -348,43 +450,11 @@ static void ORBISPAD_JoystickUpdate(SDL_Joystick *joystick)
     OrbisPadData data;
     uint32_t buttons;
     Uint8 hat = SDL_HAT_CENTERED;
-    int32_t rc;
     int i;
 
-    if (!slot) {
+    if (!slot || !ORBISPAD_ReadSlot(slot, &data, joystick)) {
         return;
     }
-
-    SDL_zero(data);
-    rc = scePadReadState(slot->handle, &data);
-    if (rc < 0) {
-        /* A failed read says nothing about the buttons; do not latch them. */
-        if (!slot->read_failing) {
-            ORBISPAD_Log("update: scePadReadState(handle=0x%08x) failed rc=0x%08x", (unsigned)slot->handle, (unsigned)rc);
-            slot->read_failing = SDL_TRUE;
-            ORBISPAD_ReportReleased(joystick);
-        }
-        return;
-    }
-    if (slot->read_failing) {
-        ORBISPAD_Log("update: scePadReadState(handle=0x%08x) recovered", (unsigned)slot->handle);
-        slot->read_failing = SDL_FALSE;
-    }
-
-    if (!data.connected) {
-        if (!slot->connection_known || slot->connected) {
-            ORBISPAD_Log("update: pad user=0x%08x disconnected (slot kept, same handle)", (unsigned)slot->user_id);
-            slot->connected = SDL_FALSE;
-            ORBISPAD_ReportReleased(joystick);
-        }
-        slot->connection_known = SDL_TRUE;
-        return;
-    }
-    if (!slot->connection_known || !slot->connected) {
-        ORBISPAD_Log("update: pad user=0x%08x connected again", (unsigned)slot->user_id);
-        slot->connected = SDL_TRUE;
-    }
-    slot->connection_known = SDL_TRUE;
 
     buttons = data.buttons;
     for (i = 0; i < ORBIS_PAD_NBUTTONS; i++) {
@@ -436,6 +506,7 @@ static void ORBISPAD_JoystickClose(SDL_Joystick *joystick)
     OrbisPadSlot *slot = ORBISPAD_SlotFor(joystick);
     if (slot) {
         ORBISPAD_StopRumble(slot);
+        slot->opened = SDL_FALSE;
     }
     joystick->hwdata = NULL;
 }
@@ -455,11 +526,16 @@ static void ORBISPAD_JoystickQuit(void)
         SDL_zero(*slot);
     }
     orbis_num_pads = 0;
+    orbis_visible_count = 0;
+    SDL_zero(orbis_visible);
 }
 
 static SDL_bool ORBISPAD_JoystickGetGamepadMapping(int device_index, SDL_GamepadMapping *out)
 {
     /* Fallback only: SDL_gamecontrollerdb.h carries the same layout for this GUID. */
+    if (!ORBISPAD_Device(device_index)) {
+        return SDL_FALSE;
+    }
     SDL_zero(*out);
     out->a.kind = EMappingKind_Button;
     out->a.target = 0;

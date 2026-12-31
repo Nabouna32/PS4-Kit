@@ -89,13 +89,25 @@ La touche tactile n'est plus dupliquée en Back dans la seule entrée
 Orbis. Le témoin [du vrai fragment](../toolchain/test-sdl2-pad-glue.c)
 vérifie ces comportements par doubles hôte avec ASan/UBSan, les 256
 valeurs de stick et le refus de réouverture après fermeture échouée.
-Il reste à qualifier l'énumération dynamique des utilisateurs et le
-hotplug physique (slots logiques à l'initialisation actuellement),
-capteurs et coordonnées tactiles. Préparation : 326 fichiers inchangés,
+Le premier lot portait sur les slots logiques à l'initialisation. Préparation : 326 fichiers inchangés,
 trois remplacés (reçu compris), deux objets recompilés. Archive Debug
 candidate 5 720 230 octets SHA-256
 `c6eb8d22ee9d8e2b5b88895878d30803d2fb77f7ac11afab3876fca17e426943`. Liaison OELF trois pilotes réussie ;
 matériel non testé, SDK actif inchangé.
+Le deuxième lot introduit les événements d'ajout/retrait SDL : seules les
+lectures natives réussies exposent ou retirent une manette, les ports non
+ouverts dans SDL sont sondés toutes les 250 ms, sans double sondage des
+ports ouverts. Le même handle reste détenu pendant la veille, mais une
+reconnexion reçoit une nouvelle instance SDL ; les anciennes instances
+ne peuvent ni lire, ni vibrer, ni fermer la nouvelle. Le tableau visible
+conserve l'ordre lors d'un retrait suivi d'un ajout. Les doubles couvrent
+deux ports, une erreur de lecture sans retrait, reconnexion, instances
+périmées, wrap de ticks et absence de double lecture. Préparation : 327
+fichiers inchangés, deux remplacés ; un objet Ninja recompilé.
+Archive Debug candidate 5 723 350 octets SHA-256
+`1349f407c3b93297f66c036a8d89d68b80ba54bf9fef156d62296ae127bc9290`, liaison OELF trois pilotes réussie.
+Énumération des nouveaux utilisateurs après démarrage, capteurs, tactile
+et comportement matériel restent à qualifier. SDK actif inchangé.
 La préparation est incrémentale : le reçu atteste chaque fichier, toute
 modification locale ou entrée inconnue est refusée. Une évolution de la
 recette échange atomiquement le dossier généré sous garde ; les fichiers

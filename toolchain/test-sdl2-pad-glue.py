@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory(prefix="sdl2-pad-glue-") as directory:
     base.mkdir(parents=True)
     (work/"orbis").mkdir()
     for path in ("joystick/orbis/SDL_error.h", "joystick/orbis/SDL_events.h",
-                 "joystick/orbis/SDL_joystick.h", "joystick/orbis/SDL_log.h",
+                 "joystick/orbis/SDL_joystick.h", "joystick/orbis/SDL_log.h", "joystick/orbis/SDL_timer.h",
                  "joystick/SDL_sysjoystick.h", "joystick/SDL_joystick_c.h",
                  "joystick/usb_ids.h", "orbis/Pad.h", "orbis/UserService.h"):
         (work/path).write_text("/* Types et fonctions fournis par le double C. */\n")
