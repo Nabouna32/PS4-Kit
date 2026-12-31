@@ -18,7 +18,7 @@ from urllib.request import build_opener, HTTPRedirectHandler, Request
 LOCK = Path(__file__).with_name("sdl2-orbis-source.lock.json")
 REPOSITORY = "orbis-ports/SDL2"
 TOP = {"LICENSE.txt", "CREDITS.txt", "README-SDL.txt", "README.md", "WhatsNew.txt",
-       "orbis/CMakeLists.txt"}
+       "orbis/CMakeLists.txt", "src/video/yuv2rgb/LICENSE"}
 MAX_FILE = 1024 * 1024
 MAX_TOTAL = 16 * 1024 * 1024
 

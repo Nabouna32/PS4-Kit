@@ -1266,6 +1266,10 @@
       "blob": "36a761479bc7a8a05b6ec172c47fa8fa369decb9",
       "bytes": 1817
     },
+    "src/video/yuv2rgb/LICENSE": {
+      "blob": "a76efd7be2a36fd95ed2cdab5fe618ddd4405e31",
+      "bytes": 1480
+    },
     "src/video/yuv2rgb/yuv_rgb.h": {
       "blob": "c3593168f8483cb9faca1376f5beef8161d43c8f",
       "bytes": 1334
@@ -1315,5 +1319,5 @@
       "bytes": 6566
     }
   },
-  "source_inventory_sha256": "8bc4ef8d936c87fddeb2ceb8040857e05598d53d0d7a1c4af8eb42bb7a6b5700"
+  "source_inventory_sha256": "df8d26939dd08330cd1bec54b43c019d6be0910610e41235c67bcf2972b9521f"
 }
