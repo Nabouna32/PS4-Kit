@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MIT
 include_guard(GLOBAL)
-if(NOT DEFINED SDL2_PREFIX)
-  message(FATAL_ERROR "SDL2_ttf 2.24.0 nécessite un SDL moderne : SDL2_PREFIX explicite")
-endif()
 include("${CMAKE_CURRENT_LIST_DIR}/PS4KitSDL2.cmake")
 ps4_kit_select_sdl2(_ttf_sdl_include _ttf_sdl_link _ttf_sdl_main)
+if(NOT _ttf_sdl_link STREQUAL "SDL2::SDL2-static")
+  message(FATAL_ERROR "SDL2_ttf 2.24.0 nécessite un fournisseur SDL2 moderne")
+endif()
 if(NOT IS_ABSOLUTE "${SDL_TTF_ARCHIVE}" OR NOT IS_ABSOLUTE "${FREETYPE_PREFIX}")
   message(FATAL_ERROR "SDL_TTF_ARCHIVE et FREETYPE_PREFIX absolus requis")
 endif()

@@ -20,6 +20,7 @@ def qualify(sdk, candidate, xiph, image, mixer, work):
         raise ValueError("Workspace distinct du SDK requis")
     guard=runpy.run_path(str(ROOT/"scripts/disk_guard.py"))
     guard["admit_build"](work,1_000_000_000)
+    automatic = candidate == sdk.parent/"ps4-kit-sdl2/active"
     with tempfile.TemporaryDirectory(prefix="sdl2-consumers-", dir=work) as temporary:
         root=Path(temporary)
         trace=root/"trace.cmake"
@@ -40,6 +41,8 @@ def qualify(sdk, candidate, xiph, image, mixer, work):
                 else:
                     args.extend(("-DSDL_MIXER_ARCHIVE="+str(mixer),"-DXIPH_PROVIDER_PREFIX="+str(xiph_prefix)))
                     targets=("probe",)
+                if automatic:
+                    args = [arg for arg in args if not arg.startswith("-DSDL2_PREFIX=")]
                 subprocess.run(args,check=True)
                 for target in targets:
                     result=subprocess.run(["cmake","--build",str(build),"--target",target,"--parallel","4"],

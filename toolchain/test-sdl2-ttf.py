@@ -19,6 +19,7 @@ def qualify(sdk, candidate, archive, fonts, bzip2, png, brotli, work):
     if work.is_relative_to(sdk):
         raise ValueError("Workspace distinct du SDK requis")
     runpy.run_path(str(ROOT/"scripts/disk_guard.py"))["admit_build"](work,1_000_000_000)
+    automatic = candidate == sdk.parent/"ps4-kit-sdl2/active"
     with tempfile.TemporaryDirectory(prefix="sdl2-ttf-",dir=work) as temporary:
         root=Path(temporary);trace=root/"trace.cmake";trace.write_text("add_link_options(-Wl,-t)\n")
         for mode in ("debug","release"):
@@ -35,6 +36,8 @@ def qualify(sdk, candidate, archive, fonts, bzip2, png, brotli, work):
                   "-DFREETYPE_PREFIX="+str(ft),"-DFREETYPE_HARFBUZZ_ROOT="+str(hb),
                   "-DFREETYPE_ZLIB_ROOT="+str(sdk),"-DFREETYPE_BZIP2_ROOT="+str(bz),
                   "-DFREETYPE_PNG_ROOT="+str(png_prefix),"-DFREETYPE_BROTLI_ROOT="+str(br)]
+            if automatic:
+                args = [arg for arg in args if not arg.startswith("-DSDL2_PREFIX=")]
             subprocess.run(args,check=True)
             for target in ("probe-c","probe-cpp"):
                 result=subprocess.run(["cmake","--build",str(build),"--target",target,"--parallel","4"],
