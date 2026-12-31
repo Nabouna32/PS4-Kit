@@ -5,7 +5,7 @@ from pathlib import Path
 import runpy
 
 ROOT=Path(__file__).resolve().parents[1]
-FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack","soxr","speexdsp","libopusenc","libffi","libtheora"}
+FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack","soxr","speexdsp","libopusenc","libffi","libtheora","libzip"}
 
 
 def dependency_pc(roots,inputs):
@@ -47,6 +47,10 @@ def qualify(sdk,family,mode):
         ogg=Path(data["ogg"])
         args=["-DTHEORA_OGG_ROOT="+str(ogg)]
         pc=dependency_pc((ogg,),{str(ogg/"lib/pkgconfig/ogg.pc")})
+    elif family=="libzip":
+        api=runpy.run_path(str(ROOT/"toolchain/libzip-active-provider.py"))
+        data=api["resolve"](sdk,mode)
+        args=["-DLIBZIP_ZLIB_ROOT="+data["zlib"]]
     elif family=="libffi":
         api=runpy.run_path(str(ROOT/"toolchain/libffi-active-provider.py"))
         api["resolve"](sdk,mode)
