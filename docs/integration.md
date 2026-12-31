@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.59 | Dernière mise à jour : 2026-12-31 02:52 (Europe/Paris)
+> Version : 1.60 | Dernière mise à jour : 2026-12-31 03:14 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -71,6 +71,42 @@ SDK 368109b inchangé. Le rapport info ne parcourt pas les fichiers
 hors active et ne les déclare ni inutiles ni incompatibles. Leur
 migration doit partir des consommateurs et des manifestes réels.
 
+### 🎧 Fermetures multimédia qualifiées
+
+La provenance du paquet et sa compatibilité consommateur sont distinctes.
+Pour Xiph, AVIF decode, WebP et TIFF core, `info` réutilise les
+validateurs spécifiques du Kit, sur les préfixes actifs, plutôt que
+d'exiger un marqueur générique absent. Les deux profils D/R exposent
+`consumer_qualification` (état, manifeste SDK courant, paramètres de
+fermeture) dans le JSON d'inventaire. L'identité de fabrication reste
+inchangée ; une preuve absente ou divergente refuse la génération des
+arguments, même si les inventaires sont lisibles.
+
+~~~bash
+./ps4-kit info "$SDK" --provider xiph --provider libavif-decode \
+  --provider libwebp --provider libtiff --cmake-args debug
+./ps4-kit info "$SDK" --provider xiph --provider libavif-decode \
+  --provider libwebp --provider libtiff --pkg-config-args release
+~~~
+
+CMake : paramètres de racines Xiph/AVIF/TIFF et choix decode/core
+générés en plus des répertoires CONFIG, aucune recopie manuelle. Pour
+pkg-config, ajouter les modules voulus (par exemple `--cflags --libs
+libtiff-4 libavif libwebpdemux` ou `opusfile vorbisfile vorbisenc flac`) ;
+les fichiers .pc des dépendances attestées sont inclus. Un même fichier
+sélectionné deux fois est dédupliqué, deux préfixes concurrents refusés.
+Les sources du projet et `find_package(... EXACT CONFIG REQUIRED)`
+restent à écrire normalement.
+
+🟢 Qualification #820 : huit ELF Debug/Release, images et audio via
+CMake et commandes pkg-config produites, dix archives d'images et sept
+archives d'audio aux chemins exacts, sections contrôlées ; deuxième Ninja
+zéro travail. [Témoin](../toolchain/test-sdk-info-consumers.py), 16 tests
+hôte de l'inventaire. Aucun fournisseur reconstruit ni PKG.
+Instantané du 31/12/2026 avec SDK 368109b : 64 familles actives, 148
+paquets, 1 337 568 395 octets logiques SDK compris, zéro erreur.
+Aucune exécution PS4 revendiquée.
+
 ## 🚀 Créer une application indépendante
 
 Depuis le checkout du Kit, créer un répertoire neuf (le parent doit déjà exister) :
@@ -114,7 +150,7 @@ d'arguments destinée à un appel direct de CMake (sans évaluation du shell).
 Le rapport contient le manifeste SDK exact, les manifestes, versions et
 profils sélectionnés. Les familles doivent être explicites. Une configuration
 absente ou ambiguë, un profil hôte ou un paquet binaire dont le SDK diffère
-ou n'est pas enregistré sont refusés ; il n'y a pas de sélection implicite
+ou n'est pas enregistré sont refusés en l'absence d'une qualification consommateur explicite ; il n'y a pas de sélection implicite
 d'une autre version. Les en-têtes `common` attestés restent partagés.
 Les paquets historiques non enregistrés nécessitent leur qualification
 explicite avant intégration ; l'option ne remplace ni `find_package(... EXACT)`
@@ -165,8 +201,8 @@ L'exécution de la commande préparée part d'un environnement vide
 (`env -i`) ; seuls les répertoires attestés du SDK et des fournisseurs
 sélectionnés alimentent PKG_CONFIG_LIBDIR. Les variables de recherche
 de l'hôte ne sont pas héritées. Un profil hôte, un binaire associé à un
-autre SDK, une métadonnée absente, redirigée ou un module présent dans
-deux préfixes sont refusés ; sélectionner explicitement les dépendances
+autre SDK sans qualification consommateur, une métadonnée absente, redirigée ou un module présent dans
+deux préfixes différents sont refusés ; sélectionner explicitement les dépendances
 supplémentaires si une fermeture statique les exige. Une bibliothèque
 sans fichier .pc peut utiliser la voie CMake ci-dessus. Il ne s'agit pas
 d'une validation automatique de tous les drapeaux produits par les

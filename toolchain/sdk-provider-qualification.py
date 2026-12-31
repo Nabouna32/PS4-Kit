@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Relayer les contrats consommateurs existants, sans inventer une compatibilité."""
+from pathlib import Path
+import runpy
+
+ROOT=Path(__file__).resolve().parents[1]
+FAMILIES={"xiph","libavif-decode","libwebp","libtiff"}
+
+
+def dependency_pc(roots,inputs):
+    result={}
+    verified=set(inputs)
+    for root in roots:
+        for path in sorted(Path(root).glob("lib/pkgconfig/*.pc")):
+            if str(path) not in verified or path.resolve()!=path:
+                raise ValueError(f"Métadonnée de dépendance non attestée : {path}")
+            if path.stem in result and result[path.stem]!=str(path):
+                raise ValueError(f"Métadonnée de dépendance ambiguë : {path.stem}")
+            result[path.stem]=str(path)
+    return result
+
+
+def qualify(sdk,family,mode):
+    if family not in FAMILIES or mode not in ("debug","release"):
+        raise ValueError("Famille/profil de qualification non reconnu")
+    sdk=sdk.absolute()
+    prefix=sdk.parent/("ps4-kit-"+family)/"active"/mode
+    args=[]
+    pc={}
+    if family=="xiph":
+        api=runpy.run_path(str(ROOT/"toolchain/verify-xiph-provider.py"))
+        api["qualify"](prefix,mode,sdk)
+        args=["-DXIPH_OGG_ROOT="+str(prefix/"ogg"),"-DXIPH_OPUS_ROOT="+str(prefix/"opus")]
+    elif family=="libwebp":
+        api=runpy.run_path(str(ROOT/"toolchain/image-webp-provider.py"))
+        api["resolve"](sdk,mode)
+    elif family=="libavif-decode":
+        api=runpy.run_path(str(ROOT/"toolchain/image-avif-provider.py"))
+        data=api["resolve"](sdk,mode)
+        args=["-DAVIF_FEATURE_PROFILE=decode","-DAVIF_DAV1D_ROOT="+data["dav1d"]]
+        pc=dependency_pc((data["dav1d"],),data["inputs"])
+    else:
+        api=runpy.run_path(str(ROOT/"toolchain/image-tiff-provider.py"))
+        data=api["resolve"](sdk,mode)
+        names={"xz":"XZ","zstd":"ZSTD","libjpeg-turbo":"JPEG","libwebp":"WEBP"}
+        args=["-DTIFF_FEATURE_PROFILE=core","-DTIFF_ZLIB_ROOT="+str(sdk)]
+        args.extend("-DTIFF_"+names[name]+"_ROOT="+data["roots"][name] for name in names)
+        pc=dependency_pc(data["roots"].values(),data["inputs"])
+    return {"state":"qualified","cmake_args":args,"pkg_config_files":pc}
