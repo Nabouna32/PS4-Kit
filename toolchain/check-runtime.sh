@@ -53,6 +53,7 @@ echo "PASS lifecycle"
 timeout 10 "$tmp/audio"
 echo "PASS audio"
 python3 -B toolchain/test-sdl2-audio-glue.py --cc "${HOST_CC:-clang-${llvm_major}}"
+python3 -B toolchain/test-sdl2-pad-glue.py --cc "${HOST_CC:-clang-${llvm_major}}"
 "${HOST_CC:-clang-${llvm_major}}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
     -fno-sanitize-recover=all toolchain/test-volumes.c -o "$tmp/volumes"
 mkdir "$tmp/clé"

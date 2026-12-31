@@ -41,13 +41,13 @@ def adapt(name, data):
         text = replace_range(text, "/* PS4 (Orbis) audio output",
                              "#endif /* SDL_AUDIO_DRIVER_ORBIS */", fragment+"\n\n")
     elif name == "src/joystick/orbis/SDL_sysjoystick.c":
-        category = "PAD"
-        text = replace_once(text, "#include <orbis_log.h>", "/* SDL_Log : aucune dépendance au logger tiers. */")
-        text = replace_once(text, f'''    if (orbis_log_enabled()) {{
-        orbis_log("SDL_ORBIS_{category}: %s", line);
-    }} else {{
-        SDL_Log("SDL_ORBIS_{category}: %s", line);
-    }}''', f'    SDL_Log("SDL_ORBIS_{category}: %s", line);')
+        fragment = (ROOT/"toolchain/sdl2-pad-orbis.inc").read_text()
+        text = replace_range(text, "/* PS4 (Orbis) DualShock",
+                             "#endif /* SDL_JOYSTICK_ORBIS */", fragment+"\n")
+    elif name == "src/joystick/SDL_gamecontrollerdb.h":
+        text = replace_once(text,
+            "050000004c050000c405000000000000,PS4 Controller,a:b0,b:b1,back:b9,",
+            "050000004c050000c405000000000000,PS4 Controller,a:b0,b:b1,")
     elif name == "src/video/orbis/SDL_orbisvideo.c":
         text = replace_once(text, "#include <orbis_log.h> /* orbis-compat: routed to netlog/klog once ps4_app_init() registered a sink */",
                             "#include <ps4-kit/window.h>")
@@ -88,7 +88,8 @@ static int ORBIS_ShowMessageBoxImpl(const SDL_MessageBoxData *messageboxdata, in
 
 
 ADAPTED = {"include/SDL_config_orbis.h", "src/audio/orbis/SDL_orbisaudio.c",
-           "src/joystick/orbis/SDL_sysjoystick.c", "src/video/orbis/SDL_orbisvideo.c"}
+           "src/joystick/orbis/SDL_sysjoystick.c", "src/joystick/SDL_gamecontrollerdb.h",
+           "src/video/orbis/SDL_orbisvideo.c"}
 GENERATED_KIT_HEADERS = {"include/ps4-kit/audio_port.h"}
 
 
