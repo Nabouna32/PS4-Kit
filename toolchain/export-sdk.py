@@ -474,6 +474,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
             write_link_script(c_inputs / name, output / name)
         else:
             copy_file(c_inputs / name, output / name)
+    native_lstat = runpy.run_path(str(HERE / "native-lstat.py"))["apply"](output, LLVM_MAJOR)
     inet = subprocess.check_output([f"llvm-ar-{LLVM_MAJOR}", "p", output / "lib/libc.a", "inet_aton.lo"])
     require(inet.startswith(b"\x7fELF"), "Membre inet_aton.lo absent de la libc")
     (output / "lib/inet_aton.o").write_bytes(inet)
@@ -536,6 +537,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
               "name": "PS4 Kit",
               "prepared_runtime": json.loads((runtime / "prepared.json").read_text()),
               "clock_runtime_lock_sha256": digest(HERE / "orbis-clock-runtime.lock.json"),
+              "native_lstat": native_lstat,
               "exported_archives": archives, "files": inventory(output),
               "status": "LOCAL_CANDIDATE_NOT_DISTRIBUTED"}
     coverage_spec = importlib.util.spec_from_file_location("coverage_orbis", HERE / "inventory-openorbis.py")
