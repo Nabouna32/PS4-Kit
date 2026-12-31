@@ -1872,7 +1872,7 @@ CMake : fixer les cinq racines TIFF_ZLIB_ROOT, TIFF_XZ_ROOT, TIFF_ZSTD_ROOT, TIF
 
 Hôte : 13 images synthétiques mémoire, NONE, PackBits, LZW, Deflate, LZMA, Zstd, WebP sans perte, JPEG RGB 8/gray 12 (tolérance 4), CCITT 3/4, PixarLog (tolérance 3), BigTIFF ; stream C++ Zstd exact. C/C++/CMake 5/5 par profil initial, relocalisé avec fermeture, puis permanent ; mauvais profil/fournisseur refusé, segments et dynamique des dix OELF contrôlés à chaque phase. Aucun test PS4 réel ni fichier utilisateur.
 
-Paquet permanent `ps4-kit-libtiff/dc96b6edea1780157951b825d38ee4662db416c7/{host,debug,release}`, 17 fichiers par profil ; manifestes SHA-256 H `9471d0bf89be7c1d23f570b78d85966c76e0b7731b2b483fcfa53320a44df4e6`, D `e9913513db83e1ba4a32584cddd15c0738c07095c88a89c114d63d386a913997`, R `dcd8467662307b7a2939716304fd8ca49f46cc3292fa2f6cc3719220a93f7dae`. SDK et anciens paquets non modifiés ; aucune migration implicite de consommateur.
+Paquet historique `ps4-kit-libtiff/dc96b6edea1780157951b825d38ee4662db416c7/{host,debug,release}`, 17 fichiers plus manifeste par profil ; identités historiques SHA-256 H `9471d0bf89be7c1d23f570b78d85966c76e0b7731b2b483fcfa53320a44df4e6`, D `e9913513db83e1ba4a32584cddd15c0738c07095c88a89c114d63d386a913997`, R `dcd8467662307b7a2939716304fd8ca49f46cc3292fa2f6cc3719220a93f7dae`. SDK et anciens paquets non modifiés ; aucune migration implicite de consommateur.
 
 ### 🧩 Fermeture core active pour le SDK actuel (#818)
 
@@ -1887,6 +1887,8 @@ restent partagés. Les deux exports ont 20 fichiers chacun :
 [preuve exacte](../toolchain/libtiff-active-artifacts.json).
 D/R sélectionnés sous `ps4-kit-libtiff/active/<mode>`; hôte historique
 relocalisé strictement à l'identique, sans recompilation de ses archives.
+Les anciens D/R ont vocation à être retirés après attestation du consommateur ;
+les empreintes historiques restent consignées, sans substitution silencieuse.
 
 🟢 46 tâches Ninja par profil, tous les codecs core conservés (y compris
 JPEG 8/12), dix témoins C/C++/CMake et stream liés et inspectés sans
