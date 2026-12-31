@@ -79,7 +79,10 @@ def main():
                 cmake=src/"CMakeLists.txt";text=cmake.read_text()
                 marker='add_subdirectory(tf-psa-crypto)'
                 require(text.count(marker)==1,"CMake target drift")
-                cmake.write_text(text.replace(marker,marker+'\ntarget_sources(tfpsacrypto PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/orbis-entropy.c")',1))
+                text=text.replace(marker,marker+'\ntarget_sources(tfpsacrypto PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/orbis-entropy.c")',1)
+                marker="add_subdirectory(library)"
+                require(text.count(marker)==1,"Mbed TLS network target drift")
+                cmake.write_text(text.replace(marker,marker+"\ntarget_link_libraries(mbedtls PUBLIC SceNet)",1))
             build=work/(profile+"-build")
             run("cmake","-S",src,"-B",build,"-G","Ninja",*options,
                 f"-DCMAKE_BUILD_TYPE={'Release' if profile=='host' else profile.capitalize()}",
@@ -96,6 +99,11 @@ def main():
                 text=pc.read_text();require(sum(l.startswith("prefix=") for l in text.splitlines())==1,"PC malformed")
                 pc.write_text("\n".join("prefix=${pcfiledir}/../.." if l.startswith("prefix=") else l
                                         for l in text.splitlines())+"\n")
+            if profile!="host":
+                pc=prefix/"lib/pkgconfig/mbedtls.pc"
+                text=pc.read_text()
+                require("Libs.private:" not in text,"Upstream private libraries changed")
+                pc.write_text(text+"Libs.private: -lSceNet\n")
             for name in LOCK["license_sha256"]:
                 dst=prefix/"share/licenses/mbedtls"/name;dst.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copyfile(src/name,dst)
