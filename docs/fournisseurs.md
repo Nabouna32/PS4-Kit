@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.69 | Dernière mise à jour : 2026-12-31 03:08 (Europe/Paris)
+> Version : 1.70 | Dernière mise à jour : 2026-12-31 03:21 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -117,6 +117,16 @@ liaisons Orbis D/R C/C++ ont sélectionné les archives exactes et le
 SDL2 moderne, sans recompilation de ces dépendances. Deuxième build
 zéro travail. Témoin de rendu de texte à exécuter plus tard avec une
 police autorisée ; aucune preuve matérielle.
+Depuis #822, `SDL_TTF_ARCHIVE` suffit pour la fermeture SDL2 et polices
+toutes actives : `PS4KitTTF.cmake` déduit FreeType/HarfBuzz, bzip2, PNG,
+Brotli et zlib du SDK. La [preuve exacte](../toolchain/ttf-active-providers.json)
+vérifie la paire, ses deux manifestes et les trois dépendances statiques,
+ainsi que l'identité zlib et le profil. Le choix explicite
+FREETYPE_PREFIX et ses racines complètes reste disponible ; un fragment
+de sélection explicite est refusé. Quatre nouveaux ELF C/C++ D/R ont lié
+les mêmes archives via le parcours automatique, second Ninja zéro ;
+aucune bibliothèque reconstruite ni test PS4.
+
 
 ```bash
 python3 -B toolchain/test-sdl2-ttf.py "$SDK" "$WORK/candidate" "$TTF_ARCHIVE" \
