@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.61 | Dernière mise à jour : 2026-12-31 03:30 (Europe/Paris)
+> Version : 1.62 | Dernière mise à jour : 2026-12-31 03:34 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -74,7 +74,7 @@ migration doit partir des consommateurs et des manifestes réels.
 ### 🎧 Fermetures multimédia qualifiées
 
 La provenance du paquet et sa compatibilité consommateur sont distinctes.
-Pour Xiph, AVIF decode, WebP et TIFF core/riche, `info` réutilise les
+Pour Xiph, AVIF decode, WebP, TIFF core/riche et la paire de polices riche, `info` réutilise les
 validateurs spécifiques du Kit, sur les préfixes actifs, plutôt que
 d'exiger un marqueur générique absent. Les deux profils D/R exposent
 `consumer_qualification` (état, manifeste SDK courant, paramètres de
@@ -99,6 +99,19 @@ Pour LERC et libdeflate, sélectionner `--provider libtiff-rich` **à la place**
 de `--provider libtiff` (mêmes modules TIFF, fermetures incompatibles).
 Le témoin `test-sdk-info-consumers.py --rich` vérifie quatre ELF
 images avec les archives supplémentaires.
+Pour le texte, sélectionner `--provider freetype-rich`. Le contrat
+consommateur #826 génère les racines bzip2, PNG, Brotli, zlib, HarfBuzz
+et `FREETYPE_FEATURE_PROFILE=rich-final`. Les deux CONFIG finaux
+`Freetype_DIR` et `harfbuzz_DIR` proviennent uniquement du paquet
+FreeType final : la configuration HarfBuzz interne au bootstrap est
+écartée explicitement. Les options PC incluent les deux fournisseurs et
+les fichiers .pc attestés des dépendances, par exemple `freetype2
+harfbuzz-vector harfbuzz-raster harfbuzz-subset` ; grouper les archives
+statiques pour le cycle FreeType/HarfBuzz. [Témoin
+D/R](../toolchain/test-sdk-info-fonts.py) : quatre ELF et dix archives
+exactes par liaison, zéro recompilation au second Ninja. 17 tests
+d'inventaire, aucun PKG ni exécution PS4.
+
 Les sources du projet et `find_package(... EXACT CONFIG REQUIRED)`
 restent à écrire normalement.
 

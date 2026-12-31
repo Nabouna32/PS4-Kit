@@ -5,7 +5,7 @@ from pathlib import Path
 import runpy
 
 ROOT=Path(__file__).resolve().parents[1]
-FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich"}
+FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich"}
 
 
 def dependency_pc(roots,inputs):
@@ -28,6 +28,7 @@ def qualify(sdk,family,mode):
     prefix=sdk.parent/("ps4-kit-"+family)/"active"/mode
     args=[]
     pc={}
+    config_selection=None
     if family=="xiph":
         api=runpy.run_path(str(ROOT/"toolchain/verify-xiph-provider.py"))
         api["qualify"](prefix,mode,sdk)
@@ -40,6 +41,22 @@ def qualify(sdk,family,mode):
         data=api["resolve"](sdk,mode)
         args=["-DAVIF_FEATURE_PROFILE=decode","-DAVIF_DAV1D_ROOT="+data["dav1d"]]
         pc=dependency_pc((data["dav1d"],),data["inputs"])
+    elif family=="freetype-rich":
+        api=runpy.run_path(str(ROOT/"toolchain/ttf-active-provider.py"))
+        data=api["resolve"](sdk,mode)
+        roots=data["roots"]
+        args=["-DFREETYPE_FEATURE_PROFILE=rich-final","-DFREETYPE_ZLIB_ROOT="+str(sdk)]
+        names={"harfbuzz":"HARFBUZZ","bzip2":"BZIP2","libpng":"PNG","brotli":"BROTLI"}
+        args.extend("-DFREETYPE_"+names[name]+"_ROOT="+roots[name] for name in names)
+        pc=dependency_pc((roots[name] for name in ("bzip2","libpng","brotli")),data["inputs"])
+        final=Path(roots["freetype"])
+        configs=[str(final/"lib/cmake/freetype/freetype-config.cmake"),
+                 str(final/"lib/cmake/harfbuzz/harfbuzz-config.cmake")]
+        if not set(configs).issubset(data["inputs"]):
+            raise ValueError("Configurations finales de la paire de polices non attestées")
+        # La configuration dans le paquet HB est réservée au bootstrap.
+        # Seul le paquet FT final exporte le CONFIG HarfBuzz consommateur.
+        config_selection={"freetype":configs,"harfbuzz":[]}
     else:
         api=runpy.run_path(str(ROOT/"toolchain/image-tiff-provider.py"))
         rich=family=="libtiff-rich"
@@ -50,4 +67,7 @@ def qualify(sdk,family,mode):
         args=["-DTIFF_FEATURE_PROFILE="+("rich" if rich else "core"),"-DTIFF_ZLIB_ROOT="+str(sdk)]
         args.extend("-DTIFF_"+names[name]+"_ROOT="+data["roots"][name] for name in names)
         pc=dependency_pc(data["roots"].values(),data["inputs"])
-    return {"state":"qualified","cmake_args":args,"pkg_config_files":pc}
+    result={"state":"qualified","cmake_args":args,"pkg_config_files":pc}
+    if config_selection is not None:
+        result["cmake_config_selection"]=config_selection
+    return result
