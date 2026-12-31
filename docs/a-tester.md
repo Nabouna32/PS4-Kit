@@ -1,6 +1,11 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.141 | Dernière mise à jour : 2026-12-31 10:15 (Europe/Paris)
+> Version : 1.142 | Dernière mise à jour : 2026-12-31 10:59 (Europe/Paris)
+
+## 🔐 Entropie système #884
+
+- [ ] ⚪ Sur candidat standard explicitement coordonné et lié au nouveau cœur, vérifier démarrage et relance CPython, `os.urandom(0)` et `os.urandom(32)`, puis getentropy et getrandom (mode normal et GRND_NONBLOCK) dans un témoin natif. Attendre la longueur demandée ou l'erreur système explicite documentée ; ne jamais afficher les octets aléatoires. En mode non bloquant, noter aussi la durée observée et EAGAIN si présent ; ne pas en déduire une garantie si le système est déjà initialisé.
+- [ ] ⚪ Noter SDK, commit, version du candidat, résultat et éventuelles erreurs ; vérifier le démarrage du consommateur Kodi après transition. Aucun changement de privilège, PKG ou test réel réalisé dans cette qualification. [Contrat et preuves logicielles](sdk-llvm22.md#-entropie-système--884).
 
 ## 🔐 Cryptographie portable Libsodium #882
 

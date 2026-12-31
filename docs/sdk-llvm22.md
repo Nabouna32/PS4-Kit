@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.108 | Dernière mise à jour : 2026-12-31 09:10 (Europe/Paris)
+> Version : 1.109 | Dernière mise à jour : 2026-12-31 10:59 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -18,6 +18,22 @@ Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant
 ### 📌 Export réellement consommé
 
 Contrôle du 30/12/2026 : le manifeste de l'export actif et le [verrou du consommateur Kodi](https://github.com/Nabouna32/Kodi-PS4/blob/b3d89ee08b48ec9c9832477743afcadbf1cd5799/toolchain/ps4-kit-orbis.lock.json) concordent sur Kit `18130193b2b641c16a3c2c5dcf303baec36ae74d`, LLVM 23.1.8 et SHA-256 du manifeste `a4a758181037cbda4879d33ed1b176eed3801970b466e4ee7390fd145492e3ad` (2940 fichiers). Le lot NetCtl #612 ajoute deux interfaces par rapport au candidat LLVM de référence ; [Kodi #944](https://github.com/Nabouna32/Kodi-PS4/pull/944) a adopté son identité exacte et qualifié sa liaison Debug. Le `main` du Kit peut contenir des changements ultérieurs non exportés : ne pas confondre son SHA, un export actif attesté et un résultat matériel.
+
+## 🔐 Entropie système · #884
+
+Le contrat historique du Kit remplit tout le tampon ou retourne une erreur. Le candidat conserve la source système `kern.arandom`, par tranches de 256 octets au maximum. Un retour nul donne EAGAIN ; une longueur excessive donne EOVERFLOW ; les erreurs natives ne sont pas masquées. Le repli sur le périphérique caractère système n'est tenté qu'en cas d'indisponibilité de la source primaire ou EAGAIN en mode bloquant. Il refuse les chemins symboliques (l'alias BSD connu est essayé via le chemin fixe /dev/random), vérifie le type de fichier, les retours read et close. Aucun générateur artificiel.
+
+`getentropy` : maximum 256 octets, EIO au-delà ; tampon nul avec longueur positive EFAULT. `getrandom` : longueur représentable par ssize_t et seuls GRND_NONBLOCK / GRND_RANDOM admis. Le mode non bloquant est appliqué au périphérique de repli ; le comportement réel du sysctl Orbis en absence d'entropie et la distinction GRND_RANDOM restent **non qualifiés**. Ne pas promettre une absence de blocage. Références de comparaison : [FreeBSD getrandom(2)](https://man.freebsd.org/cgi/man.cgi?manpath=FreeBSD+12.4-RELEASE&query=getrandom&sektion=2), [évolution du sysctl FreeBSD](https://cgit.freebsd.org/src/commit/sys/kern/kern_mib.c?id=13774e82285e8d5eb3afeff63760725f747f8581) ; elles ne constituent pas une preuve du comportement Orbis.
+
+| Vérification | Debug | Release |
+|---|---|---|
+| 🟢 Hôte UBSan (source exacte) | O0 PASS | O2 PASS |
+| 🟢 Cœur Orbis : symboles externes définis inchangés | 100 | 92 |
+| 🟢 Import ajouté uniquement | fstat | fstat |
+| 🟢 Liaison Orbis avec Sodium, CrossGUID, Libevent, CPython | 4/4 | 4/4 |
+| ⚪ Exécution PS4 / promotion du SDK | non | non |
+
+Cœur candidat SHA-256 Debug `437e65b5fbb20b40eb8d27e18a7f85f80551b916c8132d7455c2301bf840d83b`, Release `789a84ded6272179e341fd0860f1e215be28d6e5bc71a92a12fbf9e96925d45f`. Export de référence intact : Kit `8bf362e972a3a3a48e76cbc83799a289c353732e`. La [qualification de liaison](../toolchain/test-entropy-consumers.py) remplace uniquement kit-core.o dans la commande Clang/LLD réelle, vérifie les inventaires des fournisseurs, la fermeture Python et la sélection des archives ; aucune installation ni exécution cible. Le cœur change : une égalité nominale des symboles ne suffit pas pour autoriser une transition additive du SDK. CPython initialise notamment son état aléatoire avec GRND_NONBLOCK ; la validation réelle du démarrage et le plan de transition restent ouverts dans [#884](https://github.com/Nabouna32/PS4-Kit/issues/884). [Procédure console](a-tester.md#-entropie-système-884).
 
 ## ⏱️ Conversion rapide de l’horloge monotone · #651
 
