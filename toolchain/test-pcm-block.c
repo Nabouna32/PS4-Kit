@@ -56,6 +56,11 @@ static void format_test(Ps4KitPcmBlockFormat format, size_t frame_bytes)
                                  output, &output_data) == PS4_KIT_PCM_BLOCK_INVALID);
     assert(ps4_kit_pcm_block_push(&block, block.bytes, sizeof(block.bytes), 0, 1,
                                  output, &output_data) == PS4_KIT_PCM_BLOCK_INVALID);
+    // The entire work object is reserved, including frame counters.
+    assert(ps4_kit_pcm_block_push(&block, &block.pending, sizeof(block.pending), 0, 1,
+                                 output, &output_data) == PS4_KIT_PCM_BLOCK_INVALID);
+    assert(ps4_kit_pcm_block_push(&block, &block.frame_bytes, sizeof(block.frame_bytes), 0, 1,
+                                 output, &output_data) == PS4_KIT_PCM_BLOCK_INVALID);
     assert(ps4_kit_pcm_block_push(&block, NULL, 0, 0, 1,
                                  output, &output_data) == PS4_KIT_PCM_BLOCK_INVALID);
     assert(!block.pending && output_data.calls == 3);
