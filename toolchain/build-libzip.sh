@@ -27,6 +27,7 @@ case "$mode" in
 esac
 test "$(realpath -e "$zlib")" = "$zlib"
 read -r bz2 xz zstd <<< "$(python3 -B "$toolchain/libzip-codec-providers.py" "$sdk" "$mode" | python3 -B -c 'import json,sys; roots=json.load(sys.stdin)["roots"]; print(roots["bzip2"],roots["liblzma"],roots["zstd"])')"
+export PKG_CONFIG_LIBDIR="$zlib/lib/pkgconfig:$bz2/lib/pkgconfig:$xz/lib/pkgconfig:$zstd/lib/pkgconfig"
 budget_patch="$toolchain/libzip-$version-codec-budget.patch"
 budget_sha=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["rich_codecs"]["patch_sha256"])' "$toolchain/libzip.lock.json")
 printf '%s  %s\n' "$budget_sha" "$budget_patch" | sha256sum -c -
@@ -48,14 +49,14 @@ cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" -DCMAKE_BUILD_TYPE="$type"
     -DBUILD_OSSFUZZ=OFF -DBUILD_EXAMPLES=OFF -DBUILD_DOC=OFF \
     -DENABLE_COMMONCRYPTO=OFF -DENABLE_GNUTLS=OFF -DENABLE_OPENSSL=OFF -DENABLE_WINDOWS_CRYPTO=OFF \
     -DENABLE_BZIP2=ON -DENABLE_LZMA=ON -DENABLE_ZSTD=ON -DLIMIT_LZMA_WINDOW=67108864 \
-    "-DBZIP2_LIBRARY_RELEASE=$bz2/lib/libbz2.a" "-DBZIP2_INCLUDE_DIR=$bz2/include" \
-    "-DLIBLZMA_LIBRARY=$xz/lib/liblzma.a" "-DLIBLZMA_INCLUDE_DIR=$xz/include" \
+    "-DBZIP2_LIBRARY_RELEASE=$bz2/lib/libbz2.a" "-DBZIP2_LIBRARY_DEBUG=$bz2/lib/libbz2.a" "-DBZIP2_INCLUDE_DIR=$bz2/include" \
+    "-DLIBLZMA_LIBRARY=$xz/lib/liblzma.a" "-DLIBLZMA_LIBRARY_RELEASE=$xz/lib/liblzma.a" "-DLIBLZMA_LIBRARY_DEBUG=$xz/lib/liblzma.a" "-DLIBLZMA_INCLUDE_DIR=$xz/include" \
     "-Dzstd_STATIC_LIBRARY=$zstd/lib/libzstd.a" "-Dzstd_INCLUDE_DIR=$zstd/include" \
     -Dzstd_SHARED_LIBRARY:FILEPATH= -Dzstd_DLL:FILEPATH= \
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DZLIB_USE_STATIC_LIBS=ON \
     "-DZLIB_LIBRARY=$zlib/lib/libz.a" "-DZLIB_INCLUDE_DIR=$zlib/include" \
     "-DCMAKE_C_FLAGS=-fmacro-prefix-map=$src=libzip-$version"
-for macro in HAVE_BZIP2 HAVE_LIBLZMA HAVE_LIBZSTD; do
+for macro in HAVE_LIBBZ2 HAVE_LIBLZMA HAVE_LIBZSTD; do
     grep -Eq "^#define $macro( 1)?$" "$out/build/config.h"
 done
 cmake --build "$out/build" --target zip --parallel "${JOBS:-4}"
