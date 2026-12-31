@@ -122,6 +122,25 @@ def discover_provider_layouts(sdk):
 
 def provider_inventory(active, family, api):
     """Vérifier les trois dispositions existantes, sans modifier la promotion."""
+    if family == "avc-gpl":
+        # The existing optional GPL component predates the generic common
+        # marker. Accept only the exact deterministic source package; do not
+        # relax the generic header-only promotion rules for any other family.
+        base = active / "common"
+        relative = "share/avc-gpl-artifacts.sha256"
+        fingerprint = api["digest"](base / relative)
+        entries = api["verified_inventory"](base, {relative: fingerprint})
+        component = Path(__file__).resolve().parents[1] / "components/avc-gpl/package.py"
+        canonical = runpy.run_path(str(component))["expected_files"]()
+        if entries != {**canonical, relative: fingerprint}:
+            raise ValueError("Composant AVC GPL différent des sources attestées")
+        for name in entries:
+            if (base/name).stat().st_mode & 0o111:
+                raise ValueError("Fichier AVC GPL exécutable")
+        inventory = {"common/" + name: checksum for name, checksum in entries.items()}
+        if api["files"](active) != inventory.keys():
+            raise ValueError("Inventaire AVC GPL non attesté")
+        return {"common/" + relative: fingerprint}, inventory
     if family == "openssl-host":
         name = "share/openssl-artifacts.sha256"
         specs = {name: api["digest"](active / name)}
