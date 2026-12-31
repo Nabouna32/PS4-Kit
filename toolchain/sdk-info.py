@@ -189,7 +189,52 @@ def provider_identity(sdk, current, recorded, recipe=ADDITIONS):
     return "additive"
 
 
-def inspect_provider(sdk, family, sdk_identity):
+class ProviderIdentitySession:
+    """Réutiliser seulement les preuves positives pendant une consultation."""
+
+    def __init__(self, sdk, current, recipe=ADDITIONS):
+        self.sdk = sdk.absolute()
+        self.current = current
+        self.recipe = recipe
+        self.catalogue = None
+        self.verified = set()
+        self.reused = False
+
+    def check_identity(self):
+        if sha(ADDITIVE["read_regular"](self.sdk / "sdk-manifest.json")) != self.current:
+            raise ValueError("Identité SDK modifiée pendant l'inventaire")
+        if self.catalogue is not None and ADDITIVE["read_regular"](self.recipe) != self.catalogue:
+            raise ValueError("Catalogue SDK modifié pendant l'inventaire")
+
+    def __call__(self, recorded):
+        if recorded in self.verified:
+            self.check_identity()
+            self.reused = True
+            return "additive"
+        if recorded is None or recorded == self.current:
+            return provider_identity(self.sdk, self.current, recorded, self.recipe)
+        snapshot = ADDITIVE["read_regular"](self.recipe) if self.recipe.is_file() else None
+        self.check_identity()
+        result = provider_identity(self.sdk, self.current, recorded, self.recipe)
+        if result == "additive":
+            if snapshot is None or (self.catalogue is not None and self.catalogue != snapshot):
+                raise ValueError("Catalogue SDK modifié pendant l'inventaire")
+            self.catalogue = snapshot
+            self.check_identity()
+            self.verified.add(recorded)
+        return result
+
+    def finish(self):
+        if self.reused:
+            # La preuve de reconstruction est identique pour la même origine.
+            # L'inventaire physique est vérifié de nouveau avant toute sortie.
+            # Aucun cache disque ni permission d'ignorer un fichier modifié.
+            self.check_identity()
+            VERIFY["verify"](self.sdk, expect_manifest_sha256=self.current)
+            self.check_identity()
+
+
+def inspect_provider(sdk, family, sdk_identity, identity_session=None):
     """Sélection stricte du préfixe actif, sans recherche de versions historiques."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", family):
         raise ValueError("Nom de famille fournisseur invalide")
@@ -266,7 +311,8 @@ def inspect_provider(sdk, family, sdk_identity):
         if sdk_manifest is not None and not re.fullmatch(r"[0-9a-f]{64}", sdk_manifest):
             raise ValueError("Identité SDK fournisseur invalide")
         if sdk_manifest not in identities:
-            identities[sdk_manifest] = provider_identity(sdk, sdk_identity, sdk_manifest)
+            identities[sdk_manifest] = (identity_session(sdk_manifest) if identity_session is not None
+                                        else provider_identity(sdk, sdk_identity, sdk_manifest))
         packages.append({
             "profile": "host" if family == "openssl-host" else Path(name).parts[0],
             "name": label,
@@ -452,13 +498,16 @@ def main():
             info["provider_families_without_active"] = layouts["without_active"]
             errors.extend({"family": name, "error": "Famille fournisseur redirigée"}
                           for name in layouts["redirected"])
+        identity_session = ProviderIdentitySession(args.sdk, info["manifest_sha256"])
         for name in names:
             try:
-                info["optional_providers"].append(inspect_provider(args.sdk, name, info["manifest_sha256"]))
+                info["optional_providers"].append(
+                    inspect_provider(args.sdk, name, info["manifest_sha256"], identity_session))
             except (OSError, KeyError, TypeError, ValueError) as error:
                 if not args.all_providers:
                     raise
                 errors.append({"family": name, "error": str(error)})
+        identity_session.finish()
         if args.all_providers:
             info["provider_errors"] = errors
             info["active_logical_bytes"] = (None if errors else info["logical_bytes"] +
