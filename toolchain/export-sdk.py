@@ -519,6 +519,10 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
         copy_file(HERE / "orbis-sdk-cc", target)
         target.chmod(0o755)
     copy_file(HERE / "verify-orbis-sdk.py", output / "bin/verify-orbis-sdk.py")
+    # Outil de contrôle hôte uniquement ; aucun module tiers dans l'export.
+    copy_file(KIT / "scripts/app_runtime.py", output / "bin/ps4-kit-package-check")
+    (output / "bin/ps4-kit-package-check").chmod(0o755)
+    copy_file(KIT / "scripts/app-runtime.lock.json", output / "bin/app-runtime.lock.json")
     copy_file(KIT / "LICENSE", output / "licenses/PS4Kit-LICENSE")
     copy_file(runtime / f"src/llvm-project-{LLVM_VERSION}.src/LICENSE.TXT",
               output / "licenses/LLVM-LICENSE")

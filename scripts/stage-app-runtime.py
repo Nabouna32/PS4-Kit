@@ -6,27 +6,8 @@ import json
 from pathlib import Path
 import tarfile
 
-LOCK = Path(__file__).with_name("app-runtime.lock.json")
-
-
-def digest(path):
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
-
-
-def exact_file(path, expected):
-    return (path.is_file() and not path.is_symlink() and
-            path.stat().st_size == expected["bytes"] and digest(path) == expected["sha256"])
-
-
-def check(stage, lock):
-    dest = stage / "sce_module"
-    if not stage.is_dir() or stage.resolve() != stage or not dest.is_dir() or dest.is_symlink():
-        raise ValueError("Stage ou sce_module absent/redirigé")
-    for name, meta in lock["members"].items():
-        if not exact_file(dest / name, meta):
-            raise ValueError(f"Module runtime obligatoire absent ou différent: {name}")
-    return {name: meta["sha256"] for name, meta in lock["members"].items()}
+# La même validation est utilisée par le générateur et l'export SDK.
+from app_runtime import LOCK, check, digest, exact_file
 
 
 def install(stage, archive, lock):
