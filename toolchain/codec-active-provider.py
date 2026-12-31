@@ -10,8 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 P = runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
 SDK = runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))
 SPECS = {
-    "libvpx": ("libvpx","vpx", "lib/cmake/vpx/vpx-config.cmake", "include/vpx/vpx_codec.h"),
-    "libaom": ("aom","aom", "lib/cmake/AOM/AOMConfig.cmake", "include/aom/aom_codec.h"),
+    "libvpx": ("libvpx","vpx", "lib/cmake/vpx/vpx-config.cmake", "include/vpx/vpx_codec.h","libvpx.a"),
+    "libaom": ("aom","aom", "lib/cmake/AOM/AOMConfig.cmake", "include/aom/aom_codec.h","libaom.a"),
+    "mpg123": ("mpg123","libmpg123","lib/cmake/MPG123/MPG123Config.cmake","include/mpg123.h","libmpg123.a"),
+    "wavpack": ("wavpack","wavpack","lib/cmake/WavPack/WavPackConfig.cmake","include/wavpack/wavpack.h","libwavpack.a"),
 }
 
 
@@ -34,15 +36,15 @@ def resolve(sdk,family,mode,prefix=None):
         prefix=active
     elif prefix not in (active,family_root/record["source_revision"]/mode):
         raise ValueError("Préfixe codec étranger")
-    stem,pc,cmake,header=SPECS[family]
+    stem,pc,cmake,header,archive=SPECS[family]
     manifest="share/"+stem+"-artifacts.sha256"
     files=P["verified_inventory"](prefix,{manifest:record["profiles"][mode]})
-    required={cmake,header,"lib/"+family+".a","lib/pkgconfig/"+pc+".pc",
+    required={cmake,header,"lib/"+archive,"lib/pkgconfig/"+pc+".pc",
               "share/"+stem+"-profile","share/"+family+".lock.json"}
     if (not required<=files.keys() or files["share/"+family+".lock.json"]!=record["source_lock_sha256"]
             or (prefix/"share"/(stem+"-profile")).read_text().strip()!=mode):
         raise ValueError("Paquet codec incomplet ou profil différent")
-    with (prefix/"lib"/(family+".a")).open("rb") as stream:
+    with (prefix/"lib"/archive).open("rb") as stream:
         if stream.read(8)!=b"!<arch>\n":
             raise ValueError("Archive codec invalide")
     return {"version":record["version"],"prefix":str(prefix)}

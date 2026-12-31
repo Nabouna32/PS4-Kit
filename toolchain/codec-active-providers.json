@@ -21,6 +21,26 @@
         "debug": "9f861e51aaf5483250e8aa9c53dfe4b3e2561d16bbd8a3a032fcbcfcd7f4b172",
         "release": "17a76759594b3a7f49c819c4d07798f3bbe0c6a30ab218630447be5bb6477822"
       }
+    },
+    "mpg123": {
+      "version": "1.34.1",
+      "source_lock_sha256": "a8d267dc88df1b1f3fd9ddf1df168df7fe37ebf03e68ab1ae60a261f20a45596",
+      "source_revision": "adb7e8d2d02c1ecfafaa6fc71063cf34f554a44f",
+      "profiles": {
+        "host": "82edd7042dfe643eddaa80d44efe23a015822a62379ebbef03cc4833ff91afc1",
+        "debug": "e85615d4fe8a10d597de2a6c3a4b44f0fe1c23bba5ca80c1dd8bd8bfa6fd603c",
+        "release": "df9ad759eed623e3bb55fce9dae24e19cc3b41a2ca9878a2f5d3762404dbb03d"
+      }
+    },
+    "wavpack": {
+      "version": "5.9.0",
+      "source_lock_sha256": "bf3ce35ccfa932a742f5cfe7dd25fcbf5de3207130cded4eea0096eb2f52e210",
+      "source_revision": "4b7b6dbf3a1eb66f8a258da1bc274277f549af45",
+      "profiles": {
+        "host": "8d5b6453cf4ec024e5e214ee78e4c6e3ec4cfcd88d93310d03c07ee1375569d7",
+        "debug": "8ea490d00d9410660f263f39df7355a325264d2112d7b54302f91218001be92a",
+        "release": "8373115cc214a0acd81d58ff4549ade51c2d41b83a0d50008de1d34c559d1ac7"
+      }
     }
   }
 }

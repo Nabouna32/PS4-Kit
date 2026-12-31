@@ -667,6 +667,30 @@ PC : libmpg123 1.34.1 avec --static ; CMake : find_package(MPG123 1.34.1 EXACT C
 
 Paquet permanent ps4-kit-mpg123/adb7e8d2d02c1ecfafaa6fc71063cf34f554a44f/{host,debug,release}. SHA-256 des manifestes H : 82edd7042dfe643eddaa80d44efe23a015822a62379ebbef03cc4833ff91afc1, D : e85615d4fe8a10d597de2a6c3a4b44f0fe1c23bba5ca80c1dd8bd8bfa6fd603c, R : df9ad759eed623e3bb55fce9dae24e19cc3b41a2ca9878a2f5d3762404dbb03d.
 
+### 📦 Fournisseurs audio actifs (#844)
+
+MPG123 1.34.1 et WavPack 5.9.0 sont qualifiés avec le SDK consommateur
+actif LLVM 23.1.8, sans changer l'identité historique de fabrication.
+18/18 témoins H/D/R C/C++/CMake, douze OELF inspectés, hôte MP3 original
+silencieux 19 200 octets PCM exacts et WavPack 8192 trames PCM/DSD
+exactes, seek et fermeture corrects. Aucun rebuild des deux bibliothèques.
+
+Après fusion, promotion sous garde vers
+`ps4-kit-mpg123/active/<mode>` et `ps4-kit-wavpack/active/<mode>`.
+Le [verrou consommateur](../toolchain/codec-active-providers.json) distingue
+le SDK actuel des paquets source ; l'ancien mode strict des témoins reste
+disponible. Arguments directs CMake et pkg-config :
+
+```bash
+./ps4-kit info "$SDK" --provider mpg123 --provider wavpack --cmake-args debug
+./ps4-kit info "$SDK" --provider mpg123 --provider wavpack --pkg-config-args debug
+```
+
+Cibles `MPG123::libmpg123` et `WavPack::WavPack` ; modules
+`libmpg123` et `wavpack`. Les obligations LGPL de reliaison pour MPG123
+restent applicables. Aucun moteur du Kodi officiel remplacé, aucune
+lecture console, DSD matériel ou cadence revendiquée.
+
 ## 🎵 SDL2_mixer 2.8.2
 
 Le fournisseur Xiph actif est sélectionné automatiquement ; fournir `SDL_MIXER_ARCHIVE` avec le chemin absolu du [tar.gz officiel](https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.2/SDL2_mixer-2.8.2.tar.gz). La [recette](../toolchain/prepare-mixer.py) contrôle son empreinte et conserve les fichiers nécessaires dans le dossier de compilation.
