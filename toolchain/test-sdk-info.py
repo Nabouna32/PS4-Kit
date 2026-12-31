@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 
 API = runpy.run_path(str(Path(__file__).with_name("sdk-info.py")))
 
@@ -77,6 +78,60 @@ class InfoTests(unittest.TestCase):
             header.write_text("tampered")
             with self.assertRaises(ValueError):
                 identify(self.root,after,before,recipe)
+
+    def test_identity_session_reuses_only_verified_origins_and_rechecks_files(self):
+        old = json.loads(self.manifest.read_text())
+        old_raw = (json.dumps(old, indent=2)+"\n").encode()
+        before = hashlib.sha256(old_raw).hexdigest()
+        header = self.root/"include/ps4-kit/new_api.h"
+        header.write_text("/* added */")
+        new = dict(old, kit_commit="c"*40, files=API["VERIFY"]["inventory"](self.root))
+        new_raw = (json.dumps(new, indent=2)+"\n").encode()
+        after = hashlib.sha256(new_raw).hexdigest()
+        self.manifest.write_bytes(new_raw)
+        with tempfile.TemporaryDirectory() as tmp:
+            recipe = Path(tmp).resolve()/"recipe.json"
+            recipe.write_text(json.dumps({"schema_version":1,"rules":[{"schema_version":1,
+                "reference":{"commit":old["kit_commit"],"manifest_sha256":before},
+                "added":{"include/ps4-kit/new_api.h":new["files"]["include/ps4-kit/new_api.h"]},
+                "unchanged_files":len(old["files"])}]}))
+            contract = recipe.read_bytes()
+            create = lambda: API["ProviderIdentitySession"](self.root, after, recipe)
+            session = create()
+            verify = Mock(wraps=API["VERIFY"]["verify"])
+            with patch.dict(API["VERIFY"], {"verify": verify}):
+                with patch.object(session, "check_identity", wraps=session.check_identity) as check:
+                    self.assertEqual(session(before), "additive")
+                    self.assertEqual(verify.call_count, 1)
+                    self.assertEqual(session(before), "additive")
+                    self.assertEqual(verify.call_count, 1)
+                    self.assertEqual(session(after), "matches")
+                    self.assertEqual(session("f"*64), "differs")
+                    self.assertNotIn("f"*64, session.verified)
+                    self.assertEqual(session(None), "not_recorded")
+                    self.assertTrue(session.reused)
+                    self.assertEqual(session.verified, {before})
+                    session.finish()
+                    self.assertEqual(verify.call_count, 2)
+                    self.assertGreaterEqual(check.call_count, 4)
+            # Une seconde consultation ne récupère aucune preuve précédente.
+            session = create()
+            self.assertFalse(session.verified)
+            self.assertEqual(session(before), "additive")
+            self.manifest.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "Identité SDK modifiée"):
+                session(before)
+            self.manifest.write_bytes(new_raw)
+            recipe.write_bytes(contract+b" ")
+            with self.assertRaisesRegex(ValueError, "Catalogue SDK modifié"):
+                session(before)
+            recipe.write_bytes(contract)
+            # La mutation physique ne modifie pas le manifeste : la relecture
+            # finale est indispensable avant de restituer un résultat.
+            self.assertEqual(session(before), "additive")
+            header.write_text("tampered")
+            with self.assertRaises(ValueError):
+                session.finish()
 
     def test_manifest_and_commit_mismatch(self):
         for keyword in ({"expected_manifest": "0"*64}, {"expected_commit": "0"*40}):
