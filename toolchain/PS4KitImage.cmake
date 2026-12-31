@@ -68,8 +68,55 @@ target_link_libraries(ps4kit_image PUBLIC
 configure_file("${_image}/LICENSE.txt"
   "${CMAKE_BINARY_DIR}/licenses/SDL2_image.txt" COPYONLY)
 
-if(WEBP_ARCHIVE)
+option(SDL_IMAGE_WEBP "Activer WebP avec le fournisseur Kit" OFF)
+if(SDL_IMAGE_WEBP AND WEBP_ARCHIVE)
+  message(FATAL_ERROR "Choisir WebP Kit actif ou WEBP_ARCHIVE, pas les deux")
+endif()
+if(SDL_IMAGE_WEBP)
+  if(NOT CMAKE_BUILD_TYPE MATCHES "^(Debug|Release)$")
+    message(FATAL_ERROR "SDL2_image WebP exige Debug ou Release")
+  endif()
+  string(TOLOWER "${CMAKE_BUILD_TYPE}" _webp_mode)
+  set(_webp_helper "${CMAKE_CURRENT_LIST_DIR}/image-webp-provider.py")
+  set(_webp_args)
+  if(DEFINED SDL_IMAGE_WEBP_PREFIX)
+    list(APPEND _webp_args --prefix "${SDL_IMAGE_WEBP_PREFIX}")
+  endif()
+  execute_process(COMMAND "${_image_python}" -B "${_webp_helper}" "${PS4_KIT_ROOT}" "${_webp_mode}" ${_webp_args}
+    RESULT_VARIABLE _webp_rc OUTPUT_VARIABLE _webp_json ERROR_VARIABLE _webp_error)
+  if(NOT _webp_rc STREQUAL "0")
+    message(FATAL_ERROR "Fournisseur WebP refusé : ${_webp_error}")
+  endif()
+  string(JSON _webp_prefix GET "${_webp_json}" prefix)
+  find_package(WebP 1.6.0 EXACT CONFIG REQUIRED
+    PATHS "${_webp_prefix}/share/WebP/cmake" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+  string(TOUPPER "${_webp_mode}" _webp_config)
+  foreach(_lib webp webpdemux sharpyuv)
+    get_target_property(_archive WebP::${_lib} IMPORTED_LOCATION_${_webp_config})
+    if(NOT _archive STREQUAL "${_webp_prefix}/lib/lib${_lib}.a")
+      message(FATAL_ERROR "Archive WebP hors préfixe attesté : ${_lib}")
+    endif()
+  endforeach()
+  string(JSON _count LENGTH "${_webp_json}" inputs)
+  math(EXPR _last "${_count}-1")
+  set(_webp_inputs)
+  foreach(_i RANGE ${_last})
+    string(JSON _file GET "${_webp_json}" inputs ${_i})
+    list(APPEND _webp_inputs "${_file}")
+  endforeach()
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${_webp_helper}" "${CMAKE_CURRENT_LIST_DIR}/webp-consumption.lock.json"
+    "${CMAKE_CURRENT_LIST_DIR}/libwebp.lock.json" "${CMAKE_CURRENT_LIST_DIR}/avc-sdk-compatibility.json" ${_webp_inputs})
+  target_link_libraries(ps4kit_image PUBLIC WebP::webpdemux WebP::webp)
+  foreach(notice COPYING PATENTS AUTHORS)
+    configure_file("${_webp_prefix}/share/licenses/libwebp/${notice}"
+      "${CMAKE_CURRENT_BINARY_DIR}/licenses/webp/${notice}" COPYONLY)
+  endforeach()
+elseif(WEBP_ARCHIVE)
   include("${CMAKE_CURRENT_LIST_DIR}/PS4KitWebP.cmake")
+  target_link_libraries(ps4kit_image PUBLIC PS4Kit::WebP)
+endif()
+if(SDL_IMAGE_WEBP OR WEBP_ARCHIVE)
   target_compile_definitions(ps4kit_image PRIVATE LOAD_WEBP)
   # SDL 2.0.9 names packed XBGR 8:8:8:8 (24 bits in 4 bytes) BGR888.
   file(STRINGS "${_image_sdl_include}/SDL_pixels.h" _xbgr
@@ -78,7 +125,6 @@ if(WEBP_ARCHIVE)
     set_property(SOURCE "${_image}/src/IMG_webp.c" APPEND PROPERTY
       COMPILE_DEFINITIONS SDL_PIXELFORMAT_XBGR8888=SDL_PIXELFORMAT_BGR888)
   endif()
-  target_link_libraries(ps4kit_image PUBLIC PS4Kit::WebP)
 endif()
 
 # Le backend officiel JPEG XL utilise la fermeture statique déjà qualifiée.
