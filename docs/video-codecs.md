@@ -147,7 +147,7 @@ Les applications choisissent explicitement le fournisseur :
 ./ps4-kit info "$SDK" --provider libvpx --provider libaom --pkg-config-args debug
 ```
 
-CMake : `VPX::vpx` et `AOM::aom` (cf. configurations respectives) ;
+CMake : `vpx::vpx` et `AOM::aom` (cf. configurations respectives) ;
 pkg-config : `vpx` et `aom`. L'identité SDK historique reste vérifiée par
 le témoin AOM par défaut ; l'option `--qualify-consumer-sdk` exige la preuve
 des octets exacts et du SDK de liaison. Les anciens chemins restent protégés
