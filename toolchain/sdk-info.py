@@ -298,6 +298,7 @@ def cmake_arguments(providers, mode, sdk_identity):
     """Sélectionner uniquement les fichiers CMake attestés du profil demandé."""
     selected, flags, names = [], [], set()
     closures={}
+    config_selections={}
     values={}
     def append_flag(flag):
         key=flag.partition("=")[0]
@@ -311,12 +312,20 @@ def cmake_arguments(providers, mode, sdk_identity):
             qualification=provider.get("consumer_qualification",{}).get(mode,{})
             if qualification.get("state")=="qualified":
                 closures[provider["family"]]=qualification["cmake_args"]
+                if "cmake_config_selection" in qualification:
+                    config_selections[provider["family"]]=qualification["cmake_config_selection"]
                 for flag in qualification["cmake_args"]:
                     append_flag(flag)
     for family, entry in target_packages(providers, mode):
         identity = entry["sdk_identity"]
         configs = entry["cmake_config_files"]
-        if not configs:
+        selection=config_selections.get(family)
+        if selection is not None:
+            allowed=selection.get(entry["name"])
+            if allowed is None or not set(allowed).issubset(configs):
+                raise ValueError(f"Configuration CMake qualifiée différente : {family} / {entry['name']}")
+            configs=allowed
+        elif not configs:
             raise ValueError(f"Configuration CMake absente : {family} / {entry['name']}")
         package_args = []
         for config in configs:
@@ -329,6 +338,8 @@ def cmake_arguments(providers, mode, sdk_identity):
             name = path.name.removesuffix(suffix)
             if family in ("libtiff","libtiff-rich") and name=="tiff":
                 name="TIFF"
+            elif family=="freetype-rich" and name=="freetype":
+                name="Freetype"
             if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*", name) or name.casefold() in names:
                 raise ValueError(f"Configuration CMake ambiguë : {name}")
             names.add(name.casefold())

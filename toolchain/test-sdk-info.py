@@ -208,6 +208,30 @@ class InfoTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Fermeture consommateur"):
             API["pkg_config_command"](info,"debug")
 
+    def test_font_pair_only_final_config_selected(self):
+        base=self.root/"pair"
+        ft=base/"freetype/lib/cmake/freetype/freetype-config.cmake"
+        final=base/"freetype/lib/cmake/harfbuzz/harfbuzz-config.cmake"
+        bootstrap=base/"harfbuzz/lib/cmake/harfbuzz/harfbuzz-config.cmake"
+        for path in (ft,final,bootstrap):
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_text("not executed")
+        entry={"profile":"debug","version":"2.15.0","sdk_identity":"not_recorded",
+               "manifest_sha256":"a"*64}
+        provider={"family":"freetype-rich","inventory_verified":True,
+                  "packages":[{**entry,"name":"freetype","cmake_config_files":[str(ft),str(final)]},
+                              {**entry,"name":"harfbuzz","cmake_config_files":[str(bootstrap)]}],
+                  "consumer_qualification":{"debug":{"state":"qualified",
+                      "cmake_args":["-DFREETYPE_FEATURE_PROFILE=rich-final"],
+                      "cmake_config_selection":{"freetype":[str(ft),str(final)],"harfbuzz":[]}}}}
+        args=API["cmake_arguments"]([provider],"debug",self.digest)["args"]
+        self.assertEqual(args,["-DFREETYPE_FEATURE_PROFILE=rich-final",
+                              f"-DFreetype_DIR={ft.parent}",f"-Dharfbuzz_DIR={final.parent}"])
+        self.assertNotIn(str(bootstrap.parent)," ".join(args))
+        provider["packages"][0]["cmake_config_files"].remove(str(final))
+        with self.assertRaisesRegex(ValueError,"qualifiée différente"):
+            API["cmake_arguments"]([provider],"debug",self.digest)
+
     def test_dependency_pc_only_from_verified_inventory(self):
         folder=self.root/"dependency/lib/pkgconfig"
         folder.mkdir(parents=True)
