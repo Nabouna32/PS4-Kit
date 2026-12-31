@@ -32,12 +32,13 @@ RELOCATIONS = {
     "ps4-kit-tinyxml2": ("7c0f2b57d0c62281f77191a0626f9e10e0a117c9", "tinyxml2"),
     "ps4-kit-lzo": ("adbe4a4016625c8dfc45746f5e417300fa9e2eb3", "lzo"),
     "ps4-kit-fstrcmp": ("f01e86e47312694dea7a20c8f9678e8de73ca00f", "fstrcmp"),
+    "ps4-kit-flatbuffers": ("25f5297a66f745117e809201908f195052cfa599", "flatbuffers"),
     "ps4-kit-libcdio": ("b5a90f49ac5e760253737c6fec577a077baa8b5f", "libcdio"),
 }
 
 
 # Ces promotions ont également copié et attesté le profil hôte (#741, #759).
-HOST_RELOCATIONS = {"ps4-kit-lzo", "ps4-kit-fstrcmp", "ps4-kit-tinyxml", "ps4-kit-tinyxml2", "ps4-kit-lerc", "ps4-kit-libdeflate", "ps4-kit-fmt", "ps4-kit-spdlog", "ps4-kit-pcre2", "ps4-kit-libcdio", "ps4-kit-libwebp"}
+HOST_RELOCATIONS = {"ps4-kit-flatbuffers", "ps4-kit-lzo", "ps4-kit-fstrcmp", "ps4-kit-tinyxml", "ps4-kit-tinyxml2", "ps4-kit-lerc", "ps4-kit-libdeflate", "ps4-kit-fmt", "ps4-kit-spdlog", "ps4-kit-pcre2", "ps4-kit-libcdio", "ps4-kit-libwebp"}
 
 
 # Les cibles D/R de TIFF ont été reconstruites ; seul le paquet hôte

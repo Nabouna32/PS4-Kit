@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.74 | Dernière mise à jour : 2026-12-31 03:46 (Europe/Paris)
+> Version : 1.75 | Dernière mise à jour : 2026-12-31 03:55 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1838,6 +1838,33 @@ Archive exactement 17 unités amont (pas d'objet SDK/startup), .la non relocalis
 H/D/R C/C++/CMake 3/3 initial, relocalisé et permanent. Hôte : scores identique/partiel/vides, octets avec NUL, casse ASCII, wchar BMP/supplémentaire, locale C fixe et quatre threads x200 comparaisons ordinaires ; C.UTF-8 explicitement choisi puis comparaison é/été, aucune mutation concurrente de locale. Les archives ne contiennent plus les anciens symboles buffer/bufmax ; six OELF D/R par étape (segments et section dynamique contrôlées), aucun test console. Préfixes immuables f01e86e, SDK1bec123, 11 fichiers chacun : manifestes H 0cd04a1f405511aa27996979ebdd62fd64fe8c9cf6d58e0179807c68c43de920, D 88d84b2ec89e238d53da4c261687568f4c1e88abd58054946ae957b10f2cb83e, R f34a48525e103169f9012ff5e7c91b88fcd66177818a41b19cc96e102ed2a7d0.
 
 ## 🧱 FlatBuffers 26.12.11 — flatc hôte et runtime C++ assortis
+
+### 🧱 Deux versions actives, recette unique (#834)
+
+🟢 Version générale 26.12.11 : 132 fichiers H/D/R relocalisés
+octet pour octet sous `ps4-kit-flatbuffers/active/<mode>`; trois
+manifestes historiques AVC conservés. Version Piers 23.3.3 :
+`ps4-kit-flatbuffers-piers/active/<mode>`, source locale identique au
+[verrou Piers](../toolchain/flatbuffers-piers.lock.json) (SHA512 Kodi
+et SHA256 vérifiés), licence Apache-2.0. Correctif CMake minimal :
+charger CheckSymbolExists hors du test de locale désactivé sur cible ;
+aucun changement du produit. Le témoin tient compte du contrat JSON
+booléen en 23 et pointeur d'erreur en 26, sans masquer les erreurs.
+
+Choix explicite `PS4_KIT_FLATBUFFERS_VARIANT=piers` pour build,
+package et test ; variante générale par défaut. Ne pas combiner
+une version de flatc avec les en-têtes de l'autre. Le flatc Piers
+est compilé depuis source LLVM 23.1.8 (40 tâches, 17 s, puis zéro),
+le parser est hôte uniquement ; 132 fichiers H/D/R attestés
+([manifestes](../toolchain/flatbuffers-piers-artifacts.json)).
+Les douze ELF D/R et six témoins hôte des deux versions réussissent
+après promotion. Le binaire de mire généré est identique
+`83b5c3408894a0b997b3446584a508995d82bad140e811156bda134108366d22`.
+Le nouveau flatc 23.3.3 génère depuis les sources Piers les deux
+en-têtes RetroPlayer savestate/video strictement identiques à
+l'ancien flatc 23.3.3 précompilé. La migration effective Kodi reste
+un lot distinct. ⚪ Aucune exécution PS4.
+
 
 [Release officielle v26.12.11](https://github.com/google/flatbuffers/releases/tag/v26.12.11), tag annoté non signé 3e3c9f77c0faa1116c93b87c7083d68c014b0c8c, commit 2dd7856f43061de02fae4f41470149fe108dd1b8 signature API valide. Codeload SHA256 ae125a4cb59906cedcae581d6f52ed6ca9dea8f4becbc9ba139fe90c2af57184, licence Apache-2.0 conservée. flatc construit hôte depuis source LLVM22 C++17, sans téléchargement/emploi de binaire de release. Hôte : flatc et parser IDL/JSON statique, locale indépendante vérifiée à la compilation. Cible : 32 en-têtes identiques à hôte, runtime binaire en-têtes uniquement, pas de parser IDL/JSON ni outil cible. Le parser cible nécessite une qualification distincte des primitives locale/FS ; ne pas assimiler disponibilité de l'en-tête idl.h à liaison d'un parser.
 

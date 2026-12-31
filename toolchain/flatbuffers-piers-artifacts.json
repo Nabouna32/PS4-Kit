@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "source_lock_sha256": "25804314fbc14cd65f3575fde97f38db69d7b6f90ce681bf0a746ef9d8c27a57",
+  "sdk_manifest_sha256": "ed6ed04e3ed6ec98acf866ccb0e7e2abbc27dfc99d31aa6f41feaba0f57b84d4",
+  "profiles": {
+    "host": "bcbd4c507b3381d5c4ab89f8f784322b16b4e76f50df746efb81bd8c648595bb",
+    "debug": "f08a5e043b760d8731fda5c9a8a7596c86c7303ab363f14bb12e0c16c2bee4c6",
+    "release": "fce5fd52558d75b1412c9a3bc878986eb5b0ae35989a18e5b3a83d69fe7600e5"
+  },
+  "flatc_sha256": "b1532326a28e60385beb792a938dc6d8934ed4622c9d5f6e66826c7fc574c02b"
+}
