@@ -57,6 +57,14 @@ jobs:
           "$scratch/c"
           clang++-18 -x c++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined -I runtime toolchain/test-pcm-block.c -o "$scratch/cpp"
           "$scratch/cpp"
+      - name: Vérifier les plans d’upload GLES en C et C++
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          clang-18 -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -I runtime toolchain/test-plane-upload.c -o "$scratch/c"
+          "$scratch/c"
+          clang++-18 -x c++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined -I runtime toolchain/test-plane-upload.c -o "$scratch/cpp"
+          "$scratch/cpp"
       - name: Vérifier les modes de compilation
         run: bash toolchain/test-build-modes.sh
       - name: Comparer les preuves Mesa aux verrous
