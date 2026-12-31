@@ -54,6 +54,7 @@ HOST_RELOCATIONS = {"ps4-kit-libopusenc", "ps4-kit-soxr", "ps4-kit-speexdsp", "p
 HOST_ONLY_RELOCATIONS = {
     "ps4-kit-libtiff-rich": ("6f3d87d3f7cf513e438b38a8a0694af14d675c16", "libtiff"),
     "ps4-kit-libtiff": ("dc96b6edea1780157951b825d38ee4662db416c7", "libtiff"),
+    "ps4-kit-lcms2": ("a4df7d829029dbb1b37bea3e450c38004c24ecd5", "lcms2"),
 }
 
 
