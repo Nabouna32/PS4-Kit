@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.60 | Dernière mise à jour : 2026-12-31 03:14 (Europe/Paris)
+> Version : 1.61 | Dernière mise à jour : 2026-12-31 03:30 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -74,7 +74,7 @@ migration doit partir des consommateurs et des manifestes réels.
 ### 🎧 Fermetures multimédia qualifiées
 
 La provenance du paquet et sa compatibilité consommateur sont distinctes.
-Pour Xiph, AVIF decode, WebP et TIFF core, `info` réutilise les
+Pour Xiph, AVIF decode, WebP et TIFF core/riche, `info` réutilise les
 validateurs spécifiques du Kit, sur les préfixes actifs, plutôt que
 d'exiger un marqueur générique absent. Les deux profils D/R exposent
 `consumer_qualification` (état, manifeste SDK courant, paramètres de
@@ -89,12 +89,16 @@ arguments, même si les inventaires sont lisibles.
   --provider libwebp --provider libtiff --pkg-config-args release
 ~~~
 
-CMake : paramètres de racines Xiph/AVIF/TIFF et choix decode/core
+CMake : paramètres de racines Xiph/AVIF/TIFF et choix decode/core/riche
 générés en plus des répertoires CONFIG, aucune recopie manuelle. Pour
 pkg-config, ajouter les modules voulus (par exemple `--cflags --libs
 libtiff-4 libavif libwebpdemux` ou `opusfile vorbisfile vorbisenc flac`) ;
 les fichiers .pc des dépendances attestées sont inclus. Un même fichier
 sélectionné deux fois est dédupliqué, deux préfixes concurrents refusés.
+Pour LERC et libdeflate, sélectionner `--provider libtiff-rich` **à la place**
+de `--provider libtiff` (mêmes modules TIFF, fermetures incompatibles).
+Le témoin `test-sdk-info-consumers.py --rich` vérifie quatre ELF
+images avec les archives supplémentaires.
 Les sources du projet et `find_package(... EXACT CONFIG REQUIRED)`
 restent à écrire normalement.
 

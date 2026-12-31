@@ -61,30 +61,36 @@ def check_trace(result,archives):
             raise ValueError("Archive non attestée : "+str(archive)+" "+str(names[:3]))
 
 
-def verify(sdk,work):
+def verify(sdk,work,rich=False):
     sdk,work=(p.absolute() for p in (sdk,work))
     if any(p.resolve()!=p or not p.exists() for p in (sdk,work)) or work.is_relative_to(sdk):
         raise ValueError("Chemins canoniques hors SDK requis")
     runpy.run_path(str(ROOT/"scripts/disk_guard.py"))["admit_build"](work,1_000_000_000)
     def info(mode,kind):
         cmd=[str(ROOT/"ps4-kit"),"info",str(sdk),"--json",kind,mode]
-        for family in FAMILIES:
+        for family in (("libtiff-rich","libwebp","libavif-decode") if rich else FAMILIES):
             cmd.extend(("--provider",family))
         return json.loads(subprocess.check_output(cmd,text=True))
     with tempfile.TemporaryDirectory(prefix="sdk-info-links-",dir=work) as temp:
         path=Path(temp)
-        (path/"images.c").write_text(IMAGE_SOURCE)
+        (path/"images.c").write_text(IMAGE_SOURCE.replace("!TIFFIsCODECConfigured(COMPRESSION_WEBP)",
+            "!TIFFIsCODECConfigured(COMPRESSION_WEBP) || !TIFFIsCODECConfigured(COMPRESSION_LERC)") if rich else IMAGE_SOURCE)
         (path/"audio.c").write_bytes((ROOT/"toolchain/test-xiph-audio.c").read_bytes())
-        (path/"CMakeLists.txt").write_text(CMAKE)
+        (path/"CMakeLists.txt").write_text("\n".join(line for line in CMAKE.splitlines()
+            if not (line.startswith(("find_package(Ogg","find_package(Opus","find_package(FLAC","find_package(Vorbis","add_executable(audio","target_link_libraries(audio"))))
+            .replace("foreach(target images audio)","foreach(target images)") if rich else CMAKE)
         for mode in ("debug","release"):
             def package(family):
                 return sdk.parent/("ps4-kit-"+family)/"active"/mode
             audio=package("xiph")
-            images=(package("libtiff")/"lib/libtiff.a",package("libavif-decode")/"lib/libavif.a",
+            images=(package("libtiff-rich" if rich else "libtiff")/"lib/libtiff.a",package("libavif-decode")/"lib/libavif.a",
                 package("dav1d")/"lib/libdav1d.a",package("libwebp")/"lib/libwebp.a",
                 package("libwebp")/"lib/libwebpdemux.a",package("libwebp")/"lib/libsharpyuv.a",
                 package("libjpeg-turbo")/"lib/libjpeg.a",package("liblzma")/"lib/liblzma.a",
                 package("zstd")/"lib/libzstd.a",sdk/"lib/libz.a")
+            if rich:
+                images+=tuple(p.resolve(strict=True) for p in (package("lerc")/"lib/libLerc.a",
+                    package("libdeflate")/"lib/libdeflate.a",sdk/"lib/libc++.a",sdk/"lib/libc++abi.a"))
             sound=tuple(audio/name/"lib"/lib for name,lib in
                 (("ogg","libogg.a"),("opus","libopus.a"),("opusfile","libopusfile.a"),
                  ("vorbis","libvorbis.a"),("vorbis","libvorbisenc.a"),("vorbis","libvorbisfile.a"),
@@ -96,7 +102,7 @@ def verify(sdk,work):
                   "-DCMAKE_TOOLCHAIN_FILE="+str(sdk/"cmake/ps4-kit.cmake"),
                   "-DCMAKE_BUILD_TYPE="+mode.capitalize()]+cmake["args"]
             subprocess.run(args,check=True)
-            for target,archives in (("images",images),("audio",sound)):
+            for target,archives in ((("images",images),) if rich else (("images",images),("audio",sound))):
                 result=subprocess.run(["cmake","--build",str(build),"--target",target],
                                       capture_output=True,text=True)
                 check_trace(result,archives)
@@ -114,15 +120,16 @@ def verify(sdk,work):
             second=subprocess.check_output(["cmake","--build",str(build)],text=True)
             if "no work to do" not in second:
                 raise ValueError("Build non incrémental : "+second)
-            print("PASS",mode,"quatre ELF images/audio via arguments CMake et PC générés",flush=True)
+            print("PASS",mode,("deux ELF images TIFF riche" if rich else "quatre ELF images/audio")+" via arguments CMake et PC générés",flush=True)
 
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk",type=Path)
     parser.add_argument("workspace",type=Path)
+    parser.add_argument("--rich",action="store_true")
     args=parser.parse_args()
     try:
-        verify(args.sdk,args.workspace)
+        verify(args.sdk,args.workspace,args.rich)
     except (OSError,ValueError,KeyError,subprocess.SubprocessError) as error:
         parser.exit(1,f"Consommateurs info refusés : {error}\n")

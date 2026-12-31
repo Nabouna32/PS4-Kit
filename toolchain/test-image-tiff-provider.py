@@ -86,6 +86,77 @@ class TiffProvider(unittest.TestCase):
         self.proof.write_text(json.dumps({"schema_version":1,
             "provider_lock_sha256":checksum(self.active),"profiles":{"debug":manifest}}))
 
+    def rich_fixture(self):
+        old=json.loads(self.old.read_text())
+        old["providers"].update({name:{"version":"1"} for name in ("lerc","libdeflate")})
+        self.old.write_text(json.dumps(old))
+        base=json.loads(self.active.read_text())
+        base["source_lock_sha256"]=checksum(self.old)
+        self.active.write_text(json.dumps(base))
+        rich=self.toolchain/"libtiff-rich-active-providers.json"
+        families={}
+        candidates={}
+        for name in ("lerc","libdeflate"):
+            revision="b"*40
+            path=self.root/("ps4-kit-"+name)/revision/"debug"
+            manifest=self.package(path,name,{f"share/{name}-profile":"debug\n",f"lib/{name}.a":"fixture"})
+            families[name]={"version":"1","historical_revision":revision,"profiles":{"debug":manifest}}
+            candidates[name]=path
+        rich.write_text(json.dumps({"schema_version":1,"core_provider_lock_sha256":checksum(self.active),
+                                    "families":families}))
+        return rich,candidates
+
+    def test_rich_explicit_candidate_and_active(self):
+        rich,candidates=self.rich_fixture()
+        with self.assertRaises((ValueError,OSError)):
+            closure(self.sdk,"debug",rich=True)
+        explicit={**self.roots,**candidates}
+        self.assertEqual(len(closure(self.sdk,"debug",explicit,True)["roots"]),6)
+        with self.assertRaisesRegex(ValueError,"incomplète"):
+            closure(self.sdk,"debug",self.roots,True)
+        with self.assertRaisesRegex(ValueError,"candidat différent"):
+            closure(self.sdk,"debug",{**explicit,"lerc":self.root/"wrong"},True)
+        for name,path in candidates.items():
+            dest=path.parent.parent/"active/debug"
+            dest.parent.mkdir()
+            path.rename(dest)
+        data=closure(self.sdk,"debug",rich=True)
+        self.assertEqual(len(data["roots"]),6)
+        self.assertEqual(len(closure(self.sdk,"debug")["roots"]),4)
+        prefix=self.root/"ps4-kit-libtiff-rich/active/debug"
+        package={"share/libtiff-profile":"debug\n","share/libtiff-feature-profile":"rich\n",
+                 "share/libtiff.lock.json":self.old.read_text(),
+                 "share/libtiff-active-providers.json":self.active.read_text(),
+                 "share/libtiff-rich-active-providers.json":rich.read_text(),
+                 "share/libtiff-providers.identity":"\n".join(data["identity"])+"\n",
+                 "lib/libtiff.a":"fixture"}
+        manifest=self.package(prefix,"libtiff",package)
+        proof=self.toolchain/"libtiff-rich-active-artifacts.json"
+        proof.write_text(json.dumps({"schema_version":1,"provider_lock_sha256":checksum(rich),
+                                     "profiles":{"debug":manifest}}))
+        self.assertEqual(resolve(self.sdk,"debug",rich=True)["prefix"],str(prefix))
+        with self.assertRaises((ValueError,OSError)):
+            resolve(self.sdk,"debug",prefix)
+        package["share/libtiff-feature-profile"]="core\n"
+        manifest=self.package(prefix,"libtiff",package)
+        proof.write_text(json.dumps({"schema_version":1,"provider_lock_sha256":checksum(rich),
+                                     "profiles":{"debug":manifest}}))
+        with self.assertRaisesRegex(ValueError,"paquet TIFF"):
+            resolve(self.sdk,"debug",rich=True)
+
+    def test_rich_refuse_wrong_version_and_overlay(self):
+        rich,candidates=self.rich_fixture()
+        values=json.loads(rich.read_text())
+        values["families"]["lerc"]["version"]="2"
+        rich.write_text(json.dumps(values))
+        with self.assertRaisesRegex(ValueError,"Version TIFF riche"):
+            closure(self.sdk,"debug",{**self.roots,**candidates},True)
+        values["families"]["lerc"]["version"]="1"
+        values["core_provider_lock_sha256"]="c"*64
+        rich.write_text(json.dumps(values))
+        with self.assertRaisesRegex(ValueError,"riche non attestée"):
+            closure(self.sdk,"debug",{**self.roots,**candidates},True)
+
     def test_original_deflate_fixture(self):
         source=Path(__file__).resolve().parents[1]/"samples/image/probe.h"
         payload=source.read_text().split("static int check_tiff(void)")[1].split("};",1)[0]

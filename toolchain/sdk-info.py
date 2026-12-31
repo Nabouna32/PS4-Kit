@@ -213,7 +213,7 @@ def inspect_provider(sdk, family, sdk_identity):
             identity_text = recorded(manifest.parent / (label + "-identity.json"))
         elif family == "libavif-decode":
             identity_text = lock_text
-        elif family == "libtiff":
+        elif family in ("libtiff","libtiff-rich"):
             active_lock = recorded(manifest.parent / "libtiff-active-providers.json")
             identity_text = active_lock if active_lock is not None else lock_text
         version = json.loads(lock_text).get("version") if lock_text else None
@@ -327,7 +327,7 @@ def cmake_arguments(providers, mode, sdk_identity):
             if not path.name.endswith(suffix):
                 raise ValueError("Nom de configuration CMake invalide")
             name = path.name.removesuffix(suffix)
-            if family=="libtiff" and name=="tiff":
+            if family in ("libtiff","libtiff-rich") and name=="tiff":
                 name="TIFF"
             if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*", name) or name.casefold() in names:
                 raise ValueError(f"Configuration CMake ambiguë : {name}")
