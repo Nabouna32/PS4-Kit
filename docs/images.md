@@ -1,10 +1,18 @@
 # 🖼️ Pixels, images et glyphes
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-31 03:08 (Europe/Paris)
+> Version : 1.8 | Dernière mise à jour : 2026-12-31 15:27 (Europe/Paris)
 
 ## 📌 Résumé
 
 Le SDK fournit `<ps4-kit/pixels.h>` pour convertir et redimensionner des pixels décodés en mémoire, sans allocation. Des recettes statiques facultatives permettent aussi de compiler SDL2_image, WebP et FreeType pour Orbis, sans remplacer le SDK. Leurs intégrations, versions verrouillées et preuves sont détaillées dans le [guide SDK](sdk-llvm22.md). Le décodage et le rendu sur console ne sont pas encore validés.
+
+## 🎮 Préparer un plan d’upload GLES (#905)
+
+Le nouvel en-tête MIT [plane_upload.h](../runtime/ps4-kit/plane_upload.h) vérifie séparément l’arithmétique des dimensions, du stride signé, des textures paddées et du nombre d’octets. Il détermine si la source est contiguë, peut être utilisée avec GL_UNPACK_ROW_LENGTH, ou doit être repaquetée. Le stride négatif reste valide, mais exige une copie dans le bon ordre ; aucun appel GL ou accès à un tampon non fourni. La capacité effective reste à vérifier par le consommateur via son contrat mémoire. La validation ne constitue pas un confinement ni une preuve de performance.
+
+🟢 Tests hôte C/C++ ASan/UBSan, limites et plan inchangé sur refus, 316 932 comparaisons exactes avec le helper Kodi actuel (toutes les décisions et tous les champs), quatre liens Orbis D/R C/C++ réussis. L’alignement d’un pixel RGB paddé à quatre octets reste explicite.
+
+🟡 Export source du Kit prêt ; l’adoption par Kodi et VLC est suivie dans #905 et attend l’export SDK qualifié après lstat. Aucun nouvel essai console revendiqué.
 
 ## 🎨 Créer une miniature
 
