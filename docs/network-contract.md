@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.36 | Dernière mise à jour : 2026-12-30 18:54 (Europe/Paris)
+> Version : 1.37 | Dernière mise à jour : 2026-12-31 17:25 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -523,3 +523,13 @@ Les 22 artefacts par profil sont verrouillés par `share/libnfs-artifacts.sha256
 | release | `31ec59a01eff4f86e034dedae4f39a9ea6c615bf586d0616800b945439001672` |
 
 Le préfixe autonome `ps4-kit-libnfs-5/active/<profil>` reste distinct du sysroot, et une adoption explicite par Kodi remplacera sa recette universelle. Le [suivi des validations PS4](a-tester.md) reste la référence pour transport, lecture, erreurs et reconnexion. La compatibilité binaire avec 8.x et les transports sécurisés ne sont pas déclarés ; aucun test matériel.
+
+## 🔐 Mbed TLS 4.3.0 — fournisseur statique facultatif
+
+[Publication officielle](https://github.com/Mbed-TLS/mbedtls/releases/tag/mbedtls-4.3.0) du 16/11/2026, archive complète avec TF-PSA-Crypto, SHA-256 concordant avec l’actif GitHub et son fichier de contrôle. Notices Apache-2.0 ou GPL-2.0-or-later conservées. [Verrou source](../toolchain/mbedtls-4.3.lock.json) et [manifestes H/D/R](../toolchain/mbedtls-4.3-active.lock.json) ; 131 fichiers attestés par mode. Aucun changement de SDK de base, d’OpenSSL ou de GnuTLS. L’alias historique libmbedcrypto.a est un lien physique au même libtfpsacrypto.a, pas une seconde archive stockée.
+
+🟢 Hôte : SHA-256 connu, appel PSA RNG, échange TLS 1.2 PSK en mémoire et refus d’une mauvaise clé ; certificats éphémères locaux, nom et CA corrects acceptés, autre nom et CA étrangère refusés. Aucun réseau ni ancre utilisateur. Le test du raccord Orbis refuse les résultats courts, nuls, excessifs et les erreurs du fournisseur de randomisation ; il n’évalue pas l’entropie réelle.
+
+🔵 Orbis Debug/Release : liaison des témoins pkg-config et CMake dans le préfixe relocalisé. Le point d’extension officiel MBEDTLS_PSA_DRIVER_GET_ENTROPY utilise getrandom du Kit standard, exige la longueur intégrale, annule l’estimation et échoue sinon. Aucun repli ajouté. Le module réseau statique déclare explicitement SceNet, sans initialisation de module ni modification du démarrage. Aucun socket ouvert dans les témoins. Le fichier CMake et les .pc sont relocalisables ; pas de programmes, bibliothèques dynamiques ou tests amont installés.
+
+⚪ Console : entropie système, horloge/certificats valides, connexion TLS réelle et dépendances des applications à qualifier avant usage de production. Aucun remplacement forcé des fournisseurs actuels. [#913](https://github.com/Nabouna32/PS4-Kit/issues/913).
