@@ -21,9 +21,9 @@ def sha(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def qualify(mode, sdk, prefix, hwy, brotli, lcms, work):
+def resolve_flags(mode, sdk, prefix, hwy, brotli, lcms, *, threads=True):
     roots = (prefix,hwy,brotli,lcms)
-    for path in (sdk,*roots,work):
+    for path in (sdk,*roots):
         if not path.is_absolute() or path.resolve()!=path:
             raise ValueError("Chemin de qualification non canonique")
     if mode!="host" and sha(sdk/"sdk-manifest.json")!=LOCK["sdk_manifest_sha256"]:
@@ -52,15 +52,25 @@ def qualify(mode, sdk, prefix, hwy, brotli, lcms, work):
                               ("libbrotlicommon","1.2.1",brotli),("lcms2","2.20",lcms)):
         if pc("--modversion",name)!=version or Path(pc("--path",name))!=root/"lib/pkgconfig"/(name+".pc"):
             raise ValueError(f"Métadonnée pkg-config différente : {name}")
-    cflags=shlex.split(pc("--static","--cflags","libjxl","libjxl_threads"))
-    libs=shlex.split(pc("--static","--libs","libjxl","libjxl_threads"))
-    required={"-ljxl","-ljxl_cms","-ljxl_threads","-lhwy","-lbrotlicommon","-lbrotlienc","-lbrotlidec","-llcms2"}
+    modules=("libjxl","libjxl_threads") if threads else ("libjxl",)
+    cflags=shlex.split(pc("--static","--cflags",*modules))
+    libs=shlex.split(pc("--static","--libs",*modules))
+    required={"-ljxl","-ljxl_cms","-lhwy","-lbrotlicommon","-lbrotlienc","-lbrotlidec","-llcms2"}
+    if threads:
+        required.add("-ljxl_threads")
     if (not required<=set(libs) or
         {Path(x[2:]).resolve() for x in libs if x.startswith("-L")}!={r/"lib" for r in roots} or
         {Path(x[2:]).resolve() for x in cflags if x.startswith("-I")}!={r/"include" for r in roots} or
         not {"-DHWY_COMPILE_ONLY_STATIC=1","-DHWY_BASELINE_TARGETS=HWY_SSE4"}<=set(cflags) or
         (mode!="host" and ("-lc++" not in libs or "-lstdc++" in libs))):
         raise ValueError("Fermeture pkg-config incomplète ou divergente")
+    return cflags, libs, env
+
+
+def qualify(mode, sdk, prefix, hwy, brotli, lcms, work):
+    if not work.is_absolute() or work.resolve()!=work:
+        raise ValueError("Chemin de qualification non canonique")
+    cflags, libs, env = resolve_flags(mode,sdk,prefix,hwy,brotli,lcms)
     work.mkdir(parents=True,exist_ok=True)
     source=work/"src"
     source.mkdir(exist_ok=True)

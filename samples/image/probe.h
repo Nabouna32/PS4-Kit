@@ -122,6 +122,81 @@ static int check_webp(void) {
 }
 #endif
 
+#ifdef PROBE_JXL
+#include <jxl/encode.h>
+
+// Original in-memory 2 x 2 RGB test pattern; no external image required.
+static int encode_jxl(Uint8* coded, size_t* size) {
+    const Uint8 rgb[] = {255,0,0, 0,255,0, 0,0,255, 32,115,206};
+    JxlEncoder* enc = JxlEncoderCreate(NULL);
+    if (!enc) return 20;
+    JxlBasicInfo info;
+    JxlEncoderInitBasicInfo(&info);
+    info.xsize = 2;
+    info.ysize = 2;
+    info.bits_per_sample = 8;
+    info.num_color_channels = 3;
+    info.uses_original_profile = JXL_TRUE;
+    JxlColorEncoding color;
+    JxlColorEncodingSetToSRGB(&color, JXL_FALSE);
+    const JxlPixelFormat format = {3, JXL_TYPE_UINT8, JXL_NATIVE_ENDIAN, 0};
+    int result = 21;
+    if (JxlEncoderSetBasicInfo(enc, &info) == JXL_ENC_SUCCESS &&
+        JxlEncoderSetColorEncoding(enc, &color) == JXL_ENC_SUCCESS) {
+        JxlEncoderFrameSettings* frame = JxlEncoderFrameSettingsCreate(enc, NULL);
+        if (frame && JxlEncoderSetFrameLossless(frame, JXL_TRUE) == JXL_ENC_SUCCESS &&
+            JxlEncoderAddImageFrame(frame, &format, rgb, sizeof(rgb)) == JXL_ENC_SUCCESS) {
+            Uint8* next = coded;
+            size_t avail = *size;
+            JxlEncoderCloseInput(enc);
+            if (JxlEncoderProcessOutput(enc, &next, &avail) == JXL_ENC_SUCCESS) {
+                *size -= avail;
+                result = *size > 2 ? 0 : 22;
+            }
+        }
+    }
+    JxlEncoderDestroy(enc);
+    return result;
+}
+
+static int check_jxl(void) {
+    Uint8 coded[4096];
+    size_t size = sizeof(coded);
+    int result = encode_jxl(coded, &size);
+    if (result) return result;
+    if (!(IMG_Init(IMG_INIT_JXL) & IMG_INIT_JXL)) return 23;
+    SDL_RWops* input = SDL_RWFromConstMem(coded, (int)size);
+    if (!input) return 24;
+    if (!IMG_isJXL(input) || SDL_RWtell(input) != 0) {
+        SDL_RWclose(input);
+        return 25;
+    }
+    SDL_Surface* surface = IMG_Load_RW(input, 1);
+    if (!surface) return 26;
+    result = 27;
+    if (surface->w == 2 && surface->h == 2) {
+        Uint8 pixels[16];
+        const Uint8 expected[] = {255,0,0,255, 0,255,0,255, 0,0,255,255, 32,115,206,255};
+        if (SDL_ConvertPixels(2, 2, surface->format->format, surface->pixels,
+                              surface->pitch, SDL_PIXELFORMAT_RGBA32, pixels, 8) == 0 &&
+            !SDL_memcmp(pixels, expected, sizeof(expected))) result = 0;
+    }
+    SDL_FreeSurface(surface);
+    if (result) return result;
+    input = SDL_RWFromConstMem(coded, 2);
+    if (!input) return 28;
+    surface = IMG_LoadJXL_RW(input);
+    if (surface) {
+        SDL_FreeSurface(surface);
+        SDL_RWclose(input);
+        return 29;
+    }
+    result = SDL_RWtell(input) == 0 ? 0 : 30;
+    SDL_RWclose(input);
+    return result;
+}
+#endif
+
 static int probe_image(void) {
     const SDL_version *version = IMG_Linked_Version();
     if (version == NULL || version->major != 2 ||
@@ -137,6 +212,9 @@ static int probe_image(void) {
     if (!result) result = check_jpeg();
 #ifdef PROBE_WEBP
     if (!result) result = check_webp();
+#endif
+#ifdef PROBE_JXL
+    if (!result) result = check_jxl();
 #endif
     IMG_Quit();
     return result;
