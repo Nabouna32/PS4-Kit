@@ -30,6 +30,8 @@ jobs:
           done
       - name: Vérifier les modules runtime obligatoires des PKG privés
         run: python3 -B scripts/test_app_runtime.py -v
+      - name: Vérifier les métadonnées SFO ordinaires sur fixtures
+        run: python3 -B scripts/test_sfo_info.py -v
       - name: Tester la promotion atomique du SDK sur fixtures
         run: python3 -B scripts/test_promote_sdk.py -v
       - name: Tester la promotion atomique des fournisseurs sur fixtures
