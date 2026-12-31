@@ -71,6 +71,7 @@ jobs:
           python3 -B toolchain/test-prepare-sdl2.py
           python3 -B toolchain/test-sdl2-notices.py
           python3 -B toolchain/test-sdl2-provider.py
+          python3 -B toolchain/test-xiph-provider-selection.py
           python3 -B toolchain/test-sdl2-link.py --help
       - name: Vérifier le contrat du paquet commun toml++
         run: python3 -B toolchain/test-port-tomlplusplus.py

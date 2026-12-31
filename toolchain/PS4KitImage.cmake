@@ -13,7 +13,9 @@ file(READ "${_lock}" _lock_json)
 string(JSON _image_component GET "${_lock_json}" component)
 string(JSON _image_version GET "${_lock_json}" version)
 string(JSON _minimum_sdl_version GET "${_lock_json}" minimum_sdl_version)
-set(_sdl_version_header "${PS4_KIT_ROOT}/include/SDL2/SDL_version.h")
+include("${CMAKE_CURRENT_LIST_DIR}/PS4KitSDL2.cmake")
+ps4_kit_select_sdl2(_image_sdl_include _image_sdl_link _image_sdl_main)
+set(_sdl_version_header "${_image_sdl_include}/SDL_version.h")
 if(NOT EXISTS "${_sdl_version_header}")
   message(FATAL_ERROR "En-tête SDL_version.h absent de l’export PS4 Kit")
 endif()
@@ -52,7 +54,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
 add_library(ps4kit_image STATIC ${sources})
 add_library(PS4Kit::SDL2_image ALIAS ps4kit_image)
 target_include_directories(ps4kit_image
-  PUBLIC "${_image}/include" "${PS4_KIT_ROOT}/include/SDL2"
+  PUBLIC "${_image}/include" "${_image_sdl_include}"
   PRIVATE "${_image}/src"
 )
 target_compile_definitions(ps4kit_image PRIVATE
@@ -61,8 +63,7 @@ target_compile_definitions(ps4kit_image PRIVATE
   LOAD_QOI LOAD_SVG LOAD_TGA LOAD_XCF LOAD_XPM LOAD_XV
 )
 target_link_libraries(ps4kit_image PUBLIC
-  "${PS4_KIT_ROOT}/lib/libSDL2.a"
-  SceUserService SceVideoOut SceAudioOut ScePad SceSysmodule
+  ${_image_sdl_link}
 )
 configure_file("${_image}/LICENSE.txt"
   "${CMAKE_BINARY_DIR}/licenses/SDL2_image.txt" COPYONLY)
@@ -71,7 +72,7 @@ if(WEBP_ARCHIVE)
   include("${CMAKE_CURRENT_LIST_DIR}/PS4KitWebP.cmake")
   target_compile_definitions(ps4kit_image PRIVATE LOAD_WEBP)
   # SDL 2.0.9 names packed XBGR 8:8:8:8 (24 bits in 4 bytes) BGR888.
-  file(STRINGS "${PS4_KIT_ROOT}/include/SDL2/SDL_pixels.h" _xbgr
+  file(STRINGS "${_image_sdl_include}/SDL_pixels.h" _xbgr
     REGEX "SDL_PIXELFORMAT_XBGR8888[ \t]*=")
   if(NOT _xbgr)
     set_property(SOURCE "${_image}/src/IMG_webp.c" APPEND PROPERTY
