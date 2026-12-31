@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.17 | Dernière mise à jour : 2026-12-31 18:14 (Europe/Paris)
+> Version : 1.18 | Dernière mise à jour : 2026-12-31 18:17 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -19,7 +19,7 @@ et leurs verrous. Le contrôle `ps4-kit info --all-providers` du SDK actif
 8bf362e atteste 96 familles locales sans erreur de vérification. Le paquet
 commun avc-gpl est désormais reconnu par sa fermeture source exacte
 ([#917](https://github.com/Nabouna32/PS4-Kit/issues/917)), sans modification
-de son manifeste ni du SDK actif. Cela ne prouve pas l'exécution des applications sur PS4.
+de son manifeste ni du SDK actif. Après promotion de libmodplug, le même inventaire intégral retourne zéro erreur ; la fermeture D/R est sélectionnable par le CLI. Cela ne prouve pas l'exécution des applications sur PS4.
 
 | Groupe | Recettes historiques | État du Kit |
 |---|---|---|
@@ -31,7 +31,7 @@ de son manifeste ni du SDK actif. Cela ne prouve pas l'exécution des applicatio
 | Images/vidéo (4) | libjpeg-turbo, libpng, libvpx, libwebp | 🟢 Fournisseurs et qualifications décrits dans [images](images.md) et [vidéo](video-codecs.md). |
 | Données (3) | libarchive, libconfig, libjson-c | 🟢 Fournisseurs modernes ; libarchive de lecture à profil borné. |
 | Cryptographie (2) | libsodium, mbedtls | 🟢 Profils H/D/R qualifiés ; mémoire protégée Sodium et TLS réel Orbis non qualifiés. [Mbed TLS](network-contract.md#-mbed-tls-430--fournisseur-statique-facultatif) |
-| Audio tracker (1) | libmodplug | 🟢 [Fournisseur statique H/D/R](fournisseurs.md#-libmodplug-0892--décodage-de-modules-tracker), candidat qualifié hors console. |
+| Audio tracker (1) | libmodplug | 🟢 [Fournisseur statique H/D/R](fournisseurs.md#-libmodplug-0892--décodage-de-modules-tracker), fournisseur actif qualifié hors console. |
 | À étudier (3) | freegnm, libmpv, libmpq | ⚪ Aucun fournisseur pérenne distinct attesté dans le Kit actuel. |
 
 **Bilan des 34 portages : 31 représentés par une recette ou un fournisseur

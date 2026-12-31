@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.84 | Dernière mise à jour : 2026-12-31 18:14 (Europe/Paris)
+> Version : 1.85 | Dernière mise à jour : 2026-12-31 18:17 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -2755,4 +2755,4 @@ La [recette](../toolchain/build-libmodplug.sh) utilise le projet CMake amont, ar
 | Debug | `a6c63c8bd08e09f7b681b73bf45895d68732cea3eeffd737f50da5ed51f0661e` |
 | Release | `0d2d1ded5e6b04750903ffb771abd22f0a05da1f572f02ce1e80d40eab1cb0cb` |
 
-13 fichiers attestés par profil, archive Debug 2,5 Mio, Release 584 Kio. [Identités de promotion](../toolchain/libmodplug-active.lock.json) ; le fournisseur sera disponible sous `~/dev/toolchains/ps4-kit-libmodplug/active/{debug,release}` après promotion contrôlée. Le profil hôte ne reste pas stocké. Libopenmpt et la qualification de ses sources (#558) demeurent distincts.
+13 fichiers attestés par profil, archive Debug 2,5 Mio, Release 584 Kio. [Identités de promotion](../toolchain/libmodplug-active.lock.json) ; le fournisseur est actif sous `~/dev/toolchains/ps4-kit-libmodplug/active/{debug,release}` après promotion contrôlée (28 fichiers, SDK global inchangé). Les commandes `ps4-kit source libmodplug` et `ps4-kit port libmodplug` reprennent le verrou et le garde communs ; `ps4-kit info --provider libmodplug --cmake-args debug` et `--pkg-config-args release` sélectionnent les profils actifs. Le profil hôte ne reste pas stocké. Libopenmpt et la qualification de ses sources (#558) demeurent distincts.

@@ -77,12 +77,12 @@ case "$action" in
         case "${1-}" in
             ""|-h|--help)
                 printf '%s\n' 'Usage : ./ps4-kit port COMPOSANT [OPTIONS]' \
-                    'Composants : glm, tomlplusplus, earcut, fast-float, xiph, json-c, libconfig, libsamplerate, libyaml, xxhash, highway, libyuv, qrcodegen, utf8proc, libcbor, qoi, meshoptimizer, libevent, libsodium' \
+                    'Composants : glm, tomlplusplus, earcut, fast-float, xiph, json-c, libconfig, libsamplerate, libyaml, xxhash, highway, libyuv, qrcodegen, utf8proc, libcbor, qoi, meshoptimizer, libevent, libsodium, libmodplug' \
                     'Utiliser ./ps4-kit port COMPOSANT --help pour les options.'
                 exit 0 ;;
             xiph) shift; exec python3 -B "$root/toolchain/install-xiph.py" "$@" ;;
             glm|tomlplusplus|earcut|fast-float) exec python3 -B "$root/toolchain/install-port.py" "$@" ;;
-            json-c|libconfig|libsamplerate|libyaml|xxhash|highway|libyuv|qrcodegen|utf8proc|libcbor|qoi|meshoptimizer|libevent|libsodium)
+            json-c|libconfig|libsamplerate|libyaml|xxhash|highway|libyuv|qrcodegen|utf8proc|libcbor|qoi|meshoptimizer|libevent|libsodium|libmodplug)
                 exec python3 -B "$root/toolchain/port-qualify.py" "$@" ;;
             *) echo "Composant inconnu : $1" >&2; exit 2 ;;
         esac ;;
