@@ -24,6 +24,7 @@
 #include <errno.h>
 #include <pthread.h>
 #include <sched.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -68,7 +69,15 @@ Ps4KitGoldhenBackup g_ps4KitGoldhenBackup{};
 
 __attribute__((constructor(101))) void ps4_kit_goldhen_startup() {
     // GoldHEN SDK syscall 500, command 2: apply the SDK's process credential changes.
-    // This deliberately avoids libc and allocation during early startup.
+    // Without GoldHEN, syscall 500 can raise SIGSYS; ignore it only for this call,
+    // then restore the application's previous handler.
+    struct sigaction ignore_action{};
+    struct sigaction previous_action{};
+    ignore_action.sa_handler = SIG_IGN;
+    sigemptyset(&ignore_action.sa_mask);
+    if (sigaction(SIGSYS, &ignore_action, &previous_action) != 0)
+        return;
+
     long result;
     unsigned char failed;
     __asm__ volatile("syscall\n\tsetc %1"
@@ -77,6 +86,7 @@ __attribute__((constructor(101))) void ps4_kit_goldhen_startup() {
                      : "rcx", "r8", "r9", "r10", "r11", "memory", "cc");
     (void)result;
     (void)failed;
+    (void)sigaction(SIGSYS, &previous_action, nullptr);
 }
 }  // namespace
 #endif
