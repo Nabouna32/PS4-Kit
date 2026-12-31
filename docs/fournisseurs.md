@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.79 | Dernière mise à jour : 2026-12-31 08:59 (Europe/Paris)
+> Version : 1.80 | Dernière mise à jour : 2026-12-31 09:33 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -56,6 +56,30 @@ explicitement sélectionnés. D/R : C, C++, CMake et legacy liés et inspectés.
 Les erreurs de classification de descripteur et d'entropie sont testées
 sur hôte par les branches exactes du correctif avec doubles, pas sur console.
 Le composant TLS inexistant est refusé. Les 12 témoins passent également après déplacement des trois préfixes sans copie. [Essai réel ⚪](a-tester.md#-boucle-dévénements-libevent-872).
+
+## 🧪 Profils hôtes libplist et LCMS2 (#878)
+
+Libplist 2.9.1 et Little CMS 2.20 : réutilisation des paquets hôtes
+déjà construits et qualifiés, avec les mêmes sources, notices et
+correctifs que les D/R actifs. Les
+[manifestes libplist](../toolchain/libplist-active.lock.json) et
+[manifestes LCMS2](../toolchain/lcms2-active.lock.json) fixent les trois
+profils ; aucun ELF cible ou fournisseur D/R ne change.
+
+| Hôte | Fichiers vérifiés | Octets logiques |
+|---|---:|---:|
+| libplist | 28 | 469 242 |
+| LCMS2 | 17 | 940 127 |
+
+Les témoins C/C++/CMake actuels passent sur les deux archives hôtes,
+dont Unicode/MLU et les erreurs d'entropie libplist. Préfixes
+`ps4-kit-libplist/active/host` et `ps4-kit-lcms2/active/host`
+après ajout atomique sous garde, sans reconstruire ni dupliquer les
+bibliothèques. La preuve AVC historique LCMS2 reste exacte : seule
+la relocalisation hôte a4df7d8 est autorisée par le résolveur, pas les
+cibles D/R anciennes. Les essais Kodi doivent désormais compiler ses
+véritables en-têtes natifs, pas réappliquer les patches historiques.
+Aucun test matériel ni service réseau.
 
 ## 📦 libzip 1.12.1 — créer et modifier des archives ZIP
 

@@ -159,6 +159,21 @@ class RelocationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,"non attestée"):
                     resolve_manifest(self.root,relative.replace("/host/",f"/{mode}/"),expected)
 
+    def test_lcms2_host_only_relocation(self):
+        family="ps4-kit-lcms2"
+        revision="a4df7d829029dbb1b37bea3e450c38004c24ecd5"
+        relative=f"{family}/{revision}/host/share/lcms2-artifacts.sha256"
+        active=self.root/family/"active/host/share/lcms2-artifacts.sha256"
+        expected=self.create(active)
+        lock=json.loads((Path(__file__).with_name("avc-sdk-compatibility.json")).read_text())["additional_packages"]
+        self.assertEqual(lock[relative], "02799f32c075a75b0ea2564d7a0186ad212ba68e6cdd476e645e98a850fa4e13")
+        self.assertEqual(verify_manifest(self.root,relative,expected),active.parent.parent)
+        for mode in ("debug","release"):
+            with self.assertRaisesRegex(ValueError,"non attestée"):
+                resolve_manifest(self.root,relative.replace("/host/",f"/{mode}/"),expected)
+        with self.assertRaisesRegex(ValueError,"différent"):
+            resolve_manifest(self.root,relative,"a"*64)
+
     def test_explicit_mappings_correspond_to_exact_historical_lock(self):
         toolchain = Path(__file__).resolve().parent
         locks = json.loads((toolchain / "wchar-sdk-compatibility.json").read_text())["packages"]
