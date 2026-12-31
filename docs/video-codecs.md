@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.23 | Dernière mise à jour : 2026-12-31 16:43 (Europe/Paris)
+> Version : 1.24 | Dernière mise à jour : 2026-12-31 19:26 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -447,7 +447,7 @@ Hôte C/C++/CMake 4/4 deux fois, avec lecture ISO/Rock Ridge/Joliet/UDF historiq
 
 La [version stable VideoLAN](https://download.videolan.org/pub/libdvbpsi/1.3.3/) répond à l’exigence VLC 3.0.24 (≥ 1.2.0). La recette [build-libdvbpsi.sh](../toolchain/build-libdvbpsi.sh) construit le fournisseur statique H/D/R, avec archive et notice LGPL-2.1-or-later exactes, 85 fichiers attestés par mode. pkg-config libdvbpsi ne référence que son préfixe.
 
-🟢 Test hôte test-libdvbpsi.c : génération et lecture PAT/PMT, CRC invalides rejetés, programme 42, pistes AVC/AAC et PID exacts. Liaisons Orbis Debug/Release passées, pas d’exécution réelle. Les empreintes des trois préfixes sont dans [le verrou actif](../toolchain/libdvbpsi-active.lock.json). VLC devra consommer ces archives et qualifier son démux/mux MPEG-TS ; aucun résultat de lecture console n’est déduit.
+🟢 Test hôte test-libdvbpsi.c : génération et lecture PAT/PMT, CRC invalides rejetés, programme 42, pistes AVC/AAC et PID exacts. Liaisons Orbis Debug/Release passées, pas d’exécution réelle. Les empreintes des trois préfixes sont dans [le verrou actif](../toolchain/libdvbpsi-active.lock.json). [VLC #46](https://github.com/Nabouna32/VLC-PS4/pull/46) fusionnée : l’ELF Orbis lie les modules officiels ts et mux_ts, le symbole dvbpsi_packet_push et une archive libdvbpsi issue du fournisseur actif, avec 294 modules et 44 fournisseurs vérifiés. Lecture hôte qualifiée (#17, #79 VLC) ; perte de fin au remultiplexage fichier suivie séparément dans [VLC #80](https://github.com/Nabouna32/VLC-PS4/issues/80). Qualification console ultérieure dans la grille VLC ; aucune exécution matérielle déduite.
 
 
 ## 🎞️ libEBML 1.4.7 et libMatroska 1.7.2
