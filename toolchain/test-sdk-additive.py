@@ -42,6 +42,23 @@ class DeltaTests(unittest.TestCase):
                            self.proof["reference"]["manifest_sha256"],
                            self.proof["candidate"]["manifest_sha256"])
 
+    def test_derive_exact_delta(self):
+        self.assertEqual(API["derive_delta"](encoded(self.old),encoded(self.new)),self.proof)
+
+    def test_derive_refuses_nonadditive(self):
+        variants=[]
+        added=copy.deepcopy(self.new);added["files"]["lib/foo.a"]={"sha256":"3"*64,"executable":False};variants.append(added)
+        changed=copy.deepcopy(self.new);changed["files"]["lib/libc.a"]["sha256"]="3"*64;variants.append(changed)
+        removed=copy.deepcopy(self.new);del removed["files"]["lib/libc.a"];variants.append(removed)
+        metadata=copy.deepcopy(self.new);metadata["abi"]="changed";variants.append(metadata)
+        executable=copy.deepcopy(self.new);executable["files"]["include/ps4-kit/new_api.hpp"]["executable"]=True;variants.append(executable)
+        same_commit=copy.deepcopy(self.new);same_commit["kit_commit"]=self.old["kit_commit"];variants.append(same_commit)
+        for value in variants:
+            with self.subTest(value=value),self.assertRaises(ValueError):
+                API["derive_delta"](encoded(self.old),encoded(value))
+        with self.assertRaises(ValueError):
+            API["derive_delta"](json.dumps(self.old).encode(),encoded(self.new))
+
     def test_exact_delta(self):
         self.verify()
 

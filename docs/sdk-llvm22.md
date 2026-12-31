@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.101 | Dernière mise à jour : 2026-12-30 13:47 (Europe/Paris)
+> Version : 1.102 | Dernière mise à jour : 2026-12-31 06:06 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -122,6 +122,17 @@ sans preuve, les six configurations refusent l'ancien paquet. Les
 douze fixtures de refus/acceptation (dont six CMake) passent. Les
 [preuves et empreintes exactes](https://github.com/Nabouna32/PS4-Kit/issues/613)
 ne constituent pas une exécution PS4.
+Pour produire une preuve de transition depuis deux exports existants :
+```bash
+./ps4-kit diff "$OLD_SDK" "$NEW_SDK" --additive-proof > proof.json
+```
+La commande vérifie les deux inventaires, refuse les racines redirigées
+et ne produit la preuve que si le contrat précédent est reconstitué
+octet pour octet. Elle ne modifie aucun export ni fournisseur et ne
+déclenche aucune promotion. Une différence interdite produit une erreur,
+pas une preuve. Les tests de non-régression couvrent les changements
+de fichiers existants, les archives ajoutées et les inventaires altérés (#856).
+
 Les recettes embarquent les deux fichiers de contrôle dans les futurs
 paquets ; les paquets actifs déjà qualifiés conservent leurs propres
 manifestes et ne sont pas reconstruits sans besoin.

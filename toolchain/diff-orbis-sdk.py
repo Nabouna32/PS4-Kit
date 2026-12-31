@@ -10,8 +10,11 @@ import runpy
 verify = runpy.run_path(str(Path(__file__).with_name("verify-orbis-sdk.py")))["verify"]
 
 
-def verified_record(root):
-    root = root.resolve(strict=True)
+def verified_manifest(root, *, strict=False):
+    absolute = root.absolute()
+    root = absolute.resolve(strict=True)
+    if strict and root != absolute:
+        raise ValueError("Racine SDK redirigée")
     manifest = root / "sdk-manifest.json"
     if manifest.is_symlink() or not manifest.is_file():
         raise ValueError("Missing or redirected SDK manifest")
@@ -19,7 +22,12 @@ def verified_record(root):
     record = verify(root)
     if record != json.loads(contents) or manifest.read_bytes() != contents:
         raise ValueError("SDK manifest changed during verification")
-    return record, hashlib.sha256(contents).hexdigest()
+    return record, contents
+
+
+def verified_record(root):
+    record, raw = verified_manifest(root)
+    return record, hashlib.sha256(raw).hexdigest()
 
 
 def compare(reference, candidate):
@@ -48,12 +56,22 @@ def compare(reference, candidate):
     }
 
 
+def additive_proof(reference, candidate):
+    old, old_raw = verified_manifest(reference, strict=True)
+    new, new_raw = verified_manifest(candidate, strict=True)
+    derive = runpy.run_path(str(Path(__file__).with_name("verify-sdk-additive.py")))["derive_delta"]
+    return derive(old_raw, new_raw)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path)
     parser.add_argument("candidate", type=Path)
+    parser.add_argument("--additive-proof", action="store_true",
+                        help="Émettre la preuve standard uniquement si la transition est additive")
     args = parser.parse_args()
     try:
-        print(json.dumps(compare(args.reference, args.candidate), indent=2))
+        result = additive_proof(args.reference, args.candidate) if args.additive_proof else compare(args.reference, args.candidate)
+        print(json.dumps(result, indent=2))
     except (OSError, KeyError, TypeError, ValueError) as error:
         parser.exit(1, f"SDK comparison refused: {error}\n")
