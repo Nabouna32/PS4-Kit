@@ -131,6 +131,13 @@ préparation, un objet vidéo recompilé, archive Debug candidate
 liaison trois pilotes Orbis vérifiée. Le cycle EGL réel, les erreurs
 de destruction et la réinitialisation de l'affichage restent à qualifier ;
 aucune preuve de présentation physique ni de Release.
+Le contrat de fenêtre du Kit fournit désormais aussi le jeton natif EGL.
+Le pilote refuse un mode différent des dimensions, format et fréquence
+fixes (format/fréquence non spécifiés acceptés), et une activation GL
+avec fenêtre mais sans surface valide. Sept tests d'ancrage et préparation,
+un objet vidéo recompilé, archive candidate 5 720 558 octets SHA-256
+`1882a78863290f6383fd27a7f2a1a05ceda35e21c77ea8d22f17c05dbfc01d89`, liaison Orbis trois pilotes vérifiée.
+Toujours aucun test matériel ni promotion.
 La préparation est incrémentale : le reçu atteste chaque fichier, toute
 modification locale ou entrée inconnue est refusée. Une évolution de la
 recette échange atomiquement le dossier généré sous garde ; les fichiers
