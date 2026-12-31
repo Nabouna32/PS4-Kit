@@ -23,7 +23,7 @@ SOURCES = ("glm", "tomlplusplus", "earcut", "fast-float", *runpy.run_path(str(TO
 MAX_BYTES = 256 * 1024 * 1024
 TIMEOUT = 15
 DEADLINE = 120
-ORIGINS = {"github.com", "codeload.github.com", "chromium.googlesource.com"}
+ORIGINS = {"github.com", "codeload.github.com", "chromium.googlesource.com", "download.libsodium.org"}
 GITHUB_REDIRECTS = {"github.com", "codeload.github.com", "release-assets.githubusercontent.com",
                     "objects.githubusercontent.com"}
 
