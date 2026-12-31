@@ -28,6 +28,8 @@ jobs:
               -fno-sanitize-recover=all toolchain/test-entropy-runtime.c -o "$scratch/entropy"
             "$scratch/entropy"
           done
+      - name: Vérifier les modules runtime obligatoires des PKG privés
+        run: python3 -B scripts/test_app_runtime.py -v
       - name: Tester la promotion atomique du SDK sur fixtures
         run: python3 -B scripts/test_promote_sdk.py -v
       - name: Tester la promotion atomique des fournisseurs sur fixtures
