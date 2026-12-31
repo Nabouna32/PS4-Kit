@@ -1,0 +1,15 @@
+{
+  "source": "https://github.com/Nabouna32/Kodi-PS4",
+  "commit": "c784f25f72dbbd0bf6bb22872dc618b708f3b87b",
+  "path": "xbmc/platform/orbis/include",
+  "license": "GPL-2.0-or-later",
+  "license_sha256": "8c0e6fe8979268b2509827f052ef1a87d5e203a8ddc12abd7362abac0820cddd",
+  "headers": {
+    "OrbisAnnexB.h": "7b5632d23fbabe6e2239a1b550c6272ccc9fd1349eeb90407fd6b556b88feb7a",
+    "OrbisAvcSps.h": "f89d883cc5c77136d9fb04f98672eb926668a929520180839e7a582217a5229c",
+    "OrbisAvcGroup.h": "044caf8c715b13a56105ff376481a06222db1703ce439db0dc979c80288a2e99",
+    "OrbisAvcDecoder.h": "6d99c1685e8b86eb33b1869f25eb834be1562b221cf77be39478e31d1d81fb89",
+    "OrbisAvcOutput.h": "ddcc3a7bc9aa4f31de00c3744785e6868fa9f096f1e15f8dc944d881c3cbd5b4",
+    "OrbisAvcSurfaces.h": "bb78a84440af35ff39187eebf6b68e1e2ca20adc98185c7002060a68df01bb34"
+  }
+}
