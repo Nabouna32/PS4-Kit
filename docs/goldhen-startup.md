@@ -21,6 +21,6 @@ Cette macro doit être présente lors de la compilation de `runtime/ps4_runtime.
 
 ## Vérification
 
-Les contrôles hôte ne peuvent pas valider l'effet de syscall 500 sur une console. Tester sur une PS4 de développement avec GoldHEN chargé et vérifier les accès nécessaires à l'application. Sans GoldHEN, cet appel peut être indisponible et provoquer un signal système selon le firmware ; ne lance pas un build activé sur un environnement non pris en charge.
+Les contrôles hôte ne peuvent pas valider l'effet de syscall 500 sur une console. Tester sur une PS4 de développement avec GoldHEN chargé et vérifier les accès nécessaires à l'application. Sans GoldHEN, l'appel peut être indisponible : le runtime ignore temporairement `SIGSYS` pendant l'appel, puis restaure le gestionnaire précédent. Le succès de la commande n'est pas garanti et doit être vérifié sur console.
 
 Référence d'interface : [GoldHEN Plugins SDK — System Call Interface](https://deepwiki.com/GoldHEN/GoldHEN_Plugins_SDK/3.3-system-call-interface).
