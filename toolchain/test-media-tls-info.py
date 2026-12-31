@@ -33,6 +33,9 @@ def verify(sdk, work):
     if any(p.resolve()!=p or not p.is_dir() for p in (sdk,work)) or work.is_relative_to(sdk):
         raise ValueError("Chemins canoniques hors SDK requis")
     runpy.run_path(str(ROOT/"scripts/disk_guard.py"))["admit_build"](work,100_000_000)
+    llvm=sdk.parent/("llvm-"+(sdk/"llvm-version.txt").read_text().strip())/"bin"
+    if not (llvm/"clang").is_file():
+        raise ValueError("LLVM actif absent")
     def info(mode,kind):
         cmd=[str(ROOT/"ps4-kit"),"info",str(sdk),"--json",kind,mode,
              "--provider","matroska","--provider","mbedtls"]
@@ -48,7 +51,7 @@ def verify(sdk, work):
             if pc["modules"].get("utf8cpp")!=str(sdk.parent/"ps4-kit-utfcpp/active/common/lib/pkgconfig/utf8cpp.pc"):
                 raise ValueError("UtfCpp pkg-config non attesté")
             build=path/(mode+"-cmake")
-            env=dict(os.environ,PS4_KIT_MODE=mode)
+            env=dict(os.environ,PS4_KIT_MODE=mode,PATH=str(llvm)+":/usr/bin:/bin",LC_ALL="C")
             args=["cmake","-G","Ninja","-S",str(path),"-B",str(build),
                   f"-DCMAKE_TOOLCHAIN_FILE={sdk}/cmake/ps4-kit.cmake",
                   f"-DCMAKE_BUILD_TYPE={mode.capitalize()}",
