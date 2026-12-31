@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.67 | Dernière mise à jour : 2026-12-31 02:52 (Europe/Paris)
+> Version : 1.68 | Dernière mise à jour : 2026-12-31 02:58 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1060,7 +1060,22 @@ la signature seule. Le JPEG de 1 × 1 pixel doit restituer le triplet RVB (32, 1
 
 Reporter les résultats dans la [grille PS4](a-tester.md). Le chargement depuis un fichier reste un essai distinct.
 
-#### AVIF avec le fournisseur Kit
+#### WebP avec le fournisseur Kit
+
+`-DSDL_IMAGE_WEBP=ON` sélectionne le profil H/D/R déjà construit de
+libwebp 1.6.0 (`ps4-kit-libwebp/active/<mode>`) avec le backend officiel.
+Le Kit vérifie l’inventaire et le SDK consommateur ; WebP::webpdemux et
+WebP::webp sont liés, SharpYUV figure dans la fermeture statique sans
+membre extrait pour cette lecture. Aucun second décodeur WebP.
+Les notices COPYING, PATENTS et AUTHORS sont préservées.
+Le parcours source explicite WEBP_ARCHIVE est toujours disponible, mais
+les deux modes ne peuvent pas être combinés.
+
+🟢 Six ELF Orbis C/C++ (Debug WebP, Release WebP + AVIF + JXL, Debug OFF),
+liaisons et seconde compilation sans travail vérifiées. ⚪ Exécution
+matérielle dans la [grille permanente](a-tester.md).
+
+### AVIF avec le fournisseur Kit
 
 `-DSDL_IMAGE_AVIF=ON` active le backend officiel LOAD_AVIF avec libavif 1.4.2
 en profil decode et dav1d actif, sans encodeur AOM. Par défaut : OFF.
@@ -1235,7 +1250,7 @@ Télécharger [l’archive officielle](https://storage.googleapis.com/downloads.
 du [verrou WebP](../toolchain/webp.lock.json). Ajouter
 `-DWEBP_ARCHIVE=/chemin/libwebp-1.6.0.tar.gz` à la configuration SDL2_image
 pour activer son chargeur WebP. Pour le retirer d’un cache existant, passer
-`-U WEBP_ARCHIVE` à CMake. Sans ce paramètre dans le cache, la construction
+`-U WEBP_ARCHIVE` à CMake. Sans ce paramètre ni `SDL_IMAGE_WEBP=ON`, la construction
 de SDL2_image ne requiert aucune archive WebP.
 
 Pour appeler directement le décodeur et le démultiplexeur sans SDL,

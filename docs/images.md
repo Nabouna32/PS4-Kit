@@ -1,6 +1,6 @@
 # 🖼️ Pixels, images et glyphes
 
-> Version : 1.5 | Dernière mise à jour : 2026-12-29 22:12 (Europe/Paris)
+> Version : 1.6 | Dernière mise à jour : 2026-12-31 02:58 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -51,7 +51,7 @@ Les deux avertissements JPEG de fin prématurée sont attendus. Les tailles dép
 | Besoin | Voie facultative | Preuve disponible |
 |---|---|---|
 | Charger PNG et JPEG | [SDL2_image](fournisseurs.md#-sdl2_image-facultatif) | Sondes C/C++ liées en Debug et Release ; exécution PS4 à vérifier |
-| Charger un WebP | [WebP et SDL2_image](fournisseurs.md#-webp-160-facultatif) | Décodeur et démultiplexeur liés ; animation et formats avec perte non qualifiés |
+| Charger un WebP | [WebP et SDL2_image](fournisseurs.md#webp-avec-le-fournisseur-kit) | Décodeur et démultiplexeur liés ; animation et formats avec perte non qualifiés |
 | Produire un glyphe | [FreeType portable](fournisseurs.md#-freetype-2150-facultatif) | Rendu sur PC et lien Orbis ; pas de preuve d’affichage console |
 
 Ces voies ne constituent pas une qualification des interfaces natives `Sce*`. Les résultats matériels restent exclusivement dans la [grille de tests PS4](a-tester.md), avec le candidat réellement exécuté.
