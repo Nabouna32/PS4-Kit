@@ -258,8 +258,30 @@ construction. Avec `./ps4-kit doctor "$SDK"`, l'inventaire SDK est également
 vérifié et sa version LLVM attestée est utilisée plutôt que celle du checkout.
 Le rapport `--json` permet d'intégrer ce contrôle dans un script. Code de
 sortie 0 : prérequis disponibles ; 1 : outil manquant, inaccessible ou version
-incompatible ; 2 : SDK ou verrou invalide. Rien n'est installé ou compilé.
+incompatible ou capacité disque demandée non qualifiée ; 2 : SDK, verrou
+ou arguments invalides. Rien n'est installé ou compilé.
 Ce diagnostic ne remplace ni `check`, ni un build, ni un essai sur PS4.
+
+**Préflight espace disque (#852).** Mesurer avant un chantier lourd sans
+créer le dossier ni réserver un verrou :
+
+```bash
+./ps4-kit doctor "$SDK" --build-dir "$PWD/build/debug" --peak-gb 45 --json
+```
+
+Le budget pic est explicite en Go décimaux ; la marge de 5 Go et les
+seuils hôte du garde sont réutilisés, pas redéfinis. Le JSON distingue le
+plus proche parent existant, le volume, la capacité libre hôte/WSL,
+`capacity_ok`, `refused`, `unknown`, avertissement et `reservation:false`.
+`toolchain_ready` décrit les outils seuls ; `ready` inclut la mesure
+demandée. TMPDIR doit être accessible et appartenir au même volume.
+Le vrai garde revérifie sous verrou avant toute écriture ; ce diagnostic
+ne vaut jamais admission de build. Sur BENJAMIN-PC, 31/12/2026 :
+budget 45 Go + marge 5 Go, hôte 722,93 Go et WSL 866,76 Go libres,
+garde installé détecté, résultat positif et destination toujours absente.
+Sept tests du diagnostic, dont cas faibles capacités/inconnue/volume
+distinct. Aucune modification système.
+
 
 Si les outils LLVM sont absents du PATH, mais que l'installation
 voisine `llvm-<version>/bin` du SDK existe, doctor vérifie les huit
