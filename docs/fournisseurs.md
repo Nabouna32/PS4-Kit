@@ -118,6 +118,19 @@ candidate 5 727 710 octets SHA-256
 `1214dfeb392b0d5ef2adc77a01c7daba83f7ccce7a7552e38c5c79068e14bf3b`, un objet recompilé, liaison Orbis
 trois pilotes réussie. Capteurs, coordonnées tactiles et comportement
 matériel restent à qualifier. SDK actif inchangé.
+Le premier lot EGL supprime les replis locaux qui remplaçaient une
+configuration écran refusée par une couleur seule ou un contexte GL par
+une version inférieure. Une seule demande est transmise au backend SDL
+standard ; une erreur reste une erreur. La table de 16 contextes refuse
+la création du 17e avant allocation ; aucun handle non suivi n'est
+accepté, et l'option de reproduction qui conservait les contextes
+orphelins est retirée. L'intervalle de swap fixe 1 est annoncé et toute
+autre demande est refusée explicitement. Sept tests d'ancrage et de
+préparation, un objet vidéo recompilé, archive Debug candidate
+5 719 982 octets SHA-256 `7e2e6d2a7465ec6f094511ffc81519d014e09d0edf5236ce602af261c09e11ce`,
+liaison trois pilotes Orbis vérifiée. Le cycle EGL réel, les erreurs
+de destruction et la réinitialisation de l'affichage restent à qualifier ;
+aucune preuve de présentation physique ni de Release.
 La préparation est incrémentale : le reçu atteste chaque fichier, toute
 modification locale ou entrée inconnue est refusée. Une évolution de la
 recette échange atomiquement le dossier généré sous garde ; les fichiers

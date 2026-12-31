@@ -43,6 +43,41 @@ class PreparationTests(unittest.TestCase):
         self.assertIn(b"PS4 Controller,a:b0,b:b1,touchpad:b9,", result)
         self.assertIn(b"other,back:b9,touchpad:b9,", result)
 
+    def test_video_rejects_fallback_and_untracked_contexts(self):
+        old = """ * SDL_ORBIS_KEEP_LEAKED_CONTEXTS=1 turns the reaping off (standalone reproduction test only). */
+static SDL_bool orbis_contexts_overflow = SDL_FALSE; /* table full once: stop refusing untracked handles */
+static const char *ORBIS_EGLErrorName(EGLint err)
+/*****************************************************************************/
+/* Display                                                                   */
+    if (surface == EGL_NO_SURFACE) {
+        /* Ask again with only colour: retrying colour-only */
+    }
+    ORBIS_LogChosenConfig(_this);
+static void ORBIS_TrackContext(legacy)
+trying fallback versions
+static int ORBIS_GL_MakeCurrent
+if (context && !ORBIS_IsTrackedContext(context)) {
+static int ORBIS_GL_SetSwapInterval
+accepted even if invalid
+static int ORBIS_GL_GetSwapInterval
+if (index < 0 && !orbis_contexts_overflow) {
+    const char *keep = SDL_getenv("SDL_ORBIS_KEEP_LEAKED_CONTEXTS");
+    const SDL_bool keep_leaked = (keep && *keep && *keep != '0') ? SDL_TRUE : SDL_FALSE;
+        if (keep_leaked) {
+        ORBIS_Log("window destroyed with GL context %p still alive - destroying it now
+"""
+        result = API["strict_video"](old)
+        self.assertIn("return EGL_NO_SURFACE;", result)
+        self.assertEqual(result.count("SDL_EGL_CreateContext(_this, data->egl_surface)"), 1)
+        self.assertIn("maximum number of tracked GL contexts reached", result)
+        self.assertIn("only swap interval 1 is supported", result)
+        for forbidden in ("orbis_contexts_overflow", "ORBIS_IsTrackedContext",
+                          "trying fallback versions", "retrying colour-only",
+                          "SDL_ORBIS_KEEP_LEAKED_CONTEXTS", "if (keep_leaked)"):
+            self.assertNotIn(forbidden, result)
+        with self.assertRaises(ValueError):
+            API["strict_video"](old.replace("static int ORBIS_GL_MakeCurrent", "missing"))
+
     def test_audio_port_glue_uses_kit_contract(self):
         old = b"/* upstream notice */\n/* PS4 (Orbis) audio output legacy owner */\n#endif /* SDL_AUDIO_DRIVER_ORBIS */\n"
         result = API["adapt"]("src/audio/orbis/SDL_orbisaudio.c", old)
