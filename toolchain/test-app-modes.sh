@@ -10,6 +10,7 @@ cp "$source_dir/test-keyboard.c" "$tmp/keyboard.c"
 cp "$source_dir/test-volumes.c" "$tmp/volumes.c"
 cp "$source_dir/../samples/ime-edit/main.cpp" "$tmp/ime.cpp"
 cp "$source_dir/../samples/mouse-check/main.c" "$tmp/mouse.c"
+cp "$source_dir/../samples/mouse-check/phase_metrics.h" "$tmp/phase_metrics.h"
 cd "$tmp"
 cp volumes.c volumes.cpp
 cp keyboard.c keyboard.cpp
@@ -72,6 +73,7 @@ for mode in debug release; do
         "$sdk/bin/$driver" -x "$lang" -Wall -Wextra -Werror "$source_dir/test-memory-info.c" -o "$mode-$driver-memory-info.elf"
         "$sdk/bin/$driver" -x "$lang" -ffp-contract=off -Wall -Wextra -Werror "$source_dir/test-audio-mix.c" -o "$mode-$driver-mix.elf"
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-audio.c" -lSceAudioOut -o "$mode-$driver-audio.elf"
+        "$sdk/bin/$driver" -x "$lang" -Wall -Wextra -Werror "$source_dir/test-audio-port.c" -o "$mode-$driver-audio-port.elf"
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-volumes.c" -lps4kit-volumes -o "$mode-$driver-volumes.elf"
         for header in Net Http Ssl Keyboard CommonDialog ImeDialog MsgDialog; do
             echo "#include <orbis/$header.h>" | "$sdk/bin/$driver" -x "$lang" -fsyntax-only -
