@@ -250,7 +250,8 @@ def inspect_provider(sdk, family, sdk_identity, identity_session=None):
         manifest = active / name
         package = manifest.parent.parent
         label = manifest.name.removesuffix("-artifacts.sha256")
-        lock = manifest.parent / (label + ".lock.json")
+        lock_label = "mbedtls-4.3" if family == "mbedtls" and label == "mbedtls" else label
+        lock = manifest.parent / (lock_label + ".lock.json")
         marker = manifest.parent / "sdk-manifest.sha256"
         def recorded(path):
             relative = path.relative_to(active).as_posix()

@@ -1,10 +1,32 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.81 | Dernière mise à jour : 2026-12-31 10:15 (Europe/Paris)
+> Version : 1.82 | Dernière mise à jour : 2026-12-31 17:35 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
 Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sources, licences, identités de paquets, profils et preuves exactes. Ils restent distincts du sysroot : sélectionner uniquement les manifestes et combinaisons attestés. Une liaison Orbis n’est pas une validation sur console. Le [contrat des descripteurs](sdk-llvm22.md#-contrat-descripteurs-posix-opt-in-357) et la [compatibilité des exports](sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) restent dans le guide SDK.
+
+## 🎞️ Matroska 1.7.2 et EBML 1.4.7
+
+**État : 🟢 Hôte et liaisons Orbis D/R qualifiés ; ⚪ exécution matérielle.** Fournisseur indépendant, utilisé par VLC pour le démuxeur natif MKV. Les [sources et preuves](video-codecs.md#-libebml-147-et-libmatroska-172) et les manifestes restent canoniques dans la documentation vidéo. Après qualification, `ps4-kit-matroska/active/{host,debug,release}` fournit les deux archives ; les arguments SDK info sélectionnent aussi l’UtfCpp 4.2.1 exact, sans rechercher un paquet hôte.
+
+```bash
+./ps4-kit info "$SDK" --provider matroska --cmake-args debug
+./ps4-kit info "$SDK" --provider matroska --pkg-config-args debug
+```
+
+CMake : `find_package(Matroska 1.7.2 EXACT CONFIG REQUIRED)` et `Matroska::matroska`. pkg-config : `libmatroska` (fermeture statique EBML).
+
+## 🔐 Mbed TLS 4.3.0 — TLS/PSA indépendant
+
+**État : 🟢 Hôte et liaisons Orbis D/R qualifiés ; ⚪ entropie/TLS en console.** Préfixe actif indépendant `ps4-kit-mbedtls/active/{host,debug,release}` ; le [contrat réseau](network-contract.md#-mbed-tls-430--fournisseur-statique-facultatif) précise les sources, tests et limites. Pas de remplacement automatique d’OpenSSL ou GnuTLS dans Kodi/VLC.
+
+```bash
+./ps4-kit info "$SDK" --provider mbedtls --cmake-args debug
+./ps4-kit info "$SDK" --provider mbedtls --pkg-config-args debug
+```
+
+CMake : `find_package(MbedTLS 4.3.0 EXACT CONFIG REQUIRED)` et `MbedTLS::mbedtls`. pkg-config : `mbedtls` en statique ; les métadonnées Orbis déclarent SceNet. Aucun service lancé ni initialisation de module imposée par le fournisseur.
 
 ## 🔐 Libsodium 1.0.23 stable — cryptographie portable
 

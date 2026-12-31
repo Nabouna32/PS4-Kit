@@ -172,6 +172,8 @@ jobs:
         run: python3 -B toolchain/test-compression-info.py -v
       - name: Vérifier la consultation du SDK
         run: python3 -B toolchain/test-sdk-info.py
+      - name: Vérifier les fermetures Matroska et Mbed TLS
+        run: python3 -B toolchain/test-media-tls-active-provider.py
       - name: Vérifier la sélection des versions FlatBuffers
         run: python3 -B toolchain/test-flatbuffers-variant.py
       - name: Vérifier les manifestes des variantes FlatBuffers
