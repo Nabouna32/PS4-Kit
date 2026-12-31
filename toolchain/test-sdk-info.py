@@ -39,6 +39,53 @@ class InfoTests(unittest.TestCase):
         self.manifest.write_text(json.dumps(value))
         self.digest = hashlib.sha256(self.manifest.read_bytes()).hexdigest()
 
+    def avc_fixture(self):
+        kit=Path(__file__).resolve().parents[1]
+        component=runpy.run_path(str(kit/"components/avc-gpl/package.py"))
+        api=runpy.run_path(str(kit/"scripts/promote-provider.py"))
+        active=self.root/"avc-gpl/active"
+        package=active/"common"
+        component["package"](package)
+        return active,package,api
+
+    def reseal_avc(self, package):
+        marker=package/"share/avc-gpl-artifacts.sha256"
+        marker.write_text("".join(
+            f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.relative_to(package).as_posix()}\n"
+            for path in sorted(package.rglob("*")) if path.is_file() and path!=marker))
+
+    def test_avc_gpl_existing_exact_legacy_layout(self):
+        active,package,api=self.avc_fixture()
+        specs,inventory=API["provider_inventory"](active,"avc-gpl",api)
+        name="common/share/avc-gpl-artifacts.sha256"
+        self.assertEqual(len(inventory),11)
+        self.assertEqual(specs,{name:hashlib.sha256((active/name).read_bytes()).hexdigest()})
+        # Keep the generic common-promotion rule strict.
+        with self.assertRaisesRegex(ValueError,"Profil header-only absent"):
+            api["verified_inventory"](active,specs)
+
+    def test_avc_gpl_resealed_pc_is_refused(self):
+        active,package,api=self.avc_fixture()
+        pc=package/"lib/pkgconfig/ps4-kit-avc-gpl.pc"
+        pc.write_text(pc.read_text().replace("Libs:", "Libs: -lunknown"))
+        self.reseal_avc(package)
+        with self.assertRaisesRegex(ValueError,"sources attestées"):
+            API["provider_inventory"](active,"avc-gpl",api)
+
+    def test_avc_gpl_resealed_binary_or_executable_refused(self):
+        active,package,api=self.avc_fixture()
+        extra=package/"lib/libunexpected.a"
+        extra.write_bytes(b"!<arch>\n")
+        self.reseal_avc(package)
+        with self.assertRaisesRegex(ValueError,"sources attestées"):
+            API["provider_inventory"](active,"avc-gpl",api)
+        extra.unlink()
+        self.reseal_avc(package)
+        header=package/"include/ps4-kit-avc-gpl/OrbisAnnexB.h"
+        header.chmod(0o755)
+        with self.assertRaisesRegex(ValueError,"exécutable"):
+            API["provider_inventory"](active,"avc-gpl",api)
+
     def test_inventory(self):
         info = API["inspect"](self.root, expected_manifest=self.digest,
                               expected_commit="a"*40)
