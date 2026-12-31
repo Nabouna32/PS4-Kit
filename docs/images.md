@@ -1,6 +1,6 @@
 # 🖼️ Pixels, images et glyphes
 
-> Version : 1.8 | Dernière mise à jour : 2026-12-31 15:27 (Europe/Paris)
+> Version : 1.9 | Dernière mise à jour : 2026-12-31 16:13 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -8,7 +8,7 @@ Le SDK fournit `<ps4-kit/pixels.h>` pour convertir et redimensionner des pixels 
 
 ## 🎮 Préparer un plan d’upload GLES (#905)
 
-Le nouvel en-tête MIT [plane_upload.h](../runtime/ps4-kit/plane_upload.h) vérifie séparément l’arithmétique des dimensions, du stride signé, des textures paddées et du nombre d’octets. Il détermine si la source est contiguë, peut être utilisée avec GL_UNPACK_ROW_LENGTH, ou doit être repaquetée. Le stride négatif reste valide, mais exige une copie dans le bon ordre ; aucun appel GL ou accès à un tampon non fourni. La capacité effective reste à vérifier par le consommateur via son contrat mémoire. La validation ne constitue pas un confinement ni une preuve de performance.
+Le nouvel en-tête MIT [plane_upload.h](../runtime/ps4-kit/plane_upload.h) vérifie séparément l’arithmétique des dimensions, du stride signé, des textures paddées et du nombre d’octets. Il détermine si la source est contiguë, peut être utilisée avec GL_UNPACK_ROW_LENGTH, ou doit être repaquetée. Le stride négatif reste valide, mais exige une copie dans le bon ordre ; aucun appel GL ou accès à un tampon non fourni. La capacité effective reste à vérifier par le consommateur via son contrat mémoire. La fonction optionnelle `ps4_kit_plane_copy_rows` reçoit le début et la capacité réelle de l’allocation, l’offset de la première ligne visible, le stride signé, la longueur de ligne et la capacité destination. Elle copie uniquement les pixels visibles dans l’ordre logique, sans padding ni allocation. Troncature, underflow, recouvrement (padding compris) et dépassement sont refusés avant toute écriture ; ASan/UBSan C/C++ et quatre liaisons Orbis D/R qualifiés. Les clients doivent fournir des capacités réelles, pas déduites d’une allocation inconnue. La validation ne constitue pas un confinement ni une preuve de performance.
 
 🟢 Tests hôte C/C++ ASan/UBSan, limites et plan inchangé sur refus, 316 932 comparaisons exactes avec le helper Kodi actuel (toutes les décisions et tous les champs), quatre liens Orbis D/R C/C++ réussis. L’alignement d’un pixel RGB paddé à quatre octets reste explicite.
 

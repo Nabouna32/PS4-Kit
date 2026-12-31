@@ -42,5 +42,27 @@ int main(void)
     assert(ps4_kit_plane_unpack_alignment(3, 1) == 4);
     assert(ps4_kit_plane_unpack_alignment(2, 0) == 2);
     assert(ps4_kit_plane_unpack_alignment(4, 0) == 4);
+    // Three visible rows of four bytes, with padding and nonzero origin.
+    uint8_t source[20] = {99, 1, 2, 3, 4, 99, 99, 5, 6, 7, 8, 99, 99, 9, 10, 11, 12, 99, 99, 99};
+    const uint8_t forward[12] = {1,2,3,4,5,6,7,8,9,10,11,12};
+    const uint8_t backward[12] = {9,10,11,12,5,6,7,8,1,2,3,4};
+    uint8_t target[16];
+    memset(target, 42, sizeof(target));
+    assert(ps4_kit_plane_copy_rows(target, sizeof(target), source, sizeof(source), 1, 6, 4, 3));
+    assert(!memcmp(target, forward, sizeof(forward)));
+    assert(target[12] == 42 && target[15] == 42);
+    assert(ps4_kit_plane_copy_rows(target, sizeof(target), source, 17, 13, -6, 4, 3));
+    assert(!memcmp(target, backward, sizeof(backward)));
+    // A truncated last row, underflow, short target, overlap and invalid pitch
+    // are all rejected before any bytes are written.
+    assert(!ps4_kit_plane_copy_rows(target, sizeof(target), source, 16, 1, 6, 4, 3));
+    assert(!ps4_kit_plane_copy_rows(target, sizeof(target), source, sizeof(source), 11, -6, 4, 3));
+    assert(!ps4_kit_plane_copy_rows(target, 11, source, sizeof(source), 1, 6, 4, 3));
+    assert(!ps4_kit_plane_copy_rows(target, sizeof(target), source, sizeof(source), 1, 3, 4, 3));
+    assert(!ps4_kit_plane_copy_rows(source + 7, 12, source, sizeof(source), 1, 6, 4, 3));
+    assert(!ps4_kit_plane_copy_rows(target, sizeof(target), source, sizeof(source), SIZE_MAX, 6, 4, 3));
+    assert(!ps4_kit_plane_copy_rows(target, sizeof(target), source, sizeof(source), 1, INT_MIN, 4, UINT_MAX));
+    assert(!memcmp(target, backward, sizeof(backward)));
+    assert(!memcmp(source + 1, forward, 4) && source[5] == 99);
     return 0;
 }

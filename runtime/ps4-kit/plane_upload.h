@@ -3,6 +3,7 @@
 #include <limits.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 // Layout of the visible plane and a possibly padded destination texture.
 // This is arithmetic validation, not a proof of the caller's allocation.
@@ -50,6 +51,47 @@ static inline int ps4_kit_plane_upload_plan(unsigned width, unsigned height,
         direct ? stride / pixel_bytes : 0, !tight && !direct
     };
     *plan = result;
+    return 1;
+}
+
+// Copy the visible rows into a tightly packed destination without reading
+// padding. The source allocation and first visible row are explicit, so a
+// negative stride cannot read before the provided buffer. No writes on error;
+// overlapping source and destination spans (including padding) are rejected.
+static inline int ps4_kit_plane_copy_rows(void *destination, size_t destination_bytes,
+                                         const void *source, size_t source_bytes,
+                                         size_t first_row, int stride,
+                                         size_t row_bytes, unsigned rows)
+{
+    if (!destination || !source || !rows || !stride || !row_bytes ||
+        source_bytes > (size_t)PTRDIFF_MAX || destination_bytes > (size_t)PTRDIFF_MAX)
+        return 0;
+    const size_t pitch = stride < 0 ? (size_t)-(int64_t)stride : (size_t)stride;
+    if (row_bytes > pitch || rows > destination_bytes / row_bytes ||
+        rows - 1u > (size_t)PTRDIFF_MAX / pitch || first_row > source_bytes)
+        return 0;
+    const size_t travel = (size_t)(rows - 1u) * pitch;
+    if (stride < 0 ? travel > first_row : travel > source_bytes - first_row)
+        return 0;
+    const size_t low = stride < 0 ? first_row - travel : first_row;
+    const size_t high = stride < 0 ? first_row : first_row + travel;
+    if (row_bytes > source_bytes - high) return 0;
+    const size_t source_span = high - low + row_bytes;
+    const size_t packed = (size_t)rows * row_bytes;
+    const uintptr_t src = (uintptr_t)source, dst = (uintptr_t)destination;
+    if (high + row_bytes - 1 > UINTPTR_MAX - src || packed - 1 > UINTPTR_MAX - dst)
+        return 0;
+    const uintptr_t start = src + low;
+    if (start <= dst ? dst - start < source_span : start - dst < packed)
+        return 0;
+
+    const uint8_t *input = (const uint8_t *)source;
+    uint8_t *output = (uint8_t *)destination;
+    for (unsigned row = 0; row < rows; ++row) {
+        const size_t delta = (size_t)row * pitch;
+        const size_t offset = stride < 0 ? first_row - delta : first_row + delta;
+        memcpy(output + (size_t)row * row_bytes, input + offset, row_bytes);
+    }
     return 1;
 }
 
