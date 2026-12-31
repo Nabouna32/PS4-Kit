@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "source_lock_sha256": "415d47a6c1c6612dd9586ebdc3814ce31126be14aee07d45305b856131d4f74b",
+  "sdk_manifest_sha256": "ed6ed04e3ed6ec98acf866ccb0e7e2abbc27dfc99d31aa6f41feaba0f57b84d4",
+  "profiles": {
+    "debug": {
+      "xz": {
+        "family": "liblzma",
+        "version": "5.8.5",
+        "manifest_sha256": "3d4e1bd94560bac848f259370f86635b3cab59009b9437cefd035cd9f588a4e8"
+      },
+      "zstd": {
+        "family": "zstd",
+        "version": "1.6.0",
+        "manifest_sha256": "c7535b7d09a1154bfe71a613eef713b9e3a9c10a124906696b5bdbd7e6aeb71f"
+      },
+      "libjpeg-turbo": {
+        "family": "libjpeg-turbo",
+        "version": "3.2.2",
+        "manifest_sha256": "6bec5efa5d6a2ec40cac2c50183230dc0f7e107893ccdb5fcba41d71eb3f82fd"
+      },
+      "libwebp": {
+        "family": "libwebp",
+        "version": "1.6.0",
+        "manifest_sha256": "f51b47989aafe51067c791c5d7ef26aaffa6a161b641945e88e74e055560ea8d"
+      }
+    },
+    "release": {
+      "xz": {
+        "family": "liblzma",
+        "version": "5.8.5",
+        "manifest_sha256": "0da634cb1f8928e675ba446700295329c3e944d4e525a7b223df686c77d8a3f4"
+      },
+      "zstd": {
+        "family": "zstd",
+        "version": "1.6.0",
+        "manifest_sha256": "5e437b167a3b23af4e9043cefb9650c65132042e7b02733e2a3814e0079f2423"
+      },
+      "libjpeg-turbo": {
+        "family": "libjpeg-turbo",
+        "version": "3.2.2",
+        "manifest_sha256": "f094930b4081e2ee605e607659a87092b7dbe6f2f210f0e4929efae7314cd783"
+      },
+      "libwebp": {
+        "family": "libwebp",
+        "version": "1.6.0",
+        "manifest_sha256": "0958397cf0376e5e0d3dfd6ee4fe376a8184d536ed47441aff9d19a7d999c722"
+      }
+    }
+  }
+}
