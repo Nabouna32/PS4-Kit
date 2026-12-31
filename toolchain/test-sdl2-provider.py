@@ -44,7 +44,10 @@ class ProviderTests(unittest.TestCase):
                 p=prefix/name
                 p.parent.mkdir(parents=True,exist_ok=True)
                 p.write_bytes(data)
-            (prefix/"lib/libSDL2.a").write_bytes(b"!<arch>\n")
+            archive=b"!<arch>\n"
+            (prefix/"lib/libSDL2.a").write_bytes(archive)
+            (prefix/"share").mkdir()
+            (prefix/"share/sdl2-artifacts.sha256").write_text(hashlib.sha256(archive).hexdigest()+"  lib/libSDL2.a\n")
             (prefix/"include/SDL2").mkdir(parents=True)
             project=root/"project"
             project.mkdir()
@@ -55,7 +58,15 @@ class ProviderTests(unittest.TestCase):
                 'find_package(SDL2 ${REQUESTED} CONFIG REQUIRED PATHS "${PREFIX}/lib/cmake/SDL2" NO_DEFAULT_PATH)\n'
                 'get_target_property(found SDL2::SDL2-static IMPORTED_LOCATION)\n'
                 'if(NOT found STREQUAL "${PREFIX}/lib/libSDL2.a")\nmessage(FATAL_ERROR "wrong archive")\nendif()\n'
-                'find_package(SDL2 2.32.10 EXACT CONFIG REQUIRED PATHS "${PREFIX}/lib/cmake/SDL2" NO_DEFAULT_PATH)\n')
+                'find_package(SDL2 2.32.10 EXACT CONFIG REQUIRED PATHS "${PREFIX}/lib/cmake/SDL2" NO_DEFAULT_PATH)\n'
+                'include("' + str(Path(__file__).with_name("PS4KitSDL2.cmake")) + '")\n'
+                'set(SDL2_PREFIX "${PREFIX}")\n'
+                'ps4_kit_select_sdl2(inc link main_lib)\n'
+                'if(NOT inc STREQUAL "${PREFIX}/include/SDL2" OR NOT link STREQUAL "SDL2::SDL2-static" OR main_lib)\n'
+                'message(FATAL_ERROR "modern selection failed")\nendif()\n'
+                'unset(SDL2_PREFIX)\nps4_kit_select_sdl2(inc link main_lib)\n'
+                'if(NOT inc STREQUAL "${PS4_KIT_ROOT}/include/SDL2" OR NOT main_lib STREQUAL "${PS4_KIT_ROOT}/lib/libSDL2main.a")\n'
+                'message(FATAL_ERROR "legacy selection failed")\nendif()\n')
             for n,mode,version,conflict,success in (
                 (1,"Debug","2.32.10","OFF",True),
                 (2,"Debug","2.0.10","OFF",True),

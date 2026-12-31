@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Attester un jeu Xiph empaqueté existant, sans compiler d'autres copies."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import runpy
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+P = runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
+DEPS = {"ogg": (), "opus": (), "vorbis": ("ogg",),
+        "opusfile": ("ogg","opus"), "flac": ("ogg",)}
+
+
+def verify(root, mode):
+    root=root.absolute()
+    if root.resolve()!=root or not root.is_dir() or mode not in ("debug","release"):
+        raise ValueError("Préfixe Xiph non canonique ou profil invalide")
+    lock=json.loads((ROOT/"toolchain/xiph.lock.json").read_text())
+    specs={}
+    for name in DEPS:
+        path=f"{name}/share/{name}-artifacts.sha256"
+        specs[path]=P["digest"](root/path)
+    inventory=P["verified_inventory"](root,specs)
+    sdk_identity=None
+    for name, deps in DEPS.items():
+        p=root/name/"share"
+        declared=json.loads((p/(name+"-identity.json")).read_text())
+        if declared.get("profile")!=mode or (p/(name+"-profile")).read_text().strip()!=mode:
+            raise ValueError("Profil Xiph différent : "+name)
+        source=declared.get("source",{})
+        if any(source.get(key)!=lock[name][key] for key in ("url","sha256","license_sha256")):
+            raise ValueError("Source Xiph différente : "+name)
+        expected={dep:specs[f"{dep}/share/{dep}-artifacts.sha256"] for dep in deps}
+        if declared.get("dependencies")!=expected:
+            raise ValueError("Fermeture de dépendances Xiph différente : "+name)
+        if sdk_identity is None:
+            sdk_identity=declared.get("sdk_manifest_sha256")
+        if not isinstance(sdk_identity,str) or not re.fullmatch(r"[0-9a-f]{64}",sdk_identity) or declared.get("sdk_manifest_sha256")!=sdk_identity:
+            raise ValueError("Provenances Xiph incohérentes")
+    return len(inventory)
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root",type=Path)
+    parser.add_argument("mode",choices=("debug","release"))
+    args=parser.parse_args()
+    try:
+        print("PASS inventaire Xiph",verify(args.root,args.mode),"fichiers")
+    except (OSError,ValueError,TypeError,KeyError) as error:
+        parser.exit(1,f"Fournisseur Xiph refusé : {error}\n")
