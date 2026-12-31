@@ -59,6 +59,30 @@ def prove_delta(raw, proof, built_sha, candidate_sha):
             "Le contrat de construction n'est pas reconstitué à l'octet près")
 
 
+def derive_delta(reference_raw, candidate_raw):
+    """Construire le contrat standard sans inventer une compatibilité."""
+    reference, candidate = json.loads(reference_raw), json.loads(candidate_raw)
+    require(reference["schema_version"] == candidate["schema_version"] == 2 and
+            reference["name"] == candidate["name"] == "PS4 Kit",
+            "Contrats SDK v2 requis")
+    before, after = reference["files"], candidate["files"]
+    require(isinstance(before, dict) and isinstance(after, dict) and
+            all(after.get(name) == metadata for name, metadata in before.items()),
+            "Fichier existant modifié ou retiré")
+    require(reference["kit_commit"] != candidate["kit_commit"],
+            "Commit candidat identique : pas d'évolution additive")
+    proof = {"schema_version": 1,
+             "reference": {"commit": reference["kit_commit"],
+                           "manifest_sha256": sha(reference_raw)},
+             "candidate": {"commit": candidate["kit_commit"],
+                           "manifest_sha256": sha(candidate_raw)},
+             "added": {name: metadata for name, metadata in after.items() if name not in before},
+             "unchanged_files": len(before)}
+    prove_delta(candidate_raw, proof, proof["reference"]["manifest_sha256"],
+                proof["candidate"]["manifest_sha256"])
+    return proof
+
+
 def admit(sdk, built_sha, candidate_sha, proof_path=None, proof_sha=None):
     require(hex_id(built_sha, 64) and hex_id(candidate_sha, 64), "Empreinte SDK invalide")
     raw = read_regular(sdk / "sdk-manifest.json")

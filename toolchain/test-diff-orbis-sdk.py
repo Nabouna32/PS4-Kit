@@ -5,10 +5,13 @@ import json
 from pathlib import Path
 import runpy
 import tempfile
+import subprocess
 import unittest
 
 here = Path(__file__).resolve().parent
-compare = runpy.run_path(str(here / "diff-orbis-sdk.py"))["compare"]
+api = runpy.run_path(str(here / "diff-orbis-sdk.py"))
+compare = api["compare"]
+additive_proof = api["additive_proof"]
 verifier = runpy.run_path(str(here / "verify-orbis-sdk.py"))
 inventory = verifier["inventory"]
 verify = verifier["verify"]
@@ -108,6 +111,35 @@ class ExportComparison(unittest.TestCase):
         (self.old / "include/a.h").write_bytes(b"tampered")
         with self.assertRaisesRegex(ValueError, "inventory"):
             verify(self.old, expect_manifest_sha256=sha, expect_kit_commit=commit)
+
+    def test_additive_proof_cli_verified_inventories(self):
+        entries={"lib/a.a":(b"same",0o644)}
+        self.make(self.old,entries,"a"*40)
+        self.make(self.new,{**entries,"include/ps4-kit/new.hpp":(b"header",0o644)},"b"*40)
+        for root in (self.old,self.new):
+            path=root/"sdk-manifest.json"
+            path.write_text(json.dumps(json.loads(path.read_text()),indent=2)+"\n")
+        proof=additive_proof(self.old,self.new)
+        self.assertEqual(proof["added"],{"include/ps4-kit/new.hpp":{
+            "sha256":hashlib.sha256(b"header").hexdigest(),"executable":False}})
+        result=subprocess.run([str(here.parent/"ps4-kit"),"diff",str(self.old),str(self.new),"--additive-proof"],
+                              capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(json.loads(result.stdout),proof)
+        (self.new/"include/ps4-kit/new.hpp").write_bytes(b"tampered")
+        with self.assertRaisesRegex(ValueError,"inventory"):
+            additive_proof(self.old,self.new)
+        result=subprocess.run([str(here.parent/"ps4-kit"),"diff",str(self.old),str(self.new),"--additive-proof"],
+                              capture_output=True,text=True)
+        self.assertNotEqual(result.returncode,0)
+        self.assertEqual(result.stdout,"")
+
+    def test_additive_proof_refuses_redirected_root(self):
+        self.make(self.old,{},"a"*40)
+        self.make(self.new,{},"b"*40)
+        alias=self.old.with_name("alias");alias.symlink_to(self.old,target_is_directory=True)
+        with self.assertRaisesRegex(ValueError,"redirigée"):
+            additive_proof(alias,self.new)
 
     def test_refuses_inventory_tampering(self):
         for root in (self.old, self.new):
