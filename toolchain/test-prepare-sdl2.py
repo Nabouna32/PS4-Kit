@@ -29,15 +29,26 @@ class PreparationTests(unittest.TestCase):
     def test_logging_keeps_original_sdl_channel(self):
         text = b'''#include <orbis_log.h>
     if (orbis_log_enabled()) {
-        orbis_log("SDL_ORBIS_AUDIO: %s", line);
+        orbis_log("SDL_ORBIS_PAD: %s", line);
     } else {
-        SDL_Log("SDL_ORBIS_AUDIO: %s", line);
+        SDL_Log("SDL_ORBIS_PAD: %s", line);
     }
 '''
-        result = API["adapt"]("src/audio/orbis/SDL_orbisaudio.c", text)
-        self.assertIn(b'SDL_Log("SDL_ORBIS_AUDIO: %s", line);', result)
+        result = API["adapt"]("src/joystick/orbis/SDL_sysjoystick.c", text)
+        self.assertIn(b'SDL_Log("SDL_ORBIS_PAD: %s", line);', result)
         self.assertNotIn(b"orbis_log(", result)
 
+
+    def test_audio_port_glue_uses_kit_contract(self):
+        old = b"/* upstream notice */\n/* PS4 (Orbis) audio output legacy owner */\n#endif /* SDL_AUDIO_DRIVER_ORBIS */\n"
+        result = API["adapt"]("src/audio/orbis/SDL_orbisaudio.c", old)
+        self.assertIn(b"upstream notice", result)
+        self.assertIn(b"<ps4-kit/audio_port.h>", result)
+        self.assertIn(b"ps4_kit_audio_port_open", result)
+        self.assertIn(b"ps4_kit_audio_port_close", result)
+        self.assertIn(b"SDL_OpenedAudioDeviceDisconnected", result)
+        self.assertNotIn(b"legacy owner", result)
+        self.assertIn(b"sceAudioOutClose", result)
 
     def test_incremental_source_update_preserves_inode(self):
         def prepared(changed):

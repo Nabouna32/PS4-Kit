@@ -34,7 +34,7 @@ REQUIRED_STUBS = ("libSceUsbStorage.so", "libSceUsbStorageAux.so", "libSceKeyboa
 # Classer chaque en-tête du répertoire runtime avant un export : ne pas
 # oublier un nouveau contrat et ne pas livrer implicitement un détail privé.
 PUBLIC_RUNTIME_HEADERS = frozenset((
-    "audio.h", "avc_session.hpp", "capabilities.h", "diagnostics.h", "fd.h",
+    "audio.h", "audio_port.h", "avc_session.hpp", "capabilities.h", "diagnostics.h", "fd.h",
     "firmware.h", "ime.hpp", "keyboard.h", "lifecycle.h", "mdns.h", "memory.h",
     "mixer.h", "mouse.h", "mouse_events.h", "network_info.h", "pad.h", "pad_haptics.h", "pad_sensors.h", "pcm.h", "pixels.h",
     "socket.h", "videodec2.h", "volumes.h",

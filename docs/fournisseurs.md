@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.57 | Dernière mise à jour : 2026-12-31 01:02 (Europe/Paris)
+> Version : 1.58 | Dernière mise à jour : 2026-12-31 01:09 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -64,6 +64,17 @@ et les trois pilotes (trace des archives, ancien SDL2 du SDK absent, OELF
 contrôlé) ; aucune exécution réelle. Release, contrats audio et manette,
 droits/notices complets, métadonnées et consommateurs SDL2_image/mixer/ttf
 restent à qualifier. L'ancien SDL2 ne change pas.
+Le pilote audio est désormais raccordé à la [politique de possession du Kit](audio.md#-posséder-le-port-natif) :
+configuration obligatoire, fermeture native une fois, arrêt et événement
+SDL après erreur de sortie. Le cleanup d'une ouverture échouée ne libère
+jamais le port d'un autre périphérique. Le témoin hôte inclut le vrai
+fragment de pilote et des doubles (pas de firmware). Préparation réelle
+326 fichiers inchangés, trois modifiés/ajoutés, un seul objet recompilé.
+Archive Debug candidate 5 716 318 octets, SHA-256
+`9c3a2f997ecdf5eef41d2a4a5932903588e14650baa8eb145203cfa97f004239`.
+Nouvelle liaison OELF réelle trois pilotes ; aucune exécution console.
+Une répétition d'ouverture/fermeture sur PS4 reste nécessaire pour
+confirmer l'effet matériel. Pas de nouveau SDK actif.
 La préparation est incrémentale : le reçu atteste chaque fichier, toute
 modification locale ou entrée inconnue est refusée. Une évolution de la
 recette échange atomiquement le dossier généré sous garde ; les fichiers
