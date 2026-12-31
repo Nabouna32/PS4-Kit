@@ -83,6 +83,15 @@ def derive_delta(reference_raw, candidate_raw):
     return proof
 
 
+def provider_rule(recipe_path, expected):
+    record = json.loads(read_regular(recipe_path))
+    require(set(record) == {"schema_version", "rules"} and record["schema_version"] == 1
+            and isinstance(record["rules"], list), "Catalogue de compatibilité SDK invalide")
+    matches = [rule for rule in record["rules"] if rule["reference"]["manifest_sha256"] == expected]
+    require(len(matches) <= 1, "Compatibilité SDK fournisseur ambiguë")
+    return matches[0] if matches else None
+
+
 def verify_provider_addition(sdk, expected, verifier, recipe_path):
     """Admettre uniquement l'ajout public explicitement qualifié par le Kit.
 
@@ -92,8 +101,8 @@ def verify_provider_addition(sdk, expected, verifier, recipe_path):
     """
     raw = read_regular(sdk / "sdk-manifest.json")
     actual_sha = sha(raw)
-    recipe = json.loads(read_regular(recipe_path))
-    require(set(recipe) == {"schema_version", "reference", "added", "unchanged_files"}
+    recipe = provider_rule(recipe_path, expected)
+    require(recipe is not None and set(recipe) == {"schema_version", "reference", "added", "unchanged_files"}
             and recipe["schema_version"] == 1
             and recipe["reference"]["manifest_sha256"] == expected,
             "Compatibilité SDK fournisseur non attestée")
@@ -111,14 +120,12 @@ def verify_provider_addition(sdk, expected, verifier, recipe_path):
 
 def verify_provider_sdk(sdk, expected, verifier, recipe_path):
     """Conserver le chemin exact ; refuser toute mutation non attestée."""
-    try:
+    manifest = sdk / "sdk-manifest.json"
+    if (not manifest.is_file() or manifest.is_symlink() or
+            not recipe_path.is_file() or recipe_path.is_symlink() or
+            sha(read_regular(manifest)) == expected or provider_rule(recipe_path, expected) is None):
         return verifier(sdk, expect_manifest_sha256=expected)
-    except ValueError:
-        manifest = sdk / "sdk-manifest.json"
-        if (not recipe_path.is_file() or recipe_path.is_symlink() or
-                not manifest.is_file() or manifest.is_symlink() or sha(read_regular(manifest)) == expected):
-            raise
-        return verify_provider_addition(sdk, expected, verifier, recipe_path)
+    return verify_provider_addition(sdk, expected, verifier, recipe_path)
 
 
 def admit(sdk, built_sha, candidate_sha, proof_path=None, proof_sha=None):

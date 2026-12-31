@@ -66,7 +66,7 @@ class DeltaTests(unittest.TestCase):
             manifest=sdk/"sdk-manifest.json"
             recipe=root/"recipe.json"
             rule={k:v for k,v in self.proof.items() if k!="candidate"}
-            recipe.write_bytes(encoded(rule))
+            recipe.write_bytes(encoded({"schema_version":1,"rules":[rule]}))
             calls=[]
             def verify(path, *, expect_manifest_sha256):
                 calls.append(expect_manifest_sha256)

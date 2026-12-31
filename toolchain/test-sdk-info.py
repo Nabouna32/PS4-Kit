@@ -67,10 +67,10 @@ class InfoTests(unittest.TestCase):
         self.manifest.write_bytes(new_raw)
         with tempfile.TemporaryDirectory() as tmp:
             recipe=Path(tmp).resolve()/"recipe.json"
-            recipe.write_text(json.dumps({"schema_version":1,
+            recipe.write_text(json.dumps({"schema_version":1,"rules":[{"schema_version":1,
                 "reference":{"commit":old["kit_commit"],"manifest_sha256":before},
                 "added":{"include/ps4-kit/new_api.h":new["files"]["include/ps4-kit/new_api.h"]},
-                "unchanged_files":len(old["files"])}))
+                "unchanged_files":len(old["files"])}]}))
             identify=API["provider_identity"]
             self.assertEqual(identify(self.root,after,before,recipe),"additive")
             self.assertEqual(identify(self.root,after,"f"*64,recipe),"differs")

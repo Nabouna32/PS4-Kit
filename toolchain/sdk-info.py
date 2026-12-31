@@ -175,8 +175,12 @@ def provider_identity(sdk, current, recorded, recipe=ADDITIONS):
         return "matches"
     if not recipe.is_file():
         return "differs"
-    rule = json.loads(ADDITIVE["read_regular"](recipe))
-    if rule["reference"]["manifest_sha256"] != recorded:
+    rule = ADDITIVE["provider_rule"](recipe, recorded)
+    if rule is None:
+        return "differs"
+    inventory = json.loads(ADDITIVE["read_regular"](sdk / "sdk-manifest.json"))["files"]
+    if any(inventory.get(name) != metadata for name, metadata in rule["added"].items()):
+        # La règle concerne une autre étape de l'évolution du SDK.
         return "differs"
     # En cas de preuve applicable mais invalide, refuser explicitement.
     ADDITIVE["verify_provider_addition"](sdk, recorded, VERIFY["verify"], recipe)
