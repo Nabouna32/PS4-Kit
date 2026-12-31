@@ -139,7 +139,9 @@ jobs:
       - name: Vérifier le diagnostic des prérequis
         run: python3 -B toolchain/test-doctor.py
       - name: Vérifier le contrat de fermeture FFmpeg riche
-        run: python3 -B toolchain/test-ffmpeg-rich-resolver.py -v
+        run: |
+          python3 -B toolchain/test-ffmpeg-rich-resolver.py -v
+          python3 -B toolchain/test-ffmpeg-rich-active-provider.py -v
       - name: Vérifier les trois fournisseurs de compression indépendants
         run: python3 -B toolchain/test-compression-info.py -v
       - name: Vérifier la consultation du SDK
