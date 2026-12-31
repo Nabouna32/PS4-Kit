@@ -55,6 +55,12 @@ Audit hors console le 28 décembre 2026 (export c9cef58, manifeste `3c7613403c28
 
 Ne pas substituer une normalisation de chaîne, une séquence de stat/lstat, ou la vérification du fichier final à cette garantie. Les chemins physiques choisis et contrôlés par l'application sont un contrat différent de la résolution de noms non fiables fournis par un document/index externe. SQLite refuse déjà l'option explicite `SQLITE_OPEN_NOFOLLOW` de son VFS Orbis lorsque les parents ne peuvent pas être attestés ; voir [son contrat](sdk-llvm22.md). Aucun test réel, aucune API nouvelle et aucun contournement des permissions. La future qualification nécessite d'abord une primitive autorisée dont le contrat garantit une résolution relative confinée.
 
+## 📂 Résolution native de lstat (#903)
+
+Le candidat VLC 01.03 atteint son interface, mais son parcours direct est vide alors que les mires existent. Sur l’ELF exact, lstat.lo appelle fstatat.lo qui retourne ENOSYS (78). L’export retire uniquement le membre lstat.lo identifié par empreinte et conserve l’alias faible lstat64, qui délègue à lstat natif de libkernel. Aucun recours à stat, qui suivrait les liens, ni traitement d’un refus de permissions comme un succès. Le stub fstatat reste inchangé.
+
+Le témoin [test-native-lstat.py](../toolchain/test-native-lstat.py) vérifie la sémantique de l’alias sur hôte (lien symbolique et ENOENT) puis, avec --sdk et LLVM verrouillé, la liaison Debug/Release de l’import natif et la conservation des autres membres. Ce lien ne prouve pas encore la sémantique ni l’accès sur PS4. L’export candidat et son adoption dans les applications doivent être qualifiés avant promotion.
+
 ## 🧪 Validation #215
 
 Le [test](../toolchain/test-volumes.c) mesure un répertoire temporaire hôte et injecte des erreurs sur plusieurs emplacements. Les contrôles statvfs utilisent également un témoin du runtime. La correspondance avec les montages PS4 reste à établir.
