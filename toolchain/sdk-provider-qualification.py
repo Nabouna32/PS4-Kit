@@ -5,7 +5,7 @@ from pathlib import Path
 import runpy
 
 ROOT=Path(__file__).resolve().parents[1]
-FAMILIES={"xiph","libavif-decode","libwebp","libtiff"}
+FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich"}
 
 
 def dependency_pc(roots,inputs):
@@ -42,9 +42,12 @@ def qualify(sdk,family,mode):
         pc=dependency_pc((data["dav1d"],),data["inputs"])
     else:
         api=runpy.run_path(str(ROOT/"toolchain/image-tiff-provider.py"))
-        data=api["resolve"](sdk,mode)
+        rich=family=="libtiff-rich"
+        data=api["resolve"](sdk,mode,rich=rich)
         names={"xz":"XZ","zstd":"ZSTD","libjpeg-turbo":"JPEG","libwebp":"WEBP"}
-        args=["-DTIFF_FEATURE_PROFILE=core","-DTIFF_ZLIB_ROOT="+str(sdk)]
+        if rich:
+            names.update({"lerc":"LERC","libdeflate":"LIBDEFLATE"})
+        args=["-DTIFF_FEATURE_PROFILE="+("rich" if rich else "core"),"-DTIFF_ZLIB_ROOT="+str(sdk)]
         args.extend("-DTIFF_"+names[name]+"_ROOT="+data["roots"][name] for name in names)
         pc=dependency_pc(data["roots"].values(),data["inputs"])
     return {"state":"qualified","cmake_args":args,"pkg_config_files":pc}

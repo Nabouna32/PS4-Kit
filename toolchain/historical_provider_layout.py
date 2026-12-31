@@ -24,17 +24,20 @@ RELOCATIONS = {
     "ps4-kit-dav1d": ("03df973bfda7618f5f01fda00b56602f4084d488", "dav1d"),
     "ps4-kit-zstd": ("431aa4fccaed67c3d752deb07f36b28e0e675ce8", "zstd"),
     "ps4-kit-libwebp": ("f099fb8080117ae390d4a9bf154e2545719e553b", "libwebp"),
+    "ps4-kit-lerc": ("14b75368dc81e7b2ac66567fc6783bde186ce640", "lerc"),
+    "ps4-kit-libdeflate": ("7704d0f92788d6188860d218d3d44fba4ae923de", "libdeflate"),
     "ps4-kit-libcdio": ("b5a90f49ac5e760253737c6fec577a077baa8b5f", "libcdio"),
 }
 
 
 # Ces promotions ont également copié et attesté le profil hôte (#741, #759).
-HOST_RELOCATIONS = {"ps4-kit-fmt", "ps4-kit-spdlog", "ps4-kit-pcre2", "ps4-kit-libcdio", "ps4-kit-libwebp"}
+HOST_RELOCATIONS = {"ps4-kit-lerc", "ps4-kit-libdeflate", "ps4-kit-fmt", "ps4-kit-spdlog", "ps4-kit-pcre2", "ps4-kit-libcdio", "ps4-kit-libwebp"}
 
 
 # Les cibles D/R de TIFF ont été reconstruites ; seul le paquet hôte
 # est déplacé octet pour octet, sans prétendre une identité D/R égale.
 HOST_ONLY_RELOCATIONS = {
+    "ps4-kit-libtiff-rich": ("6f3d87d3f7cf513e438b38a8a0694af14d675c16", "libtiff"),
     "ps4-kit-libtiff": ("dc96b6edea1780157951b825d38ee4662db416c7", "libtiff"),
 }
 

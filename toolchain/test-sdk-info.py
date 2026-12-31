@@ -183,6 +183,23 @@ class InfoTests(unittest.TestCase):
         pc=API["pkg_config_command"](info,"debug")
         self.assertEqual(pc["modules"],{"libwebp":str(webp),"libtiff-4":str(tiff)})
         self.assertEqual(len(pc["search_dirs"]),2)
+        rich_folder=self.root/"rich"
+        rich_folder.mkdir()
+        rich_config=rich_folder/"tiff-config.cmake"
+        rich_config.write_text("not executed")
+        rich_pc=rich_folder/"libtiff-4.pc"
+        rich_pc.write_text("Version: 4.7.2")
+        rich_entry={**entry,"cmake_config_files":[str(rich_config)],
+                    "pkg_config_files":{"libtiff-4":str(rich_pc)}}
+        rich_proof={**proof,"cmake_args":["-DTIFF_FEATURE_PROFILE=rich"]}
+        rich_provider={**provider,"family":"libtiff-rich","packages":[rich_entry],
+                       "consumer_qualification":{"debug":rich_proof}}
+        self.assertEqual(API["cmake_arguments"]([rich_provider],"debug",self.digest)["args"],
+                         ["-DTIFF_FEATURE_PROFILE=rich",f"-DTIFF_DIR={rich_folder}"])
+        with self.assertRaisesRegex(ValueError,"concurrent"):
+            API["cmake_arguments"]([provider,rich_provider],"debug",self.digest)
+        with self.assertRaisesRegex(ValueError,"ambigu"):
+            API["pkg_config_command"]({**info,"optional_providers":[provider,rich_provider]},"debug")
         # Mere identical source SDK does not authorize an unqualified closure.
         entry["sdk_identity"]="matches"
         proof["state"]="refused"

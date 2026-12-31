@@ -148,16 +148,16 @@ class RelocationTests(unittest.TestCase):
                     resolve_manifest(self.root,relative.replace(revision,"a"*40),expected)
 
     def test_tiff_host_only_relocation(self):
-        revision="dc96b6edea1780157951b825d38ee4662db416c7"
-        family="ps4-kit-libtiff"
-        relative=f"{family}/{revision}/host/share/libtiff-artifacts.sha256"
-        active=self.root/family/"active/host/share/libtiff-artifacts.sha256"
-        expected=self.create(active)
-        self.assertIn(relative,json.loads((Path(__file__).with_name("avc-sdk-compatibility.json")).read_text())["additional_packages"])
-        self.assertEqual(verify_manifest(self.root,relative,expected),active.parent.parent)
-        for mode in ("debug","release"):
-            with self.assertRaisesRegex(ValueError,"non attestée"):
-                resolve_manifest(self.root,relative.replace("/host/",f"/{mode}/"),expected)
+        for family,revision in (("ps4-kit-libtiff","dc96b6edea1780157951b825d38ee4662db416c7"),
+                                ("ps4-kit-libtiff-rich","6f3d87d3f7cf513e438b38a8a0694af14d675c16")):
+            relative=f"{family}/{revision}/host/share/libtiff-artifacts.sha256"
+            active=self.root/family/"active/host/share/libtiff-artifacts.sha256"
+            expected=self.create(active)
+            self.assertIn(relative,json.loads((Path(__file__).with_name("avc-sdk-compatibility.json")).read_text())["additional_packages"])
+            self.assertEqual(verify_manifest(self.root,relative,expected),active.parent.parent)
+            for mode in ("debug","release"):
+                with self.assertRaisesRegex(ValueError,"non attestée"):
+                    resolve_manifest(self.root,relative.replace("/host/",f"/{mode}/"),expected)
 
     def test_explicit_mappings_correspond_to_exact_historical_lock(self):
         toolchain = Path(__file__).resolve().parent

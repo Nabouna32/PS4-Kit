@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.70 | Dernière mise à jour : 2026-12-31 03:21 (Europe/Paris)
+> Version : 1.71 | Dernière mise à jour : 2026-12-31 03:30 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1891,7 +1891,7 @@ actifs ont une identité binaire différente de l'ancien paquet. Aucun
 retag : seul TIFF est reconstruit D/R, avec la même source/notice/patch
 attestés. `PS4_KIT_TIFF_CLOSURE=active` sélectionne le
 [verrou de fermeture](../toolchain/libtiff-active-providers.json) ;
-le mode historique reste explicite, ainsi que l'ancien profil riche.
+le mode historique reste explicite ; le profil riche actif utilise une fermeture distincte.
 Les cinq fournisseurs (zlib du SDK, XZ, Zstd, JPEG et WebP actifs)
 restent partagés. Les deux exports ont 20 fichiers chacun :
 [preuve exacte](../toolchain/libtiff-active-artifacts.json).
@@ -1912,6 +1912,28 @@ Le [raccord SDL2_image](#tiff-avec-le-fournisseur-kit) réutilise cette fermetur
 Hôte : les treize scénarios de base et stream C++ restent réussis, plus trois TIFF LERC RGB exacts sans compression additionnelle / Deflate / Zstd (909/475/471 octets, paramètres relus), raster LERC flottant Zstd 378 octets et erreur max 0,009870 ≤ 0,01, Deflate explicite zlib et libdeflate. Les wrappers du témoin comptent zéro appel libdeflate avec zlib, un appel compression et un appel décompression avec libdeflate sur strip complet. L'amont peut utiliser zlib pour les opérations partielles, niveau 0 ou capacité insuffisante ; ne pas assimiler activation à accélération de toutes les opérations. Aucune mesure PS4. JBIG reste désactivé.
 
 H/D/R cinq sondes chacune depuis construction, fermeture relocalisée et permanent ; dix OELF D/R par phase, anciennes archives core revalidées 5/5 H/D/R sans mutation. Paquet riche `ps4-kit-libtiff-rich/6f3d87d3f7cf513e438b38a8a0694af14d675c16/{host,debug,release}`, 18 fichiers par profil ; manifestes H `e5af230cdebbb20e1ca3f78fa10f3c9cb1a11d095775a5936f170f08bbc37802`, D `8304b39d1cda2ef57c78d60d4bfa024ec8bd329a2c6de756a30a2617e91ec553`, R `860e48f7d9df887fcd47e16220d0c83660b3136efd700b9a1d5ec3cafe5962dd`. SDK et paquet core immuables, aucune migration consommateur automatique.
+
+### 🧩 Fermeture riche active pour le SDK actuel (#824)
+
+🟢 LERC et libdeflate sont promus octet pour octet H/D/R vers
+`ps4-kit-lerc/active/<mode>` et `ps4-kit-libdeflate/active/<mode>` (69
+fichiers). Les seuls TIFF D/R sont reconstruits : 46 tâches Ninja
+chacun, puis zéro travail ; 21 fichiers par profil. L'hôte riche
+est déplacé sans modification. Les 61 fichiers TIFF riche H/D/R
+résident dans `ps4-kit-libtiff-rich/active/<mode>`. La
+[fermeture riche](../toolchain/libtiff-rich-active-providers.json)
+réutilise le contrat core et ajoute deux dépendances exactes ; les
+[manifestes D/R](../toolchain/libtiff-rich-active-artifacts.json)
+diffèrent des historiques, conservés comme preuve et non comme alias.
+
+Utiliser `PS4_KIT_TIFF_CLOSURE=active-rich` pour la recette explicite
+ou `./ps4-kit info "$SDK" --provider libtiff-rich --cmake-args debug`
+(et `--pkg-config-args release` pour la liaison PC). Les deux variantes
+TIFF sont mutuellement exclusives dans une application ; SDL2_image
+continue à utiliser core. Les dix ELF C/C++/CMake et stream passent
+après promotion, quatre ELF consommateurs supplémentaires à partir
+des arguments info, avec chemins exacts de LERC, libdeflate, libc++
+et libc++abi. ⚪ Exécution PS4 non effectuée. JBIG reste OFF.
 
 ## 🎧 TagLib statique 2.3.2
 
@@ -2053,7 +2075,7 @@ toolchain/test-lerc.sh "$MODE" "$SDK" "$OUT/prefix" "$CREATE_FSELF"
 
 PC `Lerc` 4.3.1, CMake `Lerc::Lerc` CONFIG EXACT avec contrôle de profil, y compris un projet C seul. La fermeture expose explicitement le runtime C++ de l'ABI correspondante : libstdc++ hôte, libc++/libc++abi du SDK en cible (traces exactes vérifiées et aucune libstdc++ cible), plus math. Aucun substitut hôte. Hôte : raster U16 RGB 32×24 avec masque, valeurs valides et masque bit à bit (1054 octets) ; deux bandes flottantes, bornes par bande et erreur max 0,009872 ≤ 0,01 (1712 octets). C/C++/CMake 3/3 par profil, puis relocalisé et permanent ; six OELF D/R par phase, segments et section dynamique contrôlés, mauvais profil refusé. Pas d'exécution cible ni promesse de performance.
 
-Paquet permanent `ps4-kit-lerc/14b75368dc81e7b2ac66567fc6783bde186ce640/{host,debug,release}`, 10 fichiers par profil ; manifestes H `da310c8f6f5894395d770b91ba5d0b778ca9033657ee3222aa4e2bebe7a731dc`, D `bb9d89bd4f8902f69c2d0e7976f2a24b43bbf51fde5a56cc093daf5e5f4ed430`, R `5111cf56c17420b2d086840ea07fed691aadf227678958499358193d8a3b31c1`. Aucun ancien paquet modifié ; intégration dans un profil TIFF enrichi séparée.
+Identité historique `ps4-kit-lerc/14b75368dc81e7b2ac66567fc6783bde186ce640/{host,debug,release}`, désormais relocalisée sous `active/{host,debug,release}` (#824), 10 fichiers par profil ; manifestes H `da310c8f6f5894395d770b91ba5d0b778ca9033657ee3222aa4e2bebe7a731dc`, D `bb9d89bd4f8902f69c2d0e7976f2a24b43bbf51fde5a56cc093daf5e5f4ed430`, R `5111cf56c17420b2d086840ea07fed691aadf227678958499358193d8a3b31c1`. Aucun ancien paquet modifié ; intégration dans un profil TIFF enrichi séparée.
 
 ## 📦 Libdeflate statique 1.27
 
@@ -2068,7 +2090,7 @@ toolchain/test-libdeflate-zlib.sh "$MODE" "$SDK" "$OUT/prefix" "$ZLIB" "$CREATE_
 
 PC libdeflate 1.27 et CMake libdeflate::libdeflate_static CONFIG EXACT ; racine fermée et contrôle profil. Hôte : 4096 octets synthétiques, trois formats et niveaux 0/1/6/12, 12 décompressions exactes, checksums CRC32/Adler32 ; interopération avec zlib1.4 exacte dans les deux sens (65 octets compressés dans chaque sens), checksums identiques. H/D/R C/C++/CMake plus coexistence zlib 4/4 par profil, depuis construction, déplacement et préfixe permanent ; 8 OELF D/R par phase, mauvais profil refusé. Exécution et performances sur PS4 inconnues.
 
-Paquet permanent `ps4-kit-libdeflate/7704d0f92788d6188860d218d3d44fba4ae923de/{host,debug,release}`, 11 fichiers par profil ; manifestes H `f96ab239b5aa0513c2a16e823e365ca9b8afaab8ac535b8e5481b5ca70a070a8`, D `db3f021317983423c5883cae2d7942db3b80a5f2eb49b037356a0c92de4d1220`, R `aca671dbf765f8e436d3817e02313f863cd383c251db342df370977f2285c2ab`. Hôte zlib1.4 permanent et SDK cible exacts imposés uniquement au témoin interopération, pas de dépendance de libdeflate elle-même. Aucun SDK actif modifié, aucun test PS4 réel.
+Identité historique `ps4-kit-libdeflate/7704d0f92788d6188860d218d3d44fba4ae923de/{host,debug,release}`, désormais relocalisée sous `active/{host,debug,release}` (#824), 11 fichiers par profil ; manifestes H `f96ab239b5aa0513c2a16e823e365ca9b8afaab8ac535b8e5481b5ca70a070a8`, D `db3f021317983423c5883cae2d7942db3b80a5f2eb49b037356a0c92de4d1220`, R `aca671dbf765f8e436d3817e02313f863cd383c251db342df370977f2285c2ab`. Hôte zlib1.4 permanent et SDK cible exacts imposés uniquement au témoin interopération, pas de dépendance de libdeflate elle-même. Aucun SDK actif modifié, aucun test PS4 réel.
 
 ## 📦 LZ4 statique 1.12.0
 
