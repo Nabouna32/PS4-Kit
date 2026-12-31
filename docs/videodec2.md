@@ -84,3 +84,7 @@ Le retour d’une image ne permet pas de déduire la durée de vie de l’entré
 Pour récupérer la mémoire, vider et fermer la session avant de repartir sur
 un point d’accès indépendant. Le lecteur décide du repli si le groupe dépasse
 le budget. Aucun recyclage circulaire implicite.
+
+## Auxiliaires de lecture GPL facultatifs
+
+Le composant [avc-gpl](../components/avc-gpl/README.md) isole le contrat générique de groupes AVC hérité de Kodi, sans dépendance au lecteur et sans changer le runtime MIT. Sa licence GPL-2.0-or-later est distincte. Un consommateur GPL peut le sélectionner par `pkg-config --cflags ps4-kit-avc-gpl` après installation du préfixe optionnel ; aucune capacité matérielle nouvelle n’est revendiquée. Le test `components/avc-gpl/test.sh <SDK>` vérifie les simulations et le lien Orbis.
