@@ -20,6 +20,8 @@ def qualify(sdk, candidate, archive, fonts, bzip2, png, brotli, work):
         raise ValueError("Workspace distinct du SDK requis")
     runpy.run_path(str(ROOT/"scripts/disk_guard.py"))["admit_build"](work,1_000_000_000)
     automatic = candidate == sdk.parent/"ps4-kit-sdl2/active"
+    auto_fonts = all(path == sdk.parent/("ps4-kit-"+family)/"active" for path,family in
+                     ((fonts,"freetype-rich"),(bzip2,"bzip2"),(png,"libpng"),(brotli,"brotli")))
     with tempfile.TemporaryDirectory(prefix="sdl2-ttf-",dir=work) as temporary:
         root=Path(temporary);trace=root/"trace.cmake";trace.write_text("add_link_options(-Wl,-t)\n")
         for mode in ("debug","release"):
@@ -38,6 +40,8 @@ def qualify(sdk, candidate, archive, fonts, bzip2, png, brotli, work):
                   "-DFREETYPE_PNG_ROOT="+str(png_prefix),"-DFREETYPE_BROTLI_ROOT="+str(br)]
             if automatic:
                 args = [arg for arg in args if not arg.startswith("-DSDL2_PREFIX=")]
+            if auto_fonts:
+                args = [arg for arg in args if not arg.startswith("-DFREETYPE_")]
             subprocess.run(args,check=True)
             for target in ("probe-c","probe-cpp"):
                 result=subprocess.run(["cmake","--build",str(build),"--target",target,"--parallel","4"],

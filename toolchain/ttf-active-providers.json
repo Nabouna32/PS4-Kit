@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "sdk_manifest_sha256": "ed6ed04e3ed6ec98acf866ccb0e7e2abbc27dfc99d31aa6f41feaba0f57b84d4",
+  "profiles": {
+    "debug": {
+      "pair_sha256": "1e4082d1b0aa1fb3c25b13d8b8e021271d7440a4ded3dcd8b3ef96a9ab8fd3f2",
+      "packages": {
+        "freetype/share/freetype-artifacts.sha256": "c7c9ad73e5a2b7590d09913e3498edda12ee457b83260e7bca889a8319805a9d",
+        "harfbuzz/share/harfbuzz-artifacts.sha256": "1f5af146570d685b932e3c971f73e550d1d16f4194bfc8f7a6b37ab005f83dc8"
+      },
+      "dependencies": {
+        "bzip2": "641320656562bddf2844d72c69fd336cde3ba370c8fb8eec3cc52756c86d4df4",
+        "libpng": "a6d0a12f42ac2c916cca6a06f5f85c6c66d216c3ec142a44f411a6d57d774be7",
+        "brotli": "d3d957667f21345bc35b323aaa03311c25eb0db2f5b13b158aab79893c53e0b9"
+      }
+    },
+    "release": {
+      "pair_sha256": "1bf435a3dbf215a42631cff9a23116cccadb7f53188c05fe7c6fd429aa56fc65",
+      "packages": {
+        "freetype/share/freetype-artifacts.sha256": "3a1780f6dd8193aed16f86b61edb1a21d3eda8c466cc0574309e7cc6799caf27",
+        "harfbuzz/share/harfbuzz-artifacts.sha256": "ed9c0bb9947ae1857e99f0d3bb9e64cad9041f2e80db256c7da30208f40086f5"
+      },
+      "dependencies": {
+        "bzip2": "07bd4a84b1f40379fbfec7b1ac0aefea4dc03833f63a8547d158f5011267bde9",
+        "libpng": "0c8390fdb0b1f4cae83ae544862334a4b8417ea3ed55b076844909f41fab25ca",
+        "brotli": "77dec6f6d2546d21cfe440af8143fa29a93f9522c4418c39713dd0a55027ef75"
+      }
+    }
+  }
+}
