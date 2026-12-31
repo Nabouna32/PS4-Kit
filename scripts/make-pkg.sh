@@ -4,8 +4,9 @@
 #   make-pkg.sh <stage-dir> <TITLE_ID> <title> <version XX.YY> <content-label> <out-dir>
 #
 # <stage-dir> must contain eboot.bin and sce_sys/icon0.png; anything else in it (sce_module/, assets,
-# ...) is packaged as-is. sce_module/ files already in the stage (e.g. a core's own libc.prx) win over
-# the OpenOrbis sample copies. Prints the package's path as its last line.
+# ...) is packaged as-is. Existing sce_module/ files are not overwritten.
+# Runtime files must match the Kit lock for every SFO style before packaging.
+# Prints the package's path as its last line.
 #
 # Environment:
 #   SFO_STYLE   plain (default: the homebrew identity Vulkan/RADV runs under), retroarch (RetroArch
@@ -49,14 +50,29 @@ fi
 read -r -a PKGTOOL <<< "$PKGTOOL"
 STYLE="${SFO_STYLE:-plain}"
 
+# Ne jamais suivre un dossier de modules redirigé lors de la préparation.
+if [[ -L "$STAGE/sce_module" || ( -e "$STAGE/sce_module" && ! -d "$STAGE/sce_module" ) ]]; then
+    echo "Contrôle runtime refusé: sce_module absent/redirigé" >&2
+    exit 1
+fi
 mkdir -p "$STAGE/sce_module"
 if [ "${NO_RIGHT_SPRX:-0}" != 1 ]; then
     mkdir -p "$STAGE/sce_sys/about"
     cp "$OPENORBIS/samples/piglet/sce_sys/about/right.sprx" "$STAGE/sce_sys/about/"
 fi
+shopt -s nullglob
 for m in "$OPENORBIS/samples/piglet/sce_module/"*.prx; do
-    [ -e "$STAGE/sce_module/$(basename "$m")" ] || cp "$m" "$STAGE/sce_module/"
+    target="$STAGE/sce_module/$(basename "$m")"
+    if [[ -L "$target" ]]; then
+        echo "Contrôle runtime refusé: module redirigé $(basename "$m")" >&2
+        exit 1
+    fi
+    [ -e "$target" ] || cp "$m" "$STAGE/sce_module/"
 done
+shopt -u nullglob
+# Les ressources existantes ne suffisent pas à prouver la complétude du runtime.
+# Même validation quel que soit le profil SFO. Aucun contournement par variable.
+python3 -B "$HERE/app_runtime.py" --stage "$STAGE" >&2
 # PkgTool's pkg_build crashes ("Sequence contains no elements") on empty folders.
 find "$STAGE" -mindepth 1 -type d -empty -delete
 
@@ -118,6 +134,7 @@ else
     ( cd "$STAGE" && "$TOOLS/create-gp4" -out pkg.gp4 --content-id="$CONTENT_ID" --path . ) >/dev/null
 fi
 python3 "$HERE/gp4-fix-dirs.py" "$STAGE/pkg.gp4" >&2  # folders create-gp4 drops (same name twice)
+python3 -B "$HERE/app_runtime.py" --stage "$STAGE" --gp4 "$STAGE/pkg.gp4" >&2
 mkdir -p "$OUT"
 ( cd "$STAGE" && "${PKGTOOL[@]}" pkg_build pkg.gp4 "$OUT" ) >/dev/null
 rm -f "$STAGE/pkg.gp4"
