@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.58 | Dernière mise à jour : 2026-12-31 01:09 (Europe/Paris)
+> Version : 1.59 | Dernière mise à jour : 2026-12-31 01:39 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -8,168 +8,76 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 
 ## 🔧 SDL2 : modernisation en préparation
 
-**État : 🟡 archive Debug candidate et liaison Orbis réussies, aucune nouvelle bibliothèque active.**
+**État : 🟡 Debug et Release compilés et liés pour Orbis, fournisseur encore inactif.**
 Le SDK expose SDL 2.0.9 ; le [chantier #791](https://github.com/Nabouna32/PS4-Kit/issues/791)
 vise la version classique 2.32.10. Le [tag officiel](https://github.com/libsdl-org/SDL/releases/tag/release-2.32.10)
 `5d249570` et le [port PS4 public](https://github.com/orbis-ports/SDL2/tree/8967814a1e2c1a7ffd9da5c3eb8ffbeec4aed81a)
-`8967814` diffèrent de 17 fichiers (un commit). Les pilotes audio, manette
-et EGL sont séparés ; il faut encore les raccorder aux contrats du Kit et
-qualifier leurs licences, le cycle de vie, les bibliothèques liées et les
-consommateurs. Aucun second SDK ou code NDA ne sera importé.
+`8967814` diffèrent de 17 fichiers (un commit). Aucun sysroot tiers ou code NDA.
+
+### 📚 Sources et notices
+
+[Verrou de sélection](../toolchain/sdl2-orbis-source.lock.json) : 328 fichiers
+textuels (6 676 763 octets), blobs Git et tailles exacts, inventaire SHA-256
+`df8d26939dd08330cd1bec54b43c019d6be0910610e41235c67bcf2972b9521f`.
+Aucune archive complète, démonstration ni média SDL acquis. Le dernier
+ajout est la licence BSD-3-Clause de yuv2rgb (un blob de 1 480 octets),
+nécessaire aux distributions binaires ; tous les autres fichiers restent
+identiques. La [recette des notices](../toolchain/sdl2-notices.py) conserve
+le texte Zlib, les blocs originaux complets (Sun/fdlibm, Valve, Khronos,
+MIT, BSD, CC0 et autres attributions), la licence yuv2rgb, le texte
+Apache-2.0 standard (`cfc7749b…`) et la licence Kit. Bundle des notices
+49 840 octets SHA-256 `a749262b5d7e63ee2cc9d6bab8cc7f45f05f8a6004e317e29a5f232c5cbd29fb`.
+Aucune redistribution binaire effectuée.
+
+### 🧩 Pilotes
+
+| Domaine | Qualification logicielle | Limites |
+|---|---|---|
+| Audio | Possession du port, configuration obligatoire, arrêt sur erreur, close unique. | Sortie sonore et redémarrage matériel à vérifier. |
+| Manette | Ports exclusifs, axes centrés, mapping DS4, vibrations, hotplug et login/logout simulés, erreurs sans faux retrait. | Capteurs, coordonnées tactiles et batterie non qualifiés. |
+| EGL | Demandes strictes, fenêtre du Kit, suivi 16 contextes, détachement/destruction/terminaison contrôlés, refus après libération incertaine. | Présentation et réinitialisation natives à vérifier ; focus/messagebox natifs non qualifiés. |
+| Autres | Backends amont déclarés, sans promesse de support matériel. | Système de fichiers, chargement dynamique, haptique et périphériques hors des pilotes qualifiés à examiner. |
+
+Le [préparateur versionné](../toolchain/prepare-sdl2.py) atteste chaque
+fichier, refuse les mutations locales et conserve les inodes/dates
+inchangés lors de l'échange atomique. Un seul workspace, un profil
+Debug et, au jalon de qualification, Release. Les doubles exécutent de
+vrais fragments des pilotes sur hôte (ASan/UBSan), pas le firmware.
+
+### 🧪 Construire et vérifier
 
 ```bash
 ./ps4-kit source sdl2-orbis --directory "$SDL_SOURCE" --download
-./ps4-kit source sdl2-orbis --directory "$SDL_SOURCE"
-```
-
-[Verrou de sélection](../toolchain/sdl2-orbis-source.lock.json) : 327 fichiers
-textuels (6 675 283 octets), chacun vérifié par son blob Git et sa taille,
-inventaire SHA-256 `8bc4ef8d936c87fddeb2ceb8040857e05598d53d0d7a1c4af8eb42bb7a6b5700`.
-Acquisition réelle du 31/12/2026, puis vérification locale sans réseau ; le
-dossier est une sélection reproductible de sources, pas un checkout ni une
-archive officielle complète. Ne pas récupérer tests/démos et médias de la
-distribution SDL ; utiliser des témoins synthétiques propres. Le profil de
-construction, les éventuels fichiers source additionnels et la compatibilité
-de SDL2_image, mixer et ttf feront l'objet des preuves suivantes. Ne pas
-remplacer le fournisseur SDL actif avant qualification.
-
-Première configuration réelle Orbis Debug, SDK actif LLVM 23.1.8 et
-Mesa du Kit, trois pilotes natifs ON. Trois en-têtes sources référencés
-sans condition par SDL (DBus déclaratif et joystick) manquaient dans le
-premier inventaire ; ils ont été ajoutés sans re-télécharger les 324
-sources précédentes (inodes et dates inchangés). Le second build Ninja
-réutilise les objets précédents et atteint le pilote audio, où
-`orbis_log.h` du SDK tiers manque : adapter les diagnostics au Kit,
-sans introduire de second SDK. Le pilote audio tiers évite aussi la
-fermeture du port ; son cycle doit être revu, pas présumé compatible.
-La [préparation versionnée](../toolchain/prepare-sdl2.py) utilise uniquement
-les diagnostics SDL, le contrat de fenêtre du Kit, aucun logger tiers ni
-structure SystemService aux droits incertains. Notifications natives du
-cycle et dialogue système non qualifiés ; le messagebox retourne une
-erreur plutôt que choisir un bouton à la place de l'utilisateur.
-
-```bash
 python3 -B toolchain/prepare-sdl2.py --source "$SDL_SOURCE" --output "$WORK/source"
-cmake -S "$WORK/source/orbis" -B "$WORK/debug" -G Ninja -DPS4=ON \
-  -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" -DCMAKE_BUILD_TYPE=Debug \
-  -DORBIS_MESA_SRC="$SDK" -DSDL_ORBIS_AUDIO=ON -DSDL_ORBIS_JOYSTICK=ON -DSDL_ORBIS_VIDEO=ON
-cmake --build "$WORK/debug" --target SDL2-static
-python3 -B toolchain/test-sdl2-link.py "$SDK" "$WORK" debug "$SDL_SOURCE"
+for profile in Debug Release; do
+  mode=${profile,,}
+  cmake -S "$WORK/source/orbis" -B "$WORK/$mode" -G Ninja -DPS4=ON \
+    -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" -DCMAKE_BUILD_TYPE="$profile" \
+    -DORBIS_MESA_SRC="$SDK" -DSDL_ORBIS_AUDIO=ON -DSDL_ORBIS_JOYSTICK=ON -DSDL_ORBIS_VIDEO=ON
+  cmake --build "$WORK/$mode" --target SDL2-static
+  python3 -B toolchain/test-sdl2-link.py "$SDK" "$WORK" "$mode" "$SDL_SOURCE"
+done
+python3 -B toolchain/sdl2-notices.py "$SDL_SOURCE"
 ```
 
-Debug : 132 objets, archive candidate 5 712 366 octets SHA-256
-`ad4cb6271b5694f3848dd53dcd0749d0e15465dfc50b948391514a656bf3a606`.
-Deuxième Ninja : zéro travail. Témoin C réellement lié avec PS4Kit::Graphics
-et les trois pilotes (trace des archives, ancien SDL2 du SDK absent, OELF
-contrôlé) ; aucune exécution réelle. Release, contrats audio et manette,
-droits/notices complets, métadonnées et consommateurs SDL2_image/mixer/ttf
-restent à qualifier. L'ancien SDL2 ne change pas.
-Le pilote audio est désormais raccordé à la [politique de possession du Kit](audio.md#-posséder-le-port-natif) :
-configuration obligatoire, fermeture native une fois, arrêt et événement
-SDL après erreur de sortie. Le cleanup d'une ouverture échouée ne libère
-jamais le port d'un autre périphérique. Le témoin hôte inclut le vrai
-fragment de pilote et des doubles (pas de firmware). Préparation réelle
-326 fichiers inchangés, trois modifiés/ajoutés, un seul objet recompilé.
-Archive Debug candidate 5 716 318 octets, SHA-256
-`9c3a2f997ecdf5eef41d2a4a5932903588e14650baa8eb145203cfa97f004239`.
-Nouvelle liaison OELF réelle trois pilotes ; aucune exécution console.
-Une répétition d'ouverture/fermeture sur PS4 reste nécessaire pour
-confirmer l'effet matériel. Pas de nouveau SDK actif.
-Le pilote manette emprunte désormais zéro port : un handle obtenu par
-scePadOpen appartient au pilote, un échec ALREADY_OPENED n'autorise aucun
-emprunt, SDL_Quit ferme une fois chaque handle détenu. Après un échec de
-fermeture, toute réouverture est refusée jusqu'au prochain processus. Les
-services d'initialisation et d'énumération vérifient les erreurs natives.
-Les sticks utilisent le [contrat commun](../runtime/ps4-kit/pad.h) avec un
-centre 128 = 0 et les extrémités exactes de SDL ; les gâchettes restent
-linéaires. Une erreur de lecture neutralise les entrées une fois sans
-inventer de déconnexion ; le niveau de batterie reste inconnu. La
-vibration n'est acquittée qu'après succès natif, arrêt tenté en fermeture.
-La touche tactile n'est plus dupliquée en Back dans la seule entrée
-Orbis. Le témoin [du vrai fragment](../toolchain/test-sdl2-pad-glue.c)
-vérifie ces comportements par doubles hôte avec ASan/UBSan, les 256
-valeurs de stick et le refus de réouverture après fermeture échouée.
-Le premier lot portait sur les slots logiques à l'initialisation. Préparation : 326 fichiers inchangés,
-trois remplacés (reçu compris), deux objets recompilés. Archive Debug
-candidate 5 720 230 octets SHA-256
-`c6eb8d22ee9d8e2b5b88895878d30803d2fb77f7ac11afab3876fca17e426943`. Liaison OELF trois pilotes réussie ;
-matériel non testé, SDK actif inchangé.
-Le deuxième lot introduit les événements d'ajout/retrait SDL : seules les
-lectures natives réussies exposent ou retirent une manette, les ports non
-ouverts dans SDL sont sondés toutes les 250 ms, sans double sondage des
-ports ouverts. Le même handle reste détenu pendant la veille, mais une
-reconnexion reçoit une nouvelle instance SDL ; les anciennes instances
-ne peuvent ni lire, ni vibrer, ni fermer la nouvelle. Le tableau visible
-conserve l'ordre lors d'un retrait suivi d'un ajout. Les doubles couvrent
-deux ports, une erreur de lecture sans retrait, reconnexion, instances
-périmées, wrap de ticks et absence de double lecture. Préparation : 327
-fichiers inchangés, deux remplacés ; un objet Ninja recompilé.
-Archive Debug candidate 5 723 350 octets SHA-256
-`1349f407c3b93297f66c036a8d89d68b80ba54bf9fef156d62296ae127bc9290`, liaison OELF trois pilotes réussie.
-Le troisième lot surveille la liste des utilisateurs toutes les secondes.
-Une liste réussie seule peut retirer un utilisateur ; une erreur conserve
-les ports et instances connus. Un nouveau login ouvre son port propre ;
-en cas d'échec, reprise bornée à 5 s sans emprunt ni répétition des logs
-identiques. Une fermeture échouée interdit tout nouveau port ; les autres
-ports existants restent utilisables. Les tests simulent liste partielle
-en échec, logout/login, port temporairement pris, conservation des indices,
-absence de sondage après arrêt ou échec d'initialisation. Archive Debug
-candidate 5 727 710 octets SHA-256
-`1214dfeb392b0d5ef2adc77a01c7daba83f7ccce7a7552e38c5c79068e14bf3b`, un objet recompilé, liaison Orbis
-trois pilotes réussie. Capteurs, coordonnées tactiles et comportement
-matériel restent à qualifier. SDK actif inchangé.
-Le premier lot EGL supprime les replis locaux qui remplaçaient une
-configuration écran refusée par une couleur seule ou un contexte GL par
-une version inférieure. Une seule demande est transmise au backend SDL
-standard ; une erreur reste une erreur. La table de 16 contextes refuse
-la création du 17e avant allocation ; aucun handle non suivi n'est
-accepté, et l'option de reproduction qui conservait les contextes
-orphelins est retirée. L'intervalle de swap fixe 1 est annoncé et toute
-autre demande est refusée explicitement. Sept tests d'ancrage et de
-préparation, un objet vidéo recompilé, archive Debug candidate
-5 719 982 octets SHA-256 `7e2e6d2a7465ec6f094511ffc81519d014e09d0edf5236ce602af261c09e11ce`,
-liaison trois pilotes Orbis vérifiée. Le cycle EGL réel, les erreurs
-de destruction et la réinitialisation de l'affichage restent à qualifier ;
-aucune preuve de présentation physique ni de Release.
-Le contrat de fenêtre du Kit fournit désormais aussi le jeton natif EGL.
-Le pilote refuse un mode différent des dimensions, format et fréquence
-fixes (format/fréquence non spécifiés acceptés), et une activation GL
-avec fenêtre mais sans surface valide. Sept tests d'ancrage et préparation,
-un objet vidéo recompilé, archive candidate 5 720 558 octets SHA-256
-`1882a78863290f6383fd27a7f2a1a05ceda35e21c77ea8d22f17c05dbfc01d89`, liaison Orbis trois pilotes vérifiée.
-Toujours aucun test matériel ni promotion.
-Le cycle de fermeture des ressources SDL exposées vérifie les retours EGL :
-détachement réel (le helper SDL générique ignorait son résultat), destruction
-des contextes avant la surface, terminaison explicite lorsque plus aucune
-ressource ni liaison n'est connue. Un échec conserve l'incertitude, journalise
-le code EGL et interdit ensuite toute réutilisation native dans le processus ;
-seules les données SDL sont libérées, sans second appel destructif. Le
-[fragment réel](../toolchain/sdl2-egl-teardown.inc) est testé par doubles hôte
-ASan/UBSan : succès, erreurs de détachement, contexte, surface, terminaison
-et retrait manuel avec ressources vivantes, sans faux succès. Les clients
-doivent détacher leurs contextes sur tout autre thread avant fermeture.
-Archive Debug candidate 5 725 326 octets SHA-256
-`750f14af5b0eeb8f8cd36429326fab689170d1d862d1d5e155427dea13d3482d`, un objet vidéo recompilé, liaison
-Orbis trois pilotes vérifiée. Le comportement réel Mesa/VideoOut à la
-fermeture et lors d'une réinitialisation reste à tester sur console ; les
-échecs internes de création du helper SDL feront l'objet d'un lot séparé.
-Le chemin de création traite maintenant aussi les échecs intermédiaires :
-quatre appels de sélection d'API EGL sont contrôlés, uniquement dans les
-branches Orbis du fichier SDL commun. Un contexte créé mais non activable
-est détruit une fois et le résultat est contrôlé ; une libération incertaine
-met en quarantaine le processus. Un échec avant obtention du display libère les
-métadonnées et permet un nouvel essai ; une initialisation du display
-échouée reste incertaine et interdit réutilisation. Doubles hôte du fragment,
-8 tests de préparation et branches non-Orbis conservées, deux objets
-recompilés ; archive Debug 5 727 972 octets SHA-256
-`e04067dd5e94ab119127f3323b041c7ad7d2c06bbb533aa118407dc6fb9c7e09`, liaison Orbis trois pilotes vérifiée.
-Aucune exécution physique ; Release et consommateurs restent à qualifier.
-La préparation est incrémentale : le reçu atteste chaque fichier, toute
-modification locale ou entrée inconnue est refusée. Une évolution de la
-recette échange atomiquement le dossier généré sous garde ; les fichiers
-identiques gardent inode et date. Aucun nouveau checkout, aucune seconde
-copie durable, aucun effacement général. La compilation Ninja conserve
-les objets que les changements n'invalident pas.
+| Profil | Taille archive | SHA-256 |
+|---|---:|---|
+| Debug | 5 727 972 | `e04067dd5e94ab119127f3323b041c7ad7d2c06bbb533aa118407dc6fb9c7e09` |
+| Release | 1 922 356 | `d97ccdf909dcf2d7a8a0afcc3027ae0deeea9dd039a66f65620cdc2db6c28dea` |
+
+SDK LLVM 23.1.8 actif ; liaison C/PS4Kit::Graphics des trois pilotes
+réelle, ancien SDL exclu, ELF Orbis contrôlé. Second Ninja D/R zéro
+travail après ajout de la notice. Les archives restent candidates ; les
+métadonnées et consommateurs SDL2_image/mixer/ttf doivent être qualifiés
+avant promotion. Les preuves intermédiaires sont dans l'issue #791.
+
+### 🎮 Essais PS4 à préparer
+
+- [ ] Audio : sortie stéréo, répétition ouverture/fermeture, silence après erreur.
+- [ ] Manettes : sticks au centre, boutons, vibrations, connexion/déconnexion et deux utilisateurs.
+- [ ] EGL : couleurs, permutation, répétition création/destruction et relance du sous-système.
+- [ ] Vérifier séparément les consommateurs ; aucune preuve matérielle à ce stade.
+
 
 ## 🧭 Trouver un fournisseur
 
