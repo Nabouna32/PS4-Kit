@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "source_layout": "ps4-kit-libavif/228fd0aefd15fb50a59882279dd06e9ddb09a3d8/decode",
+  "source_sdk_manifest_sha256": "b2f48b4a4f3d4b1f959f5aca2445924d5a06b8fe0ce699a944384095112b52c1",
+  "consumer_sdk_manifest_sha256": "ed6ed04e3ed6ec98acf866ccb0e7e2abbc27dfc99d31aa6f41feaba0f57b84d4",
+  "profiles": {
+    "host": "7a9d74ab55e5db05e7c92a66499f43eaa4eca0e4c368071e02569dcf5afd4137",
+    "debug": "b00ae57498f0f0b97e7bbde5b0fea2a373c80ca1fbfae9f2de72d0803e9d8916",
+    "release": "31371f9efa531931a9ade3136a4b3228c7b05629b6f7e36edf5c1dc57b004c39"
+  }
+}

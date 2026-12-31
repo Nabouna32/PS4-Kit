@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.65 | Dernière mise à jour : 2026-12-31 02:39 (Europe/Paris)
+> Version : 1.66 | Dernière mise à jour : 2026-12-31 02:47 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1021,7 +1021,7 @@ Les sections suivantes conservent leurs titres, commandes et preuves historiques
 SDL2_image 2.8.12 déclare SDL 2.0.9 comme version minimale ; la recette utilise maintenant le [SDL2 moderne actif](#-sdl2-23210--fournisseur-actif) par défaut. La compatibilité explicite avec SDL 2.0.9 reste disponible sans modifier le sysroot. L’archive officielle et l’empreinte de sa licence sont verrouillées dans [`toolchain/image.lock.json`](../toolchain/image.lock.json).
 
 
-La cible statique facultative `PS4Kit::SDL2_image` est préparée à partir de l’archive vérifiée. Elle active BMP, GIF, JPEG, LBM, PCX, PNG, PNM, QOI, SVG, TGA, XCF, XPM et XV. JPEG et PNG utilisent le backend stb fourni dans la source. Le WebP et JPEG XL sont facultatifs. AVIF et TIFF restent désactivés dans cette recette : leurs dépendances externes ne sont pas intégrées. Le [fournisseur AVIF autonome](#-libavif-statique-142--image-av1) est qualifié ; son raccord à SDL2_image reste distinct. Les unités sources de ces backends restent présentes uniquement pour fournir les fonctions de repli requises par SDL_image.
+La cible statique facultative `PS4Kit::SDL2_image` est préparée à partir de l’archive vérifiée. Elle active BMP, GIF, JPEG, LBM, PCX, PNG, PNM, QOI, SVG, TGA, XCF, XPM et XV. JPEG et PNG utilisent le backend stb fourni dans la source. WebP, JPEG XL et AVIF sont facultatifs. TIFF reste désactivé : son raccord n’est pas encore qualifié. Les unités sources de ces backends restent présentes uniquement pour fournir les fonctions de repli requises par SDL_image.
 
 Exemple CMake :
 
@@ -1062,7 +1062,23 @@ la signature seule. Le JPEG de 1 × 1 pixel doit restituer le triplet RVB (32, 1
 
 Reporter les résultats dans la [grille PS4](a-tester.md). Le chargement depuis un fichier reste un essai distinct.
 
-### 🖼️ JPEG XL avec les fournisseurs actifs
+#### AVIF avec le fournisseur Kit
+
+`-DSDL_IMAGE_AVIF=ON` active le backend officiel LOAD_AVIF avec libavif 1.4.2
+en profil decode et dav1d actif, sans encodeur AOM. Par défaut : OFF.
+Le préfixe stable `ps4-kit-libavif-decode/active/<mode>` conserve la
+provenance de fabrication ; la [preuve de consommation](../toolchain/avif-decode-consumption.lock.json)
+identifie le SDK et les manifestes exacts. Toute divergence est refusée,
+sans substitution silencieuse. `SDL_IMAGE_AVIF_PREFIX` permet une qualification
+explicite du candidat avant promotion, avec les mêmes contrôles.
+
+🟢 Liaison Orbis : C et C++ en Debug AVIF, Release AVIF + JXL,
+Debug de base sans AVIF/JXL ; six ELF vérifiés, archives exactes,
+aucune AOM dans le profil decode, seconde compilation sans travail.
+⚪ Exécution PS4 : suivre la grille [des essais](a-tester.md).
+Aucune lecture AVIF dans Kodi ni exécution console revendiquée.
+
+## 🖼️ JPEG XL avec les fournisseurs actifs
 
 `-DSDL_IMAGE_JXL=ON` active le backend officiel statique LOAD_JXL
 dans SDL2_image 2.8.12 ; OFF conserve la recette de base. La fermeture
@@ -1925,7 +1941,7 @@ Consommer un seul des deux profils qui exportent le même nom. CMake refuse un p
 
 WSL le 28 décembre 2026 : six builds H/D/R des deux profils, 18/18 consommations C/C++/CMake et 18/18 depuis les préfixes relocalisés, 12 OELF D/R par phase (segments, section dynamique, trace exacte des archives). Premiers builds full RC0 ; decode a refusé un chemin vide de fournisseur avant création du build, correction du chemin et RC0. Archives finales identiques octet pour octet après repack séparé (métadonnées CMake renforcées), contrôle natif Kit RC0. Refus CMake de profil manquant, incompatible, manifeste altéré et cache concurrent testés.
 
-Quatre [mires originales](../toolchain/make-test-libavif-fixtures.sh) 32×24 : YUV444 avec alpha à 8/10/12 bits, échantillons exacts et conversions RGBA↔YUV exactes, Exif/XMP originaux intacts (2838/1866/1869 octets) ; YUV420 8 bits (525 octets), plans exacts, conversion RGB écart≤1. Génération répétée et bytes identiques, lecture dans le profil decode réussie, tentative d'encodage renvoie NO_CODEC_AVAILABLE. En-tête invalide refusé. Pas d'animation, ICC, gain map, grande image ou mesure de performances qualifiés ici ; aucun test sur console. Pour SDL2_image, le fournisseur existe désormais mais n'est pas encore intégré à sa recette ou à une application.
+Quatre [mires originales](../toolchain/make-test-libavif-fixtures.sh) 32×24 : YUV444 avec alpha à 8/10/12 bits, échantillons exacts et conversions RGBA↔YUV exactes, Exif/XMP originaux intacts (2838/1866/1869 octets) ; YUV420 8 bits (525 octets), plans exacts, conversion RGB écart≤1. Génération répétée et bytes identiques, lecture dans le profil decode réussie, tentative d'encodage renvoie NO_CODEC_AVAILABLE. En-tête invalide refusé. Pas d'animation, ICC, gain map, grande image ou mesure de performances qualifiés ici ; aucun test sur console. Le profil decode est également consommé par SDL2_image via son option facultative.
 
 Paquets permanents `ps4-kit-libavif/228fd0aefd15fb50a59882279dd06e9ddb09a3d8/{full,decode}/{host,debug,release}`, 13 fichiers recensés chacun ; manifestes SHA-256 :
 

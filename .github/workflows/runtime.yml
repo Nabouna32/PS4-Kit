@@ -73,6 +73,7 @@ jobs:
           python3 -B toolchain/test-sdl2-provider.py
           python3 -B toolchain/test-xiph-provider-selection.py
           python3 -B toolchain/test-image-jxl-flags.py
+          python3 -B toolchain/test-image-avif-provider.py
           python3 -B toolchain/test-prepare-ttf.py
           python3 -B toolchain/test-sdl2-link.py --help
       - name: Vérifier le contrat du paquet commun toml++
