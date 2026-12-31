@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.66 | Dernière mise à jour : 2026-12-31 02:47 (Europe/Paris)
+> Version : 1.67 | Dernière mise à jour : 2026-12-31 02:52 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -96,9 +96,7 @@ SDK par accident. Pas de `SDL2main` moderne séparé : les applications
 Orbis utilisent leur entrée `main`.
 
 SDL2_image 2.8.12 (C/C++) et SDL2_mixer 2.8.2 (C) consomment désormais
-le même fournisseur, explicitement via `SDL2_PREFIX` lors de la qualification. Avec `XIPH_PROVIDER_PREFIX`
-profilé (ogg/vorbis/opus/opusfile/flac), le mixer réutilise la fermeture
-Xiph existante, 72 fichiers vérifiés par profil : pas de compilation
+le même fournisseur, explicitement via `SDL2_PREFIX` lors de la qualification. Le mixer réutilise par défaut la [fermeture Xiph active](integration.md#-audio-xiph-statique-hdr), 72 fichiers vérifiés par profil : pas de compilation
 dupliquée des bibliothèques. Six liaisons Orbis D/R, anciennes archives
 SDL2/SDL2main exclues et second build zéro travail. Deux témoins Debug
 additionnels ont lié l'ancien SDL du SDK avant activation, donc
@@ -109,8 +107,8 @@ python3 -B toolchain/test-sdl2-consumers.py "$SDK" "$WORK/candidate" \
   "$XIPH_PROVIDER" "$IMAGE_ARCHIVE" "$MIXER_ARCHIVE" "$WORK"
 ```
 
-Le préfixe Xiph doit contenir `debug/` et `release/`, chacun avec les
-cinq paquets et leurs manifestes/identités. SDL2_ttf 2.24.0 (minimum SDL 2.0.10) est également qualifié avec
+Le préfixe Xiph ci-dessus est `ps4-kit-xiph/active` : profils
+`debug/` et `release/`, cinq paquets et manifestes/identités chacun. SDL2_ttf 2.24.0 (minimum SDL 2.0.10) est également qualifié avec
 FreeType 2.15.0 et HarfBuzz 15.2.0 riches, plus leurs dépendances
 zlib/bzip2/libpng/Brotli déjà attestées. La [recette TTF](../toolchain/PS4KitTTF.cmake)
 prépare uniquement SDL_ttf.c, SDL_ttf.h et LICENSE.txt (blobs officiels

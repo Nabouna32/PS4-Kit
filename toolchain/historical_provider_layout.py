@@ -61,7 +61,14 @@ def historical_path(root, relative):
 def relocated_path(root, relative):
     _, path = historical_path(root, relative)
     common = COMMON_ROOT_RELOCATIONS.get(path.parts[0])
-    if common is not None:
+    if path.parts[0] == "ps4-kit-xiph":
+        require(path.parts[1] == "497fd748f4c8b6dfb1feda637c366ade3f2d1750"
+                and len(path.parts) == 6 and path.parts[2] in ("host","debug","release")
+                and path.parts[3] in ("ogg","opus","vorbis","opusfile","flac")
+                and path.parts[4:] == ("share", path.parts[3] + "-artifacts.sha256"),
+                "Relocalisation historique Xiph non attestée : " + relative)
+        file = root / path.parts[0] / "active" / Path(*path.parts[2:])
+    elif common is not None:
         require(path.parts[1] == common[0]
                 and path.parts[2:] == ("share", common[1] + "-artifacts.sha256"),
                 "Relocalisation historique common non attestée : " + relative)

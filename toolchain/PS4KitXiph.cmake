@@ -5,6 +5,11 @@ if(NOT CMAKE_BUILD_TYPE MATCHES "^(Debug|Release)$" OR NOT PS4_KIT_ROOT)
 endif()
 # A qualified packaged closure can be consumed directly. Never rebuild a
 # historical SHA cache just to link SDL2_mixer with a newer SDL provider.
+if(NOT DEFINED XIPH_PROVIDER_PREFIX AND NOT DEFINED XIPH_ARCHIVES AND NOT DEFINED XIPH_PORTS)
+  get_filename_component(_xiph_toolchains "${PS4_KIT_ROOT}" DIRECTORY)
+  string(TOLOWER "${CMAKE_BUILD_TYPE}" _xiph_mode)
+  set(XIPH_PROVIDER_PREFIX "${_xiph_toolchains}/ps4-kit-xiph/active/${_xiph_mode}")
+endif()
 if(DEFINED XIPH_PROVIDER_PREFIX)
   if(NOT IS_ABSOLUTE "${XIPH_PROVIDER_PREFIX}" OR NOT IS_DIRECTORY "${XIPH_PROVIDER_PREFIX}" OR
      "${XIPH_PROVIDER_PREFIX}" MATCHES "[;\r\n]")
@@ -13,14 +18,17 @@ if(DEFINED XIPH_PROVIDER_PREFIX)
   string(TOLOWER "${CMAKE_BUILD_TYPE}" _xiph_mode)
   find_program(_xiph_python python3 REQUIRED NO_CMAKE_FIND_ROOT_PATH)
   execute_process(COMMAND "${_xiph_python}" -B "${CMAKE_CURRENT_LIST_DIR}/verify-xiph-provider.py"
-    "${XIPH_PROVIDER_PREFIX}" "${_xiph_mode}" RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err)
+    "${XIPH_PROVIDER_PREFIX}" "${_xiph_mode}" --sdk "${PS4_KIT_ROOT}" RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err)
   if(NOT _rc STREQUAL "0")
     message(FATAL_ERROR "Vérification Xiph refusée : ${_err}${_out}")
   endif()
   file(GLOB_RECURSE _xiph_attested CONFIGURE_DEPENDS "${XIPH_PROVIDER_PREFIX}/*")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_LIST_DIR}/verify-xiph-provider.py"
-    "${CMAKE_CURRENT_LIST_DIR}/xiph.lock.json" ${_xiph_attested})
+    "${CMAKE_CURRENT_LIST_DIR}/xiph.lock.json"
+    "${CMAKE_CURRENT_LIST_DIR}/xiph-consumption.lock.json"
+    "${CMAKE_CURRENT_LIST_DIR}/avc-sdk-compatibility.json"
+    "${PS4_KIT_ROOT}/sdk-manifest.json" ${_xiph_attested})
   message(STATUS "${_out}")
   set(XIPH_OGG_ROOT "${XIPH_PROVIDER_PREFIX}/ogg")
   set(XIPH_OPUS_ROOT "${XIPH_PROVIDER_PREFIX}/opus")

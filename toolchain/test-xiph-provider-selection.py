@@ -6,6 +6,7 @@ from pathlib import Path
 import runpy
 import tempfile
 import unittest
+from unittest.mock import patch
 
 API=runpy.run_path(str(Path(__file__).with_name("verify-xiph-provider.py")))
 LOCK=json.loads((Path(__file__).with_name("xiph.lock.json")).read_text())
@@ -15,7 +16,7 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def fixture(root, mode="debug", wrong_dependency=False):
+def fixture(root, mode="debug", wrong_dependency=False, source="a"*64):
     specs={}
     for name,deps in API["DEPS"].items():
         share=root/name/"share"
@@ -23,7 +24,7 @@ def fixture(root, mode="debug", wrong_dependency=False):
         dependency_hashes={dep:specs[dep] for dep in deps}
         if name=="flac" and wrong_dependency:
             dependency_hashes["ogg"]="0"*64
-        identity={"profile":mode, "sdk_manifest_sha256":"a"*64,
+        identity={"profile":mode, "sdk_manifest_sha256":source,
                   "source":{key:LOCK[name][key] for key in ("url","sha256","license_sha256")},
                   "dependencies":dependency_hashes}
         files={f"{name}-identity.json":json.dumps(identity).encode(),
@@ -34,6 +35,7 @@ def fixture(root, mode="debug", wrong_dependency=False):
         (share/(name+"-artifacts.sha256")).write_bytes(manifest)
         specs[name]=sha(manifest)
 
+    return {f"{name}/share/{name}-artifacts.sha256":digest for name,digest in specs.items()}
 
 class XiphTests(unittest.TestCase):
     def test_exact_profiles_and_dependencies(self):
@@ -59,6 +61,43 @@ class XiphTests(unittest.TestCase):
             (root/"unknown").write_text("unexpected")
             with self.assertRaises(ValueError):
                 API["verify"](root,"debug")
+
+
+    def test_exact_consumer_and_relocated_historical_inventory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            sdk=root/"sdk"
+            sdk.mkdir()
+            manifest=sdk/"sdk-manifest.json"
+            manifest.write_bytes(b"fixture-sdk")
+            consumer=sha(manifest.read_bytes())
+            source="a"*64
+            provider=root/"provider"
+            specs=fixture(provider,source=source)
+            proof={"source_sdk_manifest_sha256":source,
+                   "consumer_sdk_manifest_sha256":consumer}
+            qualify=API["qualify"]
+            with patch.dict(qualify.__globals__,{"SDK":{"verify":lambda *a,**kw: None},
+                                                "historical_specs":lambda mode:(proof,specs)}):
+                self.assertEqual(qualify(provider,"debug",sdk),15)
+                proof["consumer_sdk_manifest_sha256"]="f"*64
+                with self.assertRaisesRegex(ValueError,"non attestée"):
+                    qualify(provider,"debug",sdk)
+                proof["consumer_sdk_manifest_sha256"]=consumer
+                specs["ogg/share/ogg-artifacts.sha256"]="f"*64
+                with self.assertRaisesRegex(ValueError,"Manifeste différent"):
+                    qualify(provider,"debug",sdk)
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            sdk=root/"sdk"
+            sdk.mkdir()
+            manifest=sdk/"sdk-manifest.json"
+            manifest.write_bytes(b"fixture-sdk2")
+            provider=root/"provider"
+            fixture(provider,source=sha(manifest.read_bytes()))
+            qualify=API["qualify"]
+            with patch.dict(qualify.__globals__,{"SDK":{"verify":lambda *a,**kw: None}}):
+                self.assertEqual(qualify(provider,"debug",sdk),15)
 
 
 if __name__=="__main__":
