@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
+import hashlib
+import json
 from pathlib import Path
+import tempfile
 import runpy
 import unittest
 
@@ -34,6 +37,32 @@ class PreparationTests(unittest.TestCase):
         result = API["adapt"]("src/audio/orbis/SDL_orbisaudio.c", text)
         self.assertIn(b'SDL_Log("SDL_ORBIS_AUDIO: %s", line);', result)
         self.assertNotIn(b"orbis_log(", result)
+
+
+    def test_incremental_source_update_preserves_inode(self):
+        def prepared(changed):
+            files = {Path("include/example.h"): b"original",
+                     Path("src/audio/orbis/SDL_orbisaudio.c"): changed}
+            receipt = {"source_inventory_sha256": "a"*64, "files": {
+                p.as_posix(): hashlib.sha256(data).hexdigest() for p,data in files.items()}}
+            files[Path("ps4-kit-sdl2-prepared.json")] = json.dumps(receipt).encode()
+            return files
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work).resolve()/"source"
+            old, new = prepared(b"adaptation 1"), prepared(b"adaptation 2")
+            self.assertEqual(API["sync_prepared"](old, output), "Installation terminée")
+            path = output/"include/example.h"
+            unchanged = path.stat()
+            self.assertIn("1 fichiers inchangés", API["sync_prepared"](new, output))
+            self.assertEqual(path.stat().st_ino, unchanged.st_ino)
+            self.assertEqual(path.stat().st_mtime_ns, unchanged.st_mtime_ns)
+            self.assertEqual(API["sync_prepared"](new, output), "Cache vérifié")
+            self.assertEqual(list(output.parent.iterdir()), [output])
+            altered = output/"src/audio/orbis/SDL_orbisaudio.c"
+            altered.write_bytes(b"modification locale")
+            with self.assertRaisesRegex(ValueError, "modifiée"):
+                API["sync_prepared"](old, output)
+            self.assertEqual(altered.read_bytes(), b"modification locale")
 
 
 if __name__ == "__main__":

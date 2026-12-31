@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.56 | Dernière mise à jour : 2026-12-31 00:55 (Europe/Paris)
+> Version : 1.57 | Dernière mise à jour : 2026-12-31 01:02 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -64,6 +64,12 @@ et les trois pilotes (trace des archives, ancien SDL2 du SDK absent, OELF
 contrôlé) ; aucune exécution réelle. Release, contrats audio et manette,
 droits/notices complets, métadonnées et consommateurs SDL2_image/mixer/ttf
 restent à qualifier. L'ancien SDL2 ne change pas.
+La préparation est incrémentale : le reçu atteste chaque fichier, toute
+modification locale ou entrée inconnue est refusée. Une évolution de la
+recette échange atomiquement le dossier généré sous garde ; les fichiers
+identiques gardent inode et date. Aucun nouveau checkout, aucune seconde
+copie durable, aucun effacement général. La compilation Ninja conserve
+les objets que les changements n'invalident pas.
 
 ## 🧭 Trouver un fournisseur
 
