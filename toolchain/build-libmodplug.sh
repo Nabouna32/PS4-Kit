@@ -9,7 +9,13 @@ mode=$1 sdk=$2 archive=$(realpath -e "$3") out=$4
 for path in "$sdk" "$archive" "$out"; do [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || exit 2; done
 [[ ! -e $out && ! -L $out ]] || { echo "Sortie existante" >&2; exit 2; }
 read -r version commit sha notice sdksha < <(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","commit","sha256","license_sha256","sdk_manifest_sha256")))' "$toolchain/libmodplug.lock.json")
-printf '%s  %s\n' "$sha" "$archive" "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
+printf '%s  %s\n' "$sha" "$archive" | sha256sum -c -
+# A native build uses the host compiler and never links the target SDK.
+case "$mode" in
+ host) ;;
+ debug|release) printf '%s  %s\n' "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c - ;;
+ *) exit 2 ;;
+esac
 mkdir "$out"
 tar -xzf "$archive" -C "$out" --no-same-owner --no-same-permissions
 src="$out/libmodplug-$commit"

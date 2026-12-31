@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.85 | Dernière mise à jour : 2026-12-31 18:17 (Europe/Paris)
+> Version : 1.86 | Dernière mise à jour : 2027-01-01 00:20 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -2738,6 +2738,8 @@ Hôte C/C++/CMake 3/3 : deux transformations mémoire originales identiques, Uni
 ## 🎵 Libmodplug 0.8.9.2 · décodage de modules tracker
 
 Fournisseur facultatif [#919](https://github.com/Nabouna32/PS4-Kit/issues/919), [commit officiel e1930a2](https://github.com/Konstanty/libmodplug/commit/e1930a2f23607ae1af0ed2362bcc9e49293e2fc7), 17 corrections de robustesse après le tag v0.8.9.2. Le [verrou source](../toolchain/libmodplug.lock.json) atteste les 56 blobs de l’archive contre l’arbre Git non tronqué ; fichiers source/documentation uniquement, aucune musique ni fixture amont. COPYING déclare le domaine public, AUTHORS conservé. Pas de promesse de sûreté face à tout média non fiable.
+
+La compilation native hôte ne lit plus le manifeste du SDK cible : l’archive source et la licence restent vérifiées. La compilation cible conserve son contrôle SDK. Témoin hôte : construction complète de l’archive statique sans SDK présent (35 actions Ninja), inventaire SHA-256 valide ; le mode Debug cible refuse toujours l’absence du SDK.
 
 | Accès | Sélection |
 |---|---|
