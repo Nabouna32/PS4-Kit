@@ -240,16 +240,16 @@ def extract_interfaces(archive, output, evidence, expected_count=422):
             f"Incomplete OpenOrbis interfaces: {len(seen)}/{expected_count}")
 
 
-def compile_runtime(output, runtime, *, installed=False):
+def compile_runtime(output, runtime, *, installed=False, goldhen_startup=True):
     for mode in ("debug", "release"):
         lib = output / "lib"
         if mode == "release":
             lib = lib / mode
             lib.mkdir()
-        compile_variant(output, runtime, installed, mode, lib)
+        compile_variant(output, runtime, installed, mode, lib, goldhen_startup=goldhen_startup)
 
 
-def compile_variant(output, runtime, installed, mode, lib):
+def compile_variant(output, runtime, installed, mode, lib, *, goldhen_startup=True):
     base = runtime if installed else runtime / "base"
     sysroot = runtime if installed else runtime / "sysroot"
     flags = ["--target=x86_64-pc-freebsd12-elf", "-D_GNU_SOURCE",
@@ -260,6 +260,8 @@ def compile_variant(output, runtime, installed, mode, lib):
              f"-ffile-prefix-map={KIT}=/ps4-kit",
              f"-ffile-prefix-map={runtime}=/ps4-kit-orbis-runtime"]
     flags.append("-DPS4_KIT_" + mode.upper() + "=1")
+    if not goldhen_startup:
+        flags.append("-DPS4_KIT_DISABLE_GOLDHEN_STARTUP=1")
     if mode == "release":
         run(f"clang-{LLVM_MAJOR}", *flags, "-c", str(KIT / "runtime/release-log.c"),
             "-o", str(lib / "release-log.o"))
@@ -399,7 +401,7 @@ def metadata(output, archives):
     (cmake_dir / "PS4KitConfig.cmake").write_text("\n".join(lines).replace("@{", chr(36) + "{"))
 
 
-def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None):
+def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None, goldhen_startup=True):
     graphics.load_native()
     graphics.verify_inputs(work, runtime, c_inputs, archive, mesa_source)
     evidence_path = KIT / "docs/evidence/orbis-mesa-abi.json"
@@ -491,7 +493,7 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
         objects.append(str(obj))
     run(f"llvm-ar-{LLVM_MAJOR}", "qcD", str(output / "lib" / "libps4kit-presenter.a"), *objects)
     run(f"llvm-ar-{LLVM_MAJOR}", "sD", str(output / "lib/libps4kit-presenter.a"))
-    compile_runtime(output, runtime)
+    compile_runtime(output, runtime, goldhen_startup=goldhen_startup)
     copy_file(HERE / "app-mode.cmake", output / "cmake/app-mode.cmake")
     for module in ("application.cmake", "check-oelf.cmake"):
         copy_file(HERE / module, output / "cmake" / module)
@@ -565,9 +567,13 @@ def main():
                  "qualified", "output"):
         create.add_argument("--" + name, type=Path, required=True)
     create.add_argument("--mesa-source", type=Path)
+    create.add_argument("--goldhen-startup", choices=("on", "off"), default="on",
+                         help="Intégration GoldHEN au démarrage (défaut : on)")
     local = modes.add_parser("runtime", help="Build local runtime objects for an installed SDK")
     local.add_argument("--sdk", type=Path, required=True)
     local.add_argument("--output", type=Path, required=True)
+    local.add_argument("--goldhen-startup", choices=("on", "off"), default="on",
+                       help="Intégration GoldHEN au démarrage (défaut : on)")
     check = modes.add_parser("verify")
     check.add_argument("--output", type=Path, required=True)
     verifier.add_pin_options(check)
@@ -591,7 +597,7 @@ def main():
                 stage = Path(tmp) / "runtime"
                 (stage / "lib").mkdir(parents=True)
                 write_link_script(sdk / "link.x", stage / "link.x")
-                compile_runtime(stage, sdk, installed=True)
+                compile_runtime(stage, sdk, installed=True, goldhen_startup=args.goldhen_startup == "on")
                 require((stage / "link-wraps.txt").read_bytes() == (sdk / "link-wraps.txt").read_bytes(),
                         "Wrapper set changed: regenerate the complete SDK and reconfigure consumers")
                 require(not out.exists() and not out.is_symlink(), "Output already exists")
@@ -602,7 +608,8 @@ def main():
             values = [getattr(args, name).resolve() for name in
                       ("workspace", "runtime", "c_inputs", "openorbis_archive",
                        "qualified", "output")]
-            record = export(*values, mesa_source=args.mesa_source)
+            record = export(*values, mesa_source=args.mesa_source,
+                            goldhen_startup=args.goldhen_startup == "on")
         else:
             record = verify(args.output.resolve(), **verifier.pin_options(args))
         print(f"SDK verified: {len(record['files'])} files; {len(record['exported_archives'])} Mesa archives")

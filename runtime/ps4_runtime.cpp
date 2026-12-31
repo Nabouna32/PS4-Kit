@@ -24,6 +24,7 @@
 #include <errno.h>
 #include <pthread.h>
 #include <sched.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -46,6 +47,60 @@
 #include "ps4_kit.h"
 #include "ps4_thread_dtors.h"
 #include "ps4_clock_math.h"
+
+ 
+// GoldHEN startup integration. Use the kernel's Orbis sigaction layout, not
+// the host/musl struct sigaction layout: the runtime supports several libc headers.
+struct Ps4Sigaction {
+    void (*handler)(int, void*, void*);
+    int flags;
+    uint32_t mask[4];
+};
+extern "C" int ps4k_sigaction(int sig, const Ps4Sigaction* action, Ps4Sigaction* old)
+    __asm__("sigaction");
+
+// The backup must remain alive for the process lifetime: command 2 fills it.
+#if !defined(PS4_KIT_DISABLE_GOLDHEN_STARTUP)
+namespace {
+struct Ps4KitGoldhenBackup {
+    uint32_t cr_uid;
+    uint32_t cr_ruid;
+    uint32_t cr_rgid;
+    uint32_t cr_groups;
+    uint64_t cr_paid;
+    uint64_t cr_caps[2];
+    void* cr_prison;
+    void* fd_cdir;
+    void* fd_jdir;
+    void* fd_rdir;
+};
+Ps4KitGoldhenBackup g_ps4KitGoldhenBackup{};
+// Diagnostic state is retained for debugger inspection; startup remains non-fatal
+// when GoldHEN is absent so ordinary homebrew can still launch.
+volatile long g_ps4KitGoldhenStartupResult = -1;
+volatile int g_ps4KitGoldhenStartupError = 0;
+
+__attribute__((constructor(101))) void ps4_kit_goldhen_startup() {
+    Ps4Sigaction ignore_action{};
+    Ps4Sigaction previous_action{};
+    ignore_action.handler = reinterpret_cast<void (*)(int, void*, void*)>(SIG_IGN);
+    if (ps4k_sigaction(SIGSYS, &ignore_action, &previous_action) != 0)
+        return;
+
+    long result;
+    unsigned char failed;
+    __asm__ volatile("syscall\n\tsetc %1"
+                     : "=a"(result), "=q"(failed)
+                     : "a"(0L), "D"(500L), "S"(2L), "d"(&g_ps4KitGoldhenBackup)
+                     : "rcx", "r8", "r9", "r10", "r11", "memory", "cc");
+
+    // Restore the original handler on both success and failure.
+    (void)ps4k_sigaction(SIGSYS, &previous_action, nullptr);
+    g_ps4KitGoldhenStartupResult = failed ? -1 : result;
+    g_ps4KitGoldhenStartupError = failed ? static_cast<int>(result) : 0;
+}
+}  // namespace
+#endif
 
 // Declared by hand, under ps4k_ names bound to the kernel's symbols: the toolchain headers give
 // some of these the wrong (or no) prototypes, and a header that declares them differently can then
@@ -100,14 +155,7 @@ int32_t ps4k_sceKernelGetModuleList(int32_t* handles, size_t count, size_t* avai
     __asm__("sceKernelGetModuleList");
 int32_t ps4k_sceKernelGetModuleInfo(int32_t handle, void* info) __asm__("sceKernelGetModuleInfo");
 
-// The kernel's (FreeBSD) sigaction, with its own layout: independent of which signal.h the build
-// uses (musl's has another layout and Linux signal numbers).
-struct Ps4Sigaction {
-    void (*handler)(int, void*, void*);
-    int flags;
-    uint32_t mask[4];
-};
-int ps4k_sigaction(int sig, const Ps4Sigaction* action, Ps4Sigaction* old) __asm__("sigaction");
+// ps4k_sigaction is declared near the GoldHEN startup hook using the Orbis ABI.
 
 // dlmalloc mspace API (ps4_dlmalloc.c).
 typedef void* mspace;
