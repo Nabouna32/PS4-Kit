@@ -18,10 +18,18 @@ extern PFN_vkVoidFunction __real_vk_icdGetInstanceProcAddr(VkInstance, const cha
 
 long __wrap_sysconf(int key)
 {
+    // Le libc statique peut interpréter le numéro Orbis _SC_PAGESIZE comme
+    // une option POSIX différente. getpagesize() expose l'ABI mémoire Orbis.
+    if (key == _SC_PAGESIZE) {
+        const int saved = errno;
+        const int size = getpagesize();
+        if (size > 0) errno = saved;
+        return size;
+    }
     const long native = __real_sysconf(key);
     if (key != _SC_PHYS_PAGES || native > 0) return native;
     const int native_errno = errno;
-    const long unit = __real_sysconf(_SC_PAGESIZE);
+    const long unit = getpagesize();
     long budget = native;
     if (unit == 16384) {
         const size_t direct = sceKernelGetDirectMemorySize();

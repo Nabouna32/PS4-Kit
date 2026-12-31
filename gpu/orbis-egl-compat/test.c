@@ -13,16 +13,18 @@ static size_t direct;
 static unsigned queries;
 long __real_sysconf(int key) {
     if (key == _SC_PHYS_PAGES) { errno = EIO; return native_phys; }
-    if (key == _SC_PAGESIZE) { errno = ERANGE; return page; }
+    if (key == _SC_PAGESIZE) { errno = ERANGE; return 200809; }
     return 17;
 }
+int getpagesize(void) { errno = EAGAIN; return (int)page; }
 size_t sceKernelGetDirectMemorySize(void) { ++queries; errno = EAGAIN; return direct; }
 static void sentinel(void) {}
 PFN_vkVoidFunction __real_vk_icdGetInstanceProcAddr(VkInstance instance, const char *name) {
     (void)instance; (void)name; return sentinel;
 }
 int main(void) {
-    assert(__wrap_sysconf(_SC_PAGESIZE) == 16384 && errno == ERANGE);
+    errno = EIO;
+    assert(__wrap_sysconf(_SC_PAGESIZE) == 16384 && errno == EIO);
     assert(__wrap_sysconf(_SC_OPEN_MAX) == 17 && !queries);
     assert(__wrap_sysconf(_SC_PHYS_PAGES) == -1 && errno == EIO);
     direct = 16383;

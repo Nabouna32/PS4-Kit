@@ -24,7 +24,7 @@ prefix=${pcfiledir}/../..
 libdir=${prefix}/lib
 Name: ps4-kit-egl-compat
 Description: Optional static Mesa compatibility
-Version: 1.0.0
+Version: 1.0.1
 Libs: -L${libdir} -lps4-kit-egl-compat -Wl,--wrap=sysconf -Wl,--wrap=vk_icdGetInstanceProcAddr
 PC
 cp "$here/../../LICENSE" "$prefix/share/licenses/orbis-egl-compat/LICENSE"
