@@ -1,12 +1,48 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.12 | Dernière mise à jour : 2026-12-31 09:10 (Europe/Paris)
+> Version : 1.13 | Dernière mise à jour : 2026-12-31 09:57 (Europe/Paris)
 
 ## 📌 Résumé
 
-L’[export actif 958be85](sdk-llvm22.md#-promotion-vers-le-sdk-unique) contient 422 fichiers de liaison `.so` à la racine de `lib/` (inventaire vérifié le 30 décembre 2026 sur le SDK LLVM 23.1.8). Le manifeste de capacités v1 indique toujours `unknown` pour la disponibilité réelle AVC, réseau et sortie audio. La présence d'un fichier ou d'un symbole n'est pas une preuve d'exécution ou de droit d'accès.
+L’[export actif](sdk-llvm22.md#-promotion-vers-le-sdk-unique) contient 422 fichiers de liaison `.so` à la racine de `lib/` (inventaire vérifié le 30 décembre 2026 sur le SDK LLVM 23.1.8). Le manifeste de capacités v1 indique toujours `unknown` pour la disponibilité réelle AVC, réseau et sortie audio. La présence d'un fichier ou d'un symbole n'est pas une preuve d'exécution ou de droit d'accès.
 
 L'audit initial de [92ad830](https://github.com/Nabouna32/PS4-Kit/tree/92ad830) portait sur 12 interfaces exportées et onze témoins applicatifs liés dans les deux langages et modes. Il reste une preuve historique. L'export 9bb7939 a ensuite fait l'objet de [844 contrôles de liaison/conversion](sdk-llvm22.md#-vérifier-chaque-bibliothèque-de-liaison), un symbole par bibliothèque et mode. Ne pas attribuer automatiquement ces essais à une autre révision ; c9cef58 est un delta additif attesté de 1bec123, pas un nouvel essai console. Le [suivi #207](https://github.com/Nabouna32/PS4-Kit/issues/207) conserve les décisions initiales, [#282](https://github.com/Nabouna32/PS4-Kit/issues/282) la couverture restante ; les essais réels sont exclusivement dans la [grille permanente](a-tester.md).
+
+## 📦 Couverture des recettes historiques PacBrew
+
+Le relevé [#300](https://github.com/Nabouna32/PS4-Kit/issues/300)
+recense 11 recettes de chaîne et 34 portages ([suivi #282](https://github.com/Nabouna32/PS4-Kit/issues/282)).
+Comparaison avec les recettes versionnées et les fournisseurs locaux du Kit au
+31 décembre 2026 ; pas une importation de ces anciennes versions. Les versions
+et licences actuelles restent dans les [fiches des fournisseurs](fournisseurs.md)
+et leurs verrous. Le contrôle `ps4-kit info --all-providers` du SDK actif
+8bf362e atteste 88 familles locales sans erreur de vérification ; cela ne
+prouve pas l'exécution des applications sur PS4.
+
+| Groupe | Recettes historiques | État du Kit |
+|---|---|---|
+| Chaîne (11) | clang, libcxx, headers, musl, vars, pkg-config, create-fself, create-gp4, pkgtools, readoelf, orbis-lib-gen | LLVM et runtime actuels ; CMake/CLI et pkg-config ; outils de packaging et lecture ELF distincts. Pas d'équivalence binaire ou de qualification de chaque outil historique ; voir [#448](https://github.com/Nabouna32/PS4-Kit/issues/448) et [guide SDK](sdk-llvm22.md). |
+| Socle (3) | SDL2, SDL2_image, zlib | 🟢 Versions et recettes modernes, dont SDL2_image facultative. |
+| Multimédia/texte (8) | bzip2, ffmpeg, freetype, libass, libcurl, libfmt, libfribidi, tinyxml2 | 🟢 Fournisseurs modernes ; FFmpeg générique distinct du profil Kodi. |
+| Interface (3) | SDL2_mixer, SDL2_ttf, glm | 🟢 Recettes modernes qualifiées ; extensions SDL liées au SDL2 actif. |
+| Audio (7) | flac, libogg, libopus, libsamplerate, libvorbis, mpg123, opusfile | 🟢 Pile Xiph et fournisseurs distincts ; restrictions par profil. |
+| Images/vidéo (4) | libjpeg-turbo, libpng, libvpx, libwebp | 🟢 Fournisseurs et qualifications décrits dans [images](images.md) et [vidéo](video-codecs.md). |
+| Données (3) | libarchive, libconfig, libjson-c | 🟢 Fournisseurs modernes ; libarchive de lecture à profil borné. |
+| À étudier (6) | freegnm, libmodplug, libmpv, libmpq, libsodium, mbedtls | ⚪ Aucun fournisseur pérenne distinct attesté dans le Kit actuel. |
+
+**Bilan des 34 portages : 28 représentés par une recette ou un fournisseur
+qualifié hors console, six à examiner.** Les composites SDL ne sont pas
+nécessairement des familles installées indépendamment. Les 11 outils de chaîne
+sont suivis séparément et non comptés comme portages livrés.
+
+La priorité est de qualifier les composants qui ajoutent un vrai usage :
+formats tracker (libopenmpt, [#558](https://github.com/Nabouna32/PS4-Kit/issues/558)),
+archives MPQ si une source et une licence compatibles sont établies, et
+bibliothèques de chiffrement portables si une application en a besoin.
+FFmpeg/SDL couvrent déjà une partie des usages d'un lecteur autonome ; libmpv
+nécessite une étude spécifique. FreeGNM et les voies natives de rendu doivent
+être évalués sur les API autorisées, pas importés à l'aveugle. Aucune
+incompatibilité absolue n'est déduite d'une absence actuelle.
 
 ## 🔬 Périmètre et preuves
 
