@@ -1,14 +1,14 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.36 | Dernière mise à jour : 2026-12-31 02:04 (Europe/Paris)
+> Version : 1.37 | Dernière mise à jour : 2026-12-31 09:57 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
-Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique uniquement si vous avez besoin de rendu.
+Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique uniquement si vous avez besoin de rendu. [Couverture des portages historiques](capacites-orbis.md#-couverture-des-recettes-historiques-pacbrew).
 
 ## 📊 État actuel du Kit
 
-**Préversion en sources, SDK binaire non publié.** L’export actif consommé par Kodi est **1813019** (LLVM, Clang et libc++ 23.1.8 / OpenOrbis 0.5.4, zlib 1.4, 2940 fichiers). La version exacte, les manifestes, la qualification et la procédure de promotion sont maintenus dans le [guide SDK](sdk-llvm22.md#-export-réellement-consommé). Les mêmes ABI et contraintes `wchar_t` de 16 bits s’appliquent en Debug et Release. Les fournisseurs facultatifs restent distincts du sysroot et leurs qualifications ne sont pas automatiquement transférées à un autre export. Aucun résultat matériel n’est déduit d’un test PC.
+**Préversion en sources, SDK binaire non publié.** L’export actif est décrit dans le guide SDK (LLVM, Clang et libc++ 23.1.8 / OpenOrbis 0.5.4, zlib 1.4). La version exacte, les manifestes, la qualification et la procédure de promotion sont maintenus dans le [guide SDK](sdk-llvm22.md#-export-réellement-consommé). Les mêmes ABI et contraintes `wchar_t` de 16 bits s’appliquent en Debug et Release. Les fournisseurs facultatifs restent distincts du sysroot et leurs qualifications ne sont pas automatiquement transférées à un autre export. Aucun résultat matériel n’est déduit d’un test PC.
 
 | Domaine | Disponible et qualifié hors console | Limites et guides |
 |---|---|---|
