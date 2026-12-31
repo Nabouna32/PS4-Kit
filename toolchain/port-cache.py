@@ -15,7 +15,14 @@ ROOT = Path(__file__).resolve().parents[1]
 # A closed recipe graph: no implicit global Kit revision in a cache key.
 RECIPES = {"libmodplug": ("libmodplug.lock.json", "build-libmodplug.sh",
                           "qualify-libmodplug.py", "test-libmodplug.c",
-                          "ModPlugConfig.cmake")}
+                          "ModPlugConfig.cmake"),
+           "ffmpeg-rich": ("ffmpeg-rich-target.lock.json",
+                           "build-ffmpeg.sh", "package-ffmpeg.sh", "finalize-ffmpeg.sh",
+                           "test-ffmpeg.sh", "test-ffmpeg.c", "resolve-ffmpeg-rich.py",
+                           "ffmpeg-rich-active-provider.py", "ffmpeg-9.1-fd-check.patch",
+                           "check-zlib-provider.sh", "relocate-ffmpeg-pc.py", "FFmpegConfig.cmake",
+                           "fontconfig-closure.sh", "libass-closure.sh", "test-dav1d-fixtures.h",
+                           "check-oelf-dynamic.py")}
 
 
 def digest(path):
@@ -34,20 +41,41 @@ def key(provider, sdk, archive):
              "port-cache.py", "verify-orbis-sdk.py", *RECIPES[provider]]
     # The existing target recipe still requires its qualified SDK. Never
     # rewrite the identity of an existing package to make it appear current.
-    lock = json.loads((ROOT / "toolchain" / f"{provider}.lock.json").read_text())
+    name = "ffmpeg-rich-target.lock.json" if provider == "ffmpeg-rich" else f"{provider}.lock.json"
+    lock = json.loads((ROOT / "toolchain" / name).read_text())
     identity = checked_file(sdk / "sdk-manifest.json")
     if identity != lock["sdk_manifest_sha256"]:
         raise ValueError("SDK cible non qualifié pour cette recette standard")
-    if checked_file(archive) != lock["sha256"]:
+    source = (json.loads((ROOT / "toolchain/ffmpeg-rich-active.lock.json").read_text())["source_archive_sha256"]
+              if provider == "ffmpeg-rich" else lock["sha256"])
+    if checked_file(archive) != source:
         raise ValueError("Archive source différente")
-    return {"sdk": identity, "source": lock["sha256"],
-            "recipe": {f: checked_file(ROOT / "toolchain" / f) for f in files}}
+    result = {"sdk": identity, "source": source,
+              "recipe": {f: checked_file(ROOT / "toolchain" / f) for f in files}}
+    if provider == "ffmpeg-rich":
+        result["recipe"]["runtime/ps4-kit/fd.h"] = checked_file(ROOT / "runtime/ps4-kit/fd.h")
+        # Resolve the current standard, already-qualified dependency closure.
+        # The retained receipt includes the actual dependency fingerprints,
+        # not just the global Git commit or file timestamps.
+        api = runpy.run_path(str(ROOT / "toolchain/ffmpeg-rich-active-provider.py"))
+        resolver = runpy.run_path(str(ROOT / "toolchain/resolve-ffmpeg-rich.py"))
+        result["roots"] = {}
+        result["dependencies"] = {}
+        for mode in ("debug", "release"):
+            roots, _ = resolver["resolve_roots"](mode, sdk, api["roots_for"](sdk, mode),
+                                                  ROOT / "toolchain" / name)
+            result["roots"][mode] = {n: str(p) for n, p in roots.items()}
+            result["dependencies"][mode] = {
+                n: identity if n == "zlib" else checked_file(p / "share" / (n + "-artifacts.sha256"))
+                for n, p in roots.items()}
+    return result
 
 
 def fingerprint(provider, candidate):
     inspector = runpy.run_path(str(ROOT / "scripts/promote-provider.py"))
-    specs = {f"{mode}/share/{provider}-artifacts.sha256": checked_file(
-        candidate / f"{mode}/share/{provider}-artifacts.sha256") for mode in ("debug", "release")}
+    label = "ffmpeg" if provider == "ffmpeg-rich" else provider
+    specs = {f"{mode}/share/{label}-artifacts.sha256": checked_file(
+        candidate / f"{mode}/share/{label}-artifacts.sha256") for mode in ("debug", "release")}
     inspector["verify"](candidate, specs)
     return specs
 
@@ -110,12 +138,22 @@ def refresh(output, inputs, build, inventory, exchange):
     return "REBUILT"
 
 
+def ffmpeg_commands(sdk, archive, mode, roots, work, spec, fself):
+    base = [mode, "lgpl3", str(sdk)]
+    dependencies = [roots[name] for name in ("openssl", "dav1d", "bzip2", "xz")]
+    return (["bash", str(ROOT / "toolchain/build-ffmpeg.sh"), *base, str(archive),
+             *dependencies, str(work), str(spec)],
+            ["bash", str(ROOT / "toolchain/test-ffmpeg.sh"), *base, str(work / "prefix"),
+             *dependencies, str(fself), "", str(spec)])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("provider", choices=RECIPES)
     parser.add_argument("sdk", type=Path)
     parser.add_argument("archive", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--fself", type=Path)
     args = parser.parse_args()
     sdk, archive, output = (p.absolute() for p in (args.sdk, args.archive, args.output))
     if output.parent != sdk.parent / ("ps4-kit-" + args.provider):
@@ -125,17 +163,36 @@ def main():
         guard = runpy.run_path(str(ROOT / "scripts/disk_guard.py"))
         if guard["TOKEN"] not in os.environ:
             raise ValueError("Admission du build requise : utiliser ps4-kit port --ensure")
-        guard["admit"](output.parent, 1000000000, 5 * guard["GB"], (output,))
+        peak = 30 * guard["GB"] if args.provider == "ffmpeg-rich" else guard["GB"]
+        guard["admit"](output.parent, peak, 5 * guard["GB"], (output,))
         promotion = runpy.run_path(str(ROOT / "scripts/promote-provider.py"))
         if promotion["receipt"](output.parent) is not None:
             raise ValueError("Rollback de promotion existant : conserver le candidat")
-        inputs = key(args.provider, sdk, archive)
+        def current_inputs():
+            state = key(args.provider, sdk, archive)
+            if args.provider == "ffmpeg-rich":
+                if args.fself is None or not args.fself.is_absolute() or not os.access(args.fself, os.X_OK):
+                    raise ValueError("Outil de test cible explicite requis pour FFmpeg")
+                state["fself"] = checked_file(args.fself)
+            return state
+        inputs = current_inputs()
         subprocess.run([sys.executable, "-B", str(ROOT / "toolchain/verify-orbis-sdk.py"),
                         "--output", str(sdk), "--expect-manifest-sha256", inputs["sdk"]], check=True)
         def build(stage):
-            subprocess.run([sys.executable, "-B", str(ROOT / "toolchain" / f"qualify-{args.provider}.py"),
-                            str(sdk), str(archive), str(stage)], check=True)
-            if key(args.provider, sdk, archive) != inputs:
+            if args.provider == "ffmpeg-rich":
+                stage.mkdir()
+                for mode in ("debug", "release"):
+                    work = stage.parent / mode
+                    spec = stage.parent / f"{mode}-roots.json"
+                    roots = inputs["roots"][mode]
+                    spec.write_text(json.dumps(roots))
+                    for cmd in ffmpeg_commands(sdk, archive, mode, roots, work, spec, args.fself):
+                        subprocess.run(cmd, check=True)
+                    (work / "prefix").rename(stage / mode)
+            else:
+                subprocess.run([sys.executable, "-B", str(ROOT / "toolchain" / f"qualify-{args.provider}.py"),
+                                str(sdk), str(archive), str(stage)], check=True)
+            if current_inputs() != inputs:
                 raise ValueError("Entrées modifiées pendant le build")
         exchange = runpy.run_path(str(ROOT / "scripts/promote-sdk.py"))["exchange"]
         print(refresh(output, inputs, build, lambda p: fingerprint(args.provider, p), exchange))

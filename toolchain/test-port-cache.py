@@ -59,6 +59,20 @@ class CacheTests(unittest.TestCase):
             (output/"test.o").write_bytes(b"corrupt")
             with self.assertRaisesRegex(ValueError,"modifié"): refresh({"input":4})
             self.assertEqual((output/"test.o").read_bytes(),b"corrupt")
+    def test_ffmpeg_standard_recipe_commands(self):
+        sdk=Path("/sdk");archive=Path("/source/ffmpeg.tar.xz");work=Path("/work/debug")
+        spec=Path("/work/spec.json");fself=Path("/tools/create-fself")
+        roots={k:"/kit/"+k for k in ("openssl", "dav1d", "bzip2", "xz")}
+        build,test=CACHE["ffmpeg_commands"](sdk,archive,"debug",roots,work,spec,fself)
+        self.assertEqual(build[2:], ["debug","lgpl3","/sdk","/source/ffmpeg.tar.xz",
+                                   "/kit/openssl","/kit/dav1d","/kit/bzip2","/kit/xz","/work/debug","/work/spec.json"])
+        self.assertEqual(test[2:], ["debug","lgpl3","/sdk","/work/debug/prefix",
+                                   "/kit/openssl","/kit/dav1d","/kit/bzip2","/kit/xz","/tools/create-fself","","/work/spec.json"])
+        with tempfile.TemporaryDirectory() as temp:
+            sdk=Path(temp).resolve();(sdk/"sdk-manifest.json").write_text("unqualified")
+            with self.assertRaisesRegex(ValueError,"SDK cible non qualifié"):
+                CACHE["key"]("ffmpeg-rich",sdk,sdk/"archive")
+
     def test_unmanaged_candidate_preserved(self):
         with tempfile.TemporaryDirectory() as temp:
             output=Path(temp).resolve()/"candidate"

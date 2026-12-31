@@ -66,31 +66,38 @@ def preflight(sdk, environ=None, doctor=None, which=shutil.which):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("component", choices=PROVIDERS)
+    parser.add_argument("component", choices=(*PROVIDERS, "ffmpeg-rich"))
     parser.add_argument("--sdk", required=True, type=Path)
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path,
                         help="Nouveau candidat qualifié hors SDK (D/R et hôte selon le fournisseur), jamais promu automatiquement")
     parser.add_argument("--ensure", action="store_true",
-                        help="Réutiliser ou reconstruire un candidat standard géré (libmodplug)")
+                        help="Réutiliser ou reconstruire un candidat standard géré (libmodplug, ffmpeg-rich)")
+    parser.add_argument("--fself", type=Path, help="Outil de test cible explicite pour ffmpeg-rich")
     parser.add_argument("--check-only", action="store_true",
                         help="Contrôler SDK, outils et archive sans construire ni écrire")
     args = parser.parse_args()
     validate = runpy.run_path(str(ROOT / "toolchain/qualify-static-provider.py"))["validate_paths"]
     try:
         if args.ensure:
-            if args.component != "libmodplug" or args.check_only:
-                raise ValueError("Rafraîchissement standard disponible uniquement pour libmodplug")
+            if args.component not in ("libmodplug", "ffmpeg-rich") or args.check_only:
+                raise ValueError("Rafraîchissement standard indisponible pour ce port")
             sdk, archive, output = (p.absolute() for p in (args.sdk, args.archive, args.output))
             if (not sdk.is_dir() or sdk.resolve() != sdk or archive.resolve() != archive
                     or output.resolve() != output or output.name != "candidate"
-                    or output.parent != sdk.parent / "ps4-kit-libmodplug" or not output.parent.is_dir()):
+                    or output.parent != sdk.parent / ("ps4-kit-" + args.component) or not output.parent.is_dir()):
                 raise ValueError("Candidat standard canonique requis")
         else:
+            if args.component == "ffmpeg-rich":
+                raise ValueError("Utiliser --ensure pour FFmpeg riche")
             sdk, archive, output = validate(args.sdk, args.archive, args.output)
         env, message = preflight(sdk)
         source = runpy.run_path(str(ROOT / "toolchain/port-source.py"))
-        _, fingerprint, _ = source["read_lock"](args.component)
+        if args.component == "ffmpeg-rich":
+            import json
+            fingerprint = json.loads((ROOT / "toolchain/ffmpeg-rich-active.lock.json").read_text())["source_archive_sha256"]
+        else:
+            _, fingerprint, _ = source["read_lock"](args.component)
         source["verify_existing"](archive, fingerprint)
     except (OSError, ValueError, TypeError, KeyError) as error:
         parser.error(str(error))
@@ -98,10 +105,15 @@ def main():
     if args.check_only:
         print("SDK, outils et archive conformes ; aucun build ni admission disque.")
         return
-    invocation = command(args.component, sdk, archive, output)
+    invocation = command("libmodplug" if args.component == "ffmpeg-rich" else args.component, sdk, archive, output)
     if args.ensure:
         invocation[-4:] = [str(ROOT / "toolchain/port-cache.py"), args.component,
                            str(sdk), str(archive), str(output)]
+        if args.component == "ffmpeg-rich":
+            if args.fself is None:
+                parser.error("--fself requis pour FFmpeg riche")
+            invocation[7] = "30000000000"
+            invocation.extend(("--fself", str(args.fself)))
     os.execve(invocation[0], invocation, env)
 
 

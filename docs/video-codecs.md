@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.24 | Dernière mise à jour : 2026-12-31 19:26 (Europe/Paris)
+> Version : 1.25 | Dernière mise à jour : 2027-01-01 00:41 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -201,6 +201,8 @@ Résultats WSL du 27 décembre 2026 (SDK b72030c, LLVM 22.1.2) : les trois build
 Le profil explicite `rich` est une extension facultative de la même recette, zlib 1.4 et SDK exacts. [Verrou cible actuel](../toolchain/ffmpeg-rich-target.lock.json) (Debug/Release, Kit 8bf362e) ; [verrou hôte historique](../toolchain/ffmpeg-rich.lock.json) (SDK 1bec123, non requalifié ici) : 20 racines par mode (y compris zlib), OpenSSL/dav1d/bzip2/xz, libaom (encodeur uniquement, décodage AV1 via dav1d), libvpx VP8/VP9, Opus/Vorbis/Ogg, SoXR et libass avec sa fermeture typographique exacte. Aucun profil GPL ou nonfree ajouté. Le profil de base reste inchangé.
 
 Créer un JSON local associant chaque clé du verrou au préfixe réel du mode (pour zlib cible : le SDK exact). Les chemins doivent être absolus, sans espace. Le résolveur refuse un SDK, un inventaire, une clé ou un fournisseur différent et vérifie chaque fichier du manifeste. Passer ce JSON en dixième argument de `build-ffmpeg.sh`, en dixième argument de `package-ffmpeg.sh`, et en onzième argument de `test-ffmpeg.sh` (dixième : dossier fixtures ou chaîne vide). Pour la consommation CMake, définir `FFMPEG_FEATURE_PROFILE=rich`, `FFMPEG_LICENSE_PROFILE=lgpl3`, toutes les racines `FFMPEG_<NOM>_ROOT` demandées par [la configuration](../toolchain/FFmpegConfig.cmake), ainsi que zlib explicite ; pour pkg-config, ajouter les répertoires relatifs de tous les fournisseurs à `PKG_CONFIG_LIBDIR`. Le lien statique utilise un groupe d'archives. Aucun fournisseur hôte implicite.
+
+Pour une reconstruction standard du profil riche LGPL3, `ps4-kit port ffmpeg-rich --ensure --sdk <SDK standard qualifié> --archive <archive> --output <famille>/candidate --fself <outil de test cible>` prépare désormais les racines Debug/Release à partir du Kit et utilise les recettes existantes de construction et de test. Le cache ne reconstruit qu’en cas de changement d’entrées dûment identifié ; un candidat antérieur vérifié est conservé si l’opération échoue. Ceci ne remplace ni la qualification des dépendances antérieures ni la promotion ; SDK cible exact, fermeture vérifiée et profil LGPL3 restent obligatoires. Commandes et refus testés sur hôte, pas de nouveau build FFmpeg cible.
 
 **Qualification WSL du 28 décembre 2026** : H/D/R installés et 9/9 consommations C/C++/CMake, puis 9/9 depuis les préfixes relocalisés (six OELF D/R contrôlés par phase). Hôte : les sept mires historiques, silence SoXR 4410→4800 échantillons exact, cinq encodeurs sur trames originales ou silence (paquets : AV1 3, VP8 3, VP9 3, Opus 4, Vorbis 2), filtres ASS/subtitles disponibles, pas de test du rendu ASS via FFmpeg. Refus CMake d'une licence ou d'un profil implicite. La régression du profil de base LGPL3 hôte réussit avec le paquet historique. Debug : compilation terminée, commande initiale interrompue au stade installation après modification de la recette ; installation et packaging séparés RC0, tests complets réussis sans recompilation. Pas de test PS4 réel, de benchmark, de connexion réseau, d'accélération matérielle ni d'adoption par un consommateur.
 
