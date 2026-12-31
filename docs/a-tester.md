@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.136 | Dernière mise à jour : 2026-12-31 02:58 (Europe/Paris)
+> Version : 1.137 | Dernière mise à jour : 2026-12-31 03:08 (Europe/Paris)
 
 ## 🎮 SDL2 2.32.10 — fournisseur actif
 
@@ -97,6 +97,7 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 - [ ] ⚪ **SDL2_image JPEG XL (#810)** — Compiler les [témoins C/C++](../samples/image/) avec `SDL_IMAGE_JXL=ON`, SDL2 moderne et la fermeture JXL active. Attendre code 0 : PNG/JPEG inchangés, mire RGB 2×2 originale générée en mémoire, quatre pixels RGBA opaques exacts, position RW restaurée après flux JXL tronqué. Aucun fichier utilisateur ; D/R liés mais exécution cible non réalisée. [Fournisseur](fournisseurs.md#-jpeg-xl-avec-les-fournisseurs-actifs).
 - [ ] ⚪ **SDL2_image AVIF (#812)** — Générer la mire originale `original-8.avif` (32×24, YUV444 avec alpha) via le [générateur libavif](../toolchain/make-test-libavif-fixtures.sh) et le profil full hôte qualifié. Fournir son chemin aux témoins C/C++ (par défaut `/app0/original-8.avif`), compilés avec `SDL_IMAGE_AVIF=ON`. Attendre les pixels RGBA exacts, rejet du flux tronqué et code 0. D/R liés, jamais exécutés sur PS4 ; vérifier également AVIF + JXL ensemble.
 - [ ] ⚪ **SDL2_image WebP (#816)** — Compiler les témoins C/C++ avec `SDL_IMAGE_WEBP=ON`. La mire WebP embarquée doit donner une surface 2×1, pixels rouge et vert opaques exacts, code 0. Vérifier également AVIF/JXL/WebP ensemble. D/R liés, jamais exécutés sur PS4.
+- [ ] ⚪ **SDL2_image TIFF (#818)** — Compiler les témoins C/C++ avec `SDL_IMAGE_TIFF=ON`. Attendre mire Deflate embarquée 2×2, rouge/vert/bleu et (32,115,206) opaques exacts, flux limité à son en-tête refusé et position RW restaurée. Code 0, D/R liés et combinaison tous formats ; jamais exécutés sur PS4.
 - [ ] ⚪ **Exiv2 — profil de base** — Préparer le [témoin métadonnées images](fournisseurs.md#-exiv2-statique-0289) D/R sur trois mires originales TIFF/PNG/JXL, EXIF 2×2 orientation1, commentaire PNG zTXt, Exif JXL brob et conversion Latin1→UTF8 exacts, code 0. Noter version, temps et résultat.
 - [ ] ⚪ **Exiv2 riche** — Préparer le [témoin XMP/vidéo](fournisseurs.md#-profil-riche-xmp-et-métadonnées-vidéo) D/R : conserver les trois images, vérifier aller-retour trois champs XMP Unicode, MP4/WebM/AVI 64×48 et durées 1000/1000/999 ms, avec paquet #480 ASF vidéo seule 64×48, durée10000000 (100 ns), codec wmv2 sans audio ; ASF vidéo+flux silencieux 64×48, durée10430000, vidéo wmv2 et audio Windows Media Audio V8 distincts, code 0. Noter version, temps et résultat ; ancien profil #440 préservé.
 - [ ] ⚪ **LibTIFF riche** — Lancer les [témoins TIFF riches](fournisseurs.md#-profil-tiff-riche-avec-lerc-et-libdeflate) D/R : ancien jeu complet, trois variantes LERC RGB exactes et paramètres relus, raster flottant ≤ 0,01, Deflate zlib sans appel libdeflate et parcours complet libdeflate avec appels de compression/décompression, code 0 attendu. Noter profil et version. JBIG non disponible, aucun test matériel effectué.

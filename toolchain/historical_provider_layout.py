@@ -32,6 +32,13 @@ RELOCATIONS = {
 HOST_RELOCATIONS = {"ps4-kit-fmt", "ps4-kit-spdlog", "ps4-kit-pcre2", "ps4-kit-libcdio", "ps4-kit-libwebp"}
 
 
+# Les cibles D/R de TIFF ont été reconstruites ; seul le paquet hôte
+# est déplacé octet pour octet, sans prétendre une identité D/R égale.
+HOST_ONLY_RELOCATIONS = {
+    "ps4-kit-libtiff": ("dc96b6edea1780157951b825d38ee4662db416c7", "libtiff"),
+}
+
+
 # Racines header-only promues à l'identique vers active/common (#726).
 COMMON_ROOT_RELOCATIONS = {
     "ps4-kit-nlohmann-json": ("a691d9b19bba195b518436a7124d3c76253d1594", "nlohmann-json"),
@@ -68,6 +75,11 @@ def relocated_path(root, relative):
                 and path.parts[3] in ("ogg","opus","vorbis","opusfile","flac")
                 and path.parts[4:] == ("share", path.parts[3] + "-artifacts.sha256"),
                 "Relocalisation historique Xiph non attestée : " + relative)
+        file = root / path.parts[0] / "active" / Path(*path.parts[2:])
+    elif path.parts[0] in HOST_ONLY_RELOCATIONS:
+        revision, name = HOST_ONLY_RELOCATIONS[path.parts[0]]
+        require(path.parts[1] == revision and path.parts[2:] == ("host","share",name+"-artifacts.sha256"),
+                "Relocalisation historique non attestée : " + relative)
         file = root / path.parts[0] / "active" / Path(*path.parts[2:])
     elif common is not None:
         require(path.parts[1] == common[0]

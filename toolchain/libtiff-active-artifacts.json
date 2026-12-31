@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "provider_lock_sha256": "ddd82c735520eef7553bf9dc6f86f760b1c25c53eab229d1097376c081227763",
+  "profiles": {
+    "debug": "903f9f1de17bf3c26f1ac6bdf2c0172718de402a0fb573646b36fa0f479ec554",
+    "release": "2f97b688d468a8c59b2a2e22837bbb7d2366a54b54a257f8d25a54375dddab57"
+  }
+}

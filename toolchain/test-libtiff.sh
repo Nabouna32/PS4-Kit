@@ -53,9 +53,13 @@ check() {
             done
             if grep -F 'libstdc++' "$trace"; then return 1; fi
         fi
+        if [ "$fself" = --link-only ]; then
+            python3 -B "$toolchain/check-oelf-dynamic.py" "$exe"
+        else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$exe" -out="$exe.oelf" --eboot "$exe.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$exe.oelf" -P "$sdk/cmake/check-oelf.cmake"
         python3 -B "$toolchain/check-oelf-dynamic.py" "$exe.oelf"
+        fi
     fi
 }
 read -r -a cflags <<< "$(pkg-config --static --cflags libtiff-4)"

@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.68 | Dernière mise à jour : 2026-12-31 02:58 (Europe/Paris)
+> Version : 1.69 | Dernière mise à jour : 2026-12-31 03:08 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1019,7 +1019,7 @@ Les sections suivantes conservent leurs titres, commandes et preuves historiques
 SDL2_image 2.8.12 déclare SDL 2.0.9 comme version minimale ; la recette utilise maintenant le [SDL2 moderne actif](#-sdl2-23210--fournisseur-actif) par défaut. La compatibilité explicite avec SDL 2.0.9 reste disponible sans modifier le sysroot. L’archive officielle et l’empreinte de sa licence sont verrouillées dans [`toolchain/image.lock.json`](../toolchain/image.lock.json).
 
 
-La cible statique facultative `PS4Kit::SDL2_image` est préparée à partir de l’archive vérifiée. Elle active BMP, GIF, JPEG, LBM, PCX, PNG, PNM, QOI, SVG, TGA, XCF, XPM et XV. JPEG et PNG utilisent le backend stb fourni dans la source. WebP, JPEG XL et AVIF sont facultatifs. TIFF reste désactivé : son raccord n’est pas encore qualifié. Les unités sources de ces backends restent présentes uniquement pour fournir les fonctions de repli requises par SDL_image.
+La cible statique facultative `PS4Kit::SDL2_image` est préparée à partir de l’archive vérifiée. Elle active BMP, GIF, JPEG, LBM, PCX, PNG, PNM, QOI, SVG, TGA, XCF, XPM et XV. JPEG et PNG utilisent le backend stb fourni dans la source. WebP, JPEG XL, AVIF et TIFF sont facultatifs. Les unités sources de ces backends restent présentes uniquement pour fournir les fonctions de repli requises par SDL_image.
 
 Exemple CMake :
 
@@ -1074,6 +1074,19 @@ les deux modes ne peuvent pas être combinés.
 🟢 Six ELF Orbis C/C++ (Debug WebP, Release WebP + AVIF + JXL, Debug OFF),
 liaisons et seconde compilation sans travail vérifiées. ⚪ Exécution
 matérielle dans la [grille permanente](a-tester.md).
+
+### TIFF avec le fournisseur Kit
+
+`-DSDL_IMAGE_TIFF=ON` active LOAD_TIF avec [libTIFF core 4.7.2](#-libtiff-statique-472--cc-codecs-et-bigtiff)
+reconstruit contre les fournisseurs actuels. OFF conserve la recette de
+base. Aucun second encodeur JPEG, WebP ou zlib ; les quatre formats
+facultatifs peuvent être activés simultanément. Notice libTIFF conservée.
+
+🟢 Six ELF C/C++ (TIFF Debug, TIFF+WebP+AVIF+JXL Release, base OFF).
+Archives exactes, sections contrôlées et deuxième Ninja sans travail.
+La mire originale TIFF Deflate 170 octets (2×2) a été décodée sur hôte
+avec les quatre pixels RGBA exacts par libTIFF historique, indépendamment
+de SDL. ⚪ Exécution SDL2_image sur PS4 : voir [grille](a-tester.md).
 
 ### AVIF avec le fournisseur Kit
 
@@ -1859,7 +1872,28 @@ CMake : fixer les cinq racines TIFF_ZLIB_ROOT, TIFF_XZ_ROOT, TIFF_ZSTD_ROOT, TIF
 
 Hôte : 13 images synthétiques mémoire, NONE, PackBits, LZW, Deflate, LZMA, Zstd, WebP sans perte, JPEG RGB 8/gray 12 (tolérance 4), CCITT 3/4, PixarLog (tolérance 3), BigTIFF ; stream C++ Zstd exact. C/C++/CMake 5/5 par profil initial, relocalisé avec fermeture, puis permanent ; mauvais profil/fournisseur refusé, segments et dynamique des dix OELF contrôlés à chaque phase. Aucun test PS4 réel ni fichier utilisateur.
 
-Paquet permanent `ps4-kit-libtiff/dc96b6edea1780157951b825d38ee4662db416c7/{host,debug,release}`, 17 fichiers par profil ; manifestes SHA-256 H `9471d0bf89be7c1d23f570b78d85966c76e0b7731b2b483fcfa53320a44df4e6`, D `e9913513db83e1ba4a32584cddd15c0738c07095c88a89c114d63d386a913997`, R `dcd8467662307b7a2939716304fd8ca49f46cc3292fa2f6cc3719220a93f7dae`. SDK et anciens paquets non modifiés ; aucune migration implicite de consommateur.
+Paquet historique `ps4-kit-libtiff/dc96b6edea1780157951b825d38ee4662db416c7/{host,debug,release}`, 17 fichiers plus manifeste par profil ; identités historiques SHA-256 H `9471d0bf89be7c1d23f570b78d85966c76e0b7731b2b483fcfa53320a44df4e6`, D `e9913513db83e1ba4a32584cddd15c0738c07095c88a89c114d63d386a913997`, R `dcd8467662307b7a2939716304fd8ca49f46cc3292fa2f6cc3719220a93f7dae`. SDK et anciens paquets non modifiés ; aucune migration implicite de consommateur.
+
+### 🧩 Fermeture core active pour le SDK actuel (#818)
+
+Les versions amont sont inchangées mais zlib 1.4 et libjpeg-turbo 3.2.2
+actifs ont une identité binaire différente de l'ancien paquet. Aucun
+retag : seul TIFF est reconstruit D/R, avec la même source/notice/patch
+attestés. `PS4_KIT_TIFF_CLOSURE=active` sélectionne le
+[verrou de fermeture](../toolchain/libtiff-active-providers.json) ;
+le mode historique reste explicite, ainsi que l'ancien profil riche.
+Les cinq fournisseurs (zlib du SDK, XZ, Zstd, JPEG et WebP actifs)
+restent partagés. Les deux exports ont 20 fichiers chacun :
+[preuve exacte](../toolchain/libtiff-active-artifacts.json).
+D/R sélectionnés sous `ps4-kit-libtiff/active/<mode>`; hôte historique
+relocalisé strictement à l'identique, sans recompilation de ses archives.
+Les anciens D/R ont vocation à être retirés après attestation du consommateur ;
+les empreintes historiques restent consignées, sans substitution silencieuse.
+
+🟢 46 tâches Ninja par profil, tous les codecs core conservés (y compris
+JPEG 8/12), dix témoins C/C++/CMake et stream liés et inspectés sans
+création de PKG ; deuxième Ninja zéro travail. Aucun test matériel.
+Le [raccord SDL2_image](#tiff-avec-le-fournisseur-kit) réutilise cette fermeture.
 
 ### 🗺️ Profil TIFF riche avec LERC et libdeflate
 

@@ -7,6 +7,14 @@ extra=()
 if [ "$#" = 9 ]; then extra=("$(realpath -e "$8")" "$(realpath -e "$9")"); fi
 toolchain=$(cd "$(dirname "$0")" && pwd)
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
+case "${PS4_KIT_TIFF_CLOSURE:-historical}" in
+active)
+    [[ "$mode" == debug || "$mode" == release ]]
+    test "${#extra[@]}" = 0
+    test "$zlib" = "$sdk"
+    python3 -B "$toolchain/tiff-active-providers.py" "$sdk" "$mode" "$xz" "$zstd" "$jpeg" "$webp"
+    ;;
+historical)
 expected_sdk=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["sdk_manifest_sha256"])' "$toolchain/libtiff.lock.json")
 test "$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)" = "$expected_sdk"
 if [ "$mode" != host ]; then test "$zlib" = "$sdk"; fi
@@ -30,6 +38,9 @@ for name,root in zip(("xz","zstd","libjpeg-turbo","libwebp","lerc","libdeflate")
     subprocess.run(["sha256sum","--quiet","-c",str(manifest)],cwd=p,check=True)
     print(name,lock["providers"][name]["version"],expected)
 PY
+    ;;
+*) echo "Fermeture TIFF inconnue" >&2; exit 2 ;;
+esac
 export PKG_CONFIG_LIBDIR="$zlib/lib/pkgconfig:$xz/lib/pkgconfig:$zstd/lib/pkgconfig:$jpeg/lib/pkgconfig:$webp/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 for name in 'liblzma 5.8.5' 'libzstd 1.6.0' 'libjpeg 3.2.2' 'libwebp 1.6.0' 'libsharpyuv 1.6.0'; do
