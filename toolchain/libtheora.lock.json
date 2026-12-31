@@ -1,0 +1,12 @@
+{
+  "version": "1.2.0",
+  "url": "https://downloads.xiph.org/releases/theora/libtheora-1.2.0.tar.gz",
+  "sha256": "279327339903b544c28a92aeada7d0dcfd0397b59c2f368cc698ac56f515906e",
+  "license_sha256": "8417fad7da775735564e209484a2e011e0fa201e94f01fdbee6e4977e478e6fc",
+  "sdk_manifest_sha256": "156db64fcd2d40a38407b21fc881fe3e9e0885e018dd8d0d42643412786f0ba6",
+  "ogg_manifest_sha256": {
+    "host": "2723ee4900149fa2509fb68fec8e151e880cd5ddcb63e5aca6906643d84e1210",
+    "debug": "a2f8657596a51a6aab5418ad4adc6be854efc61d321427087878520aa9316885",
+    "release": "a6b78e7ad74947dfc1240475c7c50fc33497bbf29f522a2c1a7aac6cdea8f78b"
+  }
+}
