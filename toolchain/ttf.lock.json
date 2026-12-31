@@ -1,0 +1,26 @@
+{
+  "component": "SDL2_ttf",
+  "version": "2.24.0",
+  "minimum_sdl_version": "2.0.10",
+  "repository": "libsdl-org/SDL_ttf",
+  "commit": "2a891473eaf05ba1707a4b7913e6c4db7de7458a",
+  "url": "https://github.com/libsdl-org/SDL_ttf/releases/download/release-2.24.0/SDL2_ttf-2.24.0.tar.gz",
+  "archive_sha256": "0b2bf1e7b6568adbdbc9bb924643f79d9dedafe061fa1ed687d1d9ac4e453bfd",
+  "files": {
+    "SDL_ttf.c": {
+      "bytes": 153353,
+      "blob": "eea128d0ad99b3d8a99ba6a8fb347ef22499cdd3",
+      "sha256": "0ee92d52f712eb6c1cd4a4b0a56ebce404d7385203bd8a2fe5eb01acbfcdb95b"
+    },
+    "SDL_ttf.h": {
+      "bytes": 88154,
+      "blob": "7860b74bff0f97fc025b42987c4d6c17e86004d4",
+      "sha256": "0b83c6f2ec988e75c2fae73f020ccd4d52b8e0b40e9124b82d35e21406c0b526"
+    },
+    "LICENSE.txt": {
+      "bytes": 878,
+      "blob": "52d0ed38b843709d0d103d55bfb75715ec60550d",
+      "sha256": "7826eca0a0f7e591f38dd844e207a200aac81a59b20d8a30c3af8c6282af13e6"
+    }
+  }
+}

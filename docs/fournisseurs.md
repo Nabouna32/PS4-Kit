@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.61 | Dernière mise à jour : 2026-12-31 01:50 (Europe/Paris)
+> Version : 1.62 | Dernière mise à jour : 2026-12-31 01:53 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -106,8 +106,22 @@ python3 -B toolchain/test-sdl2-consumers.py "$SDK" "$WORK/candidate" \
 ```
 
 Le préfixe Xiph doit contenir `debug/` et `release/`, chacun avec les
-cinq paquets et leurs manifestes/identités. SDL2_ttf reste à qualifier
-avant promotion. Les archives restent candidates ; les preuves
+cinq paquets et leurs manifestes/identités. SDL2_ttf 2.24.0 (minimum SDL 2.0.10) est également qualifié avec
+FreeType 2.15.0 et HarfBuzz 15.2.0 riches, plus leurs dépendances
+zlib/bzip2/libpng/Brotli déjà attestées. La [recette TTF](../toolchain/PS4KitTTF.cmake)
+prépare uniquement SDL_ttf.c, SDL_ttf.h et LICENSE.txt (blobs officiels
+`2a891473`, archive locale verrouillée). HarfBuzz est ON ; quatre
+liaisons Orbis D/R C/C++ ont sélectionné les archives exactes et le
+SDL2 moderne, sans recompilation de ces dépendances. Deuxième build
+zéro travail. Témoin de rendu de texte à exécuter plus tard avec une
+police autorisée ; aucune preuve matérielle.
+
+```bash
+python3 -B toolchain/test-sdl2-ttf.py "$SDK" "$WORK/candidate" "$TTF_ARCHIVE" \
+  "$FONTS_PROVIDER" "$BZIP2_PROVIDER" "$PNG_PROVIDER" "$BROTLI_PROVIDER" "$WORK"
+```
+
+Promotion du fournisseur SDL2 moderne encore à effectuer. Les archives restent candidates ; les preuves
 intermédiaires sont dans l'issue #791.
 
 ### 🎮 Essais PS4 à préparer
@@ -1055,7 +1069,7 @@ target_link_libraries(app PRIVATE PS4Kit::FreeType)
 Le profil par défaut autonome utilise les modules portables de FreeType et le zlib embarqué.
 Elle ne cherche aucune bibliothèque système externe. HarfBuzz, Brotli,
 bzip2 et libpng externes sont absents. SDL2_ttf 2.24.0 demande SDL 2.0.10
-au minimum, alors que le SDK conserve SDL 2.0.9.
+au minimum : voir la [qualification SDL2 moderne](#-sdl2--modernisation-en-préparation).
 
 ### 📦 Fournisseur précompilé relocalisable
 
