@@ -163,6 +163,9 @@ class RelocationTests(unittest.TestCase):
         toolchain = Path(__file__).resolve().parent
         locks = json.loads((toolchain / "wchar-sdk-compatibility.json").read_text())["packages"]
         locks.update(json.loads((toolchain / "avc-sdk-compatibility.json").read_text())["additional_packages"])
+        lz4 = json.loads((toolchain / "lz4-active-providers.json").read_text())["profiles"]
+        locks.update({f"ps4-kit-lz4/9ba81d410a21a25667e5f489b7dcb53c92cf470d/{mode}/share/lz4-artifacts.sha256": digest
+                      for mode, digest in lz4.items()})
         for family, (revision, name) in RELOCATIONS.items():
             modes = ("host", "debug", "release") if family in HOST_RELOCATIONS else ("debug", "release")
             for mode in modes:
