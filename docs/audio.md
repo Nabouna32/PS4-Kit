@@ -1,6 +1,6 @@
 # 🔊 AudioOut, mixage et horloge PCM
 
-> Version : 1.7 | Dernière mise à jour : 2026-12-31 15:24 (Europe/Paris)
+> Version : 1.8 | Dernière mise à jour : 2026-12-31 16:06 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -53,7 +53,7 @@ Aucun test réel ni mesure de périphérique.
 
 ## 🧩 Assembler les blocs PCM communs (#905)
 
-Le nouvel en-tête MIT [pcm_block.h](../runtime/ps4-kit/pcm_block.h) rassemble les fragments de trames S16/F32 stéréo dans des blocs AudioOut de 256 trames. Il valide la taille de source, le décalage, le nombre de trames et l’absence de chevauchement avec son tampon de travail. La vidange complète un bloc partiel par des zéros ; la remise à zéro n’émet aucun bloc. Un callback qui échoue n’est pas rejoué. Le format, le pacing, la synchronisation, les compteurs d'application et la possession native restent séparés.
+Le nouvel en-tête MIT [pcm_block.h](../runtime/ps4-kit/pcm_block.h) rassemble les fragments de trames S16/F32 stéréo dans des blocs AudioOut de 256 trames. Il valide la taille de source, le décalage, le nombre de trames et l’absence de chevauchement avec l’objet de travail complet (tampon et compteurs). La vidange complète un bloc partiel par des zéros ; la remise à zéro n’émet aucun bloc. Un callback qui échoue n’est pas rejoué. Le témoin de chevauchement couvre aussi les deux champs de métadonnées : ancienne validation reproduite en échec avant correction, aucune mutation ni sortie pour ces entrées invalides. Le format, le pacing, la synchronisation, les compteurs d'application et la possession native restent séparés.
 
 🟢 [Témoin C/C++](../toolchain/test-pcm-block.c) : ASan/UBSan, fragments de 1 et 512 trames, décalage, deux blocs et vidange du reliquat, erreurs de bornes/chevauchement, arrêt après échec de callback, S16/F32. Liens Orbis Debug/Release, C et C++ (quatre ELF), réussis sans exécution cible.
 

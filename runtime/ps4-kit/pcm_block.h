@@ -77,13 +77,13 @@ static inline Ps4KitPcmBlockResult ps4_kit_pcm_block_push(
     if (!source) return PS4_KIT_PCM_BLOCK_INVALID;
 
     const size_t skipped = offset * frame_bytes, needed = count * frame_bytes;
-    const uintptr_t base = (uintptr_t)source, target = (uintptr_t)block->bytes;
+    const uintptr_t base = (uintptr_t)source, target = (uintptr_t)block;
     if (skipped > UINTPTR_MAX - base)
         return PS4_KIT_PCM_BLOCK_INVALID;
     const uintptr_t address = base + skipped;
     if (needed - 1 > UINTPTR_MAX - address ||
-        sizeof(block->bytes) - 1 > UINTPTR_MAX - target ||
-        (address <= target ? target - address < needed : address - target < sizeof(block->bytes)))
+        sizeof(*block) - 1 > UINTPTR_MAX - target ||
+        (address <= target ? target - address < needed : address - target < sizeof(*block)))
         return PS4_KIT_PCM_BLOCK_INVALID;
 
     const uint8_t *input = (const uint8_t *)source + skipped;
