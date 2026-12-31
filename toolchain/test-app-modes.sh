@@ -64,6 +64,7 @@ for mode in debug release; do
         if [[ $driver == ps4-kit-c++ ]]; then lang=c++; fi
         "$sdk/bin/$driver" -x "$lang" -fsyntax-only "$source_dir/test-capabilities.c"
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-mdns.c" -o "$mode-$driver-mdns.elf"
+        "$sdk/bin/$driver" -x "$lang" -Wall -Wextra -Werror "$source_dir/test-mdns-transport.c" -o "$mode-$driver-mdns-transport.elf"
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-lifecycle.c" -lSceSysmodule -lSceUserService -o "$mode-$driver-lifecycle.elf"
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-pixels.c" -o "$mode-$driver-pixels.elf"
         "$sdk/bin/$driver" -x "$lang" "$source_dir/test-pcm.c" -o "$mode-$driver-pcm.elf"

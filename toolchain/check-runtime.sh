@@ -41,6 +41,11 @@ echo "PASS Videodec2 NV12 1080p, 1088 lignes et pas de 2048"
 timeout 10 "$tmp/mdns"
 echo "PASS mDNS ponctuel et UDP unicast en boucle locale"
 "${HOST_CC:-clang-${llvm_major}}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
+    -fno-sanitize-recover=all toolchain/test-mdns-transport.c -o "$tmp/mdns-transport"
+timeout 10 "$tmp/mdns-transport"
+echo "PASS transport mDNS ponctuel : états, provenance, fermeture"
+
+"${HOST_CC:-clang-${llvm_major}}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
     -fno-sanitize-recover=all toolchain/test-keyboard.c -o "$tmp/keyboard"
 "$tmp/keyboard"
 echo "PASS clavier simulé, perte de focus et reconnexion"
