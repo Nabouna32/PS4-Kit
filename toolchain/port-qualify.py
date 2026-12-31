@@ -66,21 +66,21 @@ def preflight(sdk, environ=None, doctor=None, which=shutil.which):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("component", choices=(*PROVIDERS, "ffmpeg-rich"))
+    parser.add_argument("component", choices=(*PROVIDERS, "ffmpeg-rich", "libcurl-8-22"))
     parser.add_argument("--sdk", required=True, type=Path)
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path,
                         help="Nouveau candidat qualifié hors SDK (D/R et hôte selon le fournisseur), jamais promu automatiquement")
     parser.add_argument("--ensure", action="store_true",
-                        help="Réutiliser ou reconstruire un candidat standard géré (libmodplug, ffmpeg-rich)")
-    parser.add_argument("--fself", type=Path, help="Outil de test cible explicite pour ffmpeg-rich")
+                        help="Réutiliser ou reconstruire un candidat standard géré (libmodplug, ffmpeg-rich, libcurl-8-22)")
+    parser.add_argument("--fself", type=Path, help="Outil de test cible explicite pour FFmpeg/cURL")
     parser.add_argument("--check-only", action="store_true",
                         help="Contrôler SDK, outils et archive sans construire ni écrire")
     args = parser.parse_args()
     validate = runpy.run_path(str(ROOT / "toolchain/qualify-static-provider.py"))["validate_paths"]
     try:
         if args.ensure:
-            if args.component not in ("libmodplug", "ffmpeg-rich") or args.check_only:
+            if args.component not in ("libmodplug", "ffmpeg-rich", "libcurl-8-22") or args.check_only:
                 raise ValueError("Rafraîchissement standard indisponible pour ce port")
             sdk, archive, output = (p.absolute() for p in (args.sdk, args.archive, args.output))
             if (not sdk.is_dir() or sdk.resolve() != sdk or archive.resolve() != archive
@@ -88,14 +88,16 @@ def main():
                     or output.parent != sdk.parent / ("ps4-kit-" + args.component) or not output.parent.is_dir()):
                 raise ValueError("Candidat standard canonique requis")
         else:
-            if args.component == "ffmpeg-rich":
-                raise ValueError("Utiliser --ensure pour FFmpeg riche")
+            if args.component in ("ffmpeg-rich", "libcurl-8-22"):
+                raise ValueError("Utiliser --ensure pour ce port")
             sdk, archive, output = validate(args.sdk, args.archive, args.output)
         env, message = preflight(sdk)
         source = runpy.run_path(str(ROOT / "toolchain/port-source.py"))
         if args.component == "ffmpeg-rich":
             import json
             fingerprint = json.loads((ROOT / "toolchain/ffmpeg-rich-active.lock.json").read_text())["source_archive_sha256"]
+        elif args.component == "libcurl-8-22":
+            fingerprint = "f7ef3ae8a22e521f289803fe93543eb64c329b58aa73a9e224dfd915a2a5f4f7"
         else:
             _, fingerprint, _ = source["read_lock"](args.component)
         source["verify_existing"](archive, fingerprint)
@@ -105,14 +107,14 @@ def main():
     if args.check_only:
         print("SDK, outils et archive conformes ; aucun build ni admission disque.")
         return
-    invocation = command("libmodplug" if args.component == "ffmpeg-rich" else args.component, sdk, archive, output)
+    invocation = command("libmodplug" if args.component in ("ffmpeg-rich", "libcurl-8-22") else args.component, sdk, archive, output)
     if args.ensure:
         invocation[-4:] = [str(ROOT / "toolchain/port-cache.py"), args.component,
                            str(sdk), str(archive), str(output)]
-        if args.component == "ffmpeg-rich":
+        if args.component in ("ffmpeg-rich", "libcurl-8-22"):
             if args.fself is None:
-                parser.error("--fself requis pour FFmpeg riche")
-            invocation[7] = "30000000000"
+                parser.error("--fself requis pour ce port")
+            invocation[7] = "30000000000" if args.component == "ffmpeg-rich" else "5000000000"
             invocation.extend(("--fself", str(args.fself)))
     os.execve(invocation[0], invocation, env)
 

@@ -33,6 +33,10 @@ class PortCommandTests(unittest.TestCase):
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertIn("--ensure",result.stdout)
         self.assertIn("--fself",result.stdout)
+        self.assertIn("libcurl-8-22",self.invoke("--help").stdout)
+        result=self.invoke("libcurl-8-22","--help")
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn("--ensure",result.stdout)
 
     def test_guard_and_recipe_mapping(self):
         for name in API["PROVIDERS"]:

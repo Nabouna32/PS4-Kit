@@ -73,6 +73,21 @@ class CacheTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"SDK cible non qualifié"):
                 CACHE["key"]("ffmpeg-rich",sdk,sdk/"archive")
 
+    def test_curl_standard_recipe_commands(self):
+        sdk=Path("/toolchains/ps4-kit");archive=Path("/source/curl.tar.xz")
+        work=Path("/work/release");fself=Path("/tools/create-fself")
+        roots=CACHE["curl_roots"](sdk,"release")
+        self.assertEqual(list(roots),["openssl","zstd","brotli","nghttp2","tls"])
+        dependencies=list(roots.values())
+        self.assertTrue(all(path.endswith("/active/release") for path in dependencies))
+        build,test=CACHE["curl_commands"](sdk,archive,"release",roots,work,fself)
+        self.assertEqual(build[2:],["release",str(sdk),str(archive),*dependencies,str(work)])
+        self.assertEqual(test[2:],["release",str(sdk),str(work/"prefix"),*dependencies,str(fself)])
+        with tempfile.TemporaryDirectory() as temp:
+            sdk=Path(temp).resolve();(sdk/"sdk-manifest.json").write_text("unqualified")
+            with self.assertRaisesRegex(ValueError,"SDK cible non qualifié"):
+                CACHE["key"]("libcurl-8-22",sdk,sdk/"archive")
+
     def test_unmanaged_candidate_preserved(self):
         with tempfile.TemporaryDirectory() as temp:
             output=Path(temp).resolve()/"candidate"

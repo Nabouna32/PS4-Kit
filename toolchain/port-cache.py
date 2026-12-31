@@ -22,7 +22,10 @@ RECIPES = {"libmodplug": ("libmodplug.lock.json", "build-libmodplug.sh",
                            "ffmpeg-rich-active-provider.py", "ffmpeg-9.1-fd-check.patch",
                            "check-zlib-provider.sh", "relocate-ffmpeg-pc.py", "FFmpegConfig.cmake",
                            "fontconfig-closure.sh", "libass-closure.sh", "test-dav1d-fixtures.h",
-                           "check-oelf-dynamic.py")}
+                           "check-oelf-dynamic.py"),
+           "libcurl-8-22": ("build-libcurl.sh", "test-libcurl.sh", "test-libcurl.c",
+                             "test-libcurl-http.c", "test-libcurl-h2.c", "relocate-curl-config.py",
+                             "check-zlib-provider.sh", "check-oelf-dynamic.py", "CURLConfig.cmake")}
 
 
 def digest(path):
@@ -41,13 +44,18 @@ def key(provider, sdk, archive):
              "port-cache.py", "verify-orbis-sdk.py", *RECIPES[provider]]
     # The existing target recipe still requires its qualified SDK. Never
     # rewrite the identity of an existing package to make it appear current.
-    name = "ffmpeg-rich-target.lock.json" if provider == "ffmpeg-rich" else f"{provider}.lock.json"
+    name = "ffmpeg-rich-target.lock.json" if provider in ("ffmpeg-rich", "libcurl-8-22") else f"{provider}.lock.json"
     lock = json.loads((ROOT / "toolchain" / name).read_text())
     identity = checked_file(sdk / "sdk-manifest.json")
     if identity != lock["sdk_manifest_sha256"]:
         raise ValueError("SDK cible non qualifié pour cette recette standard")
-    source = (json.loads((ROOT / "toolchain/ffmpeg-rich-active.lock.json").read_text())["source_archive_sha256"]
-              if provider == "ffmpeg-rich" else lock["sha256"])
+    if provider == "ffmpeg-rich":
+        source = json.loads((ROOT / "toolchain/ffmpeg-rich-active.lock.json").read_text())["source_archive_sha256"]
+    elif provider == "libcurl-8-22":
+        # Same exact source hash enforced independently by build-libcurl.sh.
+        source = "f7ef3ae8a22e521f289803fe93543eb64c329b58aa73a9e224dfd915a2a5f4f7"
+    else:
+        source = lock["sha256"]
     if checked_file(archive) != source:
         raise ValueError("Archive source différente")
     result = {"sdk": identity, "source": source,
@@ -68,12 +76,44 @@ def key(provider, sdk, archive):
             result["dependencies"][mode] = {
                 n: identity if n == "zlib" else checked_file(p / "share" / (n + "-artifacts.sha256"))
                 for n, p in roots.items()}
+    if provider == "libcurl-8-22":
+        # The 8.22 standard recipe verifies the SDK, version/profile and static
+        # link closure; capture only canonical active provider inventories.
+        inspector = runpy.run_path(str(ROOT / "scripts/promote-provider.py"))
+        result["roots"] = {}
+        result["dependencies"] = {}
+        for mode in ("debug", "release"):
+            roots = curl_roots(sdk, mode)
+            result["roots"][mode] = roots
+            result["dependencies"][mode] = {}
+            for name, value in roots.items():
+                prefix = Path(value)
+                rel = "share/" + name + "-artifacts.sha256"
+                if prefix.resolve() != prefix:
+                    raise ValueError(f"Fournisseur cURL redirigé : {name}")
+                fingerprint = checked_file(prefix / rel)
+                files = inspector["verified_inventory"](prefix, {rel: fingerprint})
+                marker = "share/" + name + "-profile"
+                if marker not in files or (prefix / marker).read_text().strip() != mode:
+                    raise ValueError(f"Profil cURL différent : {name}")
+                result["dependencies"][mode][name] = fingerprint
+        for f in sorted((ROOT / "toolchain").glob("curl-8.22.0-*.patch")):
+            result["recipe"][f.name] = checked_file(f)
+        for name in ("curl-8.22.0-security.json", "curl-8.22.0-security.series"):
+            result["recipe"][name] = checked_file(ROOT / "toolchain" / name)
+        for name in ("fd.h", "socket.h"):
+            result["recipe"]["runtime/ps4-kit/"+name] = checked_file(ROOT / "runtime/ps4-kit" / name)
     return result
+
+
+def curl_roots(sdk, mode):
+    return {name: str(sdk.parent / ("ps4-kit-" + name) / "active" / mode)
+            for name in ("openssl", "zstd", "brotli", "nghttp2", "tls")}
 
 
 def fingerprint(provider, candidate):
     inspector = runpy.run_path(str(ROOT / "scripts/promote-provider.py"))
-    label = "ffmpeg" if provider == "ffmpeg-rich" else provider
+    label = {"ffmpeg-rich": "ffmpeg", "libcurl-8-22": "curl"}.get(provider, provider)
     specs = {f"{mode}/share/{label}-artifacts.sha256": checked_file(
         candidate / f"{mode}/share/{label}-artifacts.sha256") for mode in ("debug", "release")}
     inspector["verify"](candidate, specs)
@@ -147,6 +187,14 @@ def ffmpeg_commands(sdk, archive, mode, roots, work, spec, fself):
              *dependencies, str(fself), "", str(spec)])
 
 
+def curl_commands(sdk, archive, mode, roots, work, fself):
+    dependencies = [roots[name] for name in ("openssl", "zstd", "brotli", "nghttp2", "tls")]
+    return (["bash", str(ROOT / "toolchain/build-libcurl.sh"), mode, str(sdk), str(archive),
+             *dependencies, str(work)],
+            ["bash", str(ROOT / "toolchain/test-libcurl.sh"), mode, str(sdk), str(work / "prefix"),
+             *dependencies, str(fself)])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("provider", choices=RECIPES)
@@ -163,16 +211,16 @@ def main():
         guard = runpy.run_path(str(ROOT / "scripts/disk_guard.py"))
         if guard["TOKEN"] not in os.environ:
             raise ValueError("Admission du build requise : utiliser ps4-kit port --ensure")
-        peak = 30 * guard["GB"] if args.provider == "ffmpeg-rich" else guard["GB"]
+        peak = {"ffmpeg-rich": 30, "libcurl-8-22": 5}.get(args.provider, 1) * guard["GB"]
         guard["admit"](output.parent, peak, 5 * guard["GB"], (output,))
         promotion = runpy.run_path(str(ROOT / "scripts/promote-provider.py"))
         if promotion["receipt"](output.parent) is not None:
             raise ValueError("Rollback de promotion existant : conserver le candidat")
         def current_inputs():
             state = key(args.provider, sdk, archive)
-            if args.provider == "ffmpeg-rich":
+            if args.provider in ("ffmpeg-rich", "libcurl-8-22"):
                 if args.fself is None or not args.fself.is_absolute() or not os.access(args.fself, os.X_OK):
-                    raise ValueError("Outil de test cible explicite requis pour FFmpeg")
+                    raise ValueError("Outil de test cible explicite requis")
                 state["fself"] = checked_file(args.fself)
             return state
         inputs = current_inputs()
@@ -188,6 +236,14 @@ def main():
                     spec.write_text(json.dumps(roots))
                     for cmd in ffmpeg_commands(sdk, archive, mode, roots, work, spec, args.fself):
                         subprocess.run(cmd, check=True)
+                    (work / "prefix").rename(stage / mode)
+            elif args.provider == "libcurl-8-22":
+                stage.mkdir()
+                env = dict(os.environ, PS4_KIT_CURL_VERSION="8.22.0")
+                for mode in ("debug", "release"):
+                    work = stage.parent / mode
+                    for cmd in curl_commands(sdk, archive, mode, inputs["roots"][mode], work, args.fself):
+                        subprocess.run(cmd, check=True, env=env)
                     (work / "prefix").rename(stage / mode)
             else:
                 subprocess.run([sys.executable, "-B", str(ROOT / "toolchain" / f"qualify-{args.provider}.py"),
