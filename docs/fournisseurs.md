@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.62 | Dernière mise à jour : 2026-12-31 01:53 (Europe/Paris)
+> Version : 1.63 | Dernière mise à jour : 2026-12-31 02:01 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -66,11 +66,13 @@ et le second Ninja ne recompile rien.
 | Debug | 5 705 220 | `9b95b87d7fff762cb6a18e0ec4c36d4d670e84a29eb64d4bec84eb2f871b0348` |
 | Release | 1 922 252 | `9b7902d48e0d508fdc901ed5a84cdea14a3e3a17a2ce063cc9f39e967a71046f` |
 
-93 fichiers par profil ; manifestes D
-`7cbd58aff28ce6eaaf6163abb305a7d7fce6d69d45189e6334763266e475e45c`
-et R `974dc6305637cd6e9811e4ed4d8ff05f2a20aac68093f7bda3bbc67d47792377`.
-Chaque paquet contient le verrou source, le reçu de préparation, le
-manifeste de build et les notices. SDK LLVM 23.1.8 actif et manifeste
+94 fichiers par profil ; manifestes D
+`b4a6cd7e461a9985d3faea3613195c8ff17860a986c9c5bcbe7601c294447bdc`
+et R `a3ed7dcc86a68d0137f17a16994de2d1222367b275d4633a866168caebfe578f`.
+Chaque paquet contient le verrou source canonique `share/sdl2.lock.json`,
+le reçu de préparation, le manifeste de build, l’identité SDK
+`share/sdk-manifest.sha256` et les notices. La mise au format du fournisseur
+ne recompile aucune unité SDL2 ; les six liaisons sont à nouveau vérifiées. SDK LLVM 23.1.8 actif et manifeste
 SDK attesté, sans imposer un verrou de consommation à une révision
 particulière. Six liaisons et relocalisation contrôlées : trois pilotes
 réellement liés, ancien SDL exclu, ELF Orbis contrôlés.
@@ -121,8 +123,14 @@ python3 -B toolchain/test-sdl2-ttf.py "$SDK" "$WORK/candidate" "$TTF_ARCHIVE" \
   "$FONTS_PROVIDER" "$BZIP2_PROVIDER" "$PNG_PROVIDER" "$BROTLI_PROVIDER" "$WORK"
 ```
 
-Promotion du fournisseur SDL2 moderne encore à effectuer. Les archives restent candidates ; les preuves
-intermédiaires sont dans l'issue #791.
+La sélection CMake des recettes image/mixer/TTF reconnaît maintenant
+le préfixe stable `ps4-kit-sdl2/active/debug` ou `release` sans option
+supplémentaire ; un profil manquant ou une archive altérée est refusé.
+`SDL2_PREFIX` permet une qualification explicite ; `SDL2_USE_LEGACY=ON`
+permet de conserver volontairement le SDL 2.0.9 du SDK pour image/mixer
+(et ne convient pas à TTF 2.24.0). La promotion locale du candidat et
+les trois consommateurs en sélection automatique restent à attester
+dans l'issue #791.
 
 ### 🎮 Essais PS4 à préparer
 

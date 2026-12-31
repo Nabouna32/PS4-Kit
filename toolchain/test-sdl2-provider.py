@@ -79,6 +79,38 @@ class ProviderTests(unittest.TestCase):
                                        "-DPREFIX="+str(prefix)],capture_output=True,text=True)
                 self.assertEqual(result.returncode==0,success,result.stdout+result.stderr)
 
+            active=root/"ps4-kit-sdl2/active/debug"
+            active.parent.mkdir(parents=True)
+            prefix.rename(active)
+            (project/"CMakeLists.txt").write_text(
+                'cmake_minimum_required(VERSION 3.24)\nproject(check NONE)\n'
+                'include("' + str(Path(__file__).with_name("PS4KitSDL2.cmake")) + '")\n'
+                'ps4_kit_select_sdl2(inc link main_lib)\n'
+                'if(SDL2_USE_LEGACY)\n'
+                'if(NOT main_lib STREQUAL "${PS4_KIT_ROOT}/lib/libSDL2main.a")\nmessage(FATAL_ERROR "legacy absent")\nendif()\n'
+                'else()\n'
+                'if(NOT link STREQUAL "SDL2::SDL2-static" OR main_lib)\nmessage(FATAL_ERROR "modern absent")\nendif()\n'
+                'get_target_property(found SDL2::SDL2-static IMPORTED_LOCATION)\n'
+                'if(NOT found STREQUAL "${EXPECTED}/lib/libSDL2.a")\nmessage(FATAL_ERROR "wrong archive")\nendif()\n'
+                'endif()\n')
+            cases=[(["-DCMAKE_BUILD_TYPE=Debug"],True),
+                   (["-DCMAKE_BUILD_TYPE=Release"],False),
+                   (["-DCMAKE_BUILD_TYPE=RelWithDebInfo"],False),
+                   (["-DCMAKE_BUILD_TYPE=Debug","-DSDL2_USE_LEGACY=ON"],True),
+                   (["-DCMAKE_BUILD_TYPE=Debug","-DSDL2_USE_LEGACY=ON","-DSDL2_PREFIX="+str(active)],False)]
+            for n,(args,success) in enumerate(cases):
+                result=subprocess.run(["cmake","-S",str(project),"-B",str(root/f"active{n}"),
+                                       "-DPS4_KIT_ROOT="+str(sdk),"-DEXPECTED="+str(active),*args],
+                                      capture_output=True,text=True)
+                self.assertEqual(result.returncode==0,success,result.stdout+result.stderr)
+            # Present yet corrupted active provider must never fall back to the SDK.
+            (active/"lib/libSDL2.a").write_bytes(b"corrupted")
+            result=subprocess.run(["cmake","-S",str(project),"-B",str(root/"bad"),
+                                   "-DPS4_KIT_ROOT="+str(sdk),"-DCMAKE_BUILD_TYPE=Debug"],
+                                  capture_output=True,text=True)
+            self.assertNotEqual(result.returncode,0)
+            self.assertIn("Archive SDL2 différente du manifeste",result.stderr)
+
 
 if __name__=="__main__":
     unittest.main()

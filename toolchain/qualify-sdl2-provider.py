@@ -213,7 +213,8 @@ def qualify(sdk, original, work):
     receipt=(prepared/PREPARE["RECEIPT"]).read_bytes()
     source_lock=(ROOT/"toolchain/sdl2-orbis-source.lock.json").read_bytes()
     source_record=json.loads(source_lock)
-    attestations={"sdl2-source.lock.json":source_lock, "sdl2-prepared.json":receipt}
+    attestations={"sdl2.lock.json":source_lock, "sdl2-prepared.json":receipt,
+                  "sdk-manifest.sha256":(digest(sdk_manifest.read_bytes())+"\n").encode()}
     identity={"version":VERSION,
               "source_commit":source_record["commit"],
               "upstream_commit":source_record["upstream_commit"],

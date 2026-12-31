@@ -1,9 +1,23 @@
 # SPDX-License-Identifier: MIT
 include_guard(GLOBAL)
 
-# The active SDK still carries SDL 2.0.9. Explicitly selecting a qualified
-# newer package must not fall through to those headers or its -lSDL2.
+# Prefer the active modern provider; retain the SDK legacy provider for
+# explicit compatibility or installations without the optional family.
 function(ps4_kit_select_sdl2 out_include out_link out_main)
+  if(SDL2_USE_LEGACY AND DEFINED SDL2_PREFIX)
+    message(FATAL_ERROR "SDL2_USE_LEGACY et SDL2_PREFIX sont incompatibles")
+  endif()
+  if(NOT SDL2_USE_LEGACY AND NOT DEFINED SDL2_PREFIX)
+    get_filename_component(_sdk_parent "${PS4_KIT_ROOT}" DIRECTORY)
+    set(_active "${_sdk_parent}/ps4-kit-sdl2/active")
+    if(EXISTS "${_active}" OR IS_SYMLINK "${_active}")
+      if(NOT CMAKE_BUILD_TYPE MATCHES "^(Debug|Release)$")
+        message(FATAL_ERROR "SDL2 actif : profil Debug ou Release requis")
+      endif()
+      string(TOLOWER "${CMAKE_BUILD_TYPE}" _mode)
+      set(SDL2_PREFIX "${_active}/${_mode}")
+    endif()
+  endif()
   if(DEFINED SDL2_PREFIX)
     if(NOT IS_ABSOLUTE "${SDL2_PREFIX}" OR NOT IS_DIRECTORY "${SDL2_PREFIX}" OR
        "${SDL2_PREFIX}" MATCHES "[;\r\n]")
@@ -34,7 +48,7 @@ function(ps4_kit_select_sdl2 out_include out_link out_main)
     set(${out_link} SDL2::SDL2-static PARENT_SCOPE)
     set(${out_main} "" PARENT_SCOPE)
   else()
-    # Existing projects retain the SDK's current provider until migration.
+    message(STATUS "SDL2 : fournisseur historique 2.0.9 du SDK")
     set(${out_include} "${PS4_KIT_ROOT}/include/SDL2" PARENT_SCOPE)
     set(${out_link} "${PS4_KIT_ROOT}/lib/libSDL2.a;SceUserService;SceVideoOut;SceAudioOut;ScePad;SceSysmodule" PARENT_SCOPE)
     set(${out_main} "${PS4_KIT_ROOT}/lib/libSDL2main.a" PARENT_SCOPE)
