@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.106 | Dernière mise à jour : 2026-12-31 07:55 (Europe/Paris)
+> Version : 1.107 | Dernière mise à jour : 2026-12-31 08:02 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -191,6 +191,15 @@ en mémoire à partir de la vraie preuve 368109b → 7f80145 et de la
 preuve historique 34ef602 → 368109b : le catalogue composé est
 strictement identique aux deux règles actuellement consommées. Aucun
 nouvel export réel ni changement de fournisseur.
+
+Qualification #869 : le candidat d216f00 est une extension additive du SDK
+7f80145 : 2 949 fichiers identiques, 19 archives Mesa inchangées, seul
+`include/ps4-kit/mdns_transport.h` ajouté. Le générateur prolonge les
+trois origines sans réétiqueter les archives. Le nouvel inventaire
+`ps4-kit info --all-providers` vérifie 87 familles sans refus (contre 16
+familles rejetées avant mise à jour du catalogue). Le contrôle complet
+du candidat hôte et Orbis Debug/Release passe, dont le transport ponctuel.
+Aucune Exécution PS4 ; l'intégration consommateur reste distincte.
 
 Les recettes embarquent les deux fichiers de contrôle dans les futurs
 paquets ; les paquets actifs déjà qualifiés conservent leurs propres
