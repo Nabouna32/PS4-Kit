@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.22 | Dernière mise à jour : 2026-12-31 14:12 (Europe/Paris)
+> Version : 1.23 | Dernière mise à jour : 2026-12-31 16:43 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -448,3 +448,14 @@ Hôte C/C++/CMake 4/4 deux fois, avec lecture ISO/Rock Ridge/Joliet/UDF historiq
 La [version stable VideoLAN](https://download.videolan.org/pub/libdvbpsi/1.3.3/) répond à l’exigence VLC 3.0.24 (≥ 1.2.0). La recette [build-libdvbpsi.sh](../toolchain/build-libdvbpsi.sh) construit le fournisseur statique H/D/R, avec archive et notice LGPL-2.1-or-later exactes, 85 fichiers attestés par mode. pkg-config libdvbpsi ne référence que son préfixe.
 
 🟢 Test hôte test-libdvbpsi.c : génération et lecture PAT/PMT, CRC invalides rejetés, programme 42, pistes AVC/AAC et PID exacts. Liaisons Orbis Debug/Release passées, pas d’exécution réelle. Les empreintes des trois préfixes sont dans [le verrou actif](../toolchain/libdvbpsi-active.lock.json). VLC devra consommer ces archives et qualifier son démux/mux MPEG-TS ; aucun résultat de lecture console n’est déduit.
+
+
+## 🎞️ libEBML 1.4.7 et libMatroska 1.7.2
+
+Fournisseur statique commun, indépendant du démarrage et du SDK de base. Les [sources officielles Matroska](https://www.matroska.org/downloads/libraries.html) (LGPL-2.1-or-later) ont été contrôlées par SHA512 et signature GPG, avec la clé publiée par Matroska. [Verrou des sources](../toolchain/matroska.lock.json) et [verrou des trois profils](../toolchain/matroska-active.lock.json).
+
+🟢 Qualification hôte : écriture et lecture d'un titre UTF-8 EBML/Matroska, via CMake et pkg-config. Les deux bibliothèques et UtfCpp 4.2.1 sont les fournisseurs attestés ; correction limitée à la métadonnée CMake statique installée (déclaration de la dépendance UtfCpp). Les métadonnées pkg-config sont relocalisables et les licences conservées.
+
+🟢 Liaison Orbis Debug et Release : les deux témoins indépendants lient les archives statiques. 77 fichiers attestés par profil ; manifestes vérifiés après déplacement du candidat.
+
+⚪ VLC : module de démultiplexage MKV officiel à consommer et tester ; aucune validation de lecture PS4 réelle. Kodi conserve son démultiplexage officiel FFmpeg sans dépendance ajoutée.
