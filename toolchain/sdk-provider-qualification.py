@@ -5,7 +5,7 @@ from pathlib import Path
 import runpy
 
 ROOT=Path(__file__).resolve().parents[1]
-FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack","soxr","speexdsp","libopusenc","libffi","libtheora","libzip","libsodium","bzip2","liblzma","zstd"}
+FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack","soxr","speexdsp","libopusenc","libffi","libtheora","libzip","libsodium","bzip2","liblzma","zstd","ffmpeg-rich"}
 
 
 def dependency_pc(roots,inputs):
@@ -29,6 +29,7 @@ def qualify(sdk,family,mode):
     args=[]
     pc={}
     config_selection=None
+    version=None
     if family=="xiph":
         api=runpy.run_path(str(ROOT/"toolchain/verify-xiph-provider.py"))
         api["qualify"](prefix,mode,sdk)
@@ -53,6 +54,12 @@ def qualify(sdk,family,mode):
         args=["-DLIBZIP_ZLIB_ROOT="+data["zlib"]]
         args.extend("-DLIBZIP_"+name.upper()+"_ROOT="+root for name,root in data["roots"].items())
         pc=dependency_pc(data["roots"].values(),data["inputs"])
+    elif family=="ffmpeg-rich":
+        api=runpy.run_path(str(ROOT/"toolchain/ffmpeg-rich-active-provider.py"))
+        data=api["resolve"](sdk,mode)
+        args=data["cmake_args"]
+        version=data["version"]
+        pc=dependency_pc((value for name,value in data["roots"].items() if name!="zlib"),data["inputs"])
     elif family in ("bzip2","liblzma","zstd"):
         api=runpy.run_path(str(ROOT/"toolchain/libzip-codec-providers.py"))
         api["qualify_independent"](sdk,mode,family)
@@ -113,6 +120,8 @@ def qualify(sdk,family,mode):
         args.extend("-DTIFF_"+names[name]+"_ROOT="+data["roots"][name] for name in names)
         pc=dependency_pc(data["roots"].values(),data["inputs"])
     result={"state":"qualified","cmake_args":args,"pkg_config_files":pc}
+    if version is not None:
+        result["version"]=version
     if config_selection is not None:
         result["cmake_config_selection"]=config_selection
     return result

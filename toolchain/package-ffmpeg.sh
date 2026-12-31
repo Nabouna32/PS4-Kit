@@ -4,6 +4,13 @@ set -euo pipefail
 { [ "$#" = 9 ] || [ "$#" = 10 ]; } || { echo "Usage : $0 MODE LICENSE_PROFILE SDK ARCHIVE OPENSSL DAV1D BZIP2 XZ OUTPUT [RICH_SPEC]" >&2; exit 2; }
 mode=$1 license=$2 sdk=$3 archive=$4 openssl=$5 dav1d=$6 bzip2=$7 xz=$8 out=$9
 rich_spec=${10:-}
+# Cibles : fermeture active la plus récente qualifiée ; le verrou historique
+# reste la référence du paquet hôte, non requalifié ici.
+case "$mode" in
+    debug|release) rich_lock=ffmpeg-rich-target.lock.json ;;
+    host) rich_lock=ffmpeg-rich.lock.json ;;
+    *) exit 2 ;;
+esac
 source="$out/ffmpeg-9.1"
 prefix="$out/prefix"
 toolchain=$(cd "$(dirname "$0")" && pwd)
@@ -37,7 +44,7 @@ for pair in "openssl:$openssl" "dav1d:$dav1d" "bzip2:$bzip2" "xz:$xz"; do
 done > "$prefix/share/ffmpeg-dependencies.sha256"
 if [ -n "$rich_spec" ]; then
     printf '%s\n' rich > "$prefix/share/ffmpeg-feature-profile"
-    cp "$toolchain/ffmpeg-rich.lock.json" "$prefix/share/"
+    cp "$toolchain/$rich_lock" "$prefix/share/ffmpeg-rich.lock.json"
     for name in aom libvpx soxr ogg opus vorbis libass fontconfig freetype harfbuzz fribidi libunibreak expat libpng brotli; do
         root=${rich_root[$name]}
         printf '%s  %s\n' "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)" "$name-artifacts.sha256"

@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.20 | Dernière mise à jour : 2026-12-31 04:39 (Europe/Paris)
+> Version : 1.21 | Dernière mise à jour : 2026-12-31 11:36 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -162,7 +162,7 @@ supplémentaire, performance, décodage matériel ou exécution PS4 revendiquée
 
 Six archives statiques : avformat 63.16.100, avcodec 63.24.100, avfilter 12.8.100, avutil 61.19.100, swscale 10.5.100, swresample 7.6.100. Choisir explicitement le profil `lgpl3` (sans composants GPL) ou `gpl3` (GPL version 3 ou ultérieure). OpenSSL 3 exige le contrat version3 ; aucun nonfree ni autodétection de fournisseurs. Respecter les obligations applicables à la redistribution des archives liées statiquement (sources correspondantes, notices et, selon profil, conformité GPL de l'ensemble ou possibilité de relier une application LGPL à une variante modifiée, y compris les conditions de débogage). Aucune publication binaire.
 
-Dépendances exactes : OpenSSL 3.5.10, dav1d 1.5.5, bzip2 1.0.8, liblzma 5.8.5, zlib du SDK (1.3 ; hôte 1.3.1), iconv et pthreads du socle, LLVM 22/NASM 3.01, configuration cible x86-64 btver2 (Jaguar) et dispatch CPU. SceNet explicite seulement cible ; atomic/dl hôtes si requis. HTTP(S) natif OpenSSL compilé, libcurl transport explicitement OFF tant que #361 n'est pas entièrement qualifiée. Pas de libpostproc dans FFmpeg amont 9.x, pas de libavdevice, pas de bibliothèques externes non qualifiées (libass notamment) ni accélération matérielle présumée. Les éventuels ajouts spécifiques, profils et patches des intégrateurs restent chez eux ; aucun remplacement silencieux d'un FFmpeg consommé avec API ou fonctionnalités différentes.
+**Profil de base historique (27/12)** : OpenSSL 3.5.10, dav1d 1.5.5, bzip2 1.0.8, liblzma 5.8.5, zlib du SDK (1.3 ; hôte 1.3.1), iconv et pthreads du socle, LLVM 22/NASM 3.01, configuration cible x86-64 btver2 (Jaguar) et dispatch CPU. SceNet explicite seulement cible ; atomic/dl hôtes si requis. HTTP(S) natif OpenSSL compilé, libcurl transport explicitement OFF tant que #361 n'est pas entièrement qualifiée. Pas de libpostproc dans FFmpeg amont 9.x, pas de libavdevice, pas de bibliothèques externes non qualifiées (libass notamment) ni accélération matérielle présumée. Les éventuels ajouts spécifiques, profils et patches des intégrateurs restent chez eux ; aucun remplacement silencieux d'un FFmpeg consommé avec API ou fonctionnalités différentes.
 
 ```bash
 ./toolchain/build-ffmpeg.sh "$MODE" "$LICENSE_PROFILE" "$SDK" "$FFMPEG_ARCHIVE" \
@@ -198,13 +198,54 @@ Résultats WSL du 27 décembre 2026 (SDK b72030c, LLVM 22.1.2) : les trois build
 
 ### 🎛️ Profil riche LGPL3
 
-Le profil explicite `rich` est une extension facultative de la même recette, SDK 1bec123 et zlib 1.4 exacts. [Verrou des fournisseurs](../toolchain/ffmpeg-rich.lock.json) : 20 racines par mode (y compris zlib), OpenSSL/dav1d/bzip2/xz, libaom (encodeur uniquement, décodage AV1 via dav1d), libvpx VP8/VP9, Opus/Vorbis/Ogg, SoXR et libass avec sa fermeture typographique exacte. Aucun profil GPL ou nonfree ajouté. Le profil de base reste inchangé.
+Le profil explicite `rich` est une extension facultative de la même recette, zlib 1.4 et SDK exacts. [Verrou cible actuel](../toolchain/ffmpeg-rich-target.lock.json) (Debug/Release, Kit 8bf362e) ; [verrou hôte historique](../toolchain/ffmpeg-rich.lock.json) (SDK 1bec123, non requalifié ici) : 20 racines par mode (y compris zlib), OpenSSL/dav1d/bzip2/xz, libaom (encodeur uniquement, décodage AV1 via dav1d), libvpx VP8/VP9, Opus/Vorbis/Ogg, SoXR et libass avec sa fermeture typographique exacte. Aucun profil GPL ou nonfree ajouté. Le profil de base reste inchangé.
 
 Créer un JSON local associant chaque clé du verrou au préfixe réel du mode (pour zlib cible : le SDK exact). Les chemins doivent être absolus, sans espace. Le résolveur refuse un SDK, un inventaire, une clé ou un fournisseur différent et vérifie chaque fichier du manifeste. Passer ce JSON en dixième argument de `build-ffmpeg.sh`, en dixième argument de `package-ffmpeg.sh`, et en onzième argument de `test-ffmpeg.sh` (dixième : dossier fixtures ou chaîne vide). Pour la consommation CMake, définir `FFMPEG_FEATURE_PROFILE=rich`, `FFMPEG_LICENSE_PROFILE=lgpl3`, toutes les racines `FFMPEG_<NOM>_ROOT` demandées par [la configuration](../toolchain/FFmpegConfig.cmake), ainsi que zlib explicite ; pour pkg-config, ajouter les répertoires relatifs de tous les fournisseurs à `PKG_CONFIG_LIBDIR`. Le lien statique utilise un groupe d'archives. Aucun fournisseur hôte implicite.
 
 **Qualification WSL du 28 décembre 2026** : H/D/R installés et 9/9 consommations C/C++/CMake, puis 9/9 depuis les préfixes relocalisés (six OELF D/R contrôlés par phase). Hôte : les sept mires historiques, silence SoXR 4410→4800 échantillons exact, cinq encodeurs sur trames originales ou silence (paquets : AV1 3, VP8 3, VP9 3, Opus 4, Vorbis 2), filtres ASS/subtitles disponibles, pas de test du rendu ASS via FFmpeg. Refus CMake d'une licence ou d'un profil implicite. La régression du profil de base LGPL3 hôte réussit avec le paquet historique. Debug : compilation terminée, commande initiale interrompue au stade installation après modification de la recette ; installation et packaging séparés RC0, tests complets réussis sans recompilation. Pas de test PS4 réel, de benchmark, de connexion réseau, d'accélération matérielle ni d'adoption par un consommateur.
 
-Paquets permanents `ps4-kit-ffmpeg-rich/334d68b344abeb155cdbe66314b3f5befb95fa8e/{host,debug,release}`, 201 entrées SHA-256 chacun. Manifestes H `c476195c78d97eccbda172d3ee4aa4a79333c7531aba89ea0a20880ce67cac02`, D `27127b800217f74df9ee94d185692d5a59bd38e8311535839198009bb80ff4d1`, R `041888e197e6edc47abe0fb3c8deb867ca2a14d9ae34b4bb10d66f152ca02ec0`. Aucun artefact distribué, aucune modification du SDK actif.
+Paquets historiques `ps4-kit-ffmpeg-rich/334d68b344abeb155cdbe66314b3f5befb95fa8e/{host,debug,release}`, 201 entrées SHA-256 chacun. Manifestes H `c476195c78d97eccbda172d3ee4aa4a79333c7531aba89ea0a20880ce67cac02`, D `27127b800217f74df9ee94d185692d5a59bd38e8311535839198009bb80ff4d1`, R `041888e197e6edc47abe0fb3c8deb867ca2a14d9ae34b4bb10d66f152ca02ec0`. Aucun artefact distribué, aucune modification du SDK actif.
+
+### 🔁 Qualification cible actuelle pour VLC · #888
+
+🟢 FFmpeg 9.1 riche LGPL3, SDK 8bf362e / LLVM 23.1.8, six archives par
+profil cible. Les [verrous](../toolchain/ffmpeg-rich-active.lock.json)
+attestent les paquets Debug/Release à l'identité de fabrication exacte.
+Les 2 338 options de composants (1 846 ON) et la configuration de profil
+sont **octet pour octet identiques** aux anciens paquets D/R, aucune perte
+de fonctionnalité. Neuf manifestes de dépendances ont évolué ; les
+fermetures polices/libass et zlib/OpenSSL actuelles concordent exactement.
+L'archive officielle de 12 557 532 octets a le SHA-256 attendu ; les licences,
+le mode LGPL3 et l'absence de composants nonfree/GPL sont contrôlés.
+
+| Profil | Inventaire | Taille logique | Liaison C/C++/CMake |
+|---|---:|---:|---|
+| Debug | 202 fichiers | 200 839 520 octets | 3/3 |
+| Release | 202 fichiers | 43 973 130 octets | 3/3 |
+
+Six OELF inspectés, refus de licence et profil incompatibles. Les
+[tests du résolveur](../toolchain/test-ffmpeg-rich-resolver.py) contrôlent
+aussi SDK, manifeste, racines redirigées et inventaire inattendu.
+Le [résolveur de fournisseur actif](../toolchain/ffmpeg-rich-active-provider.py)
+vérifie l'inventaire FFmpeg et les 19 fournisseurs exacts, zlib du SDK,
+licence, configuration, source et contrat de fermeture. Chemin stable
+`ps4-kit-ffmpeg-rich/active/<mode>` après promotion contrôlée.
+Aucune duplication du SDK ni changement de FFmpeg Piers 9.0.3 pour Kodi.
+Les applications sélectionnent explicitement la version requise.
+
+~~~bash
+./ps4-kit info "$SDK" --provider ffmpeg-rich --cmake-args debug
+./ps4-kit info "$SDK" --provider ffmpeg-rich --pkg-config-args release
+~~~
+
+Les arguments CMake comprennent la licence, le profil riche, les 19
+racines et zlib ; les chemins pkg-config des dépendances sont également
+attestés. Les recettes cible choisissent par défaut le verrou cible
+actuel, jamais un préfixe historique. Le profil hôte historique reste
+distinct ; sa fermeture actuelle doit encore être requalifiée. Aucun
+nouvel essai hôte de lecture, console, PKG ou publication. L'adoption
+effective VLC est suivie dans [VLC #7](https://github.com/Nabouna32/VLC-PS4/issues/7).
+Le paquet précédent reste protégé tant que le consommateur référence son chemin.
 
 ## 💿 libudfread statique 1.2.0
 

@@ -138,6 +138,10 @@ jobs:
           python3 -B -c 'import hashlib,json,pathlib; p=pathlib.Path("toolchain"); j=json.loads((p/"libconfig.lock.json").read_text()); assert hashlib.sha256((p/"libconfig-1.8.3-single-core.patch").read_bytes()).hexdigest()==j["patch_sha256"]'
       - name: Vérifier le diagnostic des prérequis
         run: python3 -B toolchain/test-doctor.py
+      - name: Vérifier le contrat de fermeture FFmpeg riche
+        run: |
+          python3 -B toolchain/test-ffmpeg-rich-resolver.py -v
+          python3 -B toolchain/test-ffmpeg-rich-active-provider.py -v
       - name: Vérifier les trois fournisseurs de compression indépendants
         run: python3 -B toolchain/test-compression-info.py -v
       - name: Vérifier la consultation du SDK

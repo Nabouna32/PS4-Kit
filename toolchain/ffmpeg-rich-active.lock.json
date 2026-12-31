@@ -1,0 +1,20 @@
+{
+  "license_profile": "lgpl3",
+  "profiles": {
+    "debug": {
+      "components_sha256": "3c797b5a964467b6cb319d619559e03692a8b770de5babf6eaad445132fdb68a",
+      "manifest_sha256": "df100aea74d85caab94a3ed15b22802fcedafb71ae676127d2965bf618f19ac8",
+      "profile_sha256": "ce8f1d242459cfecd32a7ebbb4bb56d76095f92d8ec5dde961292393fc029054"
+    },
+    "release": {
+      "components_sha256": "3c797b5a964467b6cb319d619559e03692a8b770de5babf6eaad445132fdb68a",
+      "manifest_sha256": "cf94e524bfa7c07fdc0d8defa5f8e8302ee3d381e8bb442949a7cd8f8badb1ed",
+      "profile_sha256": "ce8f1d242459cfecd32a7ebbb4bb56d76095f92d8ec5dde961292393fc029054"
+    }
+  },
+  "schema_version": 1,
+  "sdk_manifest_sha256": "b7ba906802d59caadb626789358c6de976e259da9d6be99479a2e65cc8582645",
+  "source_archive_sha256": "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433",
+  "source_lock_sha256": "834e9357fae51e5a6f5d640da9d04f1191ad8948fb1908c5fe581b6bc076837e",
+  "version": "9.1"
+}

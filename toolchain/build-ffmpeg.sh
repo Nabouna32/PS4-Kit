@@ -6,6 +6,13 @@ llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 9 ] || [ "$#" = 10 ]; } || { echo "Usage : $0 MODE LICENSE_PROFILE SDK ARCHIVE OPENSSL DAV1D BZIP2 XZ OUTPUT [RICH_SPEC]" >&2; exit 2; }
 mode=$1 license=$2 sdk=$3 archive=$4 openssl=$5 dav1d=$6 bzip2=$7 xz=$8 out=$9
 rich_spec=${10:-}
+# Cibles : fermeture active la plus récente qualifiée ; le verrou historique
+# reste la référence du paquet hôte, non requalifié ici.
+case "$mode" in
+    debug|release) rich_lock=ffmpeg-rich-target.lock.json ;;
+    host) rich_lock=ffmpeg-rich.lock.json ;;
+    *) exit 2 ;;
+esac
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
 case "$license" in lgpl3|gpl3) ;; *) echo "Profil de licence explicite lgpl3 ou gpl3 requis" >&2; exit 2;; esac
 for path in "$sdk" "$archive" "$openssl" "$dav1d" "$bzip2" "$xz" "$out"; do

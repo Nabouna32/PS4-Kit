@@ -280,6 +280,8 @@ def inspect_provider(sdk, family, sdk_identity, identity_session=None):
         identity_text = None
         if family == "xiph":
             identity_text = recorded(manifest.parent / (label + "-identity.json"))
+        elif family == "ffmpeg-rich":
+            identity_text = recorded(manifest.parent / "ffmpeg-rich.lock.json")
         elif family == "libavif-decode":
             identity_text = lock_text
         elif family in ("libtiff","libtiff-rich"):
@@ -337,6 +339,13 @@ def inspect_provider(sdk, family, sdk_identity, identity_session=None):
             try:
                 qualifications[mode] = QUALIFICATION["qualify"](sdk, family, mode)
                 qualifications[mode]["sdk_manifest_sha256"]=sdk_identity
+                if family == "ffmpeg-rich":
+                    rows = [row for row in packages if row["profile"] == mode]
+                    version = qualifications[mode]["version"]
+                    if len(rows) != 1 or rows[0]["version"] not in (None, version):
+                        raise ValueError("Version FFmpeg consommateur divergente")
+                    rows[0]["version"] = version
+                    rows[0]["version_source"] = "consumer_qualification"
             except (OSError, KeyError, TypeError, ValueError) as error:
                 # L'inventaire physique reste utile, mais la génération des
                 # arguments exige une attestation positive du consommateur.

@@ -6,6 +6,13 @@ llvm_major="${LLVM_VERSION%%.*}"
 { [ "$#" = 9 ] || [ "$#" = 10 ] || [ "$#" = 11 ]; } || { echo "Usage : $0 MODE LICENSE_PROFILE SDK PREFIX OPENSSL DAV1D BZIP2 XZ CREATE_FSELF [FIXTURES [RICH_SPEC]]" >&2; exit 2; }
 mode=$1 license=$2 sdk=$3 prefix=$4 openssl=$5 dav1d=$6 bzip2=$7 xz=$8 fself=$9 fixtures=${10:-} rich_spec=${11:-}
 toolchain=$(cd "$(dirname "$0")" && pwd)
+# Cibles : fermeture active la plus récente qualifiée ; le verrou historique
+# reste la référence du paquet hôte, non requalifié ici.
+case "$mode" in
+    debug|release) rich_lock=ffmpeg-rich-target.lock.json ;;
+    host) rich_lock=ffmpeg-rich.lock.json ;;
+    *) exit 2 ;;
+esac
 grep -Fx "$mode" "$prefix/share/ffmpeg-profile"
 grep -Fx "$license" "$prefix/share/ffmpeg-license-profile"
 (cd "$prefix"; sha256sum --quiet -c share/ffmpeg-artifacts.sha256)
@@ -32,6 +39,7 @@ declare -A rich_root=()
 rich_pc=""; rich_args=(); rich_compile=(); rich_group=(); rich_end=(); rich_archives=()
 if [ -n "$rich_spec" ]; then
     grep -Fx rich "$prefix/share/ffmpeg-feature-profile"
+    cmp "$toolchain/$rich_lock" "$prefix/share/ffmpeg-rich.lock.json"
     resolved=$(python3 -B "$toolchain/resolve-ffmpeg-rich.py" "$mode" "$sdk" "$rich_spec")
     while read -r name root; do rich_root[$name]=$root; done <<<"$resolved"
     for pair in "openssl:$openssl" "dav1d:$dav1d" "bzip2:$bzip2" "xz:$xz"; do
