@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Attester les codecs facultatifs fabriqués et reliés avec le SDK courant."""
+"""Attester les fournisseurs média facultatifs reliés avec le SDK courant."""
 import argparse
 import json
 from pathlib import Path
@@ -13,6 +13,8 @@ SPECS = {
     "libvpx": ("libvpx","vpx", "lib/cmake/vpx/vpx-config.cmake", "include/vpx/vpx_codec.h","libvpx.a"),
     "libaom": ("aom","aom", "lib/cmake/AOM/AOMConfig.cmake", "include/aom/aom_codec.h","libaom.a"),
     "mpg123": ("mpg123","libmpg123","lib/cmake/MPG123/MPG123Config.cmake","include/mpg123.h","libmpg123.a"),
+    "soxr": ("soxr","soxr","lib/cmake/soxr/soxr-config.cmake","include/soxr.h","libsoxr.a"),
+    "speexdsp": ("speexdsp","speexdsp","lib/cmake/SpeexDSP/SpeexDSPConfig.cmake","include/speex/speex_resampler.h","libspeexdsp.a"),
     "wavpack": ("wavpack","wavpack","lib/cmake/WavPack/WavPackConfig.cmake","include/wavpack/wavpack.h","libwavpack.a"),
 }
 
