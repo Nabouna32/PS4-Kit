@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "version": "4.3.0",
+  "source": {
+    "url": "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-4.3.0/mbedtls-4.3.0.tar.bz2",
+    "sha256": "1c87cba094cb40f097ebe0eba440a74939b71dab4e1d0d566bc90749ff381d18",
+    "checksum_url": "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-4.3.0/mbedtls-4.3.0-sha256sum.txt",
+    "checksum_sha256": "7952e199ac0c0d2b6db9b148eb41648ce3dd85eb5fda077927e9325982357a18"
+  },
+  "license_sha256": {
+    "LICENSE": "9b405ef4c89342f5eae1dd828882f931747f71001cfba7d114801039b52ad09b",
+    "framework/LICENSE": "11402351e38392230bb8934ba1095c0c0049a296c0f8821f76e4672dff54b490",
+    "tf-psa-crypto/LICENSE": "da8c58f05f135a9d15e9ffad4ecf854cfcc1f014c8abfd75ba05f62630ccc118"
+  },
+  "license": "Apache-2.0 OR GPL-2.0-or-later",
+  "sdk_manifest_sha256": "b7ba906802d59caadb626789358c6de976e259da9d6be99479a2e65cc8582645"
+}
