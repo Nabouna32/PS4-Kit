@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.72 | Dernière mise à jour : 2026-12-31 03:36 (Europe/Paris)
+> Version : 1.73 | Dernière mise à jour : 2026-12-31 03:43 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1722,6 +1722,18 @@ CMake `SPDLOG_FMT_ROOT` absolu obligatoire, `find_package(spdlog 1.17.0 EXACT CO
 Hôte C++17/C++20/CMake compilé et header-only 4/4 deux fois : sink mémoire niveau info et filtrage debug, texte UTF8, timestamp UTC +00:00 exact ; file async locale 5 messages dans l'ordre, sink fichier temporaire choisi explicitement contenu exact et console synthétique. D/R quatre OELF par profil puis relocalisés et permanents, table dynamique #442, libspdlog + libfmt exactes pour profil compilé, libfmt seule pour header-only ; deux refus réseau par profil. Nouveau paquet recette 40b346d SDK1bec123, 103 fichiers H 4892bd7f8b3feec89e2926db647bc30c9779369bd2ac9e3b3844f94cfe37b8c6, D 30afdc9363c7027c5f0d14ec700ce55a5800e38fa96c3b09941a6f01a8eb0f20, R 121816c90bfd7e49f99d0119cd4251e73d458cc08fdc4cc7b44959fb1ac1754e. Les manifestes fmt verrouillés sont ceux du paquet b7fe9cb indiqué dans la section précédente. Aucune exécution PS4 réelle ni substitution consommateur automatique.
 
 ## 📄 TinyXML2 statique 11.0.0
+
+🟢 **Préfixes actifs H/D/R (#830).** TinyXML legacy 2.6.2 (36 fichiers,
+1 447 350 octets) et TinyXML2 11.0.0 (42 fichiers, 1 014 824 octets)
+ont été déplacés à l'identique vers leurs `ps4-kit-<famille>/active/<mode>`.
+Les six empreintes du [verrou AVC](../toolchain/avc-sdk-compatibility.json)
+restent valides ; aucune reconstruction des bibliothèques ni modification
+des API ou du correctif de TinyXML2. Sept témoins hôte réussis et quatorze
+ELF D/R contrôlés : C++17/C++20/CMake, y compris coexistence des deux
+API et sélection exclusive legacy ou moderne. Utiliser TinyXML2 pour
+les nouvelles applications, legacy seulement lorsque requis.
+⚪ Aucune exécution PS4.
+
 
 Fournisseur XML DOM C++17/PIC sans dépendance XML externe. [Tag officiel](https://github.com/leethomason/tinyxml2/releases/tag/11.0.0) commit 9148bdf719e997d1f474be6bcc7943881046dba1 (non signé selon API), archive/notice licence zlib verrouillées. Backport produit du [commit amont a737ecb](https://github.com/leethomason/tinyxml2/commit/a737ecb2cbb56860f3f5ef8436958def84667995) vérifié signé par API : SHA-256 du patch exact CRLF 8b8d2473d8249ab86d8248d60cc4a3932f2f26d03baf479b38a9f753b979e5c7, application sans fuzz. Version reste 11.0.0, aucune nouvelle version amont revendiquée. Aucun test de reproduction de vulnérabilité importé/exécuté ; pas d'attestation générale de sécurité.
 
