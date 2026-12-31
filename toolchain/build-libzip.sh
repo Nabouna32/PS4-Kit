@@ -56,6 +56,7 @@ cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" -DCMAKE_BUILD_TYPE="$type"
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DZLIB_USE_STATIC_LIBS=ON \
     "-DZLIB_LIBRARY=$zlib/lib/libz.a" "-DZLIB_INCLUDE_DIR=$zlib/include" \
     "-DCMAKE_C_FLAGS=-fmacro-prefix-map=$src=libzip-$version"
+python3 -B "$toolchain/libzip-codec-providers.py" "$sdk" "$mode" --cache "$out/build/CMakeCache.txt" --zlib "$zlib" >/dev/null
 for macro in HAVE_LIBBZ2 HAVE_LIBLZMA HAVE_LIBZSTD; do
     grep -Eq "^#define $macro( 1)?$" "$out/build/config.h"
 done

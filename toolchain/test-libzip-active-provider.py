@@ -96,10 +96,41 @@ class Libzip(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Fournisseur zlib différent"):
             resolve(self.sdk, "debug")
 
-    def test_codec_header_modified(self):
+    def test_codec_archive_modified(self):
         (self.root / "ps4-kit-zstd/active/debug/lib/libzstd.a").write_bytes(b"bad")
         with self.assertRaisesRegex(ValueError, "Artefact modifié"):
             resolve(self.sdk, "debug")
+
+    def test_cache_selection_exact(self):
+        value = resolve(self.sdk, "debug")
+        roots = value["roots"]
+        cache = self.root / "CMakeCache.txt"
+        bz, xz, zstd = (roots[name] for name in ("bzip2", "liblzma", "zstd"))
+        entries = {
+            "ENABLE_BZIP2": "ON", "ENABLE_LZMA": "ON", "ENABLE_ZSTD": "ON",
+            "BZIP2_INCLUDE_DIR": bz + "/include",
+            "BZIP2_LIBRARY_DEBUG": bz + "/lib/libbz2.a",
+            "BZIP2_LIBRARY_RELEASE": bz + "/lib/libbz2.a",
+            "LIBLZMA_INCLUDE_DIR": xz + "/include", "LIBLZMA_LIBRARY": xz + "/lib/liblzma.a",
+            "zstd_INCLUDE_DIR": zstd + "/include", "zstd_STATIC_LIBRARY": zstd + "/lib/libzstd.a",
+            "zstd_SHARED_LIBRARY": "", "zstd_DLL": "",
+            "LZMA_WINDOW_LIMIT": "67108864",
+            "ZLIB_INCLUDE_DIR": str(self.sdk) + "/include", "ZLIB_LIBRARY": str(self.sdk) + "/lib/libz.a",
+        }
+        def write():
+            cache.write_text("".join(f"{key}:STRING={val}\n" for key,val in entries.items()))
+        write()
+        verify = runpy.run_path(str(Path(__file__).with_name("libzip-codec-providers.py")))["verify_cache"]
+        verify(cache, roots, self.sdk, {"lzma_decoder_bytes": 67108864})
+        entries["LZMA_WINDOW_LIMIT"] = "0"
+        write()
+        with self.assertRaisesRegex(ValueError, "LZMA_WINDOW_LIMIT"):
+            verify(cache, roots, self.sdk, {"lzma_decoder_bytes": 67108864})
+        entries["LZMA_WINDOW_LIMIT"] = "67108864"
+        entries["zstd_STATIC_LIBRARY"] = "/foreign/libzstd.a"
+        write()
+        with self.assertRaisesRegex(ValueError, "zstd_STATIC_LIBRARY"):
+            verify(cache, roots, self.sdk, {"lzma_decoder_bytes": 67108864})
 
     def test_budget_patch_modified(self):
         (self.toolchain / "libzip-1.12.1-codec-budget.patch").write_bytes(b"bad")

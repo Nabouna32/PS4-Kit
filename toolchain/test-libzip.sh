@@ -38,8 +38,8 @@ test "$(realpath "$(pkg-config --path zlib)")" = "$zlib/lib/pkgconfig/zlib.pc"
 read -r -a flags <<< "$(pkg-config --static --cflags --libs libzip)"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-verify() {
- local trace=$1 binary=$2 name
+verify_link() {
+ local trace=$1 name
  for name in libzip libz libbz2 liblzma libzstd; do
   local root line
   case "$name" in
@@ -54,6 +54,10 @@ verify() {
    test "$(realpath "${line%%(*}")" = "$root/lib/$name.a"
   done < <(grep -F "/$name.a" "$trace")
  done
+}
+verify() {
+ local trace=$1 binary=$2
+ verify_link "$trace"
  if [ "$mode" = host ]; then
   timeout 15 "$binary" "$tmp/resource.zip"
   test ! -e "$tmp/resource.zip"
@@ -104,5 +108,9 @@ grep -F 'zstd' "$tmp/wrong-codec.log"
 if [ "$mode" = host ]; then
  "$cc" -std=c17 -Wall -Wextra -Werror "$toolchain/test-libzip-entropy.c" -Wl,--wrap=getrandom -Wl,-t "${flags[@]}" -o "$tmp/entropy" > "$tmp/entropy.trace" 2>&1 || { cat "$tmp/entropy.trace"; exit 1; }
  verify "$tmp/entropy.trace" "$tmp/entropy"
+ python3 -B "$toolchain/test-libzip-decoder-fixtures.py" "$tmp/windows"
+ "$cc" -std=c17 -Wall -Wextra -Werror "$toolchain/test-libzip-decoder.c" -Wl,-t "${flags[@]}" -o "$tmp/decoder" > "$tmp/decoder.trace" 2>&1 || { cat "$tmp/decoder.trace"; exit 1; }
+ verify_link "$tmp/decoder.trace"
+ timeout 15 "$tmp/decoder" "$tmp/windows/lzma-small.zip" "$tmp/windows/lzma-large.zip" "$tmp/windows/zstd-small.zip" "$tmp/windows/zstd-large.zip"
 fi
 echo "libzip $mode C/C++/CMake PASS ; exécution uniquement hôte"

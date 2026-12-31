@@ -47,9 +47,45 @@ def resolve(sdk, mode, lock=None):
     return {"roots": roots, "inputs": inputs}
 
 
+def verify_cache(cache, roots, zlib, limits):
+    """Refuser la détection implicite d'un autre codec ou un budget ignoré."""
+    bzip2, xz, zstd = (str(roots[name]) for name in ("bzip2", "liblzma", "zstd"))
+    expected = {
+        "ENABLE_BZIP2": "ON", "ENABLE_LZMA": "ON", "ENABLE_ZSTD": "ON",
+        "BZIP2_INCLUDE_DIR": bzip2 + "/include",
+        "BZIP2_LIBRARY_DEBUG": bzip2 + "/lib/libbz2.a",
+        "BZIP2_LIBRARY_RELEASE": bzip2 + "/lib/libbz2.a",
+        "LIBLZMA_INCLUDE_DIR": xz + "/include", "LIBLZMA_LIBRARY": xz + "/lib/liblzma.a",
+        "zstd_INCLUDE_DIR": zstd + "/include", "zstd_STATIC_LIBRARY": zstd + "/lib/libzstd.a",
+        "zstd_SHARED_LIBRARY": "", "zstd_DLL": "",
+        "LZMA_WINDOW_LIMIT": str(limits["lzma_decoder_bytes"]),
+        "ZLIB_INCLUDE_DIR": str(zlib) + "/include", "ZLIB_LIBRARY": str(zlib) + "/lib/libz.a",
+    }
+    found = {}
+    for line in cache.read_text().splitlines():
+        if line.startswith(("#", "//")) or "=" not in line or ":" not in line.split("=", 1)[0]:
+            continue
+        key = line.split(":", 1)[0]
+        if key in expected:
+            if key in found:
+                raise ValueError(f"Sélection CMake dupliquée : {key}")
+            found[key] = line.split("=", 1)[1]
+    if found != expected:
+        raise ValueError("Sélection CMake libzip différente : " +
+                         ", ".join(sorted(key for key in expected if found.get(key) != expected[key])))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk", type=Path)
     parser.add_argument("mode", choices=("host", "debug", "release"))
+    parser.add_argument("--cache", type=Path)
+    parser.add_argument("--zlib", type=Path)
     args = parser.parse_args()
-    print(json.dumps(resolve(args.sdk, args.mode), sort_keys=True))
+    lock = json.loads((ROOT / "toolchain/libzip.lock.json").read_text())
+    value = resolve(args.sdk, args.mode, lock)
+    if args.cache:
+        if not args.zlib:
+            parser.error("--cache exige --zlib")
+        verify_cache(args.cache, value["roots"], args.zlib, lock["rich_codecs"]["limits"])
+    print(json.dumps(value, sort_keys=True))
