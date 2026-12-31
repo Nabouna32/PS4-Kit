@@ -41,6 +41,26 @@
         "debug": "8ea490d00d9410660f263f39df7355a325264d2112d7b54302f91218001be92a",
         "release": "8373115cc214a0acd81d58ff4549ade51c2d41b83a0d50008de1d34c559d1ac7"
       }
+    },
+    "soxr": {
+      "version": "0.1.3",
+      "source_lock_sha256": "f16c6177648327c62335a90c13a9fb0104aa1db3c9e8b4204b916d5075a18ae0",
+      "source_revision": "f4d7eea267c793befd8c1d235a68ac3f9607b3bd",
+      "profiles": {
+        "host": "b066aa9dd7d005d38f63a7aa30464ac198f44c752af671d871c4beeb4141db83",
+        "debug": "a7484b37d8dabf944e5c6454ee904fbdd0235e6424548d106256d83bd6d850b0",
+        "release": "3c2c9f42f68e1b99ec92ce610697804a3632290940645f1643d88ec21d295032"
+      }
+    },
+    "speexdsp": {
+      "version": "1.2.1",
+      "source_lock_sha256": "c03229ec03ff62e73b7298070f56453f27fc0af188444c7e0a209ff0490b587e",
+      "source_revision": "974627033cafe0849017a3699e6ba2ed84f9c301",
+      "profiles": {
+        "host": "87d7d91b49427ffc08c19b6db04367db3931d76d2e307312fd594247282fdebf",
+        "debug": "bc036171a2c18c09e6bd40349611cba3cfbef8dd516fb65a87840d296235049d",
+        "release": "121877d15c437094b4a584d7c8fb6b6c9513e27395eeb46603c96c3619b452eb"
+      }
     }
   }
 }

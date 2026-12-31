@@ -691,6 +691,34 @@ Cibles `MPG123::libmpg123` et `WavPack::WavPack` ; modules
 restent applicables. Aucun moteur du Kodi officiel remplacé, aucune
 lecture console, DSD matériel ou cadence revendiquée.
 
+## 🎛️ Traitements PCM SoXR et SpeexDSP — sélection active (#846)
+
+SoXR 0.1.3 et SpeexDSP 1.2.1 conservent leurs fabrications historiques
+LLVM22 ; aucun changement de provenance, de version ni de licence.
+Leur contrat consommateur distinct atteste le SDK actuel LLVM 23.1.8
+(SHA-256 du manifeste `ed6ed04e3ed6ec98acf866ccb0e7e2abbc27dfc99d31aa6f41feaba0f57b84d4`).
+Les inventaires H/D/R ci-dessus et le verrou source doivent correspondre
+exactement ; un préfixe étranger ou un SDK différent est refusé.
+
+Qualification des paquets existants le 31/12/2026 : 18/18 témoins
+C/C++/CMake dont 12 OELF Debug/Release inspectés, six exécutables hôtes
+exécutés. SoXR : 44,1→48 kHz (4 410→4 800 échantillons, erreur VHQ
+< 8,1e-10), impulsion stéréo (canal droit silencieux), ratio variable,
+tests SIMD et scalaire. SpeexDSP : 480→160 échantillons, pic 0,30733332,
+latence 40 échantillons, 20 trames silencieuses exactes et jitter
+réordonné. Aucun fichier audio tiers utilisé.
+Sélection stable après promotion attestée :
+
+```bash
+./ps4-kit info "$SDK" --provider soxr --provider speexdsp --cmake-args debug
+./ps4-kit info "$SDK" --provider soxr --provider speexdsp --pkg-config-args debug
+```
+
+Cibles CMake `soxr::soxr`, `SpeexDSP::speexdsp` ; modules pkg-config
+`soxr`, `speexdsp`. Les obligations LGPL de SoXR restent applicables.
+Ces fournisseurs sont facultatifs : aucun moteur de Kodi n'est remplacé.
+Aucune mesure de cadence, d'annulation d'écho réelle ou validation PS4.
+
 ## 🎵 SDL2_mixer 2.8.2
 
 Le fournisseur Xiph actif est sélectionné automatiquement ; fournir `SDL_MIXER_ARCHIVE` avec le chemin absolu du [tar.gz officiel](https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.2/SDL2_mixer-2.8.2.tar.gz). La [recette](../toolchain/prepare-mixer.py) contrôle son empreinte et conserve les fichiers nécessaires dans le dossier de compilation.

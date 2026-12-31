@@ -5,7 +5,7 @@ from pathlib import Path
 import runpy
 
 ROOT=Path(__file__).resolve().parents[1]
-FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack"}
+FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack","soxr","speexdsp"}
 
 
 def dependency_pc(roots,inputs):
@@ -41,7 +41,7 @@ def qualify(sdk,family,mode):
         data=api["resolve"](sdk,mode)
         args=["-DAVIF_FEATURE_PROFILE=decode","-DAVIF_DAV1D_ROOT="+data["dav1d"]]
         pc=dependency_pc((data["dav1d"],),data["inputs"])
-    elif family in ("libvpx","libaom","mpg123","wavpack"):
+    elif family in ("libvpx","libaom","mpg123","wavpack","soxr","speexdsp"):
         api=runpy.run_path(str(ROOT/"toolchain/codec-active-provider.py"))
         api["resolve"](sdk,family,mode)
     elif family=="libarchive-lz4":

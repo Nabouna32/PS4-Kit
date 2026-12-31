@@ -3,13 +3,17 @@
 set -Eeuo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
 llvm_major="${LLVM_VERSION%%.*}"
-[ "$#" = 4 ] || { echo "Usage : $0 MODE SDK PREFIX CREATE_FSELF" >&2; exit 2; }
+{ [ "$#" = 4 ] || { [ "$#" = 5 ] && [ "$5" = --qualify-consumer-sdk ]; }; } || { echo "Usage : $0 MODE SDK PREFIX CREATE_FSELF [--qualify-consumer-sdk]" >&2; exit 2; }
 mode=$1 sdk=$(realpath -e "$2") prefix=$(realpath -e "$3") fself=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/speexdsp-profile"
 (cd "$prefix"; sha256sum --quiet -c share/speexdsp-artifacts.sha256)
 sdksha=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["sdk_manifest_sha256"])' "$prefix/share/speexdsp.lock.json")
-printf '%s  %s\n' "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
+if [ "$#" = 5 ]; then
+    python3 -B "$toolchain/codec-active-provider.py" "$sdk" speexdsp "$mode" "$prefix"
+else
+    printf '%s  %s\n' "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
+fi
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 pkg-config --exact-version=1.2.1 speexdsp
