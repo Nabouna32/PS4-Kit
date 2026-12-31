@@ -96,6 +96,43 @@ class DeltaTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"inventory refused"):
                 API["verify_provider_sdk"](sdk,sha(encoded(self.old)),invalid,recipe)
 
+    def test_extend_provider_catalogue_exact_three_generations(self):
+        import copy
+        third=copy.deepcopy(self.new)
+        third["kit_commit"]="c"*40
+        second_add={"include/ps4-kit/newer.h":{"sha256":"3"*64,"executable":False}}
+        third["files"].update(second_add)
+        catalogue={"schema_version":1,"rules":[{k:v for k,v in self.proof.items() if k!="candidate"}]}
+        original=copy.deepcopy(catalogue)
+        result=API["extend_provider_rules"](encoded(self.new),encoded(third),catalogue)
+        self.assertEqual(catalogue,original)
+        self.assertEqual(len(result["rules"]),2)
+        self.assertEqual(result["rules"][0]["added"],second_add)
+        self.assertEqual(result["rules"][1]["reference"],self.proof["reference"])
+        self.assertEqual(result["rules"][1]["added"],self.add|second_add)
+        for rule in result["rules"]:
+            proof=dict(rule,candidate={"commit":third["kit_commit"],"manifest_sha256":sha(encoded(third))})
+            API["prove_delta"](encoded(third),proof,rule["reference"]["manifest_sha256"],sha(encoded(third)))
+
+    def test_extend_provider_catalogue_refuses_invalid_previous_rules(self):
+        third=copy.deepcopy(self.new)
+        third["kit_commit"]="c"*40
+        third["files"]["include/ps4-kit/next.h"]={"sha256":"3"*64,"executable":False}
+        rule={k:v for k,v in self.proof.items() if k!="candidate"}
+        duplicate=copy.deepcopy(rule)
+        wrong=copy.deepcopy(rule);wrong["added"]={"include/ps4-kit/other.h":{"sha256":"4"*64,"executable":False}}
+        bad_sha=copy.deepcopy(rule);bad_sha["reference"]["manifest_sha256"]="f"*64
+        for rules in ([rule,duplicate],[wrong],[bad_sha]):
+            with self.subTest(rules=rules),self.assertRaises(ValueError):
+                API["extend_provider_rules"](encoded(self.new),encoded(third),{"schema_version":1,"rules":rules})
+        third["kit_commit"]=self.old["kit_commit"]
+        with self.assertRaises(ValueError):
+            API["extend_provider_rules"](encoded(self.new),encoded(third),{"schema_version":1,"rules":[rule]})
+        third["kit_commit"]="c"*40
+        third["files"]["lib/libc.a"]["sha256"]="9"*64
+        with self.assertRaises(ValueError):
+            API["extend_provider_rules"](encoded(self.new),encoded(third),{"schema_version":1,"rules":[rule]})
+
     def test_exact_delta(self):
         self.verify()
 

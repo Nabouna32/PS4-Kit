@@ -134,6 +134,40 @@ class ExportComparison(unittest.TestCase):
         self.assertNotEqual(result.returncode,0)
         self.assertEqual(result.stdout,"")
 
+    def test_provider_catalogue_cli_composes_and_does_not_write(self):
+        base={"lib/a.a":(b"same",0o644)}
+        first={**base,"include/ps4-kit/first.h":(b"first",0o644)}
+        second={**first,"include/ps4-kit/second.h":(b"second",0o644)}
+        self.make(self.old,base,"a"*40)
+        self.make(self.new,first,"b"*40)
+        third=self.new.with_name("third")
+        self.make(third,second,"c"*40)
+        for root in (self.old,self.new,third):
+            path=root/"sdk-manifest.json"
+            path.write_text(json.dumps(json.loads(path.read_text()),indent=2)+"\n")
+        proof=additive_proof(self.old,self.new)
+        catalogue=self.old.with_name("provider-catalogue.json")
+        raw=json.dumps({"schema_version":1,"rules":[{k:v for k,v in proof.items() if k!="candidate"}]}).encode()
+        catalogue.write_bytes(raw)
+        command=[str(here.parent/"ps4-kit"),"diff",str(self.new),str(third),"--provider-additions",str(catalogue)]
+        result=subprocess.run(command,capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        output=json.loads(result.stdout)
+        self.assertEqual(len(output["rules"]),2)
+        self.assertEqual(set(output["rules"][1]["added"]),set(second)-set(base))
+        self.assertEqual(catalogue.read_bytes(),raw)
+        # Rejouer chaque contrat avec le vrai vérificateur de cet export.
+        additive=runpy.run_path(str(here/"verify-sdk-additive.py"))
+        generated=catalogue.with_name("next.json")
+        generated.write_text(result.stdout)
+        for rule in output["rules"]:
+            additive["verify_provider_addition"](third,rule["reference"]["manifest_sha256"],verify,generated)
+        (third/"include/ps4-kit/second.h").write_text("different")
+        refused=subprocess.run(command,capture_output=True,text=True)
+        self.assertNotEqual(refused.returncode,0)
+        self.assertEqual(refused.stdout,"")
+        self.assertEqual(catalogue.read_bytes(),raw)
+
     def test_additive_proof_refuses_redirected_root(self):
         self.make(self.old,{},"a"*40)
         self.make(self.new,{},"b"*40)
