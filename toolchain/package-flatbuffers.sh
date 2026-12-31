@@ -4,10 +4,11 @@ set -Eeuo pipefail
 [ "$#" = 2 ] || { echo "Usage : $0 MODE BUILD_OUTPUT" >&2; exit 2; }
 mode=$1 out=$(realpath -e "$2") prefix=$2/prefix
 toolchain=$(cd "$(dirname "$0")" && pwd)
+source "$toolchain/flatbuffers-variant.sh"
 case "$mode" in
  host)
    test -s "$prefix/lib/libflatbuffers.a"
-   test "$("$prefix/bin/flatc" --version)" = "flatc version 26.12.11"
+   test "$("$prefix/bin/flatc" --version)" = "flatc version $version"
    grep -Fq -- '-DFLATBUFFERS_LOCALE_INDEPENDENT=1' "$out/build/compile_commands.json"
    locale=1
    libs='-L${libdir} -lflatbuffers';;
@@ -18,11 +19,11 @@ case "$mode" in
  *) exit 2;;
 esac
 mkdir -p "$prefix/share/licenses/flatbuffers" "$prefix/lib/pkgconfig"
-cp "$out/flatbuffers-2dd7856f43061de02fae4f41470149fe108dd1b8/LICENSE" "$prefix/share/licenses/flatbuffers/"
-cp "$toolchain/flatbuffers.lock.json" "$prefix/share/"
+cp "$out/$source_directory/LICENSE" "$prefix/share/licenses/flatbuffers/"
+cp "$fb_lock" "$prefix/share/flatbuffers.lock.json"
 cp "$toolchain/flatbuffers-config.cmake" "$prefix/lib/cmake/flatbuffers/"
 printf '%s\n' "$mode" >"$prefix/share/flatbuffers-profile"
-printf '%s\n' 'FlatBuffers 26.12.11, C++17 binary header runtime target, matching source-built flatc and parser library host only; exact host root/hash required for cross generation.' >"$prefix/share/flatbuffers-build-contract"
+printf '%s\n' "FlatBuffers $version, C++17 binary header runtime target, matching source-built flatc and parser library host only; exact host root/hash required for cross generation." >"$prefix/share/flatbuffers-build-contract"
 for pc in flatbuffers flatbuffers-headers; do
     selected=
     [ "$pc" != flatbuffers ] || selected=$libs
@@ -34,7 +35,7 @@ includedir=\${prefix}/include
 
 Name: $pc
 Description: FlatBuffers exact C++ runtime
-Version: 26.12.11
+Version: $version
 Libs: $selected
 Cflags: -I\${includedir} -DFLATBUFFERS_LOCALE_INDEPENDENT=$locale
 PC

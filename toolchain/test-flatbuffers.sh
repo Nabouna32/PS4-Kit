@@ -6,17 +6,20 @@ llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 5 ] || { echo "Usage : $0 MODE SDK PREFIX HOST_PREFIX CREATE_FSELF" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") host=$(realpath -e "$4") fself=$5
 toolchain=$(cd "$(dirname "$0")" && pwd)
+source "$toolchain/flatbuffers-variant.sh"
+cmp "$fb_lock" "$prefix/share/flatbuffers.lock.json"
+cmp "$fb_lock" "$host/share/flatbuffers.lock.json"
 grep -Fx "$mode" "$prefix/share/flatbuffers-profile"
 grep -Fx host "$host/share/flatbuffers-profile"
 (cd "$prefix"; sha256sum --quiet -c share/flatbuffers-artifacts.sha256)
 (cd "$host"; sha256sum --quiet -c share/flatbuffers-artifacts.sha256)
 diff -qr "$host/include" "$prefix/include"
 manifest=$(sha256sum "$host/share/flatbuffers-artifacts.sha256" | cut -d' ' -f1)
-test "$("$host/bin/flatc" --version)" = "flatc version 26.12.11"
+test "$("$host/bin/flatc" --version)" = "flatc version $version"
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 for name in flatbuffers flatbuffers-headers; do
-    pkg-config --exact-version=26.12.11 "$name"
+    pkg-config --exact-version="$version" "$name"
     test "$(realpath "$(pkg-config --path "$name")")" = "$prefix/lib/pkgconfig/$name.pc"
 done
 test -z "$(pkg-config --static --libs flatbuffers-headers)"
@@ -53,6 +56,8 @@ check() {
         fi
     fi
     if [ "$mode" = host ]; then "$exe" "$schema" "$json" "$binary"
+    elif [ "$fself" = --link-only ]; then
+        python3 -B "$toolchain/check-oelf-dynamic.py" "$exe"
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$exe" -out="$exe.oelf" --eboot "$exe.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$exe.oelf" -P "$sdk/cmake/check-oelf.cmake"
@@ -72,7 +77,7 @@ cp "$toolchain/test-flatbuffers.cpp" "$schema" "$tmp/consumer/"
 cat >"$tmp/consumer/CMakeLists.txt" <<'CMAKE'
 cmake_minimum_required(VERSION 3.20)
 project(flatbuffers_consumer CXX)
-find_package(flatbuffers 26.12.11 EXACT CONFIG REQUIRED PATHS "${FB_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+find_package(flatbuffers ${FB_VERSION} EXACT CONFIG REQUIRED PATHS "${FB_PREFIX}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
 if(NOT TARGET flatbuffers::flatc)
   message(FATAL_ERROR "flatc hôte exact requis")
 endif()
@@ -92,7 +97,7 @@ endif()
 target_compile_features(probe PRIVATE cxx_std_17)
 target_link_options(probe PRIVATE -Wl,-t)
 CMAKE
-cmake -G Ninja -S "$tmp/consumer" -B "$tmp/build" "${args[@]}" "-DFB_PREFIX=$prefix" "-DFLATBUFFERS_HOST_ROOT=$host" "-DFLATBUFFERS_HOST_MANIFEST_SHA256=$manifest"
+cmake -G Ninja -S "$tmp/consumer" -B "$tmp/build" "${args[@]}" "-DFB_PREFIX=$prefix" "-DFB_VERSION=$version" "-DFLATBUFFERS_HOST_ROOT=$host" "-DFLATBUFFERS_HOST_MANIFEST_SHA256=$manifest"
 cmake --build "$tmp/build" >"$tmp/cmake.trace" 2>&1 || { cat "$tmp/cmake.trace"; exit 1; }
 cmp "$tmp/generated/test-flatbuffers_generated.h" "$tmp/build/test-flatbuffers_generated.h"
 check "$tmp/cmake.trace" "$tmp/build/probe" "$parser"
