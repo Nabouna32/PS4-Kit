@@ -9,7 +9,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-PROVIDERS = ("json-c", "libconfig", "libsamplerate", "libyaml", "xxhash", "highway", "libyuv", "qrcodegen", "utf8proc", "libcbor", "qoi", "meshoptimizer")
+PROVIDERS = ("json-c", "libconfig", "libsamplerate", "libyaml", "xxhash", "highway", "libyuv", "qrcodegen", "utf8proc", "libcbor", "qoi", "meshoptimizer", "libevent")
 
 
 def command(provider, sdk, archive, output):
@@ -70,7 +70,7 @@ def main():
     parser.add_argument("--sdk", required=True, type=Path)
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path,
-                        help="Nouveau candidat D/R hors SDK, jamais promu automatiquement")
+                        help="Nouveau candidat qualifié hors SDK (D/R et hôte selon le fournisseur), jamais promu automatiquement")
     parser.add_argument("--check-only", action="store_true",
                         help="Contrôler SDK, outils et archive sans construire ni écrire")
     args = parser.parse_args()

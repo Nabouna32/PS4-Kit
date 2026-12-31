@@ -1,6 +1,16 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.139 | Dernière mise à jour : 2026-12-31 07:34 (Europe/Paris)
+> Version : 1.140 | Dernière mise à jour : 2026-12-31 08:59 (Europe/Paris)
+
+## 🌐 Boucle d'événements Libevent #872
+
+- [ ] ⚪ Sur demande, intégrer le [témoin Libevent](../toolchain/test-libevent.c)
+  à une application standard. Attendre la livraison unique du timer après
+  annulation/reprise, notification, buffers exacts et échange HTTP original
+  sur loopback à port automatique ; sélectionner poll puis select, sans
+  serveur LAN ni donnée utilisateur. Code 0 attendu. Noter backend, opération
+  et code si échec ; aucun PKG ni essai réel préparé ici.
+  [Qualification H/D/R](fournisseurs.md#-libevent-2113--boucle-dévénements).
 
 ## 📦 Archives ZIP modifiables #865
 

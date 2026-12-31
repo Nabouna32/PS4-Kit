@@ -10,7 +10,7 @@ test "$(realpath -e "$prefix")" = "$prefix"
 (cd "$prefix"; sha256sum --quiet -c share/libevent-artifacts.sha256)
 grep -Fx "$mode" "$prefix/share/libevent-profile"
 case "$mode" in
- host) unset PS4_KIT_MODE; cc=clang-$major; cxx=clang++-$major; args=(-DCMAKE_C_COMPILER="$cc" -DCMAKE_CXX_COMPILER="$cxx");;
+ host) unset PS4_KIT_MODE; cc=clang-$major; cxx=clang++-$major; args=(-DCMAKE_C_COMPILER="$cc");;
  debug|release) export PS4_KIT_MODE="$mode"; cc="$sdk/bin/ps4-kit-cc"; cxx="$sdk/bin/ps4-kit-c++"
    args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}");;
  *) exit 2;;

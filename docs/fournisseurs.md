@@ -1,10 +1,61 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.78 | Dernière mise à jour : 2026-12-31 07:34 (Europe/Paris)
+> Version : 1.79 | Dernière mise à jour : 2026-12-31 08:59 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
 Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sources, licences, identités de paquets, profils et preuves exactes. Ils restent distincts du sysroot : sélectionner uniquement les manifestes et combinaisons attestés. Une liaison Orbis n’est pas une validation sur console. Le [contrat des descripteurs](sdk-llvm22.md#-contrat-descripteurs-posix-opt-in-357) et la [compatibilité des exports](sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) restent dans le guide SDK.
+
+## 🌐 Libevent 2.1.13 — boucle d'événements
+
+**État : 🟢 Hôte et liaisons Orbis D/R qualifiés ; ⚪ exécution matérielle.**
+Le [chantier #872](https://github.com/Nabouna32/PS4-Kit/issues/872)
+ajoute la [version officielle stable](https://github.com/libevent/libevent/releases/tag/release-2.1.13-stable)
+(BSD-3-Clause). Cette bibliothèque générique sert aux applications à événements,
+timers, buffers, sockets et HTTP ; elle ne remplace pas un service Kodi.
+
+| Profil | Fichiers | Octets logiques |
+|---|---:|---:|
+| Hôte | 48 | 1 475 453 |
+| Debug | 48 | 3 180 881 |
+| Release | 48 | 1 400 639 |
+
+- Core, extra (HTTP/DNS/RPC), pthreads et archive combinée historique.
+  Ne pas mélanger archive combinée et composants modulaires.
+- Orbis : poll/select, descripteurs du Kit et entropie système getrandom ;
+  échec explicite, aucun PRNG de secours. SceNet est dans la fermeture statique.
+  kqueue/epoll/eventfd et créations atomiques non qualifiées restent exclues.
+- Outil event_rpcgen.py hôte uniquement ; composant TLS/OpenSSL absent,
+  sans repli silencieux. Pas de service lancé par le SDK à l'installation.
+
+[Source et licence](../toolchain/libevent.lock.json) · [Manifestes H/D/R](../toolchain/libevent-active.lock.json)
+· [Recette](../toolchain/build-libevent.sh) · [Témoins](../toolchain/test-libevent.sh)
+· [Erreurs Orbis simulées](../toolchain/test-libevent-orbis.py).
+
+```bash
+./ps4-kit source libevent --archive "$ARCHIVE" --download
+./ps4-kit port libevent --sdk "$SDK" --archive "$ARCHIVE" --output "$CANDIDATE"
+```
+
+La commande produit un candidat H/D/R hors SDK sans promotion automatique.
+Après promotion, le préfixe stable est
+`ps4-kit-libevent/active/{host,debug,release}`.
+Utiliser `./ps4-kit info "$SDK" --provider libevent --cmake-args debug`
+ou `--pkg-config-args debug`. CMake :
+
+```cmake
+find_package(Libevent 2.1.13 EXACT CONFIG REQUIRED COMPONENTS core extra pthreads)
+target_link_libraries(application PRIVATE libevent::extra libevent::pthreads)
+```
+
+pkg-config : `libevent_extra libevent_pthreads` avec `--static`,
+ou `libevent` pour l'archive combinée.
+Hôte : timers annulation/reprise, notifications, buffers, HTTP loopback
+éphémère avec contenu exact, base DNS sans serveur et entropie ; poll/select
+explicitement sélectionnés. D/R : C, C++, CMake et legacy liés et inspectés.
+Les erreurs de classification de descripteur et d'entropie sont testées
+sur hôte par les branches exactes du correctif avec doubles, pas sur console.
+Le composant TLS inexistant est refusé. Les 12 témoins passent également après déplacement des trois préfixes sans copie. [Essai réel ⚪](a-tester.md#-boucle-dévénements-libevent-872).
 
 ## 📦 libzip 1.12.1 — créer et modifier des archives ZIP
 
@@ -276,6 +327,7 @@ ne sont pas modifiées.
 | Hachage non cryptographique | [xxHash](#-xxhash-084-statique--hachage-rapide) |
 | C++ et texte | [fmt statique](#-fmt-statique-1221) · [spdlog](#-spdlog-statique-1170--fermeture-fmt-compilée) · [PCRE2](#-pcre2-statique-1050--unicode-sans-jit) · [fstrcmp](#-fstrcmp-statique-07d001) · [FlatBuffers](#-flatbuffers-261211--flatc-hôte-et-runtime-c-assortis) · [CrossGUID](#-crossguid-statique-023--uuid-v4) · [UtfCpp](#-utfcpp-421-header-only) · [utf8proc](#-utf8proc-2120--unicode-18) |
 | Audio : compatibilité SRC | [Libsamplerate](#-libsamplerate-022-statique--conversion-de-fréquence) |
+| Boucles d’événements | [Libevent](#-libevent-2113--boucle-dévénements) |
 | Runtime Python | [CPython](#-cpython-statique-31411-338) |
 
 Autres fournisseurs et contrats : [réseau](network-contract.md), [libnfs 5.0.2](network-contract.md#-libnfs-502--compatibilité-kodi-piers-660), [audio et GLM](integration.md), [vidéo et disques](video-codecs.md), [zlib du SDK](sdk-llvm22.md#-zlib-14--fournisseur-unique-du-sdk). Les versions et profils historiques restent dans chaque fiche, sans retag ni promotion automatique.
