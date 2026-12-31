@@ -51,6 +51,8 @@ def qualify(sdk,family,mode):
         api=runpy.run_path(str(ROOT/"toolchain/libzip-active-provider.py"))
         data=api["resolve"](sdk,mode)
         args=["-DLIBZIP_ZLIB_ROOT="+data["zlib"]]
+        args.extend("-DLIBZIP_"+name.upper()+"_ROOT="+root for name,root in data["roots"].items())
+        pc=dependency_pc(data["roots"].values(),data["inputs"])
     elif family=="libffi":
         api=runpy.run_path(str(ROOT/"toolchain/libffi-active-provider.py"))
         api["resolve"](sdk,mode)

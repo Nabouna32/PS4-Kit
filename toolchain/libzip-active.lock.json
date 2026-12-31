@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "version": "1.12.1",
-  "source_lock_sha256": "6fd4f56cc94c9c28668f6366821b4293cb8cfa795d6e757dfed3d6ac27561624",
+  "source_lock_sha256": "e1314d4d41170abaf3dd15e194697607d85acf6eb4619efeb110b1a2dfefffde",
   "profiles": {
-    "host": "8afc77208b450ea89c5c50e39b76b3c66cf92c329c1261c3c77cf2e4dfd3c2cd",
-    "debug": "921160a71a62dac985ec133af1ddf75d3fca05a17e54011ac683421207b4d13a",
-    "release": "827d0af4d50f373dac51244cb720993f4f10199260a87ff44fddc575cde2c039"
+    "host": "01c4b019f6230bf44f41a59c3dab821384a6554a64797a751e265606b4bfcaff",
+    "debug": "4a1b5439ac9af736234b1a53c6db7c36492b89d42bad57e2368e8d539290fae3",
+    "release": "4f2bb620fa72db618b55399d648ab31fcab18c03e3b4a9f34a8c76361724b774"
   }
 }

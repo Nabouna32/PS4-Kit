@@ -26,6 +26,11 @@ case "$mode" in
  *) exit 2;;
 esac
 test "$(realpath -e "$zlib")" = "$zlib"
+read -r bz2 xz zstd <<< "$(python3 -B "$toolchain/libzip-codec-providers.py" "$sdk" "$mode" | python3 -B -c 'import json,sys; roots=json.load(sys.stdin)["roots"]; print(roots["bzip2"],roots["liblzma"],roots["zstd"])')"
+export PKG_CONFIG_LIBDIR="$zlib/lib/pkgconfig:$bz2/lib/pkgconfig:$xz/lib/pkgconfig:$zstd/lib/pkgconfig"
+budget_patch="$toolchain/libzip-$version-codec-budget.patch"
+budget_sha=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["rich_codecs"]["patch_sha256"])' "$toolchain/libzip.lock.json")
+printf '%s  %s\n' "$budget_sha" "$budget_patch" | sha256sum -c -
 mkdir "$out"
 python3 -B - "$toolchain/libzip.lock.json" "$role" "$out/zlib.sha256" <<'PYZLIB'
 import json,sys
@@ -38,15 +43,23 @@ PYZLIB
 tar -xJf "$archive" -C "$out" --no-same-owner --no-same-permissions
 src="$out/libzip-$version"
 printf '%s  %s\n' "$notice" "$src/LICENSE" | sha256sum -c -
-(cd "$src"; patch --batch --forward --fuzz=0 -p1 < "$patch")
+(cd "$src"; patch --batch --forward --fuzz=0 -p1 < "$patch"; patch --batch --forward --fuzz=0 -p1 < "$budget_patch")
 cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" -DCMAKE_BUILD_TYPE="$type" \
     -DBUILD_SHARED_LIBS=OFF -DLIBZIP_DO_INSTALL=OFF -DBUILD_TOOLS=OFF -DBUILD_REGRESS=OFF \
     -DBUILD_OSSFUZZ=OFF -DBUILD_EXAMPLES=OFF -DBUILD_DOC=OFF \
     -DENABLE_COMMONCRYPTO=OFF -DENABLE_GNUTLS=OFF -DENABLE_OPENSSL=OFF -DENABLE_WINDOWS_CRYPTO=OFF \
-    -DENABLE_BZIP2=OFF -DENABLE_LZMA=OFF -DENABLE_ZSTD=OFF \
+    -DENABLE_BZIP2=ON -DENABLE_LZMA=ON -DENABLE_ZSTD=ON -DLIMIT_LZMA_WINDOW=67108864 \
+    "-DBZIP2_LIBRARY_RELEASE=$bz2/lib/libbz2.a" "-DBZIP2_LIBRARY_DEBUG=$bz2/lib/libbz2.a" "-DBZIP2_INCLUDE_DIR=$bz2/include" \
+    "-DLIBLZMA_LIBRARY=$xz/lib/liblzma.a" "-DLIBLZMA_LIBRARY_RELEASE=$xz/lib/liblzma.a" "-DLIBLZMA_LIBRARY_DEBUG=$xz/lib/liblzma.a" "-DLIBLZMA_INCLUDE_DIR=$xz/include" \
+    "-Dzstd_STATIC_LIBRARY=$zstd/lib/libzstd.a" "-Dzstd_INCLUDE_DIR=$zstd/include" \
+    -Dzstd_SHARED_LIBRARY:FILEPATH= -Dzstd_DLL:FILEPATH= \
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DZLIB_USE_STATIC_LIBS=ON \
     "-DZLIB_LIBRARY=$zlib/lib/libz.a" "-DZLIB_INCLUDE_DIR=$zlib/include" \
     "-DCMAKE_C_FLAGS=-fmacro-prefix-map=$src=libzip-$version"
+python3 -B "$toolchain/libzip-codec-providers.py" "$sdk" "$mode" --cache "$out/build/CMakeCache.txt" --zlib "$zlib" >/dev/null
+for macro in HAVE_LIBBZ2 HAVE_LIBLZMA HAVE_LIBZSTD; do
+    grep -Eq "^#define $macro( 1)?$" "$out/build/config.h"
+done
 cmake --build "$out/build" --target zip --parallel "${JOBS:-4}"
 prefix="$out/prefix"
 mkdir -p "$prefix/include" "$prefix/lib/pkgconfig" "$prefix/lib/cmake/libzip" "$prefix/share/licenses/libzip"
@@ -68,7 +81,7 @@ printf '%s\n' "$mode" > "$prefix/share/libzip-profile"
 printf '%s\n' "$sdksha" > "$prefix/share/sdk-manifest.sha256"
 llvm-nm-$llvm_major --undefined-only "$prefix/lib/libzip.a" > "$out/undefined.txt"
 grep -Eq ' U getrandom$' "$out/undefined.txt"
-if grep -Eq ' U (arc4random(_buf)?|rand|random|srand|srandom|zip_random_uint32|EVP_.*|BZ2_.*|lzma_.*|ZSTD_.*)$' "$out/undefined.txt"; then
+if grep -Eq ' U (arc4random(_buf)?|rand|random|srand|srandom|zip_random_uint32|EVP_.*)$' "$out/undefined.txt"; then
     echo "Libzip: dépendance ou source d'aléa inattendue" >&2; exit 1
 fi
 cat > "$prefix/lib/pkgconfig/libzip.pc" <<PC
@@ -76,9 +89,9 @@ prefix=\${pcfiledir}/../..
 libdir=\${prefix}/lib
 includedir=\${prefix}/include
 Name: libzip
-Description: PS4 Kit libzip (store/deflate)
+Description: PS4 Kit libzip (store/deflate/bzip2/lzma/xz/zstd)
 Version: $version
-Requires.private: zlib = 1.4
+Requires.private: zlib = 1.4, bzip2 = 1.0.8, liblzma = 5.8.5, libzstd = 1.6.0
 Libs: -L\${libdir} -lzip
 Cflags: -I\${includedir}
 PC

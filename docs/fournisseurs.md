@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.77 | Dernière mise à jour : 2026-12-31 07:14 (Europe/Paris)
+> Version : 1.78 | Dernière mise à jour : 2026-12-31 07:34 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -15,12 +15,19 @@ ou modifier des ressources ZIP. [Release officielle 1.12.1](https://github.com/n
 SHA-256 publié contrôlé ; licence BSD-3-Clause et notice SipHash CC0
 conservées dans chaque paquet. Aucun changement de Kodi ni duplication de
 zlib : fournisseur unique 1.4 du Kit (trois fichiers attestés).
+Le [chantier #867](https://github.com/Nabouna32/PS4-Kit/issues/867) enrichit
+ce même fournisseur, avec BZip2 1.0.8, XZ/liblzma 5.8.5 et Zstd 1.6.0
+existants : neuf manifestes H/D/R exacts, aucune archive supplémentaire copiée.
 
 ### Contrat du profil
 
-- Stockage sans compression et Deflate, lecture/écriture/modification/annulation.
-- AES et les méthodes BZip2, LZMA et Zstd exclues de ce profil ; chiffrement
-  historique amont non qualifié. Aucun contenu tiers ni protection contournée.
+- Stockage sans compression, Deflate, BZip2, LZMA, XZ et Zstd : lecture et écriture.
+- Bornes LZMA : mémoire décodage 64 Mio, encodeur 128 Mio estimés par liblzma.
+  Zstd : fenêtre décodage maximale 64 Mio, niveau compression maximal 9.
+  Le dépassement renvoie ZIP_ER_MEMORY ; pas de repli silencieux. Ces bornes
+  ne limitent pas la taille totale décompressée, qui relève de l’application.
+- AES exclu ; chiffrement historique amont non qualifié. Aucun contenu tiers
+  ni protection contournée.
 - SipHash et les noms temporaires utilisent `getrandom` exact, sans repli PRNG
   en cas de panne. Échec explicite de l’ouverture ou de l’écriture.
 - Les sondes CMake des fonctions C11 sécurisées vérifient également leur
@@ -28,9 +35,9 @@ zlib : fournisseur unique 1.4 du Kit (trois fichiers attestés).
 
 | Profil | Fichiers | Octets logiques |
 |---|---:|---:|
-| Hôte | 13 | 367 892 |
-| Debug | 13 | 1 679 507 |
-| Release | 13 | 399 493 |
+| Hôte | 13 | 393 547 |
+| Debug | 13 | 1 750 014 |
+| Release | 13 | 426 000 |
 
 [Verrou de source](../toolchain/libzip.lock.json) · [Manifestes de qualification](../toolchain/libzip-active.lock.json)
 · [Recette](../toolchain/build-libzip.sh) · [Témoins](../toolchain/test-libzip.sh).
@@ -47,11 +54,15 @@ find_package(libzip 1.12.1 EXACT CONFIG REQUIRED)
 target_link_libraries(application PRIVATE libzip::zip)
 ~~~
 
-CMake transmet la racine zlib attestée ; un fournisseur existant identique
-est conservé, un autre est refusé. pkg-config : `libzip` avec `--static`.
-Hôte : 4096 octets synthétiques vérifiés après création, annulation et
-modification, méthodes Deflate puis Store, quatre fautes d’entropie
-refusées sans fichier résiduel. D/R : C, C++ et CMake liés et ELF inspectés.
+CMake transmet les quatre racines attestées ; zlib identique existant est
+conservé et une racine étrangère refusée. Les archives, en-têtes et configs
+des trois codecs sont vérifiés avant inclusion. pkg-config : `libzip` avec
+`--static` et les quatre dépendances exactes. Hôte : 4096 octets originaux
+relus après création, annulation et remplacement, six méthodes ; trois
+niveaux hors budget et quatre fautes d’entropie refusées sans fichier résiduel.
+Deux fenêtres valides (1 Mio) décodées ; deux fenêtres excessives (128 Mio,
+LZMA et Zstd) refusées avec ZIP_ER_MEMORY. D/R : C, C++ et CMake liés
+et ELF inspectés, mêmes vérifications après déplacement.
 Aucune exécution cible, aucun PKG. La procédure réelle est dans la
 [grille PS4](a-tester.md#-archives-zip-modifiables-865).
 
