@@ -1,0 +1,10 @@
+{
+  "version": "23.3.3",
+  "source_directory": "flatbuffers-23.3.3",
+  "url": "https://mirrors.kodi.tv/build-deps/sources/flatbuffers-23.3.3.tar.gz",
+  "sha256": "8aff985da30aaab37edf8e5b02fda33ed4cbdd962699a8e2af98fdef306f4e4d",
+  "sha512": "4066c94f2473c7ea16917d29a613e16f840a329089c88e0bdbdb999aef3442ba00abfd2aa92266fa9c067e399dc88e6f0ccac40dc151378857e665638e78bbf0",
+  "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "provenance": "Archive source Piers locale, SHA512 égal au verrou Kodi officiel ; SHA256 et licence vérifiés. Compilation de flatc depuis source, aucune copie du binaire précompilé.",
+  "cmake_patch_sha256": "ed9557cb5c1407ba27fbe7355ef1f3800c565d8790bb5f9fb218ac5b2cdc65ff"
+}

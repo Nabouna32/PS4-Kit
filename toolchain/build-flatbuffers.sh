@@ -8,12 +8,18 @@ mode=$1 sdk=$2 archive=$(realpath -e "$3") out=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
 for path in "$sdk" "$archive" "$out"; do [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || exit 2; done
 test ! -e "$out"
-read -r version commit sha notice <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j["version"],j["commit"],j["sha256"],j["license_sha256"])' "$toolchain/flatbuffers.lock.json")"
+source "$toolchain/flatbuffers-variant.sh"
 printf '%s  %s\n' "$sha" "$archive" | sha256sum -c -
 mkdir "$out"
 tar -xzf "$archive" -C "$out" --no-same-owner --no-same-permissions
-src="$out/flatbuffers-$commit"
+src="$out/$source_directory"
 printf '%s  %s\n' "$notice" "$src/LICENSE" | sha256sum -c -
+if [ "${PS4_KIT_FLATBUFFERS_VARIANT:-default}" = piers ]; then
+    patch_file="$toolchain/flatbuffers-23.3.3-check-symbol.patch"
+    patch_sha="$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["cmake_patch_sha256"])' "$fb_lock")"
+    printf '%s  %s\n' "$patch_sha" "$patch_file" | sha256sum -c -
+    patch --directory="$src" -p1 --fuzz=0 <"$patch_file"
+fi
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
 case "$mode" in

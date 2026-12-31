@@ -120,6 +120,8 @@ jobs:
         run: python3 -B toolchain/test-doctor.py
       - name: Vérifier la consultation du SDK
         run: python3 -B toolchain/test-sdk-info.py
+      - name: Vérifier la sélection des versions FlatBuffers
+        run: python3 -B toolchain/test-flatbuffers-variant.py
       - name: Vérifier la création d’un projet Orbis indépendant
         run: python3 -B toolchain/test-new-app.py
       - name: Vérifier l’inventaire public des en-têtes et la cible souris
