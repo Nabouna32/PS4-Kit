@@ -63,15 +63,31 @@ def additive_proof(reference, candidate):
     return derive(old_raw, new_raw)
 
 
+def provider_additions(reference, candidate, catalogue):
+    _, old_raw = verified_manifest(reference, strict=True)
+    _, new_raw = verified_manifest(candidate, strict=True)
+    additive = runpy.run_path(str(Path(__file__).with_name("verify-sdk-additive.py")))
+    raw = additive["read_regular"](catalogue.absolute())
+    return additive["extend_provider_rules"](old_raw, new_raw, json.loads(raw))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path)
     parser.add_argument("candidate", type=Path)
-    parser.add_argument("--additive-proof", action="store_true",
-                        help="Émettre la preuve standard uniquement si la transition est additive")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--additive-proof", action="store_true",
+                      help="Émettre la preuve standard uniquement si la transition est additive")
+    mode.add_argument("--provider-additions", type=Path, metavar="CATALOGUE",
+                      help="Prolonger le catalogue attesté des fournisseurs sans le modifier")
     args = parser.parse_args()
     try:
-        result = additive_proof(args.reference, args.candidate) if args.additive_proof else compare(args.reference, args.candidate)
+        if args.provider_additions is not None:
+            result = provider_additions(args.reference, args.candidate, args.provider_additions)
+        elif args.additive_proof:
+            result = additive_proof(args.reference, args.candidate)
+        else:
+            result = compare(args.reference, args.candidate)
         print(json.dumps(result, indent=2))
     except (OSError, KeyError, TypeError, ValueError) as error:
         parser.exit(1, f"SDK comparison refused: {error}\n")

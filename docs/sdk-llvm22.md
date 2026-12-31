@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.104 | Dernière mise à jour : 2026-12-31 06:23 (Europe/Paris)
+> Version : 1.105 | Dernière mise à jour : 2026-12-31 06:41 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -171,6 +171,26 @@ a exposé une copie incomplète du témoin Mouse dans le script de test
 (l'en-tête privé phase_metrics.h manquait). Après correction, le contrôle
 complet hôte et Orbis Debug/Release passe, avec le nouveau témoin
 audio_port en C/C++ et les refus de mélange de profils. Aucun test PS4.
+
+Pour préparer le catalogue de compatibilité lors du **prochain ajout**
+sans recopier les règles historiques :
+~~~bash
+./ps4-kit diff "$OLD_SDK" "$NEW_SDK" --provider-additions   toolchain/sdk-provider-additions.json > /tmp/sdk-provider-additions.next.json
+~~~
+Chaque ancienne règle doit reconstituer le manifeste de son origine
+depuis l'export actif réellement vérifié. La nouvelle règle directe et
+les règles historiques composées sont ensuite vérifiées à partir du
+candidat. Une origine ambiguë, une règle devenue inapplicable ou une
+modification non additive font échouer la commande. L'ancien catalogue
+reste intact ; relire et versionner la sortie séparée avant de promouvoir
+le SDK. Ne pas rediriger la sortie vers le catalogue d'entrée.
+
+Qualification #861 : tests de trois générations, rejets de règles
+altérées, doublons, changement de contenu et commit réutilisé. Rejeu
+en mémoire à partir de la vraie preuve 368109b → 7f80145 et de la
+preuve historique 34ef602 → 368109b : le catalogue composé est
+strictement identique aux deux règles actuellement consommées. Aucun
+nouvel export réel ni changement de fournisseur.
 
 Les recettes embarquent les deux fichiers de contrôle dans les futurs
 paquets ; les paquets actifs déjà qualifiés conservent leurs propres

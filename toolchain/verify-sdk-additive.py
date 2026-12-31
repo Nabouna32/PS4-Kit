@@ -83,13 +83,55 @@ def derive_delta(reference_raw, candidate_raw):
     return proof
 
 
+def provider_rules(record):
+    require(isinstance(record, dict) and set(record) == {"schema_version", "rules"}
+            and record["schema_version"] == 1 and isinstance(record["rules"], list),
+            "Catalogue de compatibilité SDK invalide")
+    seen = set()
+    for rule in record["rules"]:
+        require(isinstance(rule, dict) and
+                set(rule) == {"schema_version", "reference", "added", "unchanged_files"}
+                and rule["schema_version"] == 1, "Règle de fournisseur invalide")
+        reference = rule["reference"]
+        require(isinstance(reference, dict) and set(reference) == {"commit", "manifest_sha256"}
+                and hex_id(reference["commit"], 40) and hex_id(reference["manifest_sha256"], 64)
+                and isinstance(rule["added"], dict) and rule["added"]
+                and type(rule["unchanged_files"]) is int and rule["unchanged_files"] >= 0,
+                "Identité de règle fournisseur invalide")
+        expected = reference["manifest_sha256"]
+        require(expected not in seen, "Compatibilité SDK fournisseur ambiguë")
+        seen.add(expected)
+    return record["rules"]
+
+
 def provider_rule(recipe_path, expected):
-    record = json.loads(read_regular(recipe_path))
-    require(set(record) == {"schema_version", "rules"} and record["schema_version"] == 1
-            and isinstance(record["rules"], list), "Catalogue de compatibilité SDK invalide")
-    matches = [rule for rule in record["rules"] if rule["reference"]["manifest_sha256"] == expected]
-    require(len(matches) <= 1, "Compatibilité SDK fournisseur ambiguë")
-    return matches[0] if matches else None
+    rules = provider_rules(json.loads(read_regular(recipe_path)))
+    return next((rule for rule in rules if rule["reference"]["manifest_sha256"] == expected), None)
+
+
+def extend_provider_rules(reference_raw, candidate_raw, previous_catalogue):
+    """Prolonger toutes les origines attestées, sans modifier leurs identités."""
+    direct = derive_delta(reference_raw, candidate_raw)
+    rules = [{key: value for key, value in direct.items() if key != "candidate"}]
+    for previous in provider_rules(previous_catalogue):
+        origin = previous["reference"]
+        require(origin["commit"] not in (direct["reference"]["commit"], direct["candidate"]["commit"]) and
+                origin["manifest_sha256"] != direct["reference"]["manifest_sha256"],
+                "Origine historique identique à la référence actuelle")
+        # Vérifier la règle précédente contre le véritable manifeste actif,
+        # et non contre un vieux catalogue ou un simple nombre d'en-têtes.
+        prove_delta(reference_raw, dict(previous, candidate=direct["reference"]),
+                    origin["manifest_sha256"], direct["reference"]["manifest_sha256"])
+        require(not (previous["added"].keys() & direct["added"].keys()),
+                "Ajouts historiques superposés")
+        added = dict(sorted((previous["added"] | direct["added"]).items()))
+        combined = dict(previous, added=added)
+        prove_delta(candidate_raw, dict(combined, candidate=direct["candidate"]),
+                    origin["manifest_sha256"], direct["candidate"]["manifest_sha256"])
+        rules.append(combined)
+    result = {"schema_version": 1, "rules": rules}
+    provider_rules(result)
+    return result
 
 
 def verify_provider_addition(sdk, expected, verifier, recipe_path):
