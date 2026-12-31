@@ -428,6 +428,11 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     wchar_limits.export_headers(output)
     export_ipv4_multicast(output)
     adapt_orbis_headers(output)
+    # Usbd utilise ses types natifs amont, pas une API libusb générale.
+    usb_header = runpy.run_path(str(HERE / "orbis-usbd-header.py"))
+    usbd = output / "include/orbis/Usbd.h"
+    usbd_types = output / "include/orbis/_types/libusb.h"
+    usbd.write_bytes(usb_header["adapt"](usbd.read_bytes(), usbd_types.read_bytes()))
     # Corriger les deux paramètres de sortie de capacité mémoire de la copie
     # exportée ; source et résultat vérifiés, aucune modification de stub.
     memory_abi = runpy.run_path(str(HERE / "orbis-memory-abi.py"))
