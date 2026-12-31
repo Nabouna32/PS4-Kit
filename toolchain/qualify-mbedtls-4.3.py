@@ -80,9 +80,11 @@ def main():
                 marker='add_subdirectory(tf-psa-crypto)'
                 require(text.count(marker)==1,"CMake target drift")
                 text=text.replace(marker,marker+'\ntarget_sources(tfpsacrypto PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/orbis-entropy.c")',1)
-                marker="add_subdirectory(library)"
-                require(text.count(marker)==1,"Mbed TLS network target drift")
-                cmake.write_text(text.replace(marker,marker+"\ntarget_link_libraries(mbedtls PUBLIC SceNet)",1))
+                cmake.write_text(text)
+                library=src/"library/CMakeLists.txt"
+                text=library.read_text()
+                require("add_library(${mbedtls_target}" in text,"Mbed TLS network target drift")
+                library.write_text(text+"\ntarget_link_libraries(${mbedtls_target} PUBLIC SceNet)\n")
             build=work/(profile+"-build")
             run("cmake","-S",src,"-B",build,"-G","Ninja",*options,
                 f"-DCMAKE_BUILD_TYPE={'Release' if profile=='host' else profile.capitalize()}",
