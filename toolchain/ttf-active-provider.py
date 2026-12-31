@@ -9,6 +9,7 @@ import runpy
 ROOT=Path(__file__).resolve().parents[1]
 P=runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
 SDK=runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))
+ADDITIVE=runpy.run_path(str(Path(__file__).with_name("verify-sdk-additive.py")))
 
 
 def resolve(sdk,mode):
@@ -17,7 +18,8 @@ def resolve(sdk,mode):
     proof=json.loads((ROOT/"toolchain/ttf-active-providers.json").read_text())
     if proof["schema_version"]!=1:
         raise ValueError("Preuve TTF inconnue")
-    SDK["verify"](sdk,expect_manifest_sha256=proof["sdk_manifest_sha256"])
+    ADDITIVE["verify_provider_sdk"](sdk, proof["sdk_manifest_sha256"], SDK["verify"],
+        ROOT/"toolchain/sdk-provider-additions.json")
     profile=proof["profiles"][mode]
     pair=sdk.parent/"ps4-kit-freetype-rich/active"/mode
     pair_file=pair/"pair.sha256"

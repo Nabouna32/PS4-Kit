@@ -83,6 +83,51 @@ def derive_delta(reference_raw, candidate_raw):
     return proof
 
 
+def provider_rule(recipe_path, expected):
+    record = json.loads(read_regular(recipe_path))
+    require(set(record) == {"schema_version", "rules"} and record["schema_version"] == 1
+            and isinstance(record["rules"], list), "Catalogue de compatibilité SDK invalide")
+    matches = [rule for rule in record["rules"] if rule["reference"]["manifest_sha256"] == expected]
+    require(len(matches) <= 1, "Compatibilité SDK fournisseur ambiguë")
+    return matches[0] if matches else None
+
+
+def verify_provider_addition(sdk, expected, verifier, recipe_path):
+    """Admettre uniquement l'ajout public explicitement qualifié par le Kit.
+
+    Le manifeste de départ et les octets ajoutés sont figés, pas le commit
+    de documentation du prochain export. La preuve calculée est liée à
+    l'identité exacte du candidat, puis son inventaire physique est vérifié.
+    """
+    raw = read_regular(sdk / "sdk-manifest.json")
+    actual_sha = sha(raw)
+    recipe = provider_rule(recipe_path, expected)
+    require(recipe is not None and set(recipe) == {"schema_version", "reference", "added", "unchanged_files"}
+            and recipe["schema_version"] == 1
+            and recipe["reference"]["manifest_sha256"] == expected,
+            "Compatibilité SDK fournisseur non attestée")
+    actual = json.loads(raw)
+    proof = dict(recipe, candidate={"commit": actual["kit_commit"],
+                                    "manifest_sha256": actual_sha})
+    require(proof["reference"]["commit"] != proof["candidate"]["commit"],
+            "Commit SDK identique pour des fichiers différents")
+    prove_delta(raw, proof, expected, actual_sha)
+    result = verifier(sdk, expect_manifest_sha256=actual_sha)
+    require(read_regular(sdk / "sdk-manifest.json") == raw,
+            "SDK modifié pendant la qualification")
+    return result
+
+
+def verify_provider_sdk(sdk, expected, verifier, recipe_path):
+    """Conserver le chemin exact ; refuser toute mutation non attestée."""
+    manifest = sdk / "sdk-manifest.json"
+    if (not manifest.is_file() or manifest.is_symlink() or
+            not recipe_path.is_file() or recipe_path.is_symlink() or
+            sha(read_regular(manifest)) == expected or provider_rule(recipe_path, expected) is None):
+        return verifier(sdk, expect_manifest_sha256=expected)
+    return verify_provider_addition(sdk, expected, verifier, recipe_path)
+
+
 def admit(sdk, built_sha, candidate_sha, proof_path=None, proof_sha=None):
     require(hex_id(built_sha, 64) and hex_id(candidate_sha, 64), "Empreinte SDK invalide")
     raw = read_regular(sdk / "sdk-manifest.json")

@@ -55,6 +55,29 @@ class InfoTests(unittest.TestCase):
         self.assertEqual(info["static_archives"], ["lib/debug/libextra.a", "lib/libexample.a"])
         self.assertEqual(info["target_execution"], "NOT_PERFORMED")
 
+    def test_additive_identity_uses_verified_inventory(self):
+        old=json.loads(self.manifest.read_text())
+        old_raw=(json.dumps(old,indent=2)+"\n").encode()
+        before=hashlib.sha256(old_raw).hexdigest()
+        header=self.root/"include/ps4-kit/new_api.h"
+        header.write_text("/* added */")
+        new=dict(old,kit_commit="c"*40,files=API["VERIFY"]["inventory"](self.root))
+        new_raw=(json.dumps(new,indent=2)+"\n").encode()
+        after=hashlib.sha256(new_raw).hexdigest()
+        self.manifest.write_bytes(new_raw)
+        with tempfile.TemporaryDirectory() as tmp:
+            recipe=Path(tmp).resolve()/"recipe.json"
+            recipe.write_text(json.dumps({"schema_version":1,"rules":[{"schema_version":1,
+                "reference":{"commit":old["kit_commit"],"manifest_sha256":before},
+                "added":{"include/ps4-kit/new_api.h":new["files"]["include/ps4-kit/new_api.h"]},
+                "unchanged_files":len(old["files"])}]}))
+            identify=API["provider_identity"]
+            self.assertEqual(identify(self.root,after,before,recipe),"additive")
+            self.assertEqual(identify(self.root,after,"f"*64,recipe),"differs")
+            header.write_text("tampered")
+            with self.assertRaises(ValueError):
+                identify(self.root,after,before,recipe)
+
     def test_manifest_and_commit_mismatch(self):
         for keyword in ({"expected_manifest": "0"*64}, {"expected_commit": "0"*40}):
             with self.assertRaises(ValueError):
@@ -142,6 +165,8 @@ class InfoTests(unittest.TestCase):
             debug["sdk_identity"] = identity
             with self.assertRaisesRegex(ValueError,"Identité SDK"):
                 API["cmake_arguments"](providers, "debug", self.digest)
+        debug["sdk_identity"] = "additive"
+        self.assertEqual(API["cmake_arguments"](providers,"debug",self.digest)["packages"][0]["sdk_identity"],"additive")
         debug["sdk_identity"] = "matches"
         common["cmake_config_files"] = debug["cmake_config_files"]
         with self.assertRaisesRegex(ValueError,"ambiguë"):

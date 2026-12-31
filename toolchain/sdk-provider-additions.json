@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "schema_version": 1,
+      "reference": {
+        "commit": "368109bd700cc7cdf562a0d8f32699ce00ba5423",
+        "manifest_sha256": "ed6ed04e3ed6ec98acf866ccb0e7e2abbc27dfc99d31aa6f41feaba0f57b84d4"
+      },
+      "added": {
+        "include/ps4-kit/audio_port.h": {
+          "sha256": "950bfc899872934efbe0f92b29aeeeb26d4f9c4f33e3e54cd4842e4d321d68fc",
+          "executable": false
+        }
+      },
+      "unchanged_files": 2948
+    },
+    {
+      "schema_version": 1,
+      "reference": {
+        "commit": "34ef602e74dfc03fe174969e713b1aa290db1079",
+        "manifest_sha256": "5d5361b3dd115c96016adbfdf65642831a09117653ecd08b145817805b104b42"
+      },
+      "added": {
+        "include/ps4-kit/pad_haptics.h": {
+          "sha256": "bd893bb7e81522884c0f3d61a4bab4db824bd8b63fb95da51512abd35bdbfdf7",
+          "executable": false
+        },
+        "include/ps4-kit/audio_port.h": {
+          "sha256": "950bfc899872934efbe0f92b29aeeeb26d4f9c4f33e3e54cd4842e4d321d68fc",
+          "executable": false
+        }
+      },
+      "unchanged_files": 2947
+    }
+  ]
+}

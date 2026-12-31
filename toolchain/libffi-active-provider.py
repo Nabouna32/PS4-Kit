@@ -9,6 +9,7 @@ import runpy
 ROOT=Path(__file__).resolve().parents[1]
 P=runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
 SDK=runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))
+ADDITIVE=runpy.run_path(str(Path(__file__).with_name("verify-sdk-additive.py")))
 
 
 def resolve(sdk,mode,prefix=None):
@@ -18,7 +19,8 @@ def resolve(sdk,mode,prefix=None):
     if (proof["schema_version"]!=1 or proof["version"]!="3.8.3" or proof["capability"]!="call-only"
             or P["digest"](ROOT/"toolchain/libffi-3.8.3-orbis-call-only.patch")!=proof["patch_sha256"]):
         raise ValueError("Contrat libffi différent")
-    SDK["verify"](sdk,expect_manifest_sha256=proof["consumer_sdk_manifest_sha256"])
+    ADDITIVE["verify_provider_sdk"](sdk, proof["consumer_sdk_manifest_sha256"], SDK["verify"],
+        ROOT/"toolchain/sdk-provider-additions.json")
     family=sdk.parent/"ps4-kit-libffi"
     active=family/"active"/mode
     if prefix is None:

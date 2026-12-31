@@ -15,6 +15,8 @@ VERIFY = runpy.run_path(str(Path(__file__).with_name("verify-orbis-sdk.py")))
 CONFIG = "lib/cmake/PS4Kit/PS4KitConfig.cmake"
 QUALIFICATION = runpy.run_path(str(Path(__file__).with_name("sdk-provider-qualification.py")))
 QUALIFIED_FAMILIES = QUALIFICATION["FAMILIES"]
+ADDITIVE = runpy.run_path(str(Path(__file__).with_name("verify-sdk-additive.py")))
+ADDITIONS = Path(__file__).with_name("sdk-provider-additions.json").absolute()
 
 
 def sha(data):
@@ -166,6 +168,27 @@ def pc_version(content):
     return fields[0]
 
 
+def provider_identity(sdk, current, recorded, recipe=ADDITIONS):
+    if recorded is None:
+        return "not_recorded"
+    if recorded == current:
+        return "matches"
+    if not recipe.is_file():
+        return "differs"
+    rule = ADDITIVE["provider_rule"](recipe, recorded)
+    if rule is None:
+        return "differs"
+    inventory = json.loads(ADDITIVE["read_regular"](sdk / "sdk-manifest.json"))["files"]
+    if any(inventory.get(name) != metadata for name, metadata in rule["added"].items()):
+        # La règle concerne une autre étape de l'évolution du SDK.
+        return "differs"
+    # En cas de preuve applicable mais invalide, refuser explicitement.
+    ADDITIVE["verify_provider_addition"](sdk, recorded, VERIFY["verify"], recipe)
+    if sha(ADDITIVE["read_regular"](sdk / "sdk-manifest.json")) != current:
+        raise ValueError("Identité SDK modifiée pendant l'inventaire")
+    return "additive"
+
+
 def inspect_provider(sdk, family, sdk_identity):
     """Sélection stricte du préfixe actif, sans recherche de versions historiques."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", family):
@@ -177,6 +200,7 @@ def inspect_provider(sdk, family, sdk_identity):
     specs, inventory = provider_inventory(active, family, api)
     sizes = logical_file_sizes(active, inventory)
     packages = []
+    identities = {}
     for name, fingerprint in sorted(specs.items()):
         manifest = active / name
         package = manifest.parent.parent
@@ -241,6 +265,8 @@ def inspect_provider(sdk, family, sdk_identity):
             sdk_manifest = identity_record
         if sdk_manifest is not None and not re.fullmatch(r"[0-9a-f]{64}", sdk_manifest):
             raise ValueError("Identité SDK fournisseur invalide")
+        if sdk_manifest not in identities:
+            identities[sdk_manifest] = provider_identity(sdk, sdk_identity, sdk_manifest)
         packages.append({
             "profile": "host" if family == "openssl-host" else Path(name).parts[0],
             "name": label,
@@ -255,8 +281,7 @@ def inspect_provider(sdk, family, sdk_identity):
             "pkg_config_versions": pc_versions,
             "manifest_sha256": fingerprint,
             "sdk_manifest_sha256": sdk_manifest,
-            "sdk_identity": ("not_recorded" if sdk_manifest is None else
-                             "matches" if sdk_manifest == sdk_identity else "differs"),
+            "sdk_identity": identities[sdk_manifest],
         })
     qualifications = {}
     if family in QUALIFIED_FAMILIES:
@@ -289,7 +314,7 @@ def target_packages(providers, mode):
             if provider["family"] in QUALIFIED_FAMILIES:
                 if provider.get("consumer_qualification",{}).get(mode,{}).get("state")!="qualified":
                     raise ValueError(f"Fermeture consommateur non qualifiée : {provider['family']} {mode}")
-            elif identity != "matches" and not (entry["profile"] == "common" and identity == "not_recorded"):
+            elif identity not in ("matches", "additive") and not (entry["profile"] == "common" and identity == "not_recorded"):
                 raise ValueError(f"Identité SDK non qualifiée : {provider['family']} {entry['profile']}")
             yield provider["family"], entry
 
@@ -460,7 +485,8 @@ def main():
                 print(f"Fournisseur actif {provider['family']} — {provider['file_count']} fichiers vérifiés · "
                       + format_bytes(provider["logical_bytes"]))
                 for package in provider["packages"]:
-                    identity = {"matches":"SDK identique", "differs":"SDK différent, compatibilité à établir",
+                    identity = {"matches":"SDK identique", "additive":"SDK compatible par ajout attesté",
+                                "differs":"SDK différent, compatibilité à établir",
                                 "not_recorded":"identité SDK non enregistrée"}[package["sdk_identity"]]
                     qualification=provider["consumer_qualification"].get(package["profile"],{})
                     if qualification.get("state")=="qualified":

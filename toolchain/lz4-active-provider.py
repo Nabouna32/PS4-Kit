@@ -8,6 +8,7 @@ import runpy
 ROOT = Path(__file__).resolve().parents[1]
 P = runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
 SDK = runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))
+ADDITIVE=runpy.run_path(str(Path(__file__).with_name("verify-sdk-additive.py")))
 
 
 def resolve(sdk, mode):
@@ -18,7 +19,8 @@ def resolve(sdk, mode):
     if (proof["schema_version"] != 1 or proof["source_lock_sha256"] != P["digest"](lock)
             or proof["version"] != json.loads(lock.read_text())["version"]):
         raise ValueError("Identité LZ4 différente")
-    SDK["verify"](sdk, expect_manifest_sha256=proof["sdk_manifest_sha256"])
+    ADDITIVE["verify_provider_sdk"](sdk, proof["sdk_manifest_sha256"], SDK["verify"],
+        ROOT/"toolchain/sdk-provider-additions.json")
     prefix = sdk.parent/"ps4-kit-lz4/active"/mode
     inventory = P["verified_inventory"](prefix, {"share/lz4-artifacts.sha256": proof["profiles"][mode]})
     required = {"include/lz4.h", "include/lz4hc.h", "include/lz4frame.h", "lib/liblz4.a",

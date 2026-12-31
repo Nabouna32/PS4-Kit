@@ -9,6 +9,7 @@ import runpy
 ROOT = Path(__file__).resolve().parents[1]
 P = runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
 SDK = runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))
+ADDITIVE=runpy.run_path(str(Path(__file__).with_name("verify-sdk-additive.py")))
 SPECS = {
     "libvpx": ("libvpx","vpx", "lib/cmake/vpx/vpx-config.cmake", "include/vpx/vpx_codec.h","libvpx.a"),
     "libaom": ("aom","aom", "lib/cmake/AOM/AOMConfig.cmake", "include/aom/aom_codec.h","libaom.a"),
@@ -30,7 +31,8 @@ def resolve(sdk,family,mode,prefix=None):
     if (proof["schema_version"]!=1 or P["digest"](lock)!=record["source_lock_sha256"]
             or json.loads(lock.read_text())["version"]!=record["version"]):
         raise ValueError("Source codec différente")
-    SDK["verify"](sdk,expect_manifest_sha256=proof["consumer_sdk_manifest_sha256"])
+    ADDITIVE["verify_provider_sdk"](sdk, proof["consumer_sdk_manifest_sha256"], SDK["verify"],
+        ROOT/"toolchain/sdk-provider-additions.json")
     family_root=sdk.parent/("ps4-kit-"+family)
     active=family_root/"active"/mode
     # Avant promotion, les témoins peuvent explicitement utiliser le paquet

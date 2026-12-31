@@ -8,6 +8,7 @@ import runpy
 ROOT = Path(__file__).resolve().parents[1]
 P = runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
 SDK = runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))
+ADDITIVE=runpy.run_path(str(Path(__file__).with_name("verify-sdk-additive.py")))
 DEPS = {"bzip2":"bzip2","xz":"liblzma","zstd":"zstd","expat":"expat","openssl":"openssl","lz4":"lz4"}
 ARCHIVES = {"bzip2":"libbz2.a","xz":"liblzma.a","zstd":"libzstd.a","expat":"libexpat.a",
             "openssl":"libcrypto.a","lz4":"liblz4.a"}
@@ -21,7 +22,8 @@ def resolve(sdk, mode):
     if (proof["schema_version"]!=1 or proof["source_lock_sha256"]!=P["digest"](lock)
             or proof["version"]!=json.loads(lock.read_text())["version"]):
         raise ValueError("Identité LibArchive différente")
-    SDK["verify"](sdk,expect_manifest_sha256=proof["sdk_manifest_sha256"])
+    ADDITIVE["verify_provider_sdk"](sdk, proof["sdk_manifest_sha256"], SDK["verify"],
+        ROOT/"toolchain/sdk-provider-additions.json")
     prefix = sdk.parent/"ps4-kit-libarchive-lz4/active"/mode
     inventory = P["verified_inventory"](prefix,{"share/libarchive-artifacts.sha256":proof["profiles"][mode]})
     required = {"include/archive.h","include/archive_entry.h","lib/libarchive.a",

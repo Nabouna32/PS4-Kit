@@ -9,6 +9,7 @@ import runpy
 ROOT=Path(__file__).resolve().parents[1]
 P=runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
 SDK=runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))
+ADDITIVE=runpy.run_path(str(Path(__file__).with_name("verify-sdk-additive.py")))
 FAMILIES={"xz":"liblzma","zstd":"zstd","libjpeg-turbo":"libjpeg-turbo","libwebp":"libwebp"}
 
 
@@ -20,7 +21,8 @@ def resolve(sdk,mode,explicit=None,rich=False):
     lock=json.loads((ROOT/"toolchain/libtiff-active-providers.json").read_text())
     if lock["schema_version"]!=1 or P["digest"](lock_path)!=lock["source_lock_sha256"]:
         raise ValueError("Identité de source TIFF différente")
-    SDK["verify"](sdk,expect_manifest_sha256=lock["sdk_manifest_sha256"])
+    ADDITIVE["verify_provider_sdk"](sdk, lock["sdk_manifest_sha256"], SDK["verify"],
+        ROOT/"toolchain/sdk-provider-additions.json")
     providers=lock["profiles"][mode]
     if set(providers)!=set(FAMILIES):
         raise ValueError("Fermeture TIFF incomplète")

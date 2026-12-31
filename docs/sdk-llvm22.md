@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.102 | Dernière mise à jour : 2026-12-31 06:06 (Europe/Paris)
+> Version : 1.103 | Dernière mise à jour : 2026-12-31 06:16 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -132,6 +132,38 @@ octet pour octet. Elle ne modifie aucun export ni fournisseur et ne
 déclenche aucune promotion. Une différence interdite produit une erreur,
 pas une preuve. Les tests de non-régression couvrent les changements
 de fichiers existants, les archives ajoutées et les inventaires altérés (#856).
+
+Les fournisseurs actifs dont la qualification remonte à un manifeste
+précédent utilisent maintenant le catalogue
+[des ajouts attestés](../toolchain/sdk-provider-additions.json), commun
+aux résolveurs et à `ps4-kit info`. Chaque règle conserve le commit et
+SHA de référence, le nombre de fichiers inchangés et les empreintes des
+seuls en-têtes ajoutés. Le SHA du candidat réel est calculé à la
+consultation, puis la preuve est reconstruite et l'inventaire physique
+contrôlé ; aucune archive ni identité de construction n'est réécrite.
+Une transition non couverte, un fichier existant modifié, un ajout autre
+qu'un en-tête autorisé ou une fermeture fournisseur différente sont
+refusés. Le statut `additive` est distinct de `matches` et de
+`differs` ; les paquets sans identité continuent à suivre leur contrat
+de qualification spécifique.
+
+Qualification #858 : export candidat réel 1a8bc6e
+(`f45120d6299d221609f3d9943dba8240b1c00cd79695efea40595b64ab57014f`),
+2 948 fichiers identiques au SDK 368109b, un seul ajout
+`include/ps4-kit/audio_port.h`, 19 archives Mesa identiques. Avant le
+correctif, 32 profils de fournisseurs refusaient le nouvel export ;
+après admission, 36 profils de fermeture (18 familles) sont qualifiés
+et les 85 inventaires actifs sont contrôlés, sans reconstruire de
+bibliothèque. Les trois familles JSON-C, Libconfig et Libsamplerate
+conservent leurs identités 34ef602, reconstituées par deux ajouts exacts
+(pad_haptics et audio_port). Le SDK actif reste inchangé pendant la
+qualification (#858). Les témoins natifs Debug/Release passent :
+16 liaisons images/audio/polices par CMake et pkg-config (dont TIFF
+riche), 54 liaisons C/C++/CMake des codecs, LZ4 et libffi appel-only,
+6 LibArchive/LZ4 et 6 liaisons pkg-config des trois fournisseurs
+historiques. Les résultats sont des ELF/OELF inspectés, pas des
+exécutions matérielles. Les tests de non-régression des résolveurs et
+de `info` passent ; preuve et manifestes de construction inchangés.
 
 Les recettes embarquent les deux fichiers de contrôle dans les futurs
 paquets ; les paquets actifs déjà qualifiés conservent leurs propres

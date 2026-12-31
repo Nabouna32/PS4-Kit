@@ -9,6 +9,7 @@ import runpy
 ROOT=Path(__file__).resolve().parents[1]
 P=runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
 SDK=runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))
+ADDITIVE=runpy.run_path(str(Path(__file__).with_name("verify-sdk-additive.py")))
 
 
 def resolve(sdk,mode,prefix=None):
@@ -17,7 +18,8 @@ def resolve(sdk,mode,prefix=None):
     proof=json.loads((ROOT/"toolchain/webp-consumption.lock.json").read_text())
     if proof["schema_version"]!=1:
         raise ValueError("Preuve WebP invalide")
-    SDK["verify"](sdk,expect_manifest_sha256=proof["consumer_sdk_manifest_sha256"])
+    ADDITIVE["verify_provider_sdk"](sdk, proof["consumer_sdk_manifest_sha256"], SDK["verify"],
+        ROOT/"toolchain/sdk-provider-additions.json")
     if prefix is None:
         prefix=sdk.parent/"ps4-kit-libwebp/active"/mode
     if not prefix.is_absolute() or prefix.resolve()!=prefix:
