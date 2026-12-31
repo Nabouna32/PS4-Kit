@@ -45,6 +45,23 @@ class DeltaTests(unittest.TestCase):
     def test_derive_exact_delta(self):
         self.assertEqual(API["derive_delta"](encoded(self.old),encoded(self.new)),self.proof)
 
+    def test_commit_only_delta_has_exact_inventory(self):
+        candidate = copy.deepcopy(self.old)
+        candidate["kit_commit"] = "c" * 40
+        proof = API["derive_delta"](encoded(self.old), encoded(candidate))
+        self.assertEqual(proof["added"], {})
+        API["prove_delta"](encoded(candidate), proof, sha(encoded(self.old)), sha(encoded(candidate)))
+        rule = {key: value for key, value in proof.items() if key != "candidate"}
+        self.assertEqual(API["provider_rules"]({"schema_version": 1, "rules": [rule]}), [rule])
+        candidate["files"]["lib/libc.a"]["sha256"] = "f" * 64
+        with self.assertRaises(ValueError):
+            API["derive_delta"](encoded(self.old), encoded(candidate))
+        candidate = copy.deepcopy(self.old)
+        candidate["kit_commit"] = "c" * 40
+        candidate["abi"] = "different"
+        with self.assertRaises(ValueError):
+            API["derive_delta"](encoded(self.old), encoded(candidate))
+
     def test_derive_refuses_nonadditive(self):
         variants=[]
         added=copy.deepcopy(self.new);added["files"]["lib/foo.a"]={"sha256":"3"*64,"executable":False};variants.append(added)

@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.109 | Dernière mise à jour : 2026-12-31 10:59 (Europe/Paris)
+> Version : 1.110 | Dernière mise à jour : 2027-01-01 00:08 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -286,6 +286,8 @@ Le [témoin historique commun](../toolchain/historical_sdk_providers.py) conserv
 ### 🚧 Verrous à respecter avant nouvelle consommation
 
 L'attestation additive établit l'identité des interfaces et archives antérieures, **pas** la qualification d'un paquet non listé ni l'autorisation de passer outre un verrou de recette.
+
+Une révision de provenance dont le seul changement est `kit_commit`, avec un inventaire et toutes les autres métadonnées identiques, est également admissible : la preuve contient zéro ajout et reconstitue exactement le manifeste précédent. Aucun changement de fichier, d’ABI ou de runtime n’est couvert par cette extension ; les contrôles d’intégrité physique restent obligatoires.
 
 - **Reliaisons acceptées** : les 17 groupes de la première suite et les 37 groupes historiques (LCMS2 commun) ont réellement passé leurs témoins canoniques sur c9cef58 ; les paquets conservent leurs identités d'origine. Le consommateur doit encore reconfigurer, recompiler et vérifier son produit complet sur le nouvel export.
 - **Verrou SDK de test** : TIFF core/riche refuse le nouveau manifeste et n'a pas été relinké. Les anciens paquets CPython, Xiph, libopusenc (fermeture Xiph), libaom, WavPack, mpg123, SpeexDSP, libavif et le profil FFmpeg riche exigent également le manifeste 1bec123 dans leurs tests/identités. Ils restent intacts et non requalifiés pour c9cef58 ; CPython dispose désormais d’un nouveau paquet distinct [qualifié par #552](fournisseurs.md#-chemins-pyconfig-explicites-552), sans promotion du runtime applicatif. Actualiser le contrat par un lot dédié, attestant explicitement la nouvelle combinaison ou reconstruisant un paquet distinct ; ne pas modifier les paquets ni contourner leur refus.

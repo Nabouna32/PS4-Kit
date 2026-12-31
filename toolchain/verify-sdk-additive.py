@@ -44,7 +44,8 @@ def prove_delta(raw, proof, built_sha, candidate_sha):
     require(manifest["schema_version"] == 2 and manifest["name"] == "PS4 Kit" and
             manifest["kit_commit"] == proof["candidate"]["commit"], "SDK candidat différent")
     added = proof["added"]
-    require(isinstance(added, dict) and added and
+    require(isinstance(added, dict) and type(proof["unchanged_files"]) is int
+            and proof["unchanged_files"] >= 0 and
             len(manifest["files"]) == proof["unchanged_files"] + len(added),
             "Inventaire additif divergent")
     for name, metadata in added.items():
@@ -95,7 +96,7 @@ def provider_rules(record):
         reference = rule["reference"]
         require(isinstance(reference, dict) and set(reference) == {"commit", "manifest_sha256"}
                 and hex_id(reference["commit"], 40) and hex_id(reference["manifest_sha256"], 64)
-                and isinstance(rule["added"], dict) and rule["added"]
+                and isinstance(rule["added"], dict)
                 and type(rule["unchanged_files"]) is int and rule["unchanged_files"] >= 0,
                 "Identité de règle fournisseur invalide")
         expected = reference["manifest_sha256"]
