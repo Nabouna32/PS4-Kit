@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "reference": {
+    "commit": "368109bd700cc7cdf562a0d8f32699ce00ba5423",
+    "manifest_sha256": "ed6ed04e3ed6ec98acf866ccb0e7e2abbc27dfc99d31aa6f41feaba0f57b84d4"
+  },
+  "added": {
+    "include/ps4-kit/audio_port.h": {
+      "sha256": "950bfc899872934efbe0f92b29aeeeb26d4f9c4f33e3e54cd4842e4d321d68fc",
+      "executable": false
+    }
+  },
+  "unchanged_files": 2948
+}

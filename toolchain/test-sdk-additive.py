@@ -59,6 +59,43 @@ class DeltaTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             API["derive_delta"](json.dumps(self.old).encode(),encoded(self.new))
 
+    def test_provider_recipe_exact_and_additive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve()
+            sdk=root/"sdk";sdk.mkdir()
+            manifest=sdk/"sdk-manifest.json"
+            recipe=root/"recipe.json"
+            rule={k:v for k,v in self.proof.items() if k!="candidate"}
+            recipe.write_bytes(encoded(rule))
+            calls=[]
+            def verify(path, *, expect_manifest_sha256):
+                calls.append(expect_manifest_sha256)
+                if sha(manifest.read_bytes())!=expect_manifest_sha256:
+                    raise ValueError("identity")
+                return "inventory OK"
+            manifest.write_bytes(encoded(self.old))
+            self.assertEqual(API["verify_provider_sdk"](sdk,sha(encoded(self.old)),verify,recipe),"inventory OK")
+            self.assertEqual(calls,[sha(encoded(self.old))])
+            manifest.write_bytes(encoded(self.new))
+            self.assertEqual(API["verify_provider_sdk"](sdk,sha(encoded(self.old)),verify,recipe),"inventory OK")
+            self.assertEqual(calls[-1],sha(encoded(self.new)))
+            self.new["kit_commit"]="c"*40
+            manifest.write_bytes(encoded(self.new))
+            self.assertEqual(API["verify_provider_sdk"](sdk,sha(encoded(self.old)),verify,recipe),"inventory OK")
+            # Un ajout non attesté, une archive modifiée, une preuve liée à
+            # une autre origine, ou un inventaire physique refusé restent bloqués.
+            self.new["files"]["lib/libc.a"]["sha256"]="3"*64
+            manifest.write_bytes(encoded(self.new))
+            with self.assertRaises(ValueError):
+                API["verify_provider_sdk"](sdk,sha(encoded(self.old)),verify,recipe)
+            self.new["files"]["lib/libc.a"]["sha256"]="1"*64
+            manifest.write_bytes(encoded(self.new))
+            with self.assertRaises(ValueError):
+                API["verify_provider_sdk"](sdk,"f"*64,verify,recipe)
+            def invalid(*args,**kwargs): raise ValueError("inventory refused")
+            with self.assertRaisesRegex(ValueError,"inventory refused"):
+                API["verify_provider_sdk"](sdk,sha(encoded(self.old)),invalid,recipe)
+
     def test_exact_delta(self):
         self.verify()
 

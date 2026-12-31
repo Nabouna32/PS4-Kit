@@ -11,6 +11,7 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 P = runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
 SDK = runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))
+ADDITIVE=runpy.run_path(str(Path(__file__).with_name("verify-sdk-additive.py")))
 DEPS = {"ogg": (), "opus": (), "vorbis": ("ogg",),
         "opusfile": ("ogg","opus"), "flac": ("ogg",)}
 
@@ -63,8 +64,15 @@ def qualify(root,mode,sdk):
     SDK["verify"](sdk,expect_manifest_sha256=consumer)
     if source!=consumer:
         proof,specs=historical_specs(mode)
-        if source!=proof["source_sdk_manifest_sha256"] or consumer!=proof["consumer_sdk_manifest_sha256"]:
+        if source!=proof["source_sdk_manifest_sha256"]:
             raise ValueError("Compatibilité du SDK consommateur Xiph non attestée")
+        expected=proof["consumer_sdk_manifest_sha256"]
+        if consumer!=expected:
+            try:
+                ADDITIVE["verify_provider_addition"](sdk,expected,SDK["verify"],
+                    ROOT/"toolchain/sdk-provider-additions.json")
+            except (OSError,ValueError,TypeError,KeyError) as error:
+                raise ValueError("Compatibilité du SDK consommateur Xiph non attestée") from error
         P["verified_inventory"](root,specs)
     return amount
 

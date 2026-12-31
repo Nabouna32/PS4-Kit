@@ -9,6 +9,7 @@ import runpy
 ROOT=Path(__file__).resolve().parents[1]
 P=runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
 VERIFY=runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))
+ADDITIVE=runpy.run_path(str(Path(__file__).with_name("verify-sdk-additive.py")))
 LOCK=ROOT/"toolchain/libavif.lock.json"
 CONSUMPTION=ROOT/"toolchain/avif-decode-consumption.lock.json"
 
@@ -21,7 +22,8 @@ def resolve(sdk,mode,prefix=None):
     if (proof["schema_version"]!=1 or
         lock["sdk_manifest_sha256"]!=proof["source_sdk_manifest_sha256"]):
         raise ValueError("Provenance de fabrication AVIF différente")
-    VERIFY["verify"](sdk,expect_manifest_sha256=proof["consumer_sdk_manifest_sha256"])
+    ADDITIVE["verify_provider_sdk"](sdk, proof["consumer_sdk_manifest_sha256"], VERIFY["verify"],
+        ROOT/"toolchain/sdk-provider-additions.json")
     if prefix is None:
         prefix=sdk.parent/"ps4-kit-libavif-decode/active"/mode
     dav=sdk.parent/"ps4-kit-dav1d/active"/mode
