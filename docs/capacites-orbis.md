@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.14 | Dernière mise à jour : 2026-12-31 10:15 (Europe/Paris)
+> Version : 1.15 | Dernière mise à jour : 2026-12-31 17:35 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -16,8 +16,9 @@ Comparaison avec les recettes versionnées et les fournisseurs locaux du Kit au
 31 décembre 2026 ; pas une importation de ces anciennes versions. Les versions
 et licences actuelles restent dans les [fiches des fournisseurs](fournisseurs.md)
 et leurs verrous. Le contrôle `ps4-kit info --all-providers` du SDK actif
-8bf362e atteste 88 familles locales sans erreur de vérification ; cela ne
-prouve pas l'exécution des applications sur PS4.
+8bf362e atteste 95 familles locales ; le fournisseur commun avc-gpl
+reste refusé pour un marqueur de profil manquant ([#917](https://github.com/Nabouna32/PS4-Kit/issues/917)).
+Cela ne prouve pas l'exécution des applications sur PS4.
 
 | Groupe | Recettes historiques | État du Kit |
 |---|---|---|
@@ -28,11 +29,11 @@ prouve pas l'exécution des applications sur PS4.
 | Audio (7) | flac, libogg, libopus, libsamplerate, libvorbis, mpg123, opusfile | 🟢 Pile Xiph et fournisseurs distincts ; restrictions par profil. |
 | Images/vidéo (4) | libjpeg-turbo, libpng, libvpx, libwebp | 🟢 Fournisseurs et qualifications décrits dans [images](images.md) et [vidéo](video-codecs.md). |
 | Données (3) | libarchive, libconfig, libjson-c | 🟢 Fournisseurs modernes ; libarchive de lecture à profil borné. |
-| Cryptographie (1) | libsodium | 🟢 Profil portable haut niveau qualifié H/D/R (#882), mémoire protégée non qualifiée. |
-| À étudier (5) | freegnm, libmodplug, libmpv, libmpq, mbedtls | ⚪ Aucun fournisseur pérenne distinct attesté dans le Kit actuel. |
+| Cryptographie (2) | libsodium, mbedtls | 🟢 Profils H/D/R qualifiés ; mémoire protégée Sodium et TLS réel Orbis non qualifiés. [Mbed TLS](network-contract.md#-mbed-tls-430--fournisseur-statique-facultatif) |
+| À étudier (4) | freegnm, libmodplug, libmpv, libmpq | ⚪ Aucun fournisseur pérenne distinct attesté dans le Kit actuel. |
 
-**Bilan des 34 portages : 29 représentés par une recette ou un fournisseur
-qualifié hors console, cinq à examiner.** Les composites SDL ne sont pas
+**Bilan des 34 portages : 30 représentés par une recette ou un fournisseur
+qualifié hors console, quatre à examiner.** Les composites SDL ne sont pas
 nécessairement des familles installées indépendamment. Les 11 outils de chaîne
 sont suivis séparément et non comptés comme portages livrés.
 
