@@ -7,7 +7,7 @@ SDK communautaire pour développer des applications C et C++ sur PlayStation 4 a
 > [!NOTE]
 > **Préversion en sources.** Retrouvez les [versions publiées](https://github.com/Nabouna32/PS4-Kit/releases) et les [changements en préparation](CHANGELOG.md). Le dépôt ne fournit pas de SDK binaire prêt à installer.
 
-**[📊 État actuel du Kit : socle, bibliothèques et limites](docs/README.md)** · [🎮 Suivre les essais PS4 et leurs résultats](docs/a-tester.md)
+**[📊 État actuel du Kit : socle, bibliothèques et limites](docs/README.md)** · [🎮 Suivre les essais PS4 et leurs résultats](docs/a-tester.md) · [GoldHEN au démarrage](docs/goldhen-startup.md)
 
 Le Kit comprend un export de base reproductible et des fournisseurs facultatifs construits séparément. La documentation distingue ce qui est livré dans le sysroot de ce qui doit être construit ou matérialisé par un consommateur.
 
