@@ -3,11 +3,15 @@
 set -Eeuo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
 llvm_major="${LLVM_VERSION%%.*}"
-[ "$#" = 5 ] || { echo "Usage : $0 MODE SDK PREFIX XIPH_ROOT CREATE_FSELF" >&2; exit 2; }
+{ [ "$#" = 5 ] || { [ "$#" = 6 ] && [ "$6" = --qualify-consumer-sdk ]; }; } || { echo "Usage : $0 MODE SDK PREFIX XIPH_ROOT CREATE_FSELF [--qualify-consumer-sdk]" >&2; exit 2; }
 mode=$1 sdk=$2 prefix=$(realpath -e "$3") xiph=$(realpath -e "$4") fself=$5
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/libopusenc-profile"
 (cd "$prefix"; sha256sum --quiet -c share/libopusenc-artifacts.sha256)
+if [ "$#" = 6 ]; then
+    test "$xiph" = "$(dirname "$sdk")/ps4-kit-xiph/active/$mode"
+    python3 -B "$toolchain/codec-active-provider.py" "$sdk" libopusenc "$mode" "$prefix"
+else
 python3 -B - "$mode" "$sdk" "$prefix" "$xiph" <<'PY'
 import json,sys,hashlib,subprocess
 from pathlib import Path
@@ -24,6 +28,7 @@ for name in ("ogg","opus","opusfile"):
   assert sha(xiph/dep/"share"/(dep+"-artifacts.sha256"))==expected
 assert sha(xiph/"opus/share/opus-artifacts.sha256")==(prefix/"share/libopusenc-opus.identity").read_text().strip()
 PY
+fi
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$xiph/opus/lib/pkgconfig:$xiph/opusfile/lib/pkgconfig:$xiph/ogg/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
 pkg-config --exact-version=0.3 libopusenc

@@ -604,6 +604,29 @@ PC `libopusenc` 0.3 et `opus = 1.6.1` avec `--static`. CMake `OpusEnc::opusenc` 
 
 Paquet permanent `ps4-kit-libopusenc/df6540e339ea117116cdeec2815aa3f632ca7c7e/{host,debug,release}`, 11 fichiers par profil ; manifestes H `86ba1379b4d9184a75fb7173449601fc8e018b94503af6c04881dea013615de4`, D `9a0eb93bb1ac05c8c34a93206585e947f1c4a9e7e18e83f2bd3f856acfcd0449`, R `dbfb7aab8ef45c0aaff3108cc55fe0bb9b57fe837f1bfee89dcd24adeb8077c5`. Aucun ancien fournisseur/SDK modifié.
 
+**Sélection active (#848).** Les empreintes Opus 1.6.1 H/D/R du verrou
+libopusenc correspondent exactement à celles du fournisseur Xiph actif.
+Le contrat consommateur vérifie en plus la fermeture Xiph complète
+avec le SDK LLVM 23.1.8 courant, sans réétiqueter les archives fabriquées
+historiquement avec LLVM22. Les 9 témoins H/D/R C/C++/CMake du 31/12/2026
+sont réussis, dont six OELF inspectés ; sur hôte les deux parcours donnent
+1 839 octets et 3 840 échantillons relus, séries 1004 et 1005, fermeture
+callback une fois. Le signal est synthétique, sans audio tiers.
+L'option `--qualify-consumer-sdk` impose le Xiph actif et l'identité Opus
+exacte ; le mode historique n'est pas réétiqueté.
+
+Après promotion attestée, les arguments consommateurs incluent
+automatiquement la racine Opus et sa métadonnée PC :
+
+```bash
+./ps4-kit info "$SDK" --provider libopusenc --cmake-args debug
+./ps4-kit info "$SDK" --provider libopusenc --pkg-config-args debug
+```
+
+Pas de seconde copie d'Opus ; ajouter explicitement `--provider xiph`
+lorsqu'une application utilise également Opusfile, Ogg ou FLAC.
+Aucun moteur Kodi modifié, aucun essai console.
+
 ## 🎛️ SoXR statique 0.1.3 — conversion PCM
 
 [Fournisseur facultatif générique](../toolchain/build-soxr.sh), [archive SourceForge officielle](../toolchain/soxr.lock.json), dernier tag stable observé 0.1.3 (commit `945b592b70470e29f917f4de89b4281fbbd540c0`). SHA-256 de l'archive téléchargée épinglé, notices LGPL-2.1-or-later, PFFFT/FFTPACK et Ooura préservées ; aucune signature source publiée vérifiée. Respecter les obligations applicables de reliaison en statique et notices. Aucun programme, audio tiers ou wrapper libsamplerate concurrent.

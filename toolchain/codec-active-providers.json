@@ -61,6 +61,16 @@
         "debug": "bc036171a2c18c09e6bd40349611cba3cfbef8dd516fb65a87840d296235049d",
         "release": "121877d15c437094b4a584d7c8fb6b6c9513e27395eeb46603c96c3619b452eb"
       }
+    },
+    "libopusenc": {
+      "version": "0.3",
+      "source_lock_sha256": "23a6a20b581d556ddd9f0e9264d4071a36eea9fea5501ae6a4083ae3c1e33935",
+      "source_revision": "df6540e339ea117116cdeec2815aa3f632ca7c7e",
+      "profiles": {
+        "host": "86ba1379b4d9184a75fb7173449601fc8e018b94503af6c04881dea013615de4",
+        "debug": "9a0eb93bb1ac05c8c34a93206585e947f1c4a9e7e18e83f2bd3f856acfcd0449",
+        "release": "dbfb7aab8ef45c0aaff3108cc55fe0bb9b57fe837f1bfee89dcd24adeb8077c5"
+      }
     }
   }
 }

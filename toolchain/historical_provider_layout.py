@@ -33,6 +33,7 @@ RELOCATIONS = {
     "ps4-kit-lzo": ("adbe4a4016625c8dfc45746f5e417300fa9e2eb3", "lzo"),
     "ps4-kit-fstrcmp": ("f01e86e47312694dea7a20c8f9678e8de73ca00f", "fstrcmp"),
     "ps4-kit-flatbuffers": ("25f5297a66f745117e809201908f195052cfa599", "flatbuffers"),
+    "ps4-kit-libopusenc": ("df6540e339ea117116cdeec2815aa3f632ca7c7e", "libopusenc"),
     "ps4-kit-soxr": ("f4d7eea267c793befd8c1d235a68ac3f9607b3bd", "soxr"),
     "ps4-kit-speexdsp": ("974627033cafe0849017a3699e6ba2ed84f9c301", "speexdsp"),
     "ps4-kit-mpg123": ("adb7e8d2d02c1ecfafaa6fc71063cf34f554a44f", "mpg123"),
@@ -45,7 +46,7 @@ RELOCATIONS = {
 
 
 # Ces promotions ont également copié et attesté le profil hôte (#741, #759).
-HOST_RELOCATIONS = {"ps4-kit-soxr", "ps4-kit-speexdsp", "ps4-kit-mpg123", "ps4-kit-wavpack", "ps4-kit-libvpx", "ps4-kit-libaom", "ps4-kit-lz4", "ps4-kit-flatbuffers", "ps4-kit-lzo", "ps4-kit-fstrcmp", "ps4-kit-tinyxml", "ps4-kit-tinyxml2", "ps4-kit-lerc", "ps4-kit-libdeflate", "ps4-kit-fmt", "ps4-kit-spdlog", "ps4-kit-pcre2", "ps4-kit-libcdio", "ps4-kit-libwebp"}
+HOST_RELOCATIONS = {"ps4-kit-libopusenc", "ps4-kit-soxr", "ps4-kit-speexdsp", "ps4-kit-mpg123", "ps4-kit-wavpack", "ps4-kit-libvpx", "ps4-kit-libaom", "ps4-kit-lz4", "ps4-kit-flatbuffers", "ps4-kit-lzo", "ps4-kit-fstrcmp", "ps4-kit-tinyxml", "ps4-kit-tinyxml2", "ps4-kit-lerc", "ps4-kit-libdeflate", "ps4-kit-fmt", "ps4-kit-spdlog", "ps4-kit-pcre2", "ps4-kit-libcdio", "ps4-kit-libwebp"}
 
 
 # Les cibles D/R de TIFF ont été reconstruites ; seul le paquet hôte
