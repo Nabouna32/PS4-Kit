@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.62 | Dernière mise à jour : 2026-12-31 03:34 (Europe/Paris)
+> Version : 1.63 | Dernière mise à jour : 2026-12-31 04:03 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -74,7 +74,7 @@ migration doit partir des consommateurs et des manifestes réels.
 ### 🎧 Fermetures multimédia qualifiées
 
 La provenance du paquet et sa compatibilité consommateur sont distinctes.
-Pour Xiph, AVIF decode, WebP, TIFF core/riche et la paire de polices riche, `info` réutilise les
+Pour Xiph, AVIF decode, WebP, TIFF core/riche, la paire de polices riche et FlatBuffers, `info` réutilise les
 validateurs spécifiques du Kit, sur les préfixes actifs, plutôt que
 d'exiger un marqueur générique absent. Les deux profils D/R exposent
 `consumer_qualification` (état, manifeste SDK courant, paramètres de
@@ -112,6 +112,19 @@ D/R](../toolchain/test-sdk-info-fonts.py) : quatre ELF et dix archives
 exactes par liaison, zéro recompilation au second Ninja. 17 tests
 d'inventaire, aucun PKG ni exécution PS4.
 
+Pour FlatBuffers, sélectionner `--provider flatbuffers` (26.12.11)
+**ou** `--provider flatbuffers-piers` (23.3.3). L'inventaire vérifie
+les manifestes hôte/cible, le générateur et les en-têtes identiques
+sans exécuter de programme. Les arguments CMake fixent la racine
+hôte, son manifeste et la configuration cible. Les arguments
+pkg-config donnent les modules `flatbuffers` et
+`flatbuffers-headers` : aucun parser ni archive cible. Les deux
+versions simultanées sont refusées. En-têtes seulement : pas de
+binaire de runtime à relier au SDK de fabrication ; le SDK courant
+est vérifié sans épinglage artificiel. [Témoin #836](../toolchain/test-flatbuffers-info.py) :
+huit ELF D/R (CMake et PC), deuxième Ninja zéro travail, aucun
+parser hôte lié.
+
 Les sources du projet et `find_package(... EXACT CONFIG REQUIRED)`
 restent à écrire normalement.
 
@@ -120,8 +133,9 @@ CMake et commandes pkg-config produites, dix archives d'images et sept
 archives d'audio aux chemins exacts, sections contrôlées ; deuxième Ninja
 zéro travail. [Témoin](../toolchain/test-sdk-info-consumers.py), 16 tests
 hôte de l'inventaire. Aucun fournisseur reconstruit ni PKG.
-Instantané du 31/12/2026 avec SDK 368109b : 64 familles actives, 148
-paquets, 1 337 568 395 octets logiques SDK compris, zéro erreur.
+Instantané du 31/12/2026 à 04:03 (Paris), SDK 368109b :
+75 familles actives, 181 paquets, 1 376 016 936 octets logiques SDK
+compris, zéro erreur.
 Aucune exécution PS4 revendiquée.
 
 ## 🚀 Créer une application indépendante

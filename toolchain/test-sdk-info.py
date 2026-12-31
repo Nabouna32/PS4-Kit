@@ -232,6 +232,31 @@ class InfoTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"qualifiée différente"):
             API["cmake_arguments"]([provider],"debug",self.digest)
 
+    def test_flatbuffers_versions_mutually_exclusive(self):
+        providers=[]
+        for family in ("flatbuffers","flatbuffers-piers"):
+            folder=self.root/family
+            folder.mkdir()
+            config=folder/"flatbuffers-config.cmake"
+            config.write_text("not executed")
+            pc=folder/"flatbuffers.pc"
+            pc.write_text("Version: 1")
+            entry={"profile":"debug","name":"flatbuffers","version":"1",
+                   "sdk_identity":"not_recorded","manifest_sha256":"a"*64,
+                   "cmake_config_files":[str(config)],"pkg_config_files":{"flatbuffers":str(pc)}}
+            proof={"state":"qualified","cmake_args":["-DFLATBUFFERS_HOST_ROOT="+str(folder/"host")],
+                   "pkg_config_files":{}}
+            provider={"family":family,"inventory_verified":True,"packages":[entry],
+                      "consumer_qualification":{"debug":proof}}
+            providers.append(provider)
+            self.assertIn("-Dflatbuffers_DIR="+str(folder),
+                          API["cmake_arguments"]([provider],"debug",self.digest)["args"])
+        with self.assertRaisesRegex(ValueError,"concurrent"):
+            API["cmake_arguments"](providers,"debug",self.digest)
+        info={"manifest_sha256":self.digest,"pkg_config_files":{},"optional_providers":providers}
+        with self.assertRaisesRegex(ValueError,"ambigu"):
+            API["pkg_config_command"](info,"debug")
+
     def test_dependency_pc_only_from_verified_inventory(self):
         folder=self.root/"dependency/lib/pkgconfig"
         folder.mkdir(parents=True)
