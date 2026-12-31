@@ -2178,6 +2178,22 @@ Même recette que le profil core ; passer un dernier argument explicite `"$LZ4_P
 
 Hôte C/C++/CMake 3/3 deux fois, tous les témoins historiques plus tar.lz4 mémoire de 173 octets et tar original indépendant compressé avec LZ4F et checksums : fichier temporaire explicite, octets exacts et EOF. Core ancien revalidé 3/3 H sans mutation. D/R six OELF et six après relocation, liaison des huit archives exactes et table dynamique #442, aucun lancement de processus. 65 fichiers attestés chacun, recette edd90d0, SDK5b55519. Les deux profils libarchive et LZ4 fournisseur sont compatibles avec SDK1bec123 uniquement par le [verrou de compatibilité #518](sdk-llvm22.md#-compatibilité-bornée-du-correctif-wchar), sans modifier les identités historiques. Aucun test PS4 réel, ni extraction utilisateur, ni performance cible revendiquée.
 
+**Fermeture Kit active (#840).** Les empreintes de bzip2, Expat, OpenSSL et zlib
+ont changé depuis le paquet historique ; celui-ci n'est pas réétiqueté.
+Le profil LZ4 est reconstruit avec les recettes et sources verrouillées,
+sans modifier le profil core historique. H/D/R C/C++/CMake 9/9, six OELF
+cible inspectés, tar, gzip, bzip2, xz, zstd, ZIP, XAR et TAR.LZ4 originaux
+en lecture sur hôte : PASS. Les profils hôte bzip2/Expat, absents sur le
+poste, sont reconstruits et vérifiés séparément ; l'opération
+`promote-provider.py --append-host` les ajoute atomiquement sans remplacer
+les profils D/R existants. La promotion du paquet LibArchive LZ4 intervient
+après fusion du [verrou de qualification](../toolchain/libarchive-lz4-active-providers.json).
+Sélection avec `./ps4-kit info "$SDK" --provider libarchive-lz4 --cmake-args debug`
+ou `--pkg-config-args debug` : six fournisseurs attestés plus zlib intégré.
+N'utiliser qu'un profil LibArchive par application. Aucun résultat matériel
+ni budget général de mémoire 7z revendiqué (#559).
+
+
 ## 📦 nlohmann/json 3.12.0 (en-têtes C++)
 
 Paquet multi-en-têtes d'origine, source officielle épinglée et signature mainteneur vérifiée, MIT. Aucun binaire artificiel, métadonnées CMake amont et PC relocalisées ; options ABI par défaut explicites (conversions implicites, UDL globaux, diagnostics supplémentaires désactivés). Ne mélanger ni versions ni macros ABI différentes dans la même application.

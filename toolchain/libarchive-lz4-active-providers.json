@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "version": "3.8.12",
+  "sdk_manifest_sha256": "ed6ed04e3ed6ec98acf866ccb0e7e2abbc27dfc99d31aa6f41feaba0f57b84d4",
+  "source_lock_sha256": "cd2f66a1d9a4fd32eb7da9814102e731d8430ade69ad08b17b26b8e30708f442",
+  "profiles": {
+    "host": "5040dcd2d32f329bda09f58f0cfba41f31b509b71ed785a055800c01741a9747",
+    "debug": "dab8efcdaa7309548aa4564cb957c5a8d42a65e4c6d0d133e2d7a143a25f5d15",
+    "release": "571143dd3511ed96507ad5e5b358be6fee0d02b495b6a08657c4e52a12ef4cf6"
+  },
+  "restored_host_profiles": {
+    "bzip2": "9dfa5b51188849cba0e6af0541b083641acead028b0b3f6106350d2ba03c7d78",
+    "expat": "76f06819069cea1362fdea65090bcd17c00fb35a923426e3e4afeaec024e470f"
+  }
+}

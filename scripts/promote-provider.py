@@ -173,6 +173,48 @@ def inspect(family, incoming, current):
                 incoming_files=incoming_count, current_files=previous_count)
 
 
+def inspect_append_host(family, incoming, current):
+    """Ajouter un profil hôte sans remplacer les cibles D/R validées."""
+    require(family.is_absolute() and family.resolve() == family and family.is_dir()
+            and re.fullmatch(r"ps4-kit-[a-z0-9][a-z0-9-]*", family.name),
+            "Racine de fournisseur non canonique")
+    active, candidate = family/"active", family/"candidate"
+    require(current is not None and not present(active/"host") and receipt(family) is None,
+            "Profil hôte déjà présent ou transaction en cours")
+    def suffixes(specs, mode):
+        return {key.split("/",1)[1] for key in specs if key.startswith(mode+"/")}
+    host = suffixes(incoming, "host")
+    require(host and len(host) == len(incoming)
+            and suffixes(current,"debug") == suffixes(current,"release") == host
+            and len(current) == 2*len(host),
+            "Ajout hôte exige les mêmes paquets Debug/Release")
+    require(candidate.stat().st_dev == active.stat().st_dev == family.stat().st_dev,
+            "Volume de profil hôte distinct")
+    old = verified_inventory(active,current)
+    new = verified_inventory(candidate,incoming)
+    require(not old.keys() & new.keys(), "Inventaires superposés")
+    for key in incoming:
+        marker = candidate/key.replace("-artifacts.sha256","-profile")
+        require(marker.relative_to(candidate).as_posix() in new and marker.read_text().strip() == "host",
+                "Marqueur hôte absent ou différent")
+    return dict(active=str(active),candidate=str(candidate),incoming=incoming,current=current,
+                incoming_files=len(new),current_files=len(old))
+
+
+def apply_append_host(plan):
+    active,candidate = Path(plan["active"]),Path(plan["candidate"])
+    require(inspect_append_host(active.parent,plan["incoming"],plan["current"]) == plan,
+            "Plan d'ajout hôte périmé")
+    (candidate/"host").rename(active/"host")
+    try:
+        verify(active,{**plan["current"],**plan["incoming"]})
+        candidate.rmdir()
+    except (OSError,ValueError):
+        (active/"host").rename(candidate/"host")
+        raise
+    return dict(plan,status="HOST_ADDED_TARGETS_UNCHANGED",rollback=None)
+
+
 def receipt_path(family):
     return family / ".provider-transition.json"
 
@@ -318,6 +360,7 @@ def main():
     parser.add_argument("--incoming", action="append", required=True, metavar="MANIFEST=SHA256")
     parser.add_argument("--current", action="append", required=True, metavar="MANIFEST=SHA256|absent")
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--append-host", action="store_true", help="Ajouter uniquement un profil hôte absent, D/R inchangés")
     args = parser.parse_args()
     try:
         incoming = parse_specs(args.incoming)
@@ -330,8 +373,9 @@ def main():
             admit(args.family, 1, (args.family / "candidate",))
             # Les preuves et recettes doivent déjà être intégrées sur Kit main.
             SDK["repo_main"]()
-        plan = inspect(args.family, incoming, current)
-        print(json.dumps(apply(plan) if args.apply else dict(plan, status="PLAN_READ_ONLY"), indent=2))
+        plan = (inspect_append_host if args.append_host else inspect)(args.family, incoming, current)
+        mutate = apply_append_host if args.append_host else apply
+        print(json.dumps(mutate(plan) if args.apply else dict(plan, status="PLAN_READ_ONLY"), indent=2))
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Promotion fournisseur refusée : {error}\n")
 

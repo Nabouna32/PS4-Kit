@@ -433,6 +433,42 @@ class ProviderPromotionTests(unittest.TestCase):
         self.assertIsNone(M["retirement_plan"](self.family, list(new.values()), linked[:1], []))
         self.assertEqual(M["retirement_plan"](self.family, list(new.values()), linked, [])["files"], 8)
 
+    def host_append(self):
+        current = self.package(self.active,b"debug")
+        current.update(self.package(self.active,b"release","release"))
+        host = self.package(self.candidate,b"host","host")
+        manifest = self.candidate/next(iter(host))
+        marker = manifest.parent/"test-profile"
+        marker.write_text("host\n")
+        manifest.write_text(manifest.read_text()+M["digest"](marker)+"  ./share/test-profile\n")
+        host[next(iter(host))]=M["digest"](manifest)
+        return current,host
+
+    def test_add_host_preserves_exact_target_inode_and_no_rollback(self):
+        current,host=self.host_append()
+        debug=self.active/"debug/lib/libtest.a"
+        identity=debug.stat()
+        plan=M["inspect_append_host"](self.family,host,current)
+        self.assertEqual(M["apply_append_host"](plan)["status"],"HOST_ADDED_TARGETS_UNCHANGED")
+        self.assertEqual(debug.stat().st_ino,identity.st_ino)
+        self.assertEqual(debug.stat().st_mtime_ns,identity.st_mtime_ns)
+        self.assertEqual(M["verify"](self.active,{**current,**host}),7)
+        self.assertFalse(self.candidate.exists())
+        self.assertIsNone(M["receipt"](self.family))
+
+    def test_add_host_refuses_changed_profile_or_existing_host(self):
+        current,host=self.host_append()
+        with self.assertRaises(ValueError):
+            M["inspect_append_host"](self.family,host,dict(list(current.items())[:1]))
+        marker=self.candidate/"host/share/test-profile"
+        marker.write_text("release\n")
+        manifest=self.candidate/next(iter(host))
+        manifest.write_text(manifest.read_text().splitlines()[0]+"\n"+M["digest"](marker)+"  ./share/test-profile\n")
+        host[next(iter(host))]=M["digest"](manifest)
+        with self.assertRaisesRegex(ValueError,"Marqueur"):
+            M["inspect_append_host"](self.family,host,current)
+        self.assertFalse((self.active/"host").exists())
+
     def test_first_export_refuses_existing_active(self):
         self.package(self.active, b"old")
         new = self.package(self.candidate, b"new")
