@@ -6,11 +6,12 @@
 
 int main(void)
 {
-    // Original empty four-channel MOD: one pattern, no notes, four zero
+    // Original empty four-channel MOD: one pattern, no notes, eight zero
     // sample bytes at volume zero. This fixture contains no music.
-    uint8_t mod[1084 + 1024 + 4] = {0};
+    uint8_t mod[1084 + 1024 + 8] = {0};
     memcpy(mod, "PS4-Kit silent test", 19);
-    mod[43] = 2;
+    // The upstream loader peeks at five bytes for ADPCM detection.
+    mod[43] = 4;
     mod[950] = 1;
     memcpy(mod + 1080, "M.K.", 4);
     ModPlug_Settings saved, settings;
