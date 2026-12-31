@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.67 | Dernière mise à jour : 2026-12-31 19:47 (Europe/Paris)
+> Version : 1.68 | Dernière mise à jour : 2026-12-31 23:03 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -592,6 +592,12 @@ Les wrappers fichiers `*at` ne garantissent pas le [confinement relatif à un de
 Le runtime de base et le démarrage sont automatiques. Utiliser `ps4_kit_add_eboot(app)` seul pour une conversion minimale. `ps4_kit_app` ajoute les extensions de fichiers, réseau et diagnostics puis demande cette conversion. Pour les partages, définir PS4_KIT_NETFS=ON et PS4_KIT_NETFS_PREFIX sur le préfixe Orbis contenant les en-têtes et archives de libsmb2 et libnfs. Sans ce choix, les partages sont désactivés. Le fournisseur SMB2 est qualifié hors console ; le fournisseur NFS et l’option NETFS combinée restent à qualifier ([#301](https://github.com/Nabouna32/PS4-Kit/issues/301)). Ne pas confondre présence de l’interface et fonctionnement matériel.
 
 Omettre la ligne Mesa pour un rendu CPU. Pour D3D9 ou D3D12, la remplacer par `ps4_kit_link_d3d9(app)` ou `ps4_kit_link_vkd3d(app)`. Ces fonctions utilisent la Mesa du Kit. La construction de modules dynamiques avec crtlib.o reste hors du contrat des exécutables.
+
+### 📂 Chemins du paquet en contexte privilégié
+
+Les applications gardent leurs noms logiques `/app0/...`. Le wrapper de fichiers vérifie d’abord `/app0/eboot.bin`. Si cette racine n’existe pas dans le processus, il demande au noyau le chemin du fichier exécutable avec `KERN_PROC_PATHNAME`, vérifie que le chemin désigne bien `eboot.bin` et un dossier lisible, puis remplace uniquement le préfixe exact `/app0` par le dossier du paquet trouvé. Cela couvre `open`, `stat`, `lstat` et les appels `*at` qui passent par le runtime.
+
+Si le noyau ne fournit pas un chemin valide, le wrapper conserve le comportement et l’erreur d’origine. Il ne modifie ni les droits du processus ni les chemins `/data` ou USB. La disponibilité et la valeur de `KERN_PROC_PATHNAME` dans le contexte Orbis privilégié restent à qualifier sur console ; les tests hôte du remplacement de préfixe ne valent pas preuve console.
 
 ## 🎨 VKD3D
 
