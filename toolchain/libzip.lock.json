@@ -91,6 +91,7 @@
           "version": "1.6.0"
         }
       }
-    }
+    },
+    "patch_sha256": "3a0faa01955ff85c3ca99ac61cecb0fbed6cbdc78983f1065e95e99cb75283a6"
   }
 }
