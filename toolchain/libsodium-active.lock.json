@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "version": "1.0.23",
+  "source_lock_sha256": "24869293d5ca1888705bf28560be27d3cc432aca5ace81dcda844e6b9f306f29",
+  "consumer_sdk_manifest_sha256": "b7ba906802d59caadb626789358c6de976e259da9d6be99479a2e65cc8582645",
+  "capability": "system-entropy-no-protected-allocation",
+  "profiles": {
+    "host": "2dcefa7ab9f1e27d6ff66dcbdfe59b17c4d95b47363e3886a8d0190eee7aba3f",
+    "debug": "4a9641a689f3527d1e2fd78e5997681a2aeb5ffeb55efcad230570b31f72ffbf",
+    "release": "10d02adb993c469df44a7a37591d737623a9185dffc0cc7f69ef326af3dceb76"
+  },
+  "notices_sha256": "3a98fa5c1d8cb67d9fccffb806728743132c8e6bce250086000f6fd74c7cbe4e",
+  "cc0_sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+}

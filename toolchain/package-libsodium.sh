@@ -62,6 +62,7 @@ write_basic_package_version_file("$prefix/lib/cmake/Sodium/SodiumConfigVersion.c
 CMAKE
 cmake -P "$out/version.cmake"
 cp "$src/LICENSE" "$src/AUTHORS" "$prefix/share/licenses/libsodium/"
+python3 -B "$toolchain/libsodium-notices.py" "$src" "$prefix/share/licenses/libsodium"
 cp "$toolchain/libsodium.lock.json" "$patch_file" "$prefix/share/"
 printf '%s\n' "$mode" > "$prefix/share/libsodium-profile"
 printf '%s\n' "$sdksha" > "$prefix/share/sdk-manifest.sha256"

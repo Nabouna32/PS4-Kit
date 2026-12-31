@@ -49,6 +49,30 @@ int main(void)
     signature[0] ^= 1U;
     assert(crypto_sign_verify_detached(signature, message, sizeof message, pk) == -1);
 
+    /* The current upstream high-level hybrid KEM and ML-DSA API. */
+    unsigned char kem_pk[crypto_kem_PUBLICKEYBYTES], kem_sk[crypto_kem_SECRETKEYBYTES];
+    unsigned char kem_ct[crypto_kem_CIPHERTEXTBYTES];
+    unsigned char shared[crypto_kem_SHAREDSECRETBYTES], received[crypto_kem_SHAREDSECRETBYTES];
+    assert(crypto_kem_keypair(kem_pk, kem_sk) == 0);
+    assert(crypto_kem_enc(kem_ct, shared, kem_pk) == 0);
+    assert(crypto_kem_dec(received, kem_ct, kem_sk) == 0);
+    assert(sodium_memcmp(shared, received, sizeof shared) == 0);
+    kem_ct[0] ^= 1U;
+    memset(received, 0, sizeof received);
+    int kem_error = crypto_kem_dec(received, kem_ct, kem_sk);
+    assert(kem_error == -1 || (kem_error == 0 && sodium_memcmp(shared, received, sizeof shared) != 0));
+    unsigned char pqpk[crypto_pqsign_mldsa44_PUBLICKEYBYTES], pqsk[crypto_pqsign_mldsa44_SECRETKEYBYTES];
+    unsigned char pqsig[crypto_pqsign_mldsa44_BYTES];
+    assert(crypto_pqsign_mldsa44_keypair(pqpk, pqsk) == 0);
+    assert(crypto_pqsign_mldsa44_detached(pqsig, NULL, message, sizeof message, pqsk) == 0);
+    assert(crypto_pqsign_mldsa44_verify_detached(pqsig, message, sizeof message, pqpk) == 0);
+    pqsig[0] ^= 1U;
+    assert(crypto_pqsign_mldsa44_verify_detached(pqsig, message, sizeof message, pqpk) == -1);
+    sodium_memzero(kem_sk, sizeof kem_sk);
+    sodium_memzero(shared, sizeof shared);
+    sodium_memzero(received, sizeof received);
+    sodium_memzero(pqsk, sizeof pqsk);
+
     /* Small synthetic fixture only; not a recommended password cost. */
     assert(crypto_pwhash(password_key, sizeof password_key, "fixture", 7, salt,
            crypto_pwhash_OPSLIMIT_MIN, crypto_pwhash_MEMLIMIT_MIN, crypto_pwhash_ALG_DEFAULT) == 0);
@@ -82,6 +106,6 @@ int main(void)
     assert(sodium_mprotect_readwrite(memory) == 0);
     sodium_free(memory);
 #endif
-    puts("Sodium : SHA-256, AEAD, signature, Argon2 et mémoire PASS");
+    puts("Sodium : SHA-256, AEAD, Ed25519, KEM, ML-DSA, Argon2 et mémoire PASS");
     return 0;
 }
