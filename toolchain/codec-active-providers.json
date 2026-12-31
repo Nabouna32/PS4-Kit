@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "consumer_sdk_manifest_sha256": "ed6ed04e3ed6ec98acf866ccb0e7e2abbc27dfc99d31aa6f41feaba0f57b84d4",
+  "families": {
+    "libvpx": {
+      "version": "1.17.0",
+      "source_lock_sha256": "d51948f8ba50e1d5462d72d5dfb0bf070d3efeda02c223ead5e29ecc5836993d",
+      "source_revision": "e68e24c48ea59098bb430062f8ab72af2b0dfbb3",
+      "profiles": {
+        "host": "46febbce86255601d3025b68f585f10a4ffccedb613cf1df098e6b403cec099a",
+        "debug": "d18feeaf940b8b7825df368019ef5ca377303a28829d6a9961ecfab1b479fe78",
+        "release": "f8fb7164e0ba1164ee057d76f8734dc89c0f3118fbbee0e89823fe17aafcc85e"
+      }
+    },
+    "libaom": {
+      "version": "3.15.3",
+      "source_lock_sha256": "d818a1a2c0e9746f78c1895615cf89ef9bb45405d71784981f0c82832cef6376",
+      "source_revision": "4209e77d9ae2ea4cfc445f9f994314ae06a15bae",
+      "profiles": {
+        "host": "4a99a4fa00806b61b5bb72eafde20dad966812eb4c8d6b7da98abf123ca668fc",
+        "debug": "9f861e51aaf5483250e8aa9c53dfe4b3e2561d16bbd8a3a032fcbcfcd7f4b172",
+        "release": "17a76759594b3a7f49c819c4d07798f3bbe0c6a30ab218630447be5bb6477822"
+      }
+    }
+  }
+}

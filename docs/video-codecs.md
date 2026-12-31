@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.19 | Dernière mise à jour : 2026-12-30 23:42 (Europe/Paris)
+> Version : 1.20 | Dernière mise à jour : 2026-12-31 04:39 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -126,6 +126,33 @@ Sur WSL le 28 décembre 2026 : trois trames originales 64×48 par profondeur, 8/
 [Audit statique](../toolchain/check-libaom-stack.py) : réservations immédiates individuelles maximales Debug 98440 et Release 98520 octets, respect du seuil d'alerte 128 Kio ; aucun ajustement non immédiat sous la forme `sub rsp` observée. Ce n'est pas une borne de chaîne d'appels, de pile disponible ou de consommation réelle. Mesurer la pile, cadence, CPU, mémoire et choix de threads sur cible avant usage intensif. Aucun essai PS4 réel, aucune preuve d'accélération ou de temps réel.
 
 Paquets permanents `ps4-kit-libaom/4209e77d9ae2ea4cfc445f9f994314ae06a15bae/{host,debug,release}`, manifestes H `4a99a4fa00806b61b5bb72eafde20dad966812eb4c8d6b7da98abf123ca668fc`, D `9f861e51aaf5483250e8aa9c53dfe4b3e2561d16bbd8a3a032fcbcfcd7f4b172`, R `17a76759594b3a7f49c819c4d07798f3bbe0c6a30ab218630447be5bb6477822`.
+
+### 📦 Fournisseurs actifs libvpx et libaom (#842)
+
+Les sources et profils statiques H/D/R ci-dessus sont conservés à
+l'identique. La preuve [codec-active-providers.json](../toolchain/codec-active-providers.json)
+distingue l'identité historique de fabrication du SDK de **liaison du
+consommateur**. Aucune réécriture du verrou d'origine ni recompilation
+des bibliothèques. Les témoins C/C++/CMake 18/18 sont relus contre LLVM
+23.1.8 et le SDK actif ; 12 OELF D/R contrôlés. Hôte : VP8 (écart max
+1), VP9 8/10/12 bits sans perte, dispatch auto/scalaire identique ;
+AV1 8/10/12 bits sans perte et références originales 8/10 bits.
+
+Après fusion, promotion sous garde aux chemins
+`ps4-kit-libvpx/active/<mode>` et `ps4-kit-libaom/active/<mode>`.
+Les applications choisissent explicitement le fournisseur :
+
+```bash
+./ps4-kit info "$SDK" --provider libvpx --provider libaom --cmake-args debug
+./ps4-kit info "$SDK" --provider libvpx --provider libaom --pkg-config-args debug
+```
+
+CMake : `vpx::vpx` et `AOM::aom` (cf. configurations respectives) ;
+pkg-config : `vpx` et `aom`. L'identité SDK historique reste vérifiée par
+le témoin AOM par défaut ; l'option `--qualify-consumer-sdk` exige la preuve
+des octets exacts et du SDK de liaison. Les anciens chemins restent protégés
+si la fermeture FFmpeg riche les référence. Aucune intégration Kodi
+supplémentaire, performance, décodage matériel ou exécution PS4 revendiquée.
 
 ## 🎬 FFmpeg statique 9.1
 
