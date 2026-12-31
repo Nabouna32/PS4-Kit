@@ -94,7 +94,7 @@ static int users, init_calls, opens, closes, reads, vibrations, added, removed, 
 static Uint32 ticks;
 static Uint32 SDL_GetTicks(void) { return ticks; }
 static OrbisPadData sample, sample2;
-static int second_port;
+static int second_port, listed7=1, listed8=1, list_calls;
 static OrbisPadVibeParam last_vibration;
 static int SDL_SetError(const char *fmt,...) { (void)fmt; return -1; }
 static int SDL_Unsupported(void) { return -1; }
@@ -118,7 +118,10 @@ static int32_t sceUserServiceGetInitialUser(int32_t *id) { *id=7;return initial_
 static int32_t sceUserServiceGetLoginUserIdList(OrbisUserServiceLoginUserIdList *list)
 {
     assert(list->userId[0]==-1 && list->userId[1]==-1 && list->userId[2]==-1 && list->userId[3]==-1);
-    list->userId[0]=7;list->userId[1]=8;list->userId[2]=255;return list_rc;
+    ++list_calls;
+    if (listed7) list->userId[0]=7;
+    if (listed8) list->userId[1]=8;
+    list->userId[2]=255;return list_rc;
 }
 static int32_t scePadOpen(int32_t user,int32_t type,int32_t index,void *params)
 {
@@ -141,6 +144,7 @@ int main(void)
     SDL_JoystickDriver *d=&SDL_ORBIS_JoystickDriver;
     user_rc=-10;
     assert(d->Init()<0 && users==1 && !init_calls && !opens);
+    ticks=1000;d->Detect();assert(!list_calls && !opens);ticks=0;
     user_rc=ORBIS_USER_SERVICE_ERROR_ALREADY_INITIALIZED;pad_rc=-11;
     assert(d->Init()<0 && init_calls==1 && !opens);
     pad_rc=0;initial_rc=-12;list_rc=-13;
@@ -183,18 +187,32 @@ int main(void)
     d->Close(&j);assert(!j.hwdata && orbis_pads[0].vibration_uncertain);
     vibration_rc=0;d->Quit();assert(closes==1 && vibrations==4 && last_vibration.lgMotor==0 && d->GetCount()==0);
     d->Quit();assert(closes==1);
-    second_port=1;sample2.connected=1;ticks=UINT32_MAX-100;
-    assert(d->Init()==0 && opens==4 && added==4 && init_calls==2 && d->GetCount()==2);
-    SDL_JoystickID first=d->Instance(0), second=d->Instance(1);
+    listed8=0;sample2.connected=1;ticks=UINT32_MAX-100;
+    assert(d->Init()==0 && opens==3 && added==3 && init_calls==2 && d->GetCount()==1);
+    SDL_JoystickID first=d->Instance(0);
+    int prior=reads;int prior_lists=list_calls;
+    ticks=148;d->Detect();assert(reads==prior);
+    ticks=149;d->Detect();assert(reads==prior+1 && list_calls==prior_lists);
+    listed8=1;ticks=899;d->Detect();assert(opens==4 && list_calls==prior_lists+1 && d->GetCount()==1);
+    second_port=1;ticks=1899;d->Detect();assert(opens==4 && d->GetCount()==1); /* reprise bornée */
+    ticks=5899;d->Detect();assert(opens==5 && added==4 && d->GetCount()==2);
+    SDL_JoystickID second=d->Instance(1);
     assert(first!=second && d->Player(0)==0 && d->Player(1)==1);
-    int prior=reads;sample.connected=0;ticks=148;d->Detect();assert(reads==prior);
-    ticks=149;d->Detect();assert(reads==prior+2 && d->GetCount()==1 && d->Instance(0)==second);
+
+    assert(d->Open(&j,0)==0 && j.instance_id==first);
+    listed7=0;list_rc=-19;ticks=6899;d->Detect();
+    assert(closes==1 && d->GetCount()==2 && d->Instance(0)==first); /* échec != logout */
+    list_rc=0;ticks=7899;d->Detect();
+    assert(closes==2 && d->GetCount()==1 && d->Instance(0)==second);
     assert(d->Player(0)==1 && removed==2);
-    sample.connected=1;ticks=399;d->Detect();
-    assert(d->GetCount()==2 && d->Instance(0)==second && d->Instance(1)!=first && d->Player(1)==0);
-    assert(d->Open(&j,1)==0 && j.instance_id!=first);
-    d->Close(&j);close_rc=-16;d->Quit();assert(closes==3);
-    d->Quit();assert(closes==3);
-    assert(d->Init()<0 && opens==4);
+    listed7=1;ticks=8899;d->Detect();
+    assert(opens==6 && d->GetCount()==2 && d->Instance(0)==second && d->Instance(1)!=first && d->Player(1)==0);
+    SDL_Joystick fresh={0};assert(d->Open(&fresh,1)==0);
+    assert(d->Rumble(&j,65535,65535)<0);
+    d->Close(&j);assert(orbis_pads[0].opened);
+    d->Close(&fresh);close_rc=-16;d->Quit();assert(closes==4);
+    d->Quit();assert(closes==4);
+    assert(d->Init()<0 && opens==6);
+    prior_lists=list_calls;ticks=10899;d->Detect();assert(list_calls==prior_lists && opens==6);
     return 0;
 }

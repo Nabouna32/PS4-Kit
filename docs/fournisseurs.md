@@ -106,8 +106,18 @@ périmées, wrap de ticks et absence de double lecture. Préparation : 327
 fichiers inchangés, deux remplacés ; un objet Ninja recompilé.
 Archive Debug candidate 5 723 350 octets SHA-256
 `1349f407c3b93297f66c036a8d89d68b80ba54bf9fef156d62296ae127bc9290`, liaison OELF trois pilotes réussie.
-Énumération des nouveaux utilisateurs après démarrage, capteurs, tactile
-et comportement matériel restent à qualifier. SDK actif inchangé.
+Le troisième lot surveille la liste des utilisateurs toutes les secondes.
+Une liste réussie seule peut retirer un utilisateur ; une erreur conserve
+les ports et instances connus. Un nouveau login ouvre son port propre ;
+en cas d'échec, reprise bornée à 5 s sans emprunt ni répétition des logs
+identiques. Une fermeture échouée interdit tout nouveau port ; les autres
+ports existants restent utilisables. Les tests simulent liste partielle
+en échec, logout/login, port temporairement pris, conservation des indices,
+absence de sondage après arrêt ou échec d'initialisation. Archive Debug
+candidate 5 727 710 octets SHA-256
+`1214dfeb392b0d5ef2adc77a01c7daba83f7ccce7a7552e38c5c79068e14bf3b`, un objet recompilé, liaison Orbis
+trois pilotes réussie. Capteurs, coordonnées tactiles et comportement
+matériel restent à qualifier. SDK actif inchangé.
 La préparation est incrémentale : le reçu atteste chaque fichier, toute
 modification locale ou entrée inconnue est refusée. Une évolution de la
 recette échange atomiquement le dossier généré sous garde ; les fichiers
