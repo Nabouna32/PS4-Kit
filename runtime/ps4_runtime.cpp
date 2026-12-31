@@ -47,6 +47,40 @@
 #include "ps4_thread_dtors.h"
 #include "ps4_clock_math.h"
 
+ 
+// GoldHEN startup integration. The backup must remain alive for the process lifetime:
+// command 2 writes the previous credentials and sandbox pointers into it.
+#if !defined(PS4_KIT_DISABLE_GOLDHEN_STARTUP)
+namespace {
+struct Ps4KitGoldhenBackup {
+    uint32_t cr_uid;
+    uint32_t cr_ruid;
+    uint32_t cr_rgid;
+    uint32_t cr_groups;
+    uint64_t cr_paid;
+    uint64_t cr_caps[2];
+    void* cr_prison;
+    void* fd_cdir;
+    void* fd_jdir;
+    void* fd_rdir;
+};
+Ps4KitGoldhenBackup g_ps4KitGoldhenBackup{};
+
+__attribute__((constructor(101))) void ps4_kit_goldhen_startup() {
+    // GoldHEN SDK syscall 500, command 2: apply the SDK's process credential changes.
+    // This deliberately avoids libc and allocation during early startup.
+    long result;
+    unsigned char failed;
+    __asm__ volatile("syscall\n\tsetc %1"
+                     : "=a"(result), "=q"(failed)
+                     : "a"(0L), "D"(500L), "S"(2L), "d"(&g_ps4KitGoldhenBackup)
+                     : "rcx", "r8", "r9", "r10", "r11", "memory", "cc");
+    (void)result;
+    (void)failed;
+}
+}  // namespace
+#endif
+
 // Declared by hand, under ps4k_ names bound to the kernel's symbols: the toolchain headers give
 // some of these the wrong (or no) prototypes, and a header that declares them differently can then
 // never clash with these.
