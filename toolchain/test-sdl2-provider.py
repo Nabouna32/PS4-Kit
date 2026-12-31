@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+import hashlib
+from pathlib import Path
+import runpy
+import subprocess
+import tempfile
+import unittest
+
+API = runpy.run_path(str(Path(__file__).with_name("qualify-sdl2-provider.py")))
+
+
+class ProviderTests(unittest.TestCase):
+    def test_package_manifest_is_complete(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source=Path(temp)
+            include=source/"include"
+            include.mkdir()
+            for name in ("SDL_config_orbis.h","SDL_version.h"):
+                (include/name).write_text("synthetic\n")
+            files=API["package_files"]("debug",source,b"!<arch>\n",{"LICENSE.txt":b"notice"},{"version":"2.32.10"})
+            manifest=files.pop(Path("share/sdl2-artifacts.sha256")).decode()
+            self.assertEqual(manifest, "".join(hashlib.sha256(data).hexdigest()+"  "+str(name)+"\n"
+                                               for name,data in sorted(files.items())))
+            pc=files[Path("lib/pkgconfig/sdl2.pc")].decode()
+            self.assertIn("Libs: ${libdir}/libSDL2.a",pc)
+            self.assertNotIn("-lSDL2",pc)
+            self.assertIn("Requires.private: ps4kit-graphics",pc)
+            with self.assertRaises(ValueError):
+                API["package_files"]("debug",source,b"bad",{},{})
+
+    def test_cmake_profile_and_provider_selection(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            sdk=root/"sdk"
+            config=sdk/"lib/cmake/PS4Kit"
+            config.mkdir(parents=True)
+            (sdk/"include").mkdir()
+            (config/"PS4KitConfig.cmake").write_text(
+                'add_library(PS4Kit::Graphics INTERFACE IMPORTED)\n'
+                'set_property(TARGET PS4Kit::Graphics PROPERTY INTERFACE_INCLUDE_DIRECTORIES "${PS4_KIT_ROOT}/include")\n')
+            prefix=root/"relocated"
+            for name,data in API["metadata"]("debug").items():
+                p=prefix/name
+                p.parent.mkdir(parents=True,exist_ok=True)
+                p.write_bytes(data)
+            (prefix/"lib/libSDL2.a").write_bytes(b"!<arch>\n")
+            (prefix/"include/SDL2").mkdir(parents=True)
+            project=root/"project"
+            project.mkdir()
+            (project/"CMakeLists.txt").write_text(
+                'cmake_minimum_required(VERSION 3.24)\nproject(check NONE)\n'
+                'if(CONFLICT)\nadd_library(SDL2::SDL2-static STATIC IMPORTED)\n'
+                'set_property(TARGET SDL2::SDL2-static PROPERTY IMPORTED_LOCATION /wrong.a)\nendif()\n'
+                'find_package(SDL2 ${REQUESTED} CONFIG REQUIRED PATHS "${PREFIX}/lib/cmake/SDL2" NO_DEFAULT_PATH)\n'
+                'get_target_property(found SDL2::SDL2-static IMPORTED_LOCATION)\n'
+                'if(NOT found STREQUAL "${PREFIX}/lib/libSDL2.a")\nmessage(FATAL_ERROR "wrong archive")\nendif()\n'
+                'find_package(SDL2 2.32.10 EXACT CONFIG REQUIRED PATHS "${PREFIX}/lib/cmake/SDL2" NO_DEFAULT_PATH)\n')
+            for n,mode,version,conflict,success in (
+                (1,"Debug","2.32.10","OFF",True),
+                (2,"Debug","2.0.10","OFF",True),
+                (3,"Release","2.32.10","OFF",False),
+                (4,"Debug","3.0","OFF",False),
+                (5,"Debug","2.32.10","ON",False)):
+                result=subprocess.run(["cmake","-S",str(project),"-B",str(root/f"build{n}"),
+                                       "-DCMAKE_BUILD_TYPE="+mode,"-DREQUESTED="+version,
+                                       "-DCONFLICT="+conflict,"-DPS4_KIT_ROOT="+str(sdk),
+                                       "-DPREFIX="+str(prefix)],capture_output=True,text=True)
+                self.assertEqual(result.returncode==0,success,result.stdout+result.stderr)
+
+
+if __name__=="__main__":
+    unittest.main()

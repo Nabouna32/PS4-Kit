@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.59 | Dernière mise à jour : 2026-12-31 01:39 (Europe/Paris)
+> Version : 1.60 | Dernière mise à jour : 2026-12-31 01:44 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -48,28 +48,52 @@ vrais fragments des pilotes sur hôte (ASan/UBSan), pas le firmware.
 
 ```bash
 ./ps4-kit source sdl2-orbis --directory "$SDL_SOURCE" --download
-python3 -B toolchain/prepare-sdl2.py --source "$SDL_SOURCE" --output "$WORK/source"
-for profile in Debug Release; do
-  mode=${profile,,}
-  cmake -S "$WORK/source/orbis" -B "$WORK/$mode" -G Ninja -DPS4=ON \
-    -DCMAKE_TOOLCHAIN_FILE="$SDK/cmake/ps4-kit.cmake" -DCMAKE_BUILD_TYPE="$profile" \
-    -DORBIS_MESA_SRC="$SDK" -DSDL_ORBIS_AUDIO=ON -DSDL_ORBIS_JOYSTICK=ON -DSDL_ORBIS_VIDEO=ON
-  cmake --build "$WORK/$mode" --target SDL2-static
-  python3 -B toolchain/test-sdl2-link.py "$SDK" "$WORK" "$mode" "$SDL_SOURCE"
-done
-python3 -B toolchain/sdl2-notices.py "$SDL_SOURCE"
+PS4_KIT_DISK_GUARD=required python3 -B scripts/disk_guard.py \
+  --kit-build --dest "$WORK" --peak-bytes 1000000000 -- \
+  python3 -B toolchain/qualify-sdl2-provider.py "$SDK" "$SDL_SOURCE" "$WORK"
 ```
+
+La commande vérifie la source, réutilise les deux builds, prépare un
+candidat D/R attesté et ne le publie localement qu'après six liaisons
+(C, C++ et pkg-config pour chaque profil). Un candidat existant doit
+être identique ; pas de remplacement implicite. Les préfixes ne
+contiennent aucun chemin hôte dans leurs archives, grâce aux mappings
+du compilateur ; une reconstruction D/R unique a validé cette correction
+et le second Ninja ne recompile rien.
 
 | Profil | Taille archive | SHA-256 |
 |---|---:|---|
-| Debug | 5 727 972 | `e04067dd5e94ab119127f3323b041c7ad7d2c06bbb533aa118407dc6fb9c7e09` |
-| Release | 1 922 356 | `d97ccdf909dcf2d7a8a0afcc3027ae0deeea9dd039a66f65620cdc2db6c28dea` |
+| Debug | 5 705 220 | `9b95b87d7fff762cb6a18e0ec4c36d4d670e84a29eb64d4bec84eb2f871b0348` |
+| Release | 1 922 252 | `9b7902d48e0d508fdc901ed5a84cdea14a3e3a17a2ce063cc9f39e967a71046f` |
 
-SDK LLVM 23.1.8 actif ; liaison C/PS4Kit::Graphics des trois pilotes
-réelle, ancien SDL exclu, ELF Orbis contrôlé. Second Ninja D/R zéro
-travail après ajout de la notice. Les archives restent candidates ; les
-métadonnées et consommateurs SDL2_image/mixer/ttf doivent être qualifiés
-avant promotion. Les preuves intermédiaires sont dans l'issue #791.
+93 fichiers par profil ; manifestes D
+`7cbd58aff28ce6eaaf6163abb305a7d7fce6d69d45189e6334763266e475e45c`
+et R `974dc6305637cd6e9811e4ed4d8ff05f2a20aac68093f7bda3bbc67d47792377`.
+Chaque paquet contient le verrou source, le reçu de préparation, le
+manifeste de build et les notices. SDK LLVM 23.1.8 actif et manifeste
+SDK attesté, sans imposer un verrou de consommation à une révision
+particulière. Six liaisons et relocalisation contrôlées : trois pilotes
+réellement liés, ancien SDL exclu, ELF Orbis contrôlés.
+
+### 🔌 Consommer le candidat
+
+```cmake
+find_package(SDL2 2.32.10 EXACT CONFIG REQUIRED
+  PATHS "${SDL2_PREFIX}/lib/cmake/SDL2" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+target_link_libraries(application PRIVATE SDL2::SDL2-static)
+```
+
+Passer `SDL2_PREFIX=$WORK/candidate/debug` (ou release) avec le toolchain
+PS4 Kit et le profil correspondant. La cible alias `SDL2::SDL2` est
+également disponible, ainsi que `sdl2.pc` (résoudre depuis le préfixe
+candidat et le SDK ; utiliser `pkg-config --static`). Le chemin complet
+de l'archive dans les métadonnées évite de sélectionner le SDL 2.0.9 du
+SDK par accident. Pas de `SDL2main` moderne séparé : les applications
+Orbis utilisent leur entrée `main`.
+
+Les consommateurs SDL2_image/mixer/ttf doivent encore être qualifiés
+avant promotion. Les archives restent candidates ; les preuves
+intermédiaires sont dans l'issue #791.
 
 ### 🎮 Essais PS4 à préparer
 

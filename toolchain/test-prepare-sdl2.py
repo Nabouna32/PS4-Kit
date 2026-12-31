@@ -43,6 +43,13 @@ class PreparationTests(unittest.TestCase):
         self.assertIn(b"PS4 Controller,a:b0,b:b1,touchpad:b9,", result)
         self.assertIn(b"other,back:b9,touchpad:b9,", result)
 
+    def test_cmake_source_maps_local_paths(self):
+        source=b"target_compile_options(SDL2-static PRIVATE -Wno-declaration-after-statement)"
+        result=API["adapt"]("orbis/CMakeLists.txt",source)
+        self.assertTrue(result.startswith(b"# Adaptation"))
+        self.assertIn(b"-ffile-prefix-map=${SDL_DIR}",result)
+        self.assertIn(b"-ffile-prefix-map=${PS4_KIT_ROOT}",result)
+
     def test_common_egl_failures_are_orbis_only(self):
         old = """        _this->egl_data->eglBindAPI(EGL_OPENGL_ES_API);
         _this->egl_data->eglBindAPI(EGL_OPENGL_API);

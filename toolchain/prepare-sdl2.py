@@ -236,6 +236,20 @@ def adapt(name, data):
         text = replace_once(text,
             "050000004c050000c405000000000000,PS4 Controller,a:b0,b:b1,back:b9,",
             "050000004c050000c405000000000000,PS4 Controller,a:b0,b:b1,")
+    elif name == "orbis/CMakeLists.txt":
+        text = replace_once(text,
+            "target_compile_options(SDL2-static PRIVATE -Wno-declaration-after-statement)",
+            """if(NOT DEFINED PS4_KIT_ROOT)
+  message(FATAL_ERROR "PS4 Kit toolchain required")
+endif()
+get_filename_component(_compiler_bin "${CMAKE_C_COMPILER}" DIRECTORY)
+get_filename_component(_compiler_root "${_compiler_bin}" DIRECTORY)
+target_compile_options(SDL2-static PRIVATE -Wno-declaration-after-statement
+  "-ffile-prefix-map=${SDL_DIR}=/usr/src/SDL2-2.32.10"
+  "-ffile-prefix-map=${CMAKE_CURRENT_BINARY_DIR}=/usr/src/SDL2-build"
+  "-ffile-prefix-map=${PS4_KIT_ROOT}=/usr/src/PS4-Kit"
+  "-ffile-prefix-map=${_compiler_root}=/usr/src/LLVM")""")
+        return ("# Adaptation PS4 Kit : voir toolchain/prepare-sdl2.py et issue #791.\n"+text).encode("utf-8")
     elif name == "src/video/SDL_egl.c":
         text = checked_egl_common(text)
     elif name == "src/video/orbis/SDL_orbisvideo.c":
@@ -280,7 +294,7 @@ static int ORBIS_ShowMessageBoxImpl(const SDL_MessageBoxData *messageboxdata, in
 
 ADAPTED = {"include/SDL_config_orbis.h", "src/audio/orbis/SDL_orbisaudio.c",
            "src/joystick/orbis/SDL_sysjoystick.c", "src/joystick/SDL_gamecontrollerdb.h",
-           "src/video/SDL_egl.c", "src/video/orbis/SDL_orbisvideo.c"}
+           "src/video/SDL_egl.c", "src/video/orbis/SDL_orbisvideo.c", "orbis/CMakeLists.txt"}
 GENERATED_KIT_HEADERS = {"include/ps4-kit/audio_port.h"}
 
 
