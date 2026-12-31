@@ -103,6 +103,28 @@ static SDL_GLContext ORBIS_GL_CreateContext(_THIS, SDL_Window *window)
         "    const SDL_bool keep_leaked = (keep && *keep && *keep != '0') ? SDL_TRUE : SDL_FALSE;\n", "")
     text = replace_range(text, "        if (keep_leaked) {",
                          '        ORBIS_Log("window destroyed with GL context %p still alive - destroying it now', "")
+    text = replace_once(text,
+        "const NativeWindowType token = (NativeWindowType)(uintptr_t)1;",
+        "const NativeWindowType token = (NativeWindowType)KP_MESA_NATIVE_WINDOW;")
+    text = replace_once(text,
+        "    /* There is only the one mode; Mesa/WSI own the video-out configuration. */\n    return 0;",
+        """    if (!mode || mode->w != display->current_mode.w || mode->h != display->current_mode.h ||
+        (mode->format != SDL_PIXELFORMAT_UNKNOWN && mode->format != display->current_mode.format) ||
+        (mode->refresh_rate && mode->refresh_rate != display->current_mode.refresh_rate)) {
+        return SDL_SetError("orbis: requested display mode is not available");
+    }
+    return 0;""")
+    text = replace_once(text,
+        "    if (window && context && window->driverdata) {\n"
+        "        surface = ((SDL_WindowData *)window->driverdata)->egl_surface;\n"
+        "    }",
+        """    if (window && context) {
+        SDL_WindowData *data = (SDL_WindowData *)window->driverdata;
+        if (!data || data->egl_surface == EGL_NO_SURFACE) {
+            return SDL_SetError("orbis: window has no EGL surface");
+        }
+        surface = data->egl_surface;
+    }""")
     if any(token in text for token in ("orbis_contexts_overflow", "ORBIS_IsTrackedContext", "SDL_ORBIS_KEEP_LEAKED_CONTEXTS",
                                        "trying fallback versions", "retrying colour-only")):
         raise ValueError("Repli EGL ou suivi dégradé encore présent")

@@ -65,11 +65,20 @@ if (index < 0 && !orbis_contexts_overflow) {
     const SDL_bool keep_leaked = (keep && *keep && *keep != '0') ? SDL_TRUE : SDL_FALSE;
         if (keep_leaked) {
         ORBIS_Log("window destroyed with GL context %p still alive - destroying it now
+const NativeWindowType token = (NativeWindowType)(uintptr_t)1;
+    /* There is only the one mode; Mesa/WSI own the video-out configuration. */
+    return 0;
+    if (window && context && window->driverdata) {
+        surface = ((SDL_WindowData *)window->driverdata)->egl_surface;
+    }
 """
         result = API["strict_video"](old)
         self.assertIn("return EGL_NO_SURFACE;", result)
         self.assertEqual(result.count("SDL_EGL_CreateContext(_this, data->egl_surface)"), 1)
         self.assertIn("maximum number of tracked GL contexts reached", result)
+        self.assertIn("(NativeWindowType)KP_MESA_NATIVE_WINDOW", result)
+        self.assertIn("requested display mode is not available", result)
+        self.assertIn("if (!data || data->egl_surface == EGL_NO_SURFACE)", result)
         self.assertIn("only swap interval 1 is supported", result)
         for forbidden in ("orbis_contexts_overflow", "ORBIS_IsTrackedContext",
                           "trying fallback versions", "retrying colour-only",
