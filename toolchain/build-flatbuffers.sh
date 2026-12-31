@@ -14,6 +14,12 @@ mkdir "$out"
 tar -xzf "$archive" -C "$out" --no-same-owner --no-same-permissions
 src="$out/$source_directory"
 printf '%s  %s\n' "$notice" "$src/LICENSE" | sha256sum -c -
+if [ "${PS4_KIT_FLATBUFFERS_VARIANT:-default}" = piers ]; then
+    patch_file="$toolchain/flatbuffers-23.3.3-check-symbol.patch"
+    patch_sha="$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["cmake_patch_sha256"])' "$fb_lock")"
+    printf '%s  %s\n' "$patch_sha" "$patch_file" | sha256sum -c -
+    patch --directory="$src" -p1 --fuzz=0 <"$patch_file"
+fi
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
 case "$mode" in

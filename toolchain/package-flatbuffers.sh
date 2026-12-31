@@ -21,6 +21,9 @@ esac
 mkdir -p "$prefix/share/licenses/flatbuffers" "$prefix/lib/pkgconfig"
 cp "$out/$source_directory/LICENSE" "$prefix/share/licenses/flatbuffers/"
 cp "$fb_lock" "$prefix/share/flatbuffers.lock.json"
+if [ "${PS4_KIT_FLATBUFFERS_VARIANT:-default}" = piers ]; then
+    cp "$toolchain/flatbuffers-23.3.3-check-symbol.patch" "$prefix/share/"
+fi
 cp "$toolchain/flatbuffers-config.cmake" "$prefix/lib/cmake/flatbuffers/"
 printf '%s\n' "$mode" >"$prefix/share/flatbuffers-profile"
 printf '%s\n' "FlatBuffers $version, C++17 binary header runtime target, matching source-built flatc and parser library host only; exact host root/hash required for cross generation." >"$prefix/share/flatbuffers-build-contract"
