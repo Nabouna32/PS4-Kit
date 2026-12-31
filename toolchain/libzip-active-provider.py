@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Attester le profil libzip et sa dépendance zlib exacte."""
+"""Attester le profil libzip et sa fermeture de compression exacte."""
 import json
 from pathlib import Path
 import runpy
@@ -19,7 +19,9 @@ def resolve(sdk, mode, prefix=None):
     proof = json.loads((ROOT / "toolchain/libzip-active.lock.json").read_text())
     if (proof["schema_version"] != 1 or proof["version"] != lock["version"]
             or P["digest"](path) != proof["source_lock_sha256"]
-            or P["digest"](ROOT / f"toolchain/libzip-{lock['version']}-entropy.patch") != lock["patch_sha256"]):
+            or P["digest"](ROOT / f"toolchain/libzip-{lock['version']}-entropy.patch") != lock["patch_sha256"]
+            or P["digest"](ROOT / f"toolchain/libzip-{lock['version']}-codec-budget.patch")
+            != lock["rich_codecs"]["patch_sha256"]):
         raise ValueError("Source libzip différente")
     ADDITIVE["verify_provider_sdk"](sdk, lock["sdk_manifest_sha256"], SDK["verify"],
                                     ROOT / "toolchain/sdk-provider-additions.json")
@@ -57,4 +59,5 @@ def resolve(sdk, mode, prefix=None):
     with (prefix / "lib/libzip.a").open("rb") as stream:
         if stream.read(8) != b"!<arch>\n":
             raise ValueError("Archive libzip invalide")
-    return {"prefix": str(prefix), "zlib": str(zlib), "version": proof["version"]}
+    codecs = runpy.run_path(str(Path(__file__).with_name("libzip-codec-providers.py")))["resolve"](sdk, mode, lock)
+    return {"prefix": str(prefix), "zlib": str(zlib), "version": proof["version"], **codecs}

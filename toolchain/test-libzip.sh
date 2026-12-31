@@ -22,7 +22,15 @@ case "$mode" in
 esac
 (cd "$zlib"; sha256sum --quiet -c "$prefix/share/libzip-zlib.sha256")
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
-export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$zlib/lib/pkgconfig"
+read -r bz2 xz zstd <<< "$(python3 -B "$toolchain/libzip-codec-providers.py" "$sdk" "$mode" | python3 -B -c 'import json,sys; roots=json.load(sys.stdin)["roots"]; print(roots["bzip2"],roots["liblzma"],roots["zstd"])')"
+export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$zlib/lib/pkgconfig:$bz2/lib/pkgconfig:$xz/lib/pkgconfig:$zstd/lib/pkgconfig"
+pkg-config --exact-version=1.0.8 bzip2
+pkg-config --exact-version=5.8.5 liblzma
+pkg-config --exact-version=1.6.0 libzstd
+for spec in "bzip2:$bz2" "liblzma:$xz" "libzstd:$zstd"; do
+  name=${spec%%:*}; root=${spec#*:}
+  test "$(realpath "$(pkg-config --path "$name")")" = "$root/lib/pkgconfig/$name.pc"
+done
 pkg-config --exact-version=1.12.1 libzip
 pkg-config --exact-version=1.4 zlib
 test "$(realpath "$(pkg-config --path libzip)")" = "$prefix/lib/pkgconfig/libzip.pc"
@@ -32,9 +40,15 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 verify() {
  local trace=$1 binary=$2 name
- for name in libzip libz; do
-  local root=$prefix line
-  if [ "$name" = libz ]; then root=$zlib; fi
+ for name in libzip libz libbz2 liblzma libzstd; do
+  local root line
+  case "$name" in
+    libzip) root=$prefix;;
+    libz) root=$zlib;;
+    libbz2) root=$bz2;;
+    liblzma) root=$xz;;
+    libzstd) root=$zstd;;
+  esac
   grep -F "/$name.a" "$trace" >/dev/null
   while IFS= read -r line; do
    test "$(realpath "${line%%(*}")" = "$root/lib/$name.a"
@@ -72,7 +86,7 @@ add_executable(probe main.c)
 target_link_libraries(probe PRIVATE libzip::zip)
 target_link_options(probe PRIVATE -Wl,-t)
 CMAKE
-cmake -S "$tmp/consumer" -B "$tmp/build" -G Ninja "${args[@]}" "-DLIBZIP_PREFIX=$prefix" "-DLIBZIP_ZLIB_ROOT=$zlib"
+cmake -S "$tmp/consumer" -B "$tmp/build" -G Ninja "${args[@]}" "-DLIBZIP_PREFIX=$prefix" "-DLIBZIP_ZLIB_ROOT=$zlib" "-DLIBZIP_BZIP2_ROOT=$bz2" "-DLIBZIP_LIBLZMA_ROOT=$xz" "-DLIBZIP_ZSTD_ROOT=$zstd"
 cmake --build "$tmp/build" > "$tmp/cmake.trace" 2>&1 || { cat "$tmp/cmake.trace"; exit 1; }
 verify "$tmp/cmake.trace" "$tmp/build/probe"
 cmake --build "$tmp/build" | grep -F 'ninja: no work to do'
@@ -82,6 +96,10 @@ if cmake -S "$tmp/consumer" -B "$tmp/build" -DPREEXISTING=OFF -DWRONG_ZLIB=ON > 
  echo "Fournisseur zlib concurrent accepté" >&2; exit 1
 fi
 grep -F 'Fournisseur zlib concurrent' "$tmp/wrong.log"
+if cmake -S "$tmp/consumer" -B "$tmp/build" -DWRONG_ZLIB=OFF -DLIBZIP_ZSTD_ROOT="$bz2" > "$tmp/wrong-codec.log" 2>&1; then
+ echo "Fournisseur zstd concurrent accepté" >&2; exit 1
+fi
+grep -F 'zstd' "$tmp/wrong-codec.log"
 
 if [ "$mode" = host ]; then
  "$cc" -std=c17 -Wall -Wextra -Werror "$toolchain/test-libzip-entropy.c" -Wl,--wrap=getrandom -Wl,-t "${flags[@]}" -o "$tmp/entropy" > "$tmp/entropy.trace" 2>&1 || { cat "$tmp/entropy.trace"; exit 1; }

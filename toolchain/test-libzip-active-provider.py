@@ -33,12 +33,33 @@ class Libzip(unittest.TestCase):
             file.write_text(name)
             expected[name] = sha(file)
         notice = b"license"
+        budget = self.toolchain / "libzip-1.12.1-codec-budget.patch"
+        budget.write_bytes(b"budget")
+        codecs = {}
+        for family, manifest, archive, pc, version in (
+            ("bzip2", "bzip2", "libbz2.a", "bzip2.pc", "1.0.8"),
+            ("liblzma", "xz", "liblzma.a", "liblzma.pc", "5.8.5"),
+            ("zstd", "zstd", "libzstd.a", "libzstd.pc", "1.6.0"),
+        ):
+            root = self.root / ("ps4-kit-" + family) / "active/debug"
+            data = {"lib/" + archive: b"!<arch>\n", "lib/pkgconfig/" + pc: ("Version: " + version + "\n").encode()}
+            for name, value in data.items():
+                dest = root / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(value)
+            spec = "share/" + manifest + "-artifacts.sha256"
+            m = root / spec
+            m.parent.mkdir(parents=True, exist_ok=True)
+            m.write_text("".join(f"{sha(root/name)}  ./{name}\n" for name in sorted(data)))
+            codecs[family] = {"root": root.relative_to(self.root).as_posix(), "manifest": spec,
+                              "sha256": sha(m), "version": version}
         lock = self.toolchain / "libzip.lock.json"
         lock.write_text(json.dumps({"version": "1.12.1", "sdk_manifest_sha256": "a"*64,
                                    "patch_sha256": sha(patchfile),
                                    "license_sha256": hashlib.sha256(notice).hexdigest(),
                                    "siphash_notice_sha256": hashlib.sha256(notice).hexdigest(),
-                                   "zlib_files": {"target": expected}}))
+                                   "zlib_files": {"target": expected},
+                                   "rich_codecs": {"patch_sha256": sha(budget), "providers": {"debug": codecs}}}))
         self.prefix = self.root / "ps4-kit-libzip/active/debug"
         files = {"include/zip.h": b"header", "include/zipconf.h": b"config",
                  "lib/libzip.a": b"!<arch>\n", "lib/pkgconfig/libzip.pc": b"pc",
@@ -73,6 +94,16 @@ class Libzip(unittest.TestCase):
     def test_zlib_header_modified(self):
         (self.sdk / "include/zlib.h").write_text("different")
         with self.assertRaisesRegex(ValueError, "Fournisseur zlib différent"):
+            resolve(self.sdk, "debug")
+
+    def test_codec_header_modified(self):
+        (self.root / "ps4-kit-zstd/active/debug/lib/libzstd.a").write_bytes(b"bad")
+        with self.assertRaisesRegex(ValueError, "Artefact modifié"):
+            resolve(self.sdk, "debug")
+
+    def test_budget_patch_modified(self):
+        (self.toolchain / "libzip-1.12.1-codec-budget.patch").write_bytes(b"bad")
+        with self.assertRaisesRegex(ValueError, "Source libzip différente"):
             resolve(self.sdk, "debug")
 
     def test_provider_modified(self):
