@@ -1,10 +1,20 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.82 | Dernière mise à jour : 2026-12-31 17:35 (Europe/Paris)
+> Version : 1.83 | Dernière mise à jour : 2026-12-31 17:38 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
 Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sources, licences, identités de paquets, profils et preuves exactes. Ils restent distincts du sysroot : sélectionner uniquement les manifestes et combinaisons attestés. Une liaison Orbis n’est pas une validation sur console. Le [contrat des descripteurs](sdk-llvm22.md#-contrat-descripteurs-posix-opt-in-357) et la [compatibilité des exports](sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) restent dans le guide SDK.
+
+## 🎬 Auxiliaires AVC GPL communs
+
+Le [composant optionnel](../components/avc-gpl/README.md) et son générateur sont la source canonique des six en-têtes communs. Le paquet historique publié avant le marqueur générique header-only est reconnu par sa fermeture **exacte** : 11 fichiers avec le manifeste, SHA-256 `2cf387bbba4eac8fc1e5a6afdfe32ce844cb04fac6482244310ae9bf7a1328f4`. Aucun paquet actif modifié, aucun assouplissement du contrôle de promotion générique ; une métadonnée ou un en-tête réattesté mais divergent est refusé. Licence GPL distincte du SDK MIT ; à sélectionner explicitement seulement pour une application compatible.
+
+```bash
+./ps4-kit info "$SDK" --provider avc-gpl --pkg-config-args debug
+```
+
+Le module pkg-config `ps4-kit-avc-gpl` fournit les en-têtes, pas une archive ni une configuration CMake. Les preuves de décodage Orbis réel restent celles de chaque application.
 
 ## 🎞️ Matroska 1.7.2 et EBML 1.4.7
 
