@@ -36,8 +36,12 @@ def adapt(name, data):
     if name == "include/SDL_config_orbis.h":
         text = replace_once(text, "#define HAVE_PTHREAD_NP_H 1",
                             "/* PS4 Kit ne fournit pas pthread_np.h. */")
-    elif name in ("src/audio/orbis/SDL_orbisaudio.c", "src/joystick/orbis/SDL_sysjoystick.c"):
-        category = "AUDIO" if "/audio/" in name else "PAD"
+    elif name == "src/audio/orbis/SDL_orbisaudio.c":
+        fragment = (ROOT/"toolchain/sdl2-audio-orbis.inc").read_text()
+        text = replace_range(text, "/* PS4 (Orbis) audio output",
+                             "#endif /* SDL_AUDIO_DRIVER_ORBIS */", fragment+"\n\n")
+    elif name == "src/joystick/orbis/SDL_sysjoystick.c":
+        category = "PAD"
         text = replace_once(text, "#include <orbis_log.h>", "/* SDL_Log : aucune dépendance au logger tiers. */")
         text = replace_once(text, f'''    if (orbis_log_enabled()) {{
         orbis_log("SDL_ORBIS_{category}: %s", line);
@@ -85,6 +89,7 @@ static int ORBIS_ShowMessageBoxImpl(const SDL_MessageBoxData *messageboxdata, in
 
 ADAPTED = {"include/SDL_config_orbis.h", "src/audio/orbis/SDL_orbisaudio.c",
            "src/joystick/orbis/SDL_sysjoystick.c", "src/video/orbis/SDL_orbisvideo.c"}
+GENERATED_KIT_HEADERS = {"include/ps4-kit/audio_port.h"}
 
 
 def prepared_files(source):
@@ -93,6 +98,10 @@ def prepared_files(source):
     files = {Path(name): (source/name).read_bytes() for name in lock["files"]}
     for name in ADAPTED:
         files[Path(name)] = adapt(name, files[Path(name)])
+    # Témoin candidat : le contrat générique vit dans le Kit et sera exporté
+    # dans le SDK qualifié. Ne pas redistribuer cette copie dans le port SDL.
+    for name in GENERATED_KIT_HEADERS:
+        files[Path(name)] = (ROOT/"runtime"/Path(name).relative_to("include")).read_bytes()
     receipt = {"source_inventory_sha256": identity, "files": {
         path.as_posix(): hashlib.sha256(data).hexdigest() for path,data in sorted(files.items())}}
     files[Path("ps4-kit-sdl2-prepared.json")] = (json.dumps(receipt, sort_keys=True, indent=2)+"\n").encode()
@@ -139,7 +148,7 @@ def verify_previous(output, expected):
             raise ValueError("Source préparée modifiée : " + name)
         # Hors adaptation explicitement versionnée, la source doit rester
         # identique au blob original de la sélection courante.
-        if name not in ADAPTED and value != digest(expected[path]):
+        if name not in ADAPTED | GENERATED_KIT_HEADERS and value != digest(expected[path]):
             raise ValueError("Source originale différente : " + name)
         hashes[path] = found
     hashes[RECEIPT] = digest(raw)

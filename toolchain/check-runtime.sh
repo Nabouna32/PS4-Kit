@@ -12,7 +12,7 @@ for lang in c c++; do
     compiler="${HOST_CC:-clang-${llvm_major}}"
     standard=c11
     if [[ $lang == c++ ]]; then compiler="${HOST_CXX:-clang++-${llvm_major}}"; standard=c++17; fi
-    for api in pixels pcm pad pad-sensors pad-haptics; do
+    for api in pixels pcm pad pad-sensors pad-haptics audio-port; do
         "$compiler" -x "$lang" -std="$standard" -Wall -Wextra -Werror -Iruntime \
             -fsanitize=address,undefined -fno-sanitize-recover=all "toolchain/test-$api.c" -o "$tmp/$api"
         "$tmp/$api"
@@ -52,6 +52,7 @@ echo "PASS lifecycle"
     -fno-sanitize-recover=all toolchain/test-audio.c -o "$tmp/audio"
 timeout 10 "$tmp/audio"
 echo "PASS audio"
+python3 -B toolchain/test-sdl2-audio-glue.py --cc "${HOST_CC:-clang-${llvm_major}}"
 "${HOST_CC:-clang-${llvm_major}}" -std=c11 -Wall -Wextra -Werror -Iruntime -fsanitize=address,undefined \
     -fno-sanitize-recover=all toolchain/test-volumes.c -o "$tmp/volumes"
 mkdir "$tmp/clé"
