@@ -11,13 +11,16 @@ Le runtime PS4 Kit peut demander à GoldHEN d'appliquer la commande SDK 2 au pro
 
 ## Désactivation
 
-Pour compiler le runtime sans l'appel au démarrage, définir :
+L'option est intégrée à la compilation du runtime lors de l'export SDK ou de sa reconstruction locale :
 
 ```sh
--DPS4_KIT_DISABLE_GOLDHEN_STARTUP=1
+./ps4-kit export --workspace ... --runtime ... --c-inputs ... \
+  --openorbis-archive ... --qualified ... --output ... --goldhen-startup off
 ```
 
-Cette macro doit être présente lors de la compilation de `runtime/ps4_runtime.cpp` (elle n'est pas rétroactive si l'on ne fait que recompiler le code de l'application contre un runtime déjà construit).
+Le choix est explicite et vaut `on` par défaut. Pour reconstruire le runtime local d'un SDK déjà installé, utiliser `./ps4-kit runtime --sdk ... --output ... --goldhen-startup off`.
+
+L'option agit sur les objets du runtime produits pendant cette opération ; elle n'est pas rétroactive sur un SDK déjà exporté et ne peut pas être activée/désactivée en passant simplement une macro à l'application qui se lie à un runtime précompilé. La macro interne `-DPS4_KIT_DISABLE_GOLDHEN_STARTUP=1` est ajoutée automatiquement lorsque l'option vaut `off`.
 
 ## Vérification
 
