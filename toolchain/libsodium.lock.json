@@ -1,0 +1,15 @@
+{
+  "version": "1.0.23",
+  "release": "stable",
+  "url": "https://download.libsodium.org/libsodium/releases/libsodium-1.0.23-stable.tar.gz",
+  "sha256": "2aa5cac9acecb302521283003856211793a30fe131d2c41f911f54b323e055a2",
+  "signature_sha256": "d5478ec27329d074450ca2427f098fad793187798e4a6e30f9739bbae53aac68",
+  "signing_key": "RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3",
+  "signature_timestamp": 1798677334,
+  "signature_verification": "Minisign 0.12 Ed25519 classic (post-quantum signature not verified)",
+  "license": "ISC (additional upstream notices preserved)",
+  "license_sha256": "508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683",
+  "authors_sha256": "5ce6823cd8f8b4e2be0012403abec3d5f9600c621582e77a145735fa92093ec4",
+  "patch_sha256": "0e84f843dcf427df3bceda89b8c15c5bb59b3e9ef9bb34b5d1b19adb9f02789d",
+  "sdk_manifest_sha256": "b7ba906802d59caadb626789358c6de976e259da9d6be99479a2e65cc8582645"
+}

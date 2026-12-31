@@ -1,10 +1,77 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.80 | Dernière mise à jour : 2026-12-31 09:33 (Europe/Paris)
+> Version : 1.81 | Dernière mise à jour : 2026-12-31 10:15 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
 Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sources, licences, identités de paquets, profils et preuves exactes. Ils restent distincts du sysroot : sélectionner uniquement les manifestes et combinaisons attestés. Une liaison Orbis n’est pas une validation sur console. Le [contrat des descripteurs](sdk-llvm22.md#-contrat-descripteurs-posix-opt-in-357) et la [compatibilité des exports](sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) restent dans le guide SDK.
+
+## 🔐 Libsodium 1.0.23 stable — cryptographie portable
+
+**État : 🟢 Hôte et liaisons Orbis D/R qualifiés ; ⚪ exécution matérielle.**
+Le [chantier #882](https://github.com/Nabouna32/PS4-Kit/issues/882)
+fournit une API cryptographique facultative, indépendante d'OpenSSL et de
+Kodi. [Source officielle stable](https://download.libsodium.org/libsodium/releases/),
+archive 2,15 Mo verrouillée, signature Ed25519 classique Minisign 0.12
+et commentaire signé vérifiés avec la clé publiée. La signature
+post-quantique distincte n'a pas été vérifiée. Le lien stable amont peut
+évoluer : conserver l'archive exacte du [verrou](../toolchain/libsodium.lock.json) ;
+un autre SHA est refusé, jamais remplacé silencieusement.
+
+### Contrat de ce profil
+
+- Profil amont minimal haut niveau : hachage, AEAD, Ed25519, Argon2,
+  KEM hybride X-Wing et signatures ML-DSA notamment. APIs bas niveau
+  optionnelles et anciennes exclues ; pas de revendication d'accélération.
+- Implémentations portables sans assembleur spécifique ; aucune LTO.
+  Les **tests hôtes** officiels passent (88/88), dont KEM et ML-DSA.
+- Sur Orbis, générateur par défaut du Kit `getrandom` par morceaux
+  de 256 octets, huit tentatives au plus sur interruption par morceau.
+  Échec ou lecture courte : arrêt explicite via `sodium_misuse`. Aucun
+  générateur secondaire intégré ni repli faible ; le consommateur doit
+  initialiser Sodium avant les threads. L'entropie réelle reste à vérifier.
+- Mémoire protégée et verrouillée **non qualifiée** : `sodium_malloc`,
+  `sodium_allocarray`, `sodium_mprotect_*`, `sodium_mlock` refusent
+  explicitement sur Orbis (ENOSYS), pas de mémoire non protégée
+  substituée. Garanties de verrouillage/dump non revendiquées ; les
+  buffers ordinaires appartiennent à l'application, avec effacement
+  explicite par le chemin volatile amont. L'hôte conserve le comportement
+  amont. Aucun usage de secret utilisateur dans les essais.
+- Licence ISC, AUTHORS et avis exacts des fichiers source (dont BSD/CC0)
+  conservés, texte CC0-1.0 inclus. Pas de redistribution binaire ici.
+
+| Profil | Fichiers | Octets logiques |
+|---|---:|---:|
+| Hôte | 93 | 1 102 427 |
+| Debug | 93 | 3 877 736 |
+| Release | 93 | 1 198 642 |
+
+[Recette](../toolchain/build-libsodium.sh) · [Manifestes H/D/R](../toolchain/libsodium-active.lock.json)
+· [Témoins](../toolchain/test-libsodium.sh) · [Défaillances simulées](../toolchain/test-libsodium-orbis.py).
+
+~~~bash
+./ps4-kit source libsodium --archive "$ARCHIVE" --download
+./ps4-kit port libsodium --sdk "$SDK" --archive "$ARCHIVE" --output "$CANDIDATE"
+~~~
+
+Cette commande prépare un candidat unique H/D/R, lance les tests hôtes
+et ne promeut rien implicitement. Après promotion attestée, utiliser
+`ps4-kit-libsodium/active/{host,debug,release}`. Les arguments exacts sont
+générés par `./ps4-kit info "$SDK" --provider libsodium --cmake-args debug`
+ou `--pkg-config-args debug`.
+
+~~~cmake
+find_package(Sodium 1.0.23 EXACT CONFIG REQUIRED)
+target_link_libraries(application PRIVATE Sodium::sodium)
+~~~
+
+Témoins C/C++/CMake : SHA-256 connu, chiffrement et refus des données
+modifiées, signature, Argon2, KEM et ML-DSA sur buffers synthétiques ;
+trois exécutions hôte et six liaisons Orbis, deuxième Ninja sans travail.
+D/R : symboles et refus du générateur interne non déclaré contrôlés,
+pas d'exécution cible. Six parcours d'échec de la branche Orbis réelle
+exercés avec doubles hôtes (interruption persistante, EIO, lecture
+courte, zéro, EAGAIN et libération invalide), sans matériel. [Grille ⚪](a-tester.md#-cryptographie-portable-libsodium-882).
 
 ## 🌐 Libevent 2.1.13 — boucle d'événements
 

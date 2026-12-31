@@ -1,6 +1,12 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.140 | Dernière mise à jour : 2026-12-31 08:59 (Europe/Paris)
+> Version : 1.141 | Dernière mise à jour : 2026-12-31 10:15 (Europe/Paris)
+
+## 🔐 Cryptographie portable Libsodium #882
+
+- [ ] ⚪ Construire le [témoin officiel du Kit](../toolchain/test-libsodium.c) avec le fournisseur D/R attesté et l'exécuter dans une application standard autorisée. Attendre le résumé PASS de SHA-256, AEAD, Ed25519, Argon2, KEM et ML-DSA ; mutations refusées, aucune donnée ou clé utilisateur.
+- [ ] ⚪ Vérifier que le générateur par défaut est `ps4kit-getrandom`, qu'aucune erreur native n'est signalée durant les tirages de test et que les allocations protégées sont explicitement refusées (ENOSYS), sans simuler une garantie matérielle ou enregistrer des octets aléatoires. Arrêt propre et relance. Consigner commit, SDK, profil et résultat uniquement.
+- [ ] ⚪ Mesurer séparément la durée et les allocations des opérations sur fixtures si nécessaire. Toujours distinguer le profil portable des optimisations CPU et des API de mémoire verrouillée non qualifiées.
 
 ## 🌐 Boucle d'événements Libevent #872
 

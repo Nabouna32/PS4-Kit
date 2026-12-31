@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.13 | Dernière mise à jour : 2026-12-31 09:57 (Europe/Paris)
+> Version : 1.14 | Dernière mise à jour : 2026-12-31 10:15 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -28,10 +28,11 @@ prouve pas l'exécution des applications sur PS4.
 | Audio (7) | flac, libogg, libopus, libsamplerate, libvorbis, mpg123, opusfile | 🟢 Pile Xiph et fournisseurs distincts ; restrictions par profil. |
 | Images/vidéo (4) | libjpeg-turbo, libpng, libvpx, libwebp | 🟢 Fournisseurs et qualifications décrits dans [images](images.md) et [vidéo](video-codecs.md). |
 | Données (3) | libarchive, libconfig, libjson-c | 🟢 Fournisseurs modernes ; libarchive de lecture à profil borné. |
-| À étudier (6) | freegnm, libmodplug, libmpv, libmpq, libsodium, mbedtls | ⚪ Aucun fournisseur pérenne distinct attesté dans le Kit actuel. |
+| Cryptographie (1) | libsodium | 🟢 Profil portable haut niveau qualifié H/D/R (#882), mémoire protégée non qualifiée. |
+| À étudier (5) | freegnm, libmodplug, libmpv, libmpq, mbedtls | ⚪ Aucun fournisseur pérenne distinct attesté dans le Kit actuel. |
 
-**Bilan des 34 portages : 28 représentés par une recette ou un fournisseur
-qualifié hors console, six à examiner.** Les composites SDL ne sont pas
+**Bilan des 34 portages : 29 représentés par une recette ou un fournisseur
+qualifié hors console, cinq à examiner.** Les composites SDL ne sont pas
 nécessairement des familles installées indépendamment. Les 11 outils de chaîne
 sont suivis séparément et non comptés comme portages livrés.
 
