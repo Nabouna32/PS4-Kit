@@ -33,6 +33,7 @@
 #include <strings.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <sys/sysctl.h>
 #include <sys/time.h>
 #include <unistd.h>
 
@@ -46,6 +47,7 @@
 #include <unordered_map>
 
 #include "ps4_kit_io.h"
+#include "ps4_app0_path.h"
 
 // ps4_crashlog.cpp's boot trace. A do-nothing stand-in when it isn't linked: a weak reference left
 // undefined would become an import, and create-fself refuses those ("missing module for symbol").
@@ -186,6 +188,55 @@ void winFold(std::string& full) {
     full = out;
 }
 
+const std::string& processApp0Root() {
+    static const std::string root = [] {
+        struct stat st{};
+        if (__real_stat("/app0/eboot.bin", &st) == 0)
+            return std::string{};
+        if (errno != ENOENT && errno != ENOTDIR)
+            return std::string{};
+
+        // FreeBSD KERN_PROC_PATHNAME reports the process text-file path. On a
+        // process whose root is the system root this is the mounted package path,
+        // including whichever patch union the kernel actually launched.
+        char executable[PATH_MAX + 1]{};
+        size_t length = PATH_MAX;
+        const int mib[] = {CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, getpid()};
+        if (sysctl(mib, 4, executable, &length, nullptr, 0) != 0) {
+            ps4_boot_trace("fileat: app0 fallback unavailable (KERN_PROC_PATHNAME failed)");
+            return std::string{};
+        }
+        executable[PATH_MAX] = '\0';
+        const size_t used = strnlen(executable, sizeof(executable));
+        if (used > PATH_MAX) {
+            ps4_boot_trace("fileat: app0 fallback unavailable (process path too long)");
+            return std::string{};
+        }
+        std::string candidate;
+        if (!ps4kit::detail::app0RootFromExecutable(executable, candidate)) {
+            ps4_boot_trace("fileat: app0 fallback unavailable (unexpected process path)");
+            return std::string{};
+        }
+        if (candidate == "/app0") {
+            ps4_boot_trace("fileat: process path uses logical app0");
+            return std::string{};
+        }
+        if (__real_stat(executable, &st) != 0 || !S_ISREG(st.st_mode) ||
+            __real_stat(candidate.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) {
+            ps4_boot_trace("fileat: app0 fallback unavailable (process path did not validate)");
+            return std::string{};
+        }
+        ps4_boot_trace("fileat: resolved app0 from current process executable path");
+        return candidate;
+    }();
+    return root;
+}
+
+void mapApp0(std::string& path) {
+    if (ps4kit::detail::isApp0Path(path))
+        (void)ps4kit::detail::mapApp0Path(path, processApp0Root());
+}
+
 constinit std::atomic<int> s_count{0};
 
 void remember(int fd, const std::string& path) {
@@ -280,12 +331,16 @@ bool resolveRaw(int dirfd, const char* path, std::string& out) {
 
 // resolveRaw with the Windows-path mode applied when it is on.
 bool resolve(int dirfd, const char* path, std::string& out) {
-    if (!s_winPaths.load(std::memory_order_relaxed) || !path)
-        return resolveRaw(dirfd, path, out);
-    std::string keep;
-    if (!resolveRaw(dirfd, winSeparators(path, keep), out))
-        return false;
-    winFold(out);
+    if (!s_winPaths.load(std::memory_order_relaxed) || !path) {
+        if (!resolveRaw(dirfd, path, out))
+            return false;
+    } else {
+        std::string keep;
+        if (!resolveRaw(dirfd, winSeparators(path, keep), out))
+            return false;
+        winFold(out);
+    }
+    mapApp0(out);
     return true;
 }
 
@@ -296,8 +351,9 @@ const char* kernelPath(const char* path, std::string& keep) {
         errno = EFAULT;
         return nullptr;
     }
-    if (!*path || (!s_winPaths.load(std::memory_order_relaxed) && path[0] == '/' && !strstr(path, "/.") &&
-                   !strstr(path, "//")))
+    if (!*path || (!ps4kit::detail::isApp0Path(path) &&
+                   !s_winPaths.load(std::memory_order_relaxed) && path[0] == '/' &&
+                   !strstr(path, "/.") && !strstr(path, "//")))
         return path;
     resolve(AT_FDCWD, path, keep);  // (can't fail for AT_FDCWD)
     return keep.c_str();

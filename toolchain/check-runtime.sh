@@ -8,6 +8,10 @@ if (( $# > 1 )); then echo 'Usage: check-runtime.sh [SDK]' >&2; exit 2; fi
 for action in prepare inputs mesa export verify runtime; do ./ps4-kit "$action" --help >/dev/null; done
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
+"${HOST_CXX:-clang++-${llvm_major}}" -std=c++17 -Wall -Wextra -Werror \
+    toolchain/test-app0-path.cpp -o "$tmp/app0-path"
+"$tmp/app0-path"
+echo "PASS app0 logical-to-physical path mapping"
 for lang in c c++; do
     compiler="${HOST_CC:-clang-${llvm_major}}"
     standard=c11
