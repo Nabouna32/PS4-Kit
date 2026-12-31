@@ -1,0 +1,17 @@
+{
+  "archive_sha256": "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526",
+  "source": "OpenOrbis 0.5.4 (archive locale uniquement)",
+  "scope": "private_lab_only_public_distribution_not_qualified",
+  "members": {
+    "libSceFios2.prx": {
+      "archive_path": "OpenOrbis/PS4Toolchain/src/modules/libSceFios2.prx",
+      "sha256": "3f8236c5996cf8e9917b8d27706d9743f6603d89de3b9859eacbb9f466b19c01",
+      "bytes": 52816
+    },
+    "libc.prx": {
+      "archive_path": "OpenOrbis/PS4Toolchain/src/modules/libc.prx",
+      "sha256": "39ad53672bb0b14895f8465eb1619478ab935f5afe5dbf69c15f02cfc0a75ce6",
+      "bytes": 52800
+    }
+  }
+}
