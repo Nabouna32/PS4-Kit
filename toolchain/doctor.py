@@ -128,21 +128,67 @@ def llvm_path_hint(sdk, llvm, tools, probe=version_output):
     return result
 
 
+def disk_preflight(destination, peak_gb, *, guard=None, disk_usage=shutil.disk_usage,
+                   temporary=None, access=os.access):
+    """Mesurer le même budget que le garde, sans réserver ni créer un dossier."""
+    if guard is None:
+        guard = runpy.run_path(str(ROOT / "scripts/disk_guard.py"))
+    gb=guard["GB"]
+    peak, margin=(peak_gb*gb if type(peak_gb) is int else None), 5*gb
+    target=destination.absolute()
+    report={"destination":str(target), "peak_bytes":peak, "margin_bytes":margin,
+            "measured_parent":None, "volume":None, "host_free_bytes":None,
+            "destination_free_bytes":None, "warning":None,
+            "guard_installed_detected":None, "reservation":False, "status":"unknown"}
+    try:
+        if type(peak_gb) is not int or peak_gb <= 0:
+            raise ValueError("Budget pic strictement positif requis")
+        path,key=guard["volume"](target)
+        report.update(measured_parent=str(path),volume=key,
+                      guard_installed_detected=guard["installed_guard"]())
+        temp=Path(temporary if temporary is not None else (os.environ.get("TMPDIR") or "/tmp")).absolute()
+        if not temp.is_dir() or not access(temp, os.W_OK | os.X_OK):
+            raise ValueError("TMPDIR inaccessible")
+        if guard["volume"](temp)[1]!=key:
+            raise ValueError("TMPDIR et destination sur des volumes distincts")
+        # Mesures instantanées uniquement : le vrai garde revérifie sous verrou.
+        guest=disk_usage(path).free
+        report["destination_free_bytes"]=guest
+        host=guard["windows_free"]() if key=="windows-C" else guest
+        report["host_free_bytes"]=host
+        if type(host) is not int or host<0 or type(guest) is not int or guest<0:
+            raise ValueError("Capacité inconnue")
+        if host<200*gb:
+            report["warning"]="Hôte sous 200 Go"
+        report["status"]="refused"
+        guard["check"](host,guest,peak,margin)
+        report["status"]="capacity_ok"
+    except (OSError,ValueError,TypeError,OverflowError,subprocess.SubprocessError) as error:
+        report["error"]=str(error)
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk", nargs="?", type=Path, help="Export à vérifier (facultatif)")
     parser.add_argument("--json", action="store_true", help="Rapport structuré pour scripts")
+    parser.add_argument("--build-dir",type=Path,help="Destination envisagée (non créée)")
+    parser.add_argument("--peak-gb",type=int,help="Budget pic envisagé en Go décimaux, marge 5 Go ajoutée")
     args = parser.parse_args()
+    if (args.build_dir is None)!=(args.peak_gb is None) or (args.peak_gb is not None and args.peak_gb<=0):
+        parser.error("--build-dir et --peak-gb strictement positif sont requis ensemble")
     try:
         version, identity = required_llvm(args.sdk)
         tools = diagnose(version)
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         parser.exit(2, f"Diagnostic impossible : {error}\n")
-    ok = all(tool["status"] == "ok" for tool in tools)
+    toolchain_ok = all(tool["status"] == "ok" for tool in tools)
+    disk = disk_preflight(args.build_dir,args.peak_gb) if args.build_dir is not None else None
+    ok = toolchain_ok and (disk is None or disk["status"]=="capacity_ok")
     hint = llvm_path_hint(args.sdk, version, tools)
     report = {"expected_llvm": version, "sdk_manifest_sha256": identity,
               "sdk_verified": identity is not None, "tools": tools, "ready": ok,
-              "llvm_path_hint": hint}
+              "llvm_path_hint": hint, "toolchain_ready":toolchain_ok, "disk_preflight":disk}
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
@@ -152,7 +198,17 @@ def main():
             state = "OK" if tool["status"] == "ok" else "ERREUR"
             print(f"{state} {tool['tool']} : {tool['version'] or tool['status']} "
                   f"{tool['path'] or ''} {tool.get('error', '')}".rstrip())
-        if not ok:
+        if disk is not None:
+            print("Capacité disque (mesure sans réservation) : " + disk["status"])
+            print(f"Volume : {disk['volume'] or 'inconnu'} ; pic {disk['peak_bytes']} octets ; marge {disk['margin_bytes']} octets")
+            for label,key in (("Hôte","host_free_bytes"),("Destination","destination_free_bytes")):
+                print(f"{label} : "+(str(disk[key])+" octets libres" if disk[key] is not None else "inconnu"))
+            if disk["warning"]:
+                print("Attention : "+disk["warning"])
+            if disk.get("error"):
+                print("Erreur : "+disk["error"])
+            print("Le garde revérifie les capacités sous verrou avant toute construction.")
+        if not toolchain_ok:
             if hint and hint["status"] == "verified":
                 print("LLVM voisin exact vérifié ; pour l'activer dans ce terminal :")
                 print(hint["activation"])
@@ -162,8 +218,10 @@ def main():
             elif hint:
                 print("LLVM voisin non utilisable : " + hint["error"])
             print("Corriger les prérequis ou le PATH ; aucune installation automatique.")
-        else:
+        elif ok:
             print("Prérequis disponibles ; aucune compilation ni exécution PS4 réalisée.")
+        else:
+            print("Prérequis outils disponibles ; capacité disque non qualifiée.")
     return 0 if ok else 1
 
 

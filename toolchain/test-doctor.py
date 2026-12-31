@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from types import SimpleNamespace
 
 API = runpy.run_path(str(Path(__file__).with_name("doctor.py")))
 
@@ -97,6 +98,67 @@ class DoctorTests(unittest.TestCase):
             ready = [{**entry, "status": "ok"} for entry in current]
             self.assertIsNone(API["llvm_path_hint"](sdk, "23.1.8", ready))
             self.assertIsNone(API["llvm_path_hint"](None, "23.1.8", current))
+
+    def test_read_only_disk_preflight(self):
+        real=runpy.run_path(str(API["ROOT"]/"scripts/disk_guard.py"))
+        gb=real["GB"]
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve()
+            destination=root/"not-created"
+            temp=root
+            calls=[]
+            def volume(path):
+                calls.append(path)
+                return root,"windows-C"
+            guard={"GB":gb,"volume":volume,"windows_free":lambda:300*gb,
+                   "installed_guard":lambda:True,"check":real["check"]}
+            probe=API["disk_preflight"]
+            report=probe(destination,40,guard=guard,temporary=temp,
+                         disk_usage=lambda _:SimpleNamespace(free=100*gb))
+            self.assertEqual(report["status"],"capacity_ok")
+            self.assertEqual(report["peak_bytes"],40*gb)
+            self.assertEqual(report["margin_bytes"],5*gb)
+            self.assertFalse(report["reservation"])
+            self.assertFalse(destination.exists())
+            self.assertEqual(calls,[destination,temp])
+            self.assertEqual(report["host_free_bytes"],300*gb)
+
+            guard["windows_free"]=lambda:150*gb
+            report=probe(destination,60,guard=guard,temporary=temp,
+                         disk_usage=lambda _:SimpleNamespace(free=100*gb))
+            self.assertEqual(report["status"],"capacity_ok")
+            self.assertIsNotNone(report["warning"])
+            guard["windows_free"]=lambda:99*gb
+            report=probe(destination,40,guard=guard,temporary=temp,
+                         disk_usage=lambda _:SimpleNamespace(free=100*gb))
+            self.assertEqual(report["status"],"refused")
+            guard["windows_free"]=lambda:300*gb
+            report=probe(destination,96,guard=guard,temporary=temp,
+                         disk_usage=lambda _:SimpleNamespace(free=100*gb))
+            self.assertEqual(report["status"],"refused")
+
+            def unavailable():
+                raise OSError("mesure impossible")
+            guard["windows_free"]=unavailable
+            report=probe(destination,40,guard=guard,temporary=temp,
+                         disk_usage=lambda _:SimpleNamespace(free=100*gb))
+            self.assertEqual(report["status"],"unknown")
+            self.assertIsNone(report["host_free_bytes"])
+            self.assertEqual(report["destination_free_bytes"],100*gb)
+            self.assertFalse(report["reservation"])
+
+            guard["volume"]=lambda p:(root,"other" if p==temp else "windows-C")
+            report=probe(destination,40,guard=guard,temporary=temp,
+                         disk_usage=lambda _:SimpleNamespace(free=100*gb))
+            self.assertIn("volumes distincts",report["error"])
+            self.assertEqual(report["status"],"unknown")
+
+    def test_disk_preflight_requires_both_options(self):
+        for args in (["--peak-gb","0"],["--build-dir","/tmp"],["--peak-gb","5"]):
+            result=subprocess.run([str(API["ROOT"]/"ps4-kit"),"doctor",*args],
+                                  capture_output=True,text=True)
+            self.assertEqual(result.returncode,2)
+            self.assertIn("requis ensemble",result.stderr)
 
     def test_lock_and_bad_sdk(self):
         version, identity = API["required_llvm"](None)
