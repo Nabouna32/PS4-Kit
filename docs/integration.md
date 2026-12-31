@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.64 | Dernière mise à jour : 2026-12-31 09:24 (Europe/Paris)
+> Version : 1.65 | Dernière mise à jour : 2026-12-31 11:13 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -51,6 +51,36 @@ ne constituent pas une preuve de compatibilité inter-SDK ou d'exécution cible.
 Aucun choix de version ou de profil implicite. Relevé réel : 70 fichiers
 CMake et 97 métadonnées pkg-config attestés, 31 familles/66 paquets,
 SDK 368109b inchangé et aucune erreur.
+
+### 🗜️ Consommer BZip2, XZ et Zstd indépendamment
+
+`info` fournit désormais les arguments des trois codecs de compression
+déjà présents dans les préfixes actifs, individuellement ou ensemble :
+
+~~~bash
+./ps4-kit info "$SDK" --provider bzip2 --provider liblzma --provider zstd --cmake-args debug
+./ps4-kit info "$SDK" --provider bzip2 --provider liblzma --provider zstd --pkg-config-args release
+~~~
+
+| Fournisseur | Version | Cible CMake | Module pkg-config |
+|---|---|---|---|
+| bzip2 | 1.0.8 | BZip2::BZip2 | bzip2 |
+| liblzma | 5.8.5 | liblzma::liblzma | liblzma |
+| zstd | 1.6.0 | zstd::libzstd_static | libzstd |
+
+La qualification réutilise le [verrou de fermeture exact](../toolchain/libzip.lock.json)
+déjà attesté, sans exiger libzip ni les deux autres codecs installés.
+La preuve de compatibilité du SDK est exacte ou additive ; le chemin
+actif, le manifeste complet, le profil, l'archive statique et la version
+sont contrôlés. L'identité de fabrication historique n'est pas modifiée.
+Un paquet divergent ou un SDK dont la compatibilité n'est pas démontrée
+reste refusé. Aucun SDK ou fournisseur n'est reconstruit.
+
+🟢 #886 : 29 tests hôte, 12 ELF liés/inspectés avec les archives actives
+exactes (3 codecs × Debug/Release × CMake/pkg-config), deuxième build
+Ninja sans travail. SDK 8bf362e intact. Reproduire avec
+`python3 -B toolchain/test-sdk-info-compression.py "$SDK" "$WORKSPACE"` ;
+sorties temporaires retirées automatiquement. ⚪ Aucun test réel PS4.
 
 ### 📏 Taille des composants actifs
 
