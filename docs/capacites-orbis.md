@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.16 | Dernière mise à jour : 2026-12-31 17:38 (Europe/Paris)
+> Version : 1.17 | Dernière mise à jour : 2026-12-31 18:14 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -31,15 +31,16 @@ de son manifeste ni du SDK actif. Cela ne prouve pas l'exécution des applicatio
 | Images/vidéo (4) | libjpeg-turbo, libpng, libvpx, libwebp | 🟢 Fournisseurs et qualifications décrits dans [images](images.md) et [vidéo](video-codecs.md). |
 | Données (3) | libarchive, libconfig, libjson-c | 🟢 Fournisseurs modernes ; libarchive de lecture à profil borné. |
 | Cryptographie (2) | libsodium, mbedtls | 🟢 Profils H/D/R qualifiés ; mémoire protégée Sodium et TLS réel Orbis non qualifiés. [Mbed TLS](network-contract.md#-mbed-tls-430--fournisseur-statique-facultatif) |
-| À étudier (4) | freegnm, libmodplug, libmpv, libmpq | ⚪ Aucun fournisseur pérenne distinct attesté dans le Kit actuel. |
+| Audio tracker (1) | libmodplug | 🟢 [Fournisseur statique H/D/R](fournisseurs.md#-libmodplug-0892--décodage-de-modules-tracker), candidat qualifié hors console. |
+| À étudier (3) | freegnm, libmpv, libmpq | ⚪ Aucun fournisseur pérenne distinct attesté dans le Kit actuel. |
 
-**Bilan des 34 portages : 30 représentés par une recette ou un fournisseur
-qualifié hors console, quatre à examiner.** Les composites SDL ne sont pas
+**Bilan des 34 portages : 31 représentés par une recette ou un fournisseur
+qualifié hors console, trois à examiner.** Les composites SDL ne sont pas
 nécessairement des familles installées indépendamment. Les 11 outils de chaîne
 sont suivis séparément et non comptés comme portages livrés.
 
 La priorité est de qualifier les composants qui ajoutent un vrai usage :
-formats tracker (libopenmpt, [#558](https://github.com/Nabouna32/PS4-Kit/issues/558)),
+formats tracker (libmodplug qualifié ; libopenmpt, [#558](https://github.com/Nabouna32/PS4-Kit/issues/558), reste distinct),
 archives MPQ si une source et une licence compatibles sont établies, et
 bibliothèques de chiffrement portables si une application en a besoin.
 FFmpeg/SDL couvrent déjà une partie des usages d'un lecteur autonome ; libmpv
