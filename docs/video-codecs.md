@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.21 | Dernière mise à jour : 2026-12-31 11:36 (Europe/Paris)
+> Version : 1.22 | Dernière mise à jour : 2026-12-31 14:12 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -442,3 +442,9 @@ Le paquet initial est conservé en lecture seule et son wrapper C++ Stat ne doit
 ```
 
 Hôte C/C++/CMake 4/4 deux fois, avec lecture ISO/Rock Ridge/Joliet/UDF historique et clone C régulier puis lien Rock Ridge relatif interne `LINK.TXT`→`README.TXT`, métadonnée jamais suivie. Après destruction de la source, noms/propriétés/texte du lien restent exacts. C++ copies indépendantes, copie/affectation sur propriétaire existant, self-assignment et move, source déplacée vide. Deux exécutables hôtes instrumentés AddressSanitizer (appels C et C++ avec `-fsanitize=address -fno-omit-frame-pointer`, fuite activée) passent sur la même image ordinaire ; archives non instrumentées, aucun test malformé. Régression paquet historique H4/4 normale sans copie. D/R quatre OELF par profil puis relocalisés et permanents, sections dynamiques vérifiées. Nouveau paquet recette b5a90f4, SDK1bec123, 62 fichiers par profil ; H 29c2031421d543387d618c9efcad2c5648e776a1fe4d9a9a22eb3c5bc15c61a1, D 46e787c18f1027e58512619d8c3da6a2e0efd8f20e4524fd17f525f571e94773, R 5193bf6febe4fe4f466d01075a193327336cee13655c58d5e5c670f707abb76e. Aucun ancien paquet modifié, aucune preuve nouvelle liée au lecteur physique. Les API IFS/ISO et champs de taille utilisés en 2.3.0 sont conservés dans le périmètre examiné, mais chaque consommateur doit vérifier lecture/seek/listing et sa fermeture avant migration (aucune substitution automatique ni validation console).
+
+## 📡 Libdvbpsi 1.3.3 — tables MPEG-TS
+
+La [version stable VideoLAN](https://download.videolan.org/pub/libdvbpsi/1.3.3/) répond à l’exigence VLC 3.0.24 (≥ 1.2.0). La recette [build-libdvbpsi.sh](../toolchain/build-libdvbpsi.sh) construit le fournisseur statique H/D/R, avec archive et notice LGPL-2.1-or-later exactes, 85 fichiers attestés par mode. pkg-config libdvbpsi ne référence que son préfixe.
+
+🟢 Test hôte test-libdvbpsi.c : génération et lecture PAT/PMT, CRC invalides rejetés, programme 42, pistes AVC/AAC et PID exacts. Liaisons Orbis Debug/Release passées, pas d’exécution réelle. Les empreintes des trois préfixes sont dans [le verrou actif](../toolchain/libdvbpsi-active.lock.json). VLC devra consommer ces archives et qualifier son démux/mux MPEG-TS ; aucun résultat de lecture console n’est déduit.
