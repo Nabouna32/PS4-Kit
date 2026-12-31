@@ -66,6 +66,25 @@ target_link_libraries(application PRIVATE libffi::libffi)
 
 L'entrée historique test-libffi.sh SDK ARCHIVE construit et teste les trois profils dans un répertoire temporaire (create-fself dans PATH). Ne pas mélanger profils, hôte et cible.
 
+**Sélection active (#854).** Le [verrou consommateur](../toolchain/libffi-active.lock.json)
+atteste séparément les inventaires D/R historiques, source, patch et notice
+ainsi que le SDK LLVM 23.1.8 courant. Le profil cible reste strictement
+appel-only ; le résolveur refuse un en-tête exposant `FFI_CLOSURES`,
+une autre capacité ou un inventaire divergent. Aucun profil hôte
+de production ajouté ni déclaration de callbacks Orbis.
+
+```bash
+./ps4-kit info "$SDK" --provider libffi --cmake-args debug
+./ps4-kit info "$SDK" --provider libffi --pkg-config-args debug
+```
+
+Le 31/12/2026, les six témoins C/C++/CMake D/R avec SDK courant et
+archives existantes sont liés et inspectés (OELF) ; les contrôles
+négatifs compilation/lien de closure et inventaire des symboles
+réussissent. La promotion du préfixe stable ne remplace aucun
+composant du SDK central. CPython `_ctypes` et Kodi ne sont pas modifiés.
+Aucune exécution PS4.
+
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026, hôte C/C++/CMake : appels mixtes entier/flottant avec retour structure, ABI invalide rejetée, callback réel hôte et témoin appel seul refusé (code 6). Orbis : six OELF C/C++/CMake Debug/Release, puis six depuis préfixes relocalisés, conformes ; vérification des symboles et refus explicites de la closure à la compilation et au lien. Aucune exécution PS4.

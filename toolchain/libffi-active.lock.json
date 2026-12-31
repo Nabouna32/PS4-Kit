@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "version": "3.8.3",
+  "capability": "call-only",
+  "consumer_sdk_manifest_sha256": "ed6ed04e3ed6ec98acf866ccb0e7e2abbc27dfc99d31aa6f41feaba0f57b84d4",
+  "source_revision": "267337bdbb43a95723ba8a4b5986b492a6c270b1",
+  "source_notice_sha256": "b5b681c2cea2cfdfc59121c6fa0969e7186368cff30d0bf00c3e99deb6cd5681",
+  "patch_sha256": "9c8faf3a0612802291d27c6c96995360d14929853d1995e0dc96dea58833a1f6",
+  "license_sha256": "17b64dc60f3b6897a60f971e288b973f655c2edcdf08b25f3c3dd5549857881c",
+  "profiles": {
+    "debug": "c18063970cdbffbccaf4fb46895f37c1e39cf3f36ee5bd50142fe1fd20b38137",
+    "release": "b4acaa5952a005ed4ceb657227621e3677ffa35e4271b4347293d291b840aa0a"
+  }
+}
