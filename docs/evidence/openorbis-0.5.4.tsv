@@ -1966,7 +1966,7 @@ identique	include/orbis/SystemService.h	include/orbis/SystemService.h
 identique	include/orbis/Ult.h	include/orbis/Ult.h
 identique	include/orbis/UpdateService.h	include/orbis/UpdateService.h
 identique	include/orbis/UsbStorage.h	include/orbis/UsbStorage.h
-identique	include/orbis/Usbd.h	include/orbis/Usbd.h
+différent	include/orbis/Usbd.h	include/orbis/Usbd.h
 identique	include/orbis/UserService.h	include/orbis/UserService.h
 identique	include/orbis/VdecCore.h	include/orbis/VdecCore.h
 identique	include/orbis/VideoCoreServerInterface.h	include/orbis/VideoCoreServerInterface.h
