@@ -133,6 +133,14 @@ jobs:
         run: python3 -B toolchain/test-port-glm-metadata.py
       - name: Vérifier la transformation d’en-tête Usbd
         run: python3 -B toolchain/test-orbis-usbd-header.py
+      - name: Vérifier les entrées ordinaires lisibles en C et C++
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          clang-18 -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -I runtime toolchain/test-readable-entry.c -o "$scratch/c"
+          "$scratch/c"
+          clang++-18 -x c++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined -I runtime toolchain/test-readable-entry.c -o "$scratch/cpp"
+          "$scratch/cpp"
       - name: Vérifier la sémantique de l’alias lstat64
         run: python3 -B toolchain/test-native-lstat.py
       - name: Vérifier les en-têtes libc ajoutés par l’export
