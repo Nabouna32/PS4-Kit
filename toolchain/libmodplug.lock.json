@@ -1,0 +1,10 @@
+{
+  "version": "0.8.9.2",
+  "commit": "e1930a2f23607ae1af0ed2362bcc9e49293e2fc7",
+  "url": "https://codeload.github.com/Konstanty/libmodplug/tar.gz/e1930a2f23607ae1af0ed2362bcc9e49293e2fc7",
+  "sha256": "3cbeca49b5351e0fd725fbafbb530b8dd5dc7b096d6529d8045d321db1eb7b5a",
+  "license": "LicenseRef-Public-Domain",
+  "license_sha256": "49942e7b3b175f549e751feb08b5270ca6f6c5fb7a1be9f9517db275ec32c92e",
+  "sdk_manifest_sha256": "b7ba906802d59caadb626789358c6de976e259da9d6be99479a2e65cc8582645",
+  "provenance": "Commit officiel 17 correctifs de robustesse après v0.8.9.2, 56 blobs source/doc vérifiés individuellement contre l’arbre Git ; aucun fichier musical ni média. Aucun paquet officiel modifié."
+}
