@@ -88,11 +88,17 @@ def classify(before, after):
 
 
 def header_tokens(roots, changed):
-    # The standard compiler searches SDK/include, not SDK/include/ps4-kit.
-    # Preserve the namespace: a change to ps4-kit/memory.h is not a change
-    # to the C library memory.h, <memory>, or every header including them.
+    # The standard compiler searches SDK/include, not the public
+    # subdirectories. Keep both PS4 Kit and Orbis qualified names:
+    # orbis/_types/Np.h is neither a local np.h nor an identifier "np".
+    def namespace(rel):
+        for name in ("ps4-kit", "orbis"):
+            if rel.startswith("include/" + name + "/"):
+                return name
+        return None
+
     def qualified(rel):
-        return rel.startswith("include/ps4-kit/")
+        return namespace(rel) is not None
 
     def include_name(rel):
         return (rel.removeprefix("include/") if qualified(rel) else Path(rel).name).lower().encode()
@@ -135,14 +141,33 @@ def header_tokens(roots, changed):
             break
         paths |= more
     tokens = {include_name(name) for name in paths} | direct
-    if any(qualified(name) for name in paths):
-        # A nonstandard include search root exposes the bare basenames;
-        # refuse instead of guessing how a macro or build flag resolves it.
-        tokens.add(b"include/ps4-kit")
+    for name in paths:
+        if namespace(name):
+            # A nonstandard include search root exposes the bare basenames.
+            # Keep explicit references to that root, not unrelated words.
+            tokens.add(("include/" + namespace(name)).encode())
     return tokens
 
 
 def inspect_sources(sources, tokens, *, cmake_package=False):
+    # A byte-substring prefilter avoids repeatedly running a boundary regex
+    # over whole unrelated translation units. Keep the exact regex decision.
+    token_patterns = [(token, re.compile(rb"(?<![a-z0-9_])" + re.escape(token) +
+                                         rb"(?![a-z0-9_])")) for token in sorted(tokens)]
+    namespace_patterns = []
+    for namespace in (b"ps4-kit", b"orbis"):
+        if not any(token.startswith(namespace + b"/") for token in tokens):
+            continue
+        escaped = re.escape(namespace)
+        # Full paths, split CMake path arguments, relative -I and
+        # macro-constructed includes can expose the bare headers.
+        pattern = (rb"(?m:^\s*#\s*define[^\r\n]*" + escaped + rb"/)|"
+                   rb"(?:-i|-isystem|-iquote|-idirafter|include_directories)"
+                   rb"[^\r\n]*[/\"']" + escaped + rb"(?:[/\"'\s]|$)|"
+                   rb"(?:-i|-isystem|-iquote|-idirafter)\s*" + escaped +
+                   rb"(?:[/\s]|$)")
+        namespace_patterns.append((namespace, re.compile(pattern)))
+    cmake_pattern = re.compile(rb"(?<![a-z0-9_-])ps4kit(?![a-z0-9_-])")
     checked = []
     for path, expected in sources:
         need(path.is_file() and path.resolve() == path and digest(path) == expected,
@@ -155,16 +180,16 @@ def inspect_sources(sources, tokens, *, cmake_package=False):
             if Path(name).suffix.lower()==".md":
                 data = re.sub(rb"(?m)^[ \t]*(?:[-*][ \t]+)?\[[A-Za-z0-9_+-]+\]\(https://github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\),?[ \t]*$",b"",data)
             lowered=data.lower()
-            need(not any(re.search(rb"(?<![a-z0-9_])" + re.escape(token) + rb"(?![a-z0-9_])", lowered)
-                             for token in tokens), "En-tête SDK potentiellement consommé : " + name)
-            if any(token.startswith(b"ps4-kit/") for token in tokens):
-                need(not re.search(rb"(?m:^\s*#\s*define[^\r\n]*ps4-kit/)|(?:-i|-isystem|include_directories)[^\r\n]*[/\"]ps4-kit(?:[/\"\s]|$)",
-                                   lowered),
+            need(not any(token in lowered and pattern.search(lowered)
+                         for token, pattern in token_patterns),
+                 "En-tête SDK potentiellement consommé : " + name)
+            for namespace, pattern in namespace_patterns:
+                need(namespace not in lowered or not pattern.search(lowered),
                      "Chemin SDK namespacé potentiellement consommé : " + name)
             # PS4Kit is a CMake package name, not the prefix of every
             # unrelated header such as FFmpeg's ps4kit-fd.h.
             if cmake_package:
-                need(not re.search(rb"(?<![a-z0-9_-])ps4kit(?![a-z0-9_-])",lowered),
+                need(b"ps4kit" not in lowered or not cmake_pattern.search(lowered),
                      "Configuration CMake SDK potentiellement consommée : " + name)
         if not re.search(r"\.(?:tar(?:\.(?:gz|xz|bz2))?|tgz|tbz2)$",path.name,re.I):
             need(path.stat().st_size <= 64 * 1024 * 1024, "Entrée de compilation trop volumineuse")
