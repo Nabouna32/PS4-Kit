@@ -49,8 +49,9 @@ def resolve(sdk, mode, prefix=None):
         prefix = active
     elif prefix not in (active, family / "candidate" / mode):
         raise ValueError("Préfixe FFmpeg riche étranger")
-    roots, inputs = RICH["resolve_roots"](mode, sdk, roots_for(sdk, mode), SOURCE, compatible=True)
     spec = proof["profiles"][mode]
+    roots, inputs = RICH["resolve_roots"](mode, sdk, roots_for(sdk, mode), SOURCE, compatible=True,
+                                         provider=prefix, package_manifest=spec["manifest_sha256"])
     files = P["verified_inventory"](prefix, {"share/ffmpeg-artifacts.sha256": spec["manifest_sha256"]})
     needed = {"lib/cmake/FFmpeg/FFmpegConfig.cmake", "lib/cmake/FFmpeg/FFmpegConfigVersion.cmake",
               "share/ffmpeg-rich.lock.json", "share/ffmpeg-profile", "share/ffmpeg-license-profile",

@@ -61,7 +61,7 @@ class FFmpegActiveTests(unittest.TestCase):
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(data)
         self.reseal()
-        def verify(mode, sdk, roots, source, *, compatible):
+        def verify(mode, sdk, roots, source, *, compatible, **kwargs):
             if (mode, sdk, source, compatible) != ("debug", self.sdk, self.source, True):
                 raise ValueError("Mauvais contrat")
             self.assertEqual(roots, {name: str(p) for name,p in self.roots.items()})

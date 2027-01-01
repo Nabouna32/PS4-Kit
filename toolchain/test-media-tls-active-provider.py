@@ -38,7 +38,7 @@ class ClosureTests(unittest.TestCase):
         self.sdk = self.root / "ps4-kit"
         write(self.sdk/"sdk-manifest.json", "{}")
         self.identity = sha(self.sdk/"sdk-manifest.json")
-        def verify_sdk(sdk, digest, *unused):
+        def verify_sdk(sdk, digest, *unused, **kwargs):
             if sha(sdk/"sdk-manifest.json") != digest:
                 raise ValueError("SDK fixture divergent")
         self.enterContext(patch.dict(resolve.__globals__, ROOT=self.repo,

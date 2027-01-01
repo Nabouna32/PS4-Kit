@@ -21,8 +21,12 @@ def resolve(sdk,mode,explicit=None,rich=False):
     lock=json.loads((ROOT/"toolchain/libtiff-active-providers.json").read_text())
     if lock["schema_version"]!=1 or P["digest"](lock_path)!=lock["source_lock_sha256"]:
         raise ValueError("Identité de source TIFF différente")
-    ADDITIVE["verify_provider_sdk"](sdk, lock["sdk_manifest_sha256"], SDK["verify"],
-        ROOT/"toolchain/sdk-provider-additions.json")
+    try:
+        ADDITIVE["verify_provider_sdk"](sdk, lock["sdk_manifest_sha256"], SDK["verify"],
+            ROOT/"toolchain/sdk-provider-additions.json")
+        relink=False
+    except ValueError:
+        relink=True
     providers=lock["profiles"][mode]
     if set(providers)!=set(FAMILIES):
         raise ValueError("Fermeture TIFF incomplète")
@@ -62,6 +66,10 @@ def resolve(sdk,mode,explicit=None,rich=False):
             raise ValueError("Préfixe TIFF redirigé")
         field=f"share/{name}-artifacts.sha256"
         inv=P["verified_inventory"](root,{field:row["manifest_sha256"]})
+        if relink:
+            ADDITIVE["verify_provider_sdk"](sdk, lock["sdk_manifest_sha256"], SDK["verify"],
+                ROOT/"toolchain/sdk-provider-additions.json", provider=root,
+                package_manifest=row["manifest_sha256"])
         if (root/"share"/(name+"-profile")).read_text().strip()!=mode:
             raise ValueError("Profil de dépendance TIFF différent : "+name)
         roots[name]=str(root)
@@ -77,7 +85,7 @@ def resolve(sdk,mode,explicit=None,rich=False):
     inputs.append(str(sdk/"sdk-manifest.json"))
     if any(any(c in value for c in ";\r\n") for value in (str(sdk),*roots.values(),*inputs)):
         raise ValueError("Chemin TIFF ambigu")
-    return {"roots":roots,"inputs":inputs,"identity":lines}
+    return {"roots":roots,"inputs":inputs,"identity":lines,"relink":relink,"sdk_manifest_sha256":lock["sdk_manifest_sha256"]}
 
 
 if __name__=="__main__":

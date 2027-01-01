@@ -18,8 +18,6 @@ def resolve(sdk,mode,prefix=None):
     proof=json.loads((ROOT/"toolchain/webp-consumption.lock.json").read_text())
     if proof["schema_version"]!=1:
         raise ValueError("Preuve WebP invalide")
-    ADDITIVE["verify_provider_sdk"](sdk, proof["consumer_sdk_manifest_sha256"], SDK["verify"],
-        ROOT/"toolchain/sdk-provider-additions.json")
     if prefix is None:
         prefix=sdk.parent/"ps4-kit-libwebp/active"/mode
     if not prefix.is_absolute() or prefix.resolve()!=prefix:
@@ -28,6 +26,8 @@ def resolve(sdk,mode,prefix=None):
     path="share/libwebp-artifacts.sha256"
     key=f"ps4-kit-libwebp/{proof['historical_revision']}/{mode}/{path}"
     inv=P["verified_inventory"](prefix,{path:history[key]})
+    ADDITIVE["verify_provider_sdk"](sdk, proof["consumer_sdk_manifest_sha256"], SDK["verify"],
+        ROOT/"toolchain/sdk-provider-additions.json", provider=prefix, package_manifest=history[key])
     if ((prefix/"share/libwebp-profile").read_text().strip()!=mode or
             (prefix/"share/libwebp.lock.json").read_bytes()!=(ROOT/"toolchain/libwebp.lock.json").read_bytes()):
         raise ValueError("Identité WebP différente")

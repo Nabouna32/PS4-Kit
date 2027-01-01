@@ -18,10 +18,20 @@ def resolve(sdk,mode):
     proof=json.loads((ROOT/"toolchain/ttf-active-providers.json").read_text())
     if proof["schema_version"]!=1:
         raise ValueError("Preuve TTF inconnue")
-    ADDITIVE["verify_provider_sdk"](sdk, proof["sdk_manifest_sha256"], SDK["verify"],
-        ROOT/"toolchain/sdk-provider-additions.json")
     profile=proof["profiles"][mode]
     pair=sdk.parent/"ps4-kit-freetype-rich/active"/mode
+    try:
+        ADDITIVE["verify_provider_sdk"](sdk, proof["sdk_manifest_sha256"], SDK["verify"],
+            ROOT/"toolchain/sdk-provider-additions.json")
+    except ValueError:
+        for name in ("freetype", "harfbuzz"):
+            ADDITIVE["verify_provider_sdk"](sdk, proof["sdk_manifest_sha256"], SDK["verify"],
+                ROOT/"toolchain/sdk-provider-additions.json", provider=pair/name,
+                package_manifest=profile["packages"][name+"/share/"+name+"-artifacts.sha256"])
+        for name, sha in profile["dependencies"].items():
+            ADDITIVE["verify_provider_sdk"](sdk, proof["sdk_manifest_sha256"], SDK["verify"],
+                ROOT/"toolchain/sdk-provider-additions.json", provider=sdk.parent/("ps4-kit-"+name)/"active"/mode,
+                package_manifest=sha)
     pair_file=pair/"pair.sha256"
     if P["digest"](pair_file)!=profile["pair_sha256"]:
         raise ValueError("Paire TTF différente")

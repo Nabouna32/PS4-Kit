@@ -14,6 +14,7 @@ import re
 import runpy
 import sys
 import tarfile
+import tempfile
 
 ABI_KEYS = ("schema_version", "name", "headers_lock_sha256", "native_lock_sha256",
             "runtime_lock_sha256", "openorbis_sha256", "mesa_tree",
@@ -31,9 +32,9 @@ def need(condition, reason):
         raise ValueError(reason)
 
 
-def digest(path):
+def digest(path, algorithm="sha256"):
     with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        return hashlib.file_digest(stream, algorithm).hexdigest()
 
 
 def read_verified(root, verifier):
@@ -45,6 +46,29 @@ def read_verified(root, verifier):
     verifier(root, expect_manifest_sha256=identity)
     need(path.read_bytes() == raw, "SDK modifié pendant la vérification")
     return json.loads(raw), identity
+
+
+def snapshot_verified_manifest(root, verifier, cache):
+    """Store only the verified manifest before recycling old SDK directories."""
+    _, fingerprint = read_verified(root, verifier)
+    raw = (root/"sdk-manifest.json").read_bytes()
+    need(hashlib.sha256(raw).hexdigest() == fingerprint, "SDK modifié pendant la sauvegarde")
+    cache.mkdir(parents=True, exist_ok=True)
+    need(cache.resolve() == cache and cache.is_dir(), "Cache manifeste redirigé")
+    dest = cache/(fingerprint+".json")
+    if dest.exists() or dest.is_symlink():
+        need(dest.is_file() and not dest.is_symlink() and dest.read_bytes() == raw,
+             "Manifeste historique différent")
+    else:
+        with tempfile.TemporaryDirectory(dir=cache) as temp:
+            stage=Path(temp)/"manifest.json"
+            stage.write_bytes(raw)
+            # Hard link ensures a simultaneous writer cannot be overwritten.
+            try:
+                dest.hardlink_to(stage)
+            except FileExistsError:
+                need(not dest.is_symlink() and dest.read_bytes() == raw, "Manifeste historique divergent")
+    return dest
 
 
 def classify(before, after):
@@ -129,7 +153,7 @@ def provider_sources(provider, manifest, expected, archives):
     def add(name, fingerprint):
         if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9._+-]+\.(?:tar\.(?:gz|xz|bz2)|tgz|tbz2)", name):
             return
-        need(re.fullmatch(r"[0-9a-f]{64}", fingerprint or ""), "Empreinte archive source inconnue")
+        need(re.fullmatch(r"(?:[0-9a-f]{64}|[0-9a-f]{128})", fingerprint or ""), "Empreinte archive source inconnue")
         need(name not in found or found[name] == fingerprint, "Origines source contradictoires")
         found[name] = fingerprint
     for name in files:
@@ -146,14 +170,17 @@ def provider_sources(provider, manifest, expected, archives):
         elif name.endswith(".lock.json"):
             data = json.loads(path.read_text())
             if isinstance(data, dict):
-                if isinstance(data.get("url"), str) and isinstance(data.get("sha256"), str):
-                    add(data["url"].rsplit("/", 1)[-1], data["sha256"])
+                if isinstance(data.get("url"), str):
+                    fingerprint = data.get("sha256") or data.get("sha512")
+                    if isinstance(fingerprint, str):
+                        add(data["url"].rsplit("/", 1)[-1], fingerprint)
     sources = []
     for name, fingerprint in sorted(found.items()):
         choices = [root / name for root in archives if (root / name).is_file()]
-        exact = [path for path in choices if path.resolve() == path and digest(path) == fingerprint]
+        algorithm = "sha512" if len(fingerprint) == 128 else "sha256"
+        exact = [path for path in choices if path.resolve() == path and digest(path, algorithm) == fingerprint]
         need(exact, "Archive de construction vérifiée absente : " + name)
-        sources.append((exact[0], fingerprint))
+        sources.append((exact[0], digest(exact[0])))
     need(sources, "Aucune archive source attestée dans le paquet")
     sources.extend((provider/name, checksum) for name, checksum in files.items()
                    if Path(name).suffix in (".patch", ".h", ".hpp", ".cmake", ".pc"))

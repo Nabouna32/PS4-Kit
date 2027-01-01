@@ -139,6 +139,16 @@ def main():
         plan = inspect(args.stable, args.candidate_manifest, args.current_manifest, repo_main(),
                        rollback=args.rollback)
         result = apply(plan) if args.apply else dict(plan, status="PLAN_READ_ONLY")
+        if args.apply:
+            # Keep lightweight construction identities, not extra SDK copies.
+            snapshot = runpy.run_path(str(KIT / "toolchain/verify-sdk-static-transition.py"))["snapshot_verified_manifest"]
+            cache=Path.home()/".cache/ps4-kit/sdk-manifests"
+            for path in (Path(result["stable"]), Path(result["candidate"])):
+                if path.is_dir():
+                    try:
+                        snapshot(path, VERIFY, cache)
+                    except (OSError, ValueError, KeyError) as error:
+                        print(f"Manifeste historique non sauvegardé : {error}", file=sys.stderr)
         print(json.dumps(result, indent=2))
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Promotion SDK refusée : {error}\n")

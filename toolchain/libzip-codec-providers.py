@@ -71,7 +71,8 @@ def qualify_independent(sdk, mode, family):
     sdk_api = runpy.run_path(str(Path(__file__).with_name("verify-orbis-sdk.py")))
     additive = runpy.run_path(str(Path(__file__).with_name("verify-sdk-additive.py")))
     additive["verify_provider_sdk"](sdk, lock["sdk_manifest_sha256"], sdk_api["verify"],
-                                    ROOT / "toolchain/sdk-provider-additions.json")
+                                    ROOT / "toolchain/sdk-provider-additions.json",
+        provider=sdk.parent/("ps4-kit-"+family)/"active"/mode, package_manifest=lock["rich_codecs"]["providers"][mode][family]["sha256"])
     root, files = resolve_one(sdk, mode, family, lock["rich_codecs"]["providers"][mode][family])
     label = CONTRACT[family][0]
     marker = "share/" + label + "-profile"

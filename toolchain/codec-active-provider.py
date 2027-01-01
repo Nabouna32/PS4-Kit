@@ -32,7 +32,8 @@ def resolve(sdk,family,mode,prefix=None):
             or json.loads(lock.read_text())["version"]!=record["version"]):
         raise ValueError("Source codec différente")
     ADDITIVE["verify_provider_sdk"](sdk, proof["consumer_sdk_manifest_sha256"], SDK["verify"],
-        ROOT/"toolchain/sdk-provider-additions.json")
+        ROOT/"toolchain/sdk-provider-additions.json",
+        provider=prefix or sdk.parent/("ps4-kit-"+family)/"active"/mode, package_manifest=record["profiles"][mode])
     family_root=sdk.parent/("ps4-kit-"+family)
     active=family_root/"active"/mode
     # Avant promotion, les témoins peuvent explicitement utiliser le paquet

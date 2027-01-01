@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
 
@@ -161,14 +162,48 @@ def verify_provider_addition(sdk, expected, verifier, recipe_path):
     return result
 
 
-def verify_provider_sdk(sdk, expected, verifier, recipe_path):
-    """Conserver le chemin exact ; refuser toute mutation non attestée."""
+def verify_provider_sdk(sdk, expected, verifier, recipe_path, *, provider=None, package_manifest=None):
+    """Use exact/additive identity, or verify static compilation inputs before relink."""
     manifest = sdk / "sdk-manifest.json"
-    if (not manifest.is_file() or manifest.is_symlink() or
-            not recipe_path.is_file() or recipe_path.is_symlink() or
-            sha(read_regular(manifest)) == expected or provider_rule(recipe_path, expected) is None):
+    if not manifest.is_file() or manifest.is_symlink():
         return verifier(sdk, expect_manifest_sha256=expected)
-    return verify_provider_addition(sdk, expected, verifier, recipe_path)
+    raw = read_regular(manifest)
+    actual = sha(raw)
+    if actual == expected:
+        return verifier(sdk, expect_manifest_sha256=expected)
+    recipe = provider_rule(recipe_path, expected) if recipe_path.is_file() else None
+    if recipe is not None:
+        try:
+            return verify_provider_addition(sdk, expected, verifier, recipe_path)
+        except ValueError:
+            pass  # A genuinely different SDK may still preserve the provider inputs.
+    if provider is not None and package_manifest is not None:
+        helper = runpy.run_path(str(Path(__file__).with_name("verify-sdk-static-transition.py")))
+        manifests = [p for p in (provider/"share").glob("*-artifacts.sha256")
+                     if sha(read_regular(p)) == package_manifest]
+        if len(manifests) == 1:
+            cache=Path.home()/".cache/ps4-kit/sdk-manifests"
+            archives=[sdk.parent.parent/"archives", Path.home()/".cache/kodi-ps4/source-archives"]
+            for previous in sorted(cache.glob("*.json")):
+                try:
+                    old=read_regular(previous); identity=sha(old)
+                    if previous.stem != identity or identity == actual:
+                        continue
+                    if identity != expected:
+                        if recipe is None:
+                            continue
+                        origin=json.loads(old)
+                        prove_delta(old, dict(recipe, candidate={"commit":origin["kit_commit"],
+                                                               "manifest_sha256":identity}), expected, identity)
+                    sources=helper["provider_sources"](provider,str(manifests[0].relative_to(provider)),
+                                                       package_manifest,archives)
+                    result=helper["transition"](previous,sdk,sources,verifier,reference_sha=identity)
+                    if result["state"] == "relink_required":
+                        print(f"{provider.name}: bibliothèque conservée ; liaison avec le SDK actif",file=sys.stderr)
+                        return verifier(sdk, expect_manifest_sha256=actual)
+                except (OSError, KeyError, TypeError, ValueError, subprocess.SubprocessError) as error:
+                    print(f"Transition statique non démontrée : {error}",file=sys.stderr)
+    return verifier(sdk, expect_manifest_sha256=expected)
 
 
 def admit(sdk, built_sha, candidate_sha, proof_path=None, proof_sha=None):

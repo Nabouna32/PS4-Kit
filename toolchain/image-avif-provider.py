@@ -23,7 +23,8 @@ def resolve(sdk,mode,prefix=None):
         lock["sdk_manifest_sha256"]!=proof["source_sdk_manifest_sha256"]):
         raise ValueError("Provenance de fabrication AVIF différente")
     ADDITIVE["verify_provider_sdk"](sdk, proof["consumer_sdk_manifest_sha256"], VERIFY["verify"],
-        ROOT/"toolchain/sdk-provider-additions.json")
+        ROOT/"toolchain/sdk-provider-additions.json",
+        provider=prefix or sdk.parent/"ps4-kit-libavif-decode/active"/mode, package_manifest=proof["profiles"][mode])
     if prefix is None:
         prefix=sdk.parent/"ps4-kit-libavif-decode/active"/mode
     dav=sdk.parent/"ps4-kit-dav1d/active"/mode

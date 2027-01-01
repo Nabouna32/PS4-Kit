@@ -13,7 +13,7 @@ SDK = runpy.run_path(str(Path(__file__).with_name("verify-orbis-sdk.py")))
 ADDITIVE = runpy.run_path(str(Path(__file__).with_name("verify-sdk-additive.py")))
 
 
-def resolve_roots(mode, sdk, roots, lock_path, *, compatible=False):
+def resolve_roots(mode, sdk, roots, lock_path, *, compatible=False, provider=None, package_manifest=None):
     sdk = sdk.absolute()
     if sdk.resolve() != sdk:
         raise ValueError("SDK FFmpeg redirigé")
@@ -25,7 +25,8 @@ def resolve_roots(mode, sdk, roots, lock_path, *, compatible=False):
     actual = P["digest"](sdk / "sdk-manifest.json")
     if compatible:
         ADDITIVE["verify_provider_sdk"](sdk, identity, SDK["verify"],
-                                        ROOT / "toolchain/sdk-provider-additions.json")
+                                        ROOT / "toolchain/sdk-provider-additions.json", provider=provider,
+                                        package_manifest=package_manifest)
     else:
         SDK["verify"](sdk, expect_manifest_sha256=identity)
     expected = lock["providers"][mode]

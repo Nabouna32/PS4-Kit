@@ -66,6 +66,25 @@ class StaticTransitionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "différente"):
                 API["inspect_sources"]([(path, "0" * 64)], {b"foo.h"})
 
+    def test_snapshot_contains_only_verified_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)/"sdk"
+            root.mkdir()
+            raw = b'{"name":"PS4 Kit","files":{}}'
+            (root/"sdk-manifest.json").write_bytes(raw)
+            seen = []
+            snapshot = API["snapshot_verified_manifest"](root,
+                lambda sdk, **kw: seen.append(kw["expect_manifest_sha256"]), Path(tmp)/"cache")
+            self.assertEqual(snapshot.read_bytes(), raw)
+            self.assertEqual(seen, [hashlib.sha256(raw).hexdigest()])
+            self.assertEqual(list(snapshot.parent.iterdir()), [snapshot])
+
+    def test_sha512_source_digest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp)/"source"
+            file.write_bytes(b"source")
+            self.assertEqual(API["digest"](file,"sha512"),hashlib.sha512(b"source").hexdigest())
+
 
 if __name__ == "__main__":
     unittest.main()

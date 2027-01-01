@@ -20,7 +20,8 @@ def resolve(sdk, mode):
             or proof["version"] != json.loads(lock.read_text())["version"]):
         raise ValueError("Identité LZ4 différente")
     ADDITIVE["verify_provider_sdk"](sdk, proof["sdk_manifest_sha256"], SDK["verify"],
-        ROOT/"toolchain/sdk-provider-additions.json")
+        ROOT/"toolchain/sdk-provider-additions.json",
+        provider=sdk.parent/"ps4-kit-lz4/active"/mode, package_manifest=proof["profiles"][mode])
     prefix = sdk.parent/"ps4-kit-lz4/active"/mode
     inventory = P["verified_inventory"](prefix, {"share/lz4-artifacts.sha256": proof["profiles"][mode]})
     required = {"include/lz4.h", "include/lz4hc.h", "include/lz4frame.h", "lib/liblz4.a",

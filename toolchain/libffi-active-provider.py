@@ -20,7 +20,8 @@ def resolve(sdk,mode,prefix=None):
             or P["digest"](ROOT/"toolchain/libffi-3.8.3-orbis-call-only.patch")!=proof["patch_sha256"]):
         raise ValueError("Contrat libffi différent")
     ADDITIVE["verify_provider_sdk"](sdk, proof["consumer_sdk_manifest_sha256"], SDK["verify"],
-        ROOT/"toolchain/sdk-provider-additions.json")
+        ROOT/"toolchain/sdk-provider-additions.json",
+        provider=prefix or sdk.parent/"ps4-kit-libffi/active"/mode, package_manifest=proof["profiles"][mode])
     family=sdk.parent/"ps4-kit-libffi"
     active=family/"active"/mode
     if prefix is None:
