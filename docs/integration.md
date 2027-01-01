@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.73 | Dernière mise à jour : 2027-01-01 05:49 (Europe/Paris)
+> Version : 1.74 | Dernière mise à jour : 2027-01-01 06:23 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -723,9 +723,18 @@ Export de référence construit sous `ps4-kit-xiph/497fd748f4c8b6dfb1feda637c366
 | opusfile | `7ae101fa5340f272955bddf36c570ff884da1170bb3969e4f186cd5026806812` | `d19d8955ccbd09216a0a29ed308f3f9770021012d7a0a52419bb853257b86a6b` | `3d807866f6bdef4d41a7c71c4a2840a909f4958ee7dc3d0b752ead568bd60d07` |
 | flac | `66b3238478fffceb427c494a4b2186181b3395f5e200e536b5c3a55dbef5191e` | `315d0e56b6d712b0c63c00a0cf672225a850b103248bbced7aa734365714e10c` | `47ff40dc517f2c8eebdba5defe0961c83653e366d48a16a40f0fc43cf5652a4e` |
 
-Les SHA-256 restent identiques. La [preuve consommateur](../toolchain/xiph-consumption.lock.json) désigne le SDK actuel et la [preuve historique](../toolchain/avc-sdk-compatibility.json) conserve les 15 manifestes exacts. Le profil de fabrication ne change pas. 216 fichiers, 14 875 156 octets, aucune copie supplémentaire.
+Les SHA-256 restent identiques. La [preuve consommateur](../toolchain/xiph-consumption.lock.json) conserve désormais le contrat ABI réellement attesté (runtime, archive LLVM et archive OpenOrbis), pas un verrou sur le commit ou sur des en-têtes sans rapport. La [preuve historique](../toolchain/avc-sdk-compatibility.json) conserve les 15 manifestes exacts. Le profil de fabrication ne change pas. 216 fichiers, 14 875 156 octets, aucune copie supplémentaire.
 
 🟢 Six ELF D/R : C Xiph, C++ FLAC++ et SDL2_mixer, fermeture statique exacte, sections dynamiques vérifiées, aucun travail sur seconde construction. Relance locale : `python3 -B toolchain/test-xiph-active.py "$SDK" "$MIXER_ARCHIVE" "$WORK"` (sous garde disque). ⚪ Exécution PS4 dans la [grille permanente](a-tester.md).
+
+🟢 01/01/2027 : la fermeture Xiph active refusait artificiellement
+le SDK 2c4dab5. La référence additive 8bf362e est attestée par reconstruction
+du manifeste historique 368109b : même contrat ABI que 9e86c29.
+Avec SDK 9e86c29 (ac23dffc), les 216 fichiers actifs sont acceptés sans
+reconstruction ; quatre véritables liaisons C Xiph et C++ FLAC++ D/R
+avec les archives exactes passent (ELF SHA a43e4f33, ac2896ba, 2505533a,
+c2451801). Les tests refusent un vrai changement de contrat ABI et une
+fermeture modifiée. Les consommateurs continuent leurs liaisons réelles.
 
 ## 🎙️ libopusenc statique 0.3
 
@@ -759,6 +768,15 @@ automatiquement la racine Opus et sa métadonnée PC :
 ./ps4-kit info "$SDK" --provider libopusenc --cmake-args debug
 ./ps4-kit info "$SDK" --provider libopusenc --pkg-config-args debug
 ```
+
+🟢 01/01/2027 : libopusenc reconstruit en H/D/R sur SDK 9e86c29, source
+officielle 408391 octets SHA f616d3af conservée sans duplicat. Marqueur
+SDK absent en hôte, ac23dffc en D/R ; fermeture Opus exacte réellement
+consommée (pas la valeur d'un verrou de source). Tests C/C++/CMake 3/3
+par profil, marqueurs H ab0aefa5, D f758ec48, R 9a076a7d. Les trois actifs
+sont inchangés et leur résolution avec le SDK actuel passe également.
+Stage temporaire retiré ; --elf-only vérifie le lien sans conversion.
+Aucun test PS4.
 
 Pas de seconde copie d'Opus ; ajouter explicitement `--provider xiph`
 lorsqu'une application utilise également Opusfile, Ogg ou FLAC.

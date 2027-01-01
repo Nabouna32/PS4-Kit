@@ -100,5 +100,27 @@ class XiphTests(unittest.TestCase):
                 self.assertEqual(qualify(provider,"debug",sdk),15)
 
 
+    def test_same_abi_not_same_sdk_commit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp).resolve()
+            sdk=root/"sdk"; sdk.mkdir()
+            manifest=sdk/"sdk-manifest.json"
+            manifest.write_bytes(b"new documentation commit")
+            provider=root/"provider"
+            source="a"*64
+            specs=fixture(provider,source=source)
+            actual={"runtime_lock_sha256":"b"*64,"openorbis_sha256":"c"*64,
+                    "prepared_runtime":{"llvm_archive_sha256":"d"*64}}
+            proof={"source_sdk_manifest_sha256":source,"consumer_sdk_manifest_sha256":"e"*64,
+                   "consumer_abi":API["abi_contract"](actual)}
+            qualify=API["qualify"]
+            with patch.dict(qualify.__globals__,{"SDK":{"verify":lambda *a,**kw: actual},
+                                                "historical_specs":lambda mode:(proof,specs)}):
+                self.assertEqual(qualify(provider,"debug",sdk),15)
+                actual["runtime_lock_sha256"]="f"*64
+                with self.assertRaisesRegex(ValueError,"Contrat ABI Xiph différent"):
+                    qualify(provider,"debug",sdk)
+
+
 if __name__=="__main__":
     unittest.main()

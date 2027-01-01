@@ -6,8 +6,9 @@ llvm_major="${LLVM_VERSION%%.*}"
 [ "$#" = 2 ] || { echo "Usage : $0 MODE BUILD_OUTPUT" >&2; exit 2; }
 mode=$1 out=$(realpath -e "$2") prefix=$2/prefix
 toolchain=$(cd "$(dirname "$0")" && pwd)
-read -r version notice expected <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j["version"],j["license_sha256"],j["opus_manifest_sha256"][sys.argv[2]])' "$toolchain/libopusenc.lock.json" "$mode")"
-grep -Fx "$expected" "$out/opus.identity"
+read -r version notice <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j["version"],j["license_sha256"])' "$toolchain/libopusenc.lock.json")"
+grep -Ex '[a-f0-9]{64}' "$out/opus.identity"
+test "$(wc -l < "$out/opus.identity")" = 1
 test -s "$prefix/lib/libopusenc.a"
 llvm-ar-${llvm_major} t "$prefix/lib/libopusenc.a" >"$out/package-members.txt"
 if grep -Ev '^[a-zA-Z0-9_]+[.]o$' "$out/package-members.txt"; then exit 1; fi
