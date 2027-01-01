@@ -8,8 +8,8 @@ mode=$1 sdk=$(realpath -e "$2") archive=$(realpath -e "$3") out=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
 for path in "$sdk" "$archive" "$out"; do [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || exit 2; done
 test ! -e "$out"
-read -r version sha notice sdksha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j["version"],j["sha256"],j["license_sha256"],j["sdk_manifest_sha256"])' "$toolchain/mpg123.lock.json")"
-printf '%s  %s\n' "$sha" "$archive" "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
+read -r version sha notice <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j["version"],j["sha256"],j["license_sha256"])' "$toolchain/mpg123.lock.json")"
+printf '%s  %s\n' "$sha" "$archive" | sha256sum -c -
 mkdir "$out"
 tar -xjf "$archive" -C "$out" --no-same-owner --no-same-permissions
 src="$out/mpg123-$version"
@@ -21,6 +21,10 @@ case "$mode" in
  debug|release) export PS4_KIT_MODE="$mode"; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}");;
  *) exit 2;;
 esac
+if [[ $mode != host ]]; then
+ sdksha=$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)
+ python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
+fi
 cmake -S "$src/ports/cmake" -B "$out/build" -G Ninja "${args[@]}" \
  -DBUILD_SHARED_LIBS=OFF -DBUILD_LIBOUT123=OFF -DBUILD_PROGRAMS=OFF -DPORTABLE_API=OFF \
  -DNETWORK=OFF -DNO_BUFFER=ON -DUSE_MODULES=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON
@@ -29,3 +33,8 @@ mkdir -p "$out/prefix/lib" "$out/prefix/include" "$out/prefix/share/licenses/mpg
 cp "$out/build/src/libmpg123/libmpg123.a" "$out/prefix/lib/"
 cp "$src/src/include/"{mpg123,fmt123}.h "$out/prefix/include/"
 cp "$src/"{COPYING,AUTHORS} "$out/prefix/share/licenses/mpg123/"
+
+if [[ $mode != host ]]; then
+ python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
+ printf '%s\n' "$sdksha" >"$out/prefix/share/sdk-manifest.sha256"
+fi

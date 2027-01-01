@@ -833,7 +833,7 @@ Paquet permanent ps4-kit-wavpack/4b7b6dbf3a1eb66f8a258da1bc274277f549af45/{host,
 
 ## 🎶 libmpg123 statique 1.34.1
 
-Décodeur MPEG audio (couches I/II/III), statique PIC, sans programmes, sortie audio, modules ni réseau. [Source officielle et verrou](../toolchain/mpg123.lock.json), signature détachée conforme à l'empreinte publiée ; licence LGPL 2.1, notices COPYING/AUTHORS à conserver et obligations de reliaison à respecter. CMake 4.5.1, Clang 22 et SDK 1bec123 exact. L'API complète inclut chemins/fichiers POSIX et callbacks ; le profil portable amont 1.34.1 omet à tort lfs_wrap.c alors que mpg123_open64 référence INT123_wrap_open, ce qui empêche la liaison. Aucune rustine ni stub.
+Décodeur MPEG audio (couches I/II/III), statique PIC, sans programmes, sortie audio, modules ni réseau. [Source officielle et verrou](../toolchain/mpg123.lock.json), signature détachée conforme à l'empreinte publiée ; licence LGPL 2.1, notices COPYING/AUTHORS à conserver et obligations de reliaison à respecter. Fabrication historique CMake 4.5.1, Clang 22, SDK 1bec123 ; les nouvelles constructions utilisent le SDK sélectionné. L'API complète inclut chemins/fichiers POSIX et callbacks ; le profil portable amont 1.34.1 omet à tort lfs_wrap.c alors que mpg123_open64 référence INT123_wrap_open, ce qui empêche la liaison. Aucune rustine ni stub.
 
 ~~~bash
 toolchain/build-mpg123.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT"
@@ -844,6 +844,15 @@ toolchain/test-mpg123.sh "$MODE" "$SDK" "$OUT/prefix" "$CREATE_FSELF"
 PC : libmpg123 1.34.1 avec --static ; CMake : find_package(MPG123 1.34.1 EXACT CONFIG REQUIRED), cible MPG123::libmpg123, profil et archive vérifiés. Dépendance libm ; aucun changement du SDK ni de SDL2_mixer/FFmpeg. Hôte : C/C++/CMake 3/3, décodage de la mire silencieuse originale en mémoire, 48 kHz mono PCM16, exactement 19 200 octets (9600 échantillons), crête 0. Debug/Release : 6 OELF C/C++/CMake contrôlés. Mêmes résultats après relocalisation, mauvais profil refusé. Ni lecture fichier ni décodage réel sur console ni performances SIMD ne sont déclarés validés.
 
 Paquet permanent ps4-kit-mpg123/adb7e8d2d02c1ecfafaa6fc71063cf34f554a44f/{host,debug,release}. SHA-256 des manifestes H : 82edd7042dfe643eddaa80d44efe23a015822a62379ebbef03cc4833ff91afc1, D : e85615d4fe8a10d597de2a6c3a4b44f0fe1c23bba5ca80c1dd8bd8bfa6fd603c, R : df9ad759eed623e3bb55fce9dae24e19cc3b41a2ca9878a2f5d3762404dbb03d.
+
+🟢 01/01/2027 06:40 (Europe/Paris) : trois nouvelles constructions H/D/R et
+témoins C/C++/CMake avec SDK e2be4b6 (manifeste 54c2013e), Clang 23.1.8.
+Source officielle 1 141 694 octets vérifiée SHA-256 e96ff1978a60511fa2e23c06bcd056d81f57e2a11de7d3dcbbaca71975fcb0ad, conservée une fois.
+Manifestes H f5a6aca9, D d428ac4b, R a3125fe8 ; marqueur d'origine D/R exact
+et absent en hôte. API complète, modes et licence inchangés. Le témoin
+--elf-only vérifie le lien sans conversion ; trois fournisseurs actifs
+identiques et stages temporaires supprimés. Pas d'essai PS4.
+
 
 ### 📦 Fournisseurs audio actifs (#844)
 
