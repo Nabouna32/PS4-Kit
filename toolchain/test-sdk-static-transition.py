@@ -106,6 +106,26 @@ class StaticTransitionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Archive de construction vérifiée absente"):
                 API["provider_sources"](provider,"share/libzip-artifacts.sha256",digest(manifest),[archives])
 
+    def test_codeload_eight_character_archive_is_digest_bound(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp).resolve()
+            provider=root/"prefix"; share=provider/"share"; share.mkdir(parents=True)
+            archives=root/"archives"; archives.mkdir()
+            archive=archives/"sample-12345678.tar.gz"
+            archive.write_bytes(b"synthetic archive witness")
+            digest=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+            lock=share/"sample.lock.json"
+            commit="12345678"+"a"*32
+            lock.write_text(json.dumps({"url":"https://codeload.github.com/example/sample/tar.gz/"+commit,
+                                        "commit":commit,"sha256":digest(archive)}))
+            manifest=share/"sample-artifacts.sha256"
+            manifest.write_text(f"{digest(lock)}  ./share/sample.lock.json\n")
+            self.assertEqual(API["provider_sources"](provider,"share/sample-artifacts.sha256",digest(manifest),[archives]),
+                             [(archive,digest(archive))])
+            archive.write_bytes(b"tampered")
+            with self.assertRaisesRegex(ValueError,"Archive de construction vérifiée absente"):
+                API["provider_sources"](provider,"share/sample-artifacts.sha256",digest(manifest),[archives])
+
     def test_sha512_source_digest(self):
         with tempfile.TemporaryDirectory() as tmp:
             file = Path(tmp)/"source"

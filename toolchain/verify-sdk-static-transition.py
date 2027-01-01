@@ -193,6 +193,12 @@ def provider_sources(provider, manifest, expected, archives):
     sources = []
     for name, fingerprint in sorted(found.items()):
         choices = [root / name for root in archives if (root / name).is_file()]
+        # Older local Codeload archives sometimes use eight rather than
+        # seven characters. Only the exact recorded digest authorizes reuse.
+        abbreviation = re.fullmatch(r"([A-Za-z0-9._+-]+)-([0-9a-f]{7})\.tar\.gz", name)
+        if abbreviation:
+            for root in archives:
+                choices.extend(sorted(root.glob(abbreviation[1]+"-"+abbreviation[2]+"[0-9a-f].tar.gz")))
         algorithm = "sha512" if len(fingerprint) == 128 else "sha256"
         exact = [path for path in choices if path.resolve() == path and digest(path, algorithm) == fingerprint]
         need(exact, "Archive de construction vérifiée absente : " + name)
