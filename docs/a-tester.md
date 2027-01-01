@@ -1,11 +1,16 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.143 | Dernière mise à jour : 2027-01-01 11:03 (Europe/Paris)
+> Version : 1.144 | Dernière mise à jour : 2027-01-01 11:48 (Europe/Paris)
 
 ## 🔧 Sémaphores POSIX #968
 
 - [ ] ⚪ Exécuter le [témoin standard](../toolchain/test-native-semaphore.c) avec le SDK natif : init à zéro, post, getvalue, wait/trywait, timeout ETIMEDOUT, destroy, signal inter-thread, canaris pile et tas intacts. Le test nommé est optionnel, sans l'activer par défaut sur console.
-- [ ] ⚪ VLC : relancer HEVC logiciel (hevc-aac.mp4) ; vérifier absence d'EINVAL, lecture continue, pause/reprise et fin. H.264 matériel : tester séparément le gel vers 4 s. [Contrat et preuve logicielle](sdk-llvm22.md#-sémaphores-posix-natifs-968).
+- [x] 🟢 VLC 01.11 : absence du crash HEVC EINVAL confirmé par Benjamin le 01/01 ; la lecture continue reste à qualifier. Les défauts d’image et d’arrêt ont un correctif horloge distinct (#970). [Contrat et preuve logicielle](sdk-llvm22.md#-sémaphores-posix-natifs-968).
+
+## ⏱️ Délais POSIX absolus #970
+
+- [ ] ⚪ Témoin standard du [test d’horloge](../toolchain/test-native-clock-sleep.py) : délai absolu passé, échéance future 10 ms, délai relatif 1 ms, retour 0 ; pas de longue attente. Vérifier également l'interruption et la durée sur horloge monotone. [Contrat logiciel](sdk-llvm22.md#-délais-relatifs-et-absolus-posix-970).
+- [ ] ⚪ VLC : lecture de la mire HEVC et H.264 en mouvement visible (comparaison longue), progression audio/vidéo, pause/reprise, fin puis Rond. L'image doit continuer et la fermeture rendre le menu ; relever les nouveaux jalons klog. La qualification réelle reste distincte des tests hôte et de liaison.
 
 ## 🔐 Entropie système #884
 

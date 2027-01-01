@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.115 | Dernière mise à jour : 2027-01-01 11:03 (Europe/Paris)
+> Version : 1.116 | Dernière mise à jour : 2027-01-01 11:48 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -899,4 +899,12 @@ VLC 01.10 sur le SDK 0851c924 a reproduit une erreur EINVAL dans sem_post lors d
 
 L'export sélectionne les dix symboles POSIX sem_* de libkernel, déjà disponibles, en retirant seulement les neuf membres d'archive libc identifiés par empreinte et symboles. Aucun changement de déclaration C, du démarrage ou des droits. Le témoin POSIX utilise stockage pile/tas, attente bloquante et temporisée, signal inter-thread et cycle nommé hôte. Les objets des autres membres restent identiques.
 
-🟢 Hôte : opérations, timeout, thread et sémaphore nommé. 🟢 Liens Debug/Release sur SDK 0851c924 avec archive isolée : dix imports sem_* et aucun ksem_* ; refus sans mutation d'un membre manquant. ⚪ Exécution PS4 native et compatibilité effective du stockage sem_t à vérifier avec le [témoin](../toolchain/test-native-semaphore.c) et [protocole](a-tester.md#-sémaphores-posix-968). Le gel AVC reste distinct.
+🟢 Hôte : opérations, timeout, thread et sémaphore nommé. 🟢 Liens Debug/Release sur SDK 0851c924 avec archive isolée : dix imports sem_* et aucun ksem_* ; refus sans mutation d'un membre manquant. 🟢 VLC 01.11 (Kit c6a9bcc) : Benjamin confirme le 01/01 à 11:42 que le crash HEVC EINVAL 22 ne se produit plus. ⚪ Exécution du témoin POSIX complet et compatibilité conservée dans les autres cas à vérifier avec le [témoin](../toolchain/test-native-semaphore.c) et [protocole](a-tester.md#-sémaphores-posix-968). Le gel AVC reste distinct.
+
+## ⏱️ Délais relatifs et absolus POSIX (#970)
+
+VLC 01.11, Kit c6a9bcc : le décodeur AVC mettait au moins huit images en file, mais le rendu ne recevait qu'une image et l'audio continuait (1 449 blocs à 8 s). Rond bloquait dans input_Close après input_Stop. Le vout officiel attend la date de présentation avec mwait, sauf image forcée ; mwait utilise clock_nanosleep avec TIMER_ABSTIME. Le désassemblage du membre libc OpenOrbis clock_nanosleep.lo montre un appel à _nanosleep relatif sans conversion de la date, causant une attente de longueur incorrecte.
+
+L'export remplace exclusivement ce membre, identifié par empreinte et symboles, par l'implémentation POSIX : différence entre date et horloge CLOCK_MONOTONIC/CLOCK_REALTIME ; échéance passée immédiate ; délai relatif préservé ; EINTR et rem conformes, horloges non supportées explicites. Le calcul CLOCK_REALTIME réévalue par tranches de 100 ms pour borner le retard en cas de réglage de l'horloge, faute de clock_nanosleep natif. Aucun changement de démarrage, d'en-tête ou de droits.
+
+🟢 Tests hôte par horloge injectée : date future (200 ms, non des jours), passée, réveil précoce, saut realtime, interruption, délai relatif, erreurs et rem. 🟢 Liens D/R SDK c6a9bcc avec archive isolée SHA-256 5142e8e2ffa81e88d7b2dbc381d4eb4443151b7e4bf96ab1f3fc3002a5902206 ; alias interne et public, membres restants inchangés. ⚪ Essais matériels après correction ; [procédure](a-tester.md#-délais-posix-absolus-970).
