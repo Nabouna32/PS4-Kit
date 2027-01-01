@@ -98,7 +98,7 @@ def main():
                 "PKG_CONFIG_LIBDIR","PKG_CONFIG_SYSROOT_DIR","CPATH","C_INCLUDE_PATH",
                 "CPLUS_INCLUDE_PATH","LIBRARY_PATH","PS4_KIT_MODE"}
     env = {k:v for k,v in os.environ.items() if k not in excluded}
-    env.update(CC=str(cc), AR=str(llvm/"llvm-ar"), RANLIB=str(llvm/"llvm-ranlib"),
+    env.update(PATH=str(llvm)+":/usr/bin:/bin", CC=str(cc), AR=str(llvm/"llvm-ar"), RANLIB=str(llvm/"llvm-ranlib"),
                NM=str(llvm/"llvm-nm"), STRIP=str(llvm/"llvm-strip"),
                CFLAGS=f"{cflags} -fmacro-prefix-map={src}=libmpq-{lock['version']}",
                CPPFLAGS=" ".join("-I"+str(d/"include") for d in deps),
