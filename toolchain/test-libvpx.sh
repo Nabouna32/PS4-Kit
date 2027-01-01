@@ -31,6 +31,8 @@ check() {
         cmp "$binary.auto.log" "$binary.scalar.log"
         cat "$binary.auto.log"
         echo "Dispatch automatique / scalaire : mêmes résultats du témoin"
+    elif [ "$fself" = "--elf-only" ]; then
+        llvm-readelf-"$llvm_major" -h "$binary" | grep -Eq 'X86-64|x86-64'
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"

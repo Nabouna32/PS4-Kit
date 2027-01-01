@@ -8,7 +8,7 @@ mode=$1 sdk=$2 archive=$(realpath -e "$3") out=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
 for path in "$sdk" "$archive" "$out"; do [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || exit 2; done
 test ! -e "$out"
-read -r version commit sha license patents authors patchsha sdksha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","commit","sha256","license_sha256","patents_sha256","authors_sha256","patch_sha256","sdk_manifest_sha256")))' "$toolchain/libvpx.lock.json")"
+read -r version commit sha license patents authors patchsha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","commit","sha256","license_sha256","patents_sha256","authors_sha256","patch_sha256")))' "$toolchain/libvpx.lock.json")"
 printf '%s  %s\n' "$sha" "$archive" "$patchsha" "$toolchain/libvpx-1.17.0-orbis.patch" | sha256sum -c -
 nasm -v | grep -F 'NASM version 3.01'
 mkdir "$out"
@@ -23,7 +23,8 @@ args=()
 case "$mode" in
  host) unset PS4_KIT_MODE; export CC=clang-${llvm_major} CXX=clang++-${llvm_major} LD=clang-${llvm_major}; args+=(--target=x86_64-linux-gcc);;
  debug|release) export PS4_KIT_MODE="$mode"; export CC="$sdk/bin/ps4-kit-cc" CXX="$sdk/bin/ps4-kit-c++" LD="$sdk/bin/ps4-kit-cc"
- test "$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)" = "$sdksha"
+ sdksha=$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)
+ python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
  args+=(--target=x86_64-orbis-gcc --disable-avx2 --disable-avx512)
  if [ "$mode" = debug ]; then args+=(--enable-debug --enable-optimizations --extra-cflags=-O2); fi;;
  *) exit 2;;
@@ -44,6 +45,11 @@ mkdir "$out/build"
 )
 mv "$out/stage/usr" "$out/prefix"
 test -s "$out/prefix/lib/libvpx.a"
+if [[ $mode != host ]]; then
+ python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
+ mkdir -p "$out/prefix/share"
+ printf '%s\n' "$sdksha" >"$out/prefix/share/sdk-manifest.sha256"
+fi
 for feature in CONFIG_VP8_ENCODER CONFIG_VP8_DECODER CONFIG_VP9_ENCODER CONFIG_VP9_DECODER CONFIG_VP9_HIGHBITDEPTH CONFIG_MULTITHREAD CONFIG_RUNTIME_CPU_DETECT HAVE_X86_ASM; do
  grep -Fx "#define $feature 1" "$out/build/vpx_config.h"
 done
