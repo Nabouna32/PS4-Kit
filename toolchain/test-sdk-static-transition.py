@@ -59,6 +59,25 @@ class StaticTransitionTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "potentiellement consommé"):
                         API["inspect_sources"](inputs, tokens)
 
+    def test_markdown_repository_link_is_not_a_compiler_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            archive=Path(tmp)/"source.tar"
+            for name,data,accepted in [
+                ("README.md",b"    [JPEGenc](https://github.com/osamu620/JPEGenc),\n",True),
+                ("README.md",b"#include <JpegEnc.h>\n",False),
+                ("README.md",b"[JpegEnc.h](https://github.com/osamu620/JPEGenc)\n",False),
+                ("src/example.c",b"[JPEGenc](https://github.com/osamu620/JPEGenc),\n",False),
+            ]:
+                data=data.replace(b"\n",b"\n")
+                with tarfile.open(archive,"w") as tar:
+                    entry=tarfile.TarInfo(name);entry.size=len(data);tar.addfile(entry,io.BytesIO(data))
+                inputs=[(archive,hashlib.sha256(archive.read_bytes()).hexdigest())]
+                if accepted:
+                    self.assertEqual(API["inspect_sources"](inputs,{b"jpegenc",b"jpegenc.h"})[0]["files"],1)
+                else:
+                    with self.assertRaisesRegex(ValueError,"potentiellement consommé"):
+                        API["inspect_sources"](inputs,{b"jpegenc",b"jpegenc.h"})
+
     def test_source_digest_is_checked(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "archive.tar"
@@ -149,6 +168,37 @@ class StaticTransitionTests(unittest.TestCase):
                 archive.write_bytes(b"tampered")
                 with self.assertRaises(ValueError):
                     API["provider_sources"](provider,"share/source-artifacts.sha256",checksum(manifest),[archives])
+
+    def test_attested_local_egl_and_prepared_sdl2_sources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);provider=root/"provider";share=provider/"share";share.mkdir(parents=True)
+            repository=root/"repo";source=repository/"gpu/orbis-egl-compat/compat.c"
+            source.parent.mkdir(parents=True);source.write_text("int foo;")
+            h=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+            egl=share/"orbis-egl-compat-source.sha256"
+            egl.write_text(h(source)+"  https://github.com/Nabouna32/PS4-Kit\n")
+            self.assertEqual(API["local_prepared_sources"](provider,{"share/"+egl.name:h(egl)},repository),
+                             [(source,h(source))])
+            source.write_text("changed")
+            with self.assertRaises(ValueError):
+                API["local_prepared_sources"](provider,{"share/"+egl.name:h(egl)},repository)
+            prepared=repository/"build/sdl2-orbis-qualification/source";prepared.mkdir(parents=True)
+            cfile=prepared/"sdl.c";cfile.write_text("int ok;")
+            identity="f"*64
+            receipt=share/"sdl2-prepared.json"
+            receipt.write_text(json.dumps({"source_inventory_sha256":identity,"files":{"sdl.c":h(cfile)}}))
+            (prepared/"ps4-kit-sdl2-prepared.json").write_bytes(receipt.read_bytes())
+            lock=share/"sdl2.lock.json";lock.write_text(json.dumps({"source_inventory_sha256":identity}))
+            build=share/"sdl2-build.json"
+            build.write_text(json.dumps({"source_inventory_sha256":identity,
+                                         "source_lock_sha256":h(lock),"prepared_receipt_sha256":h(receipt)}))
+            files={"share/"+q.name:h(q) for q in (receipt,lock,build)}
+            sources=API["local_prepared_sources"](provider,files,repository)
+            self.assertEqual(sources,[(cfile,h(cfile))])
+            self.assertEqual(API["inspect_sources"](sources,{b"foo.h"})[0]["files"],1)
+            cfile.write_text("modified")
+            with self.assertRaises(ValueError):
+                API["local_prepared_sources"](provider,files,repository)
 
     def test_gitiles_archive_name_checks_commit(self):
         commit="3cd1e08fbb06dba5658f0d69a56eddbaddcbf627"
