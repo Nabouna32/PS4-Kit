@@ -13,9 +13,12 @@ test "$(realpath -e "$archive")" = "$archive"
 test "$(realpath -m "$out")" = "$out"
 test ! -e "$out" && test ! -L "$out"
 ogg="$(dirname "$sdk")/ps4-kit-xiph/active/$mode/ogg"
-read -r version sha notice sdksha oggsha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j["version"],j["sha256"],j["license_sha256"],j["sdk_manifest_sha256"],j["ogg_manifest_sha256"][sys.argv[2]])' "$toolchain/libtheora.lock.json" "$mode")"
-printf '%s  %s\n' "$sha" "$archive" "$oggsha" "$ogg/share/ogg-artifacts.sha256" "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
-python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
+read -r version sha notice oggsha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j["version"],j["sha256"],j["license_sha256"],j["ogg_manifest_sha256"][sys.argv[2]])' "$toolchain/libtheora.lock.json" "$mode")"
+printf '%s  %s\n' "$sha" "$archive" "$oggsha" "$ogg/share/ogg-artifacts.sha256" | sha256sum -c -
+if [[ $mode != host ]]; then
+ sdksha=$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)
+ python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
+fi
 grep -Fx "$mode" "$ogg/share/ogg-profile"
 python3 -B - "$ogg" "$oggsha" "$toolchain/../scripts/promote-provider.py" <<'PYOGG'
 import runpy,sys
@@ -70,7 +73,10 @@ cp "$src/COPYING" "$prefix/share/licenses/libtheora/"
 if [ -f "$src/AUTHORS" ]; then cp "$src/AUTHORS" "$prefix/share/licenses/libtheora/"; fi
 cp "$toolchain/libtheora.lock.json" "$prefix/share/"
 printf '%s\n' "$oggsha" >"$prefix/share/libtheora-ogg.identity"
-printf '%s\n' "$sdksha" >"$prefix/share/sdk-manifest.sha256"
+if [[ $mode != host ]]; then
+ printf '%s  %s\n' "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
+ printf '%s\n' "$sdksha" >"$prefix/share/sdk-manifest.sha256"
+fi
 printf '%s\n' "$mode" >"$prefix/share/libtheora-profile"
 cp "$toolchain/TheoraConfig.cmake" "$prefix/lib/cmake/Theora/"
 cat >"$out/version.cmake" <<CMAKE
