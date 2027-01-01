@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.110 | Dernière mise à jour : 2027-01-01 00:08 (Europe/Paris)
+> Version : 1.111 | Dernière mise à jour : 2027-01-01 02:47 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -50,6 +50,28 @@ Les cinq fonctions SSE2 existantes `memcpy`, `memmove`, `memset`, `memcmp`, `bcm
 Objets cible LLVM 23.1.8 Debug 11 224 et Release 3 152 octets, cinq symboles publics exacts et seule référence externe au mode runtime correspondant. Aucun export actif ni consommateur relinké ; qualifier avec la prochaine construction du runtime. Aucun gain de performance mesuré ni essai matériel revendiqué.
 
 ## 🔁 Promotion vers le SDK unique
+
+### ⚙️ Synchronisation locale après fusion
+
+Sur un poste avec les entrées de construction déjà préparées, utiliser une
+seule commande depuis le checkout propre et synchronisé sur `main` :
+
+```bash
+./ps4-kit sync-sdk          # plan en lecture seule
+./ps4-kit sync-sdk --apply  # export, vérification, check, promotion
+```
+
+Le plan ne lance aucun build. Si le SDK stable correspond déjà au commit
+fusionné, la commande ne fait rien ; un candidat exact déjà construit est
+réutilisé. Sinon, l'export utilise le runtime, Mesa, les archives et les outils
+locaux existants (voir `--help` pour les chemins). Aucun téléchargement
+d'archive ni build de Kodi ou VLC n'est déclenché. Une entrée locale absente
+ou incompatible reste une erreur explicite de préparation. L'ancien SDK
+reste intact jusqu'au succès du contrôle et de l'échange atomique sous le
+garde partagé. Le rollback précédent n'est jamais écrasé par automatisme :
+sa retraite intervient après contrôle des consommateurs et des références.
+Le déclenchement externe sur fusion attend le contrôle GitHub de main vert,
+puis appelle cette commande. Ni publication d'artefact ni test console.
 
 L'objectif est un seul export actif `~/dev/toolchains/ps4-kit`. Préparer
 au plus un candidat temporaire voisin `ps4-kit-candidate` depuis Kit
