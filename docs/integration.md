@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.68 | Dernière mise à jour : 2026-12-31 23:03 (Europe/Paris)
+> Version : 1.69 | Dernière mise à jour : 2027-01-01 03:52 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -51,6 +51,26 @@ ne constituent pas une preuve de compatibilité inter-SDK ou d'exécution cible.
 Aucun choix de version ou de profil implicite. Relevé réel : 70 fichiers
 CMake et 97 métadonnées pkg-config attestés, 31 familles/66 paquets,
 SDK 368109b inchangé et aucune erreur.
+
+### 🔍 Rechercher une bibliothèque installée
+
+```bash
+./ps4-kit info "$SDK" --find ffmpeg
+./ps4-kit info "$SDK" --find nfs --json
+```
+
+La recherche ignore la casse et sélectionne uniquement les familles locales dont
+le nom contient le terme. Les versions et chemins actifs correspondants sont vérifiés
+comme avec `--provider` ; ni installation, téléchargement, compilation, ni total
+global. Les familles correspondantes sans préfixe `active` restent explicitement
+non vérifiées, et les redirections sont refusées. Choisir ensuite la famille exacte
+avec `--provider` pour obtenir les arguments CMake ou pkg-config. Une recherche
+sans résultat n’est pas une preuve d’absence dans les sources du Kit.
+
+Relevé hôte sur SDK 619c536 : `ffmpeg` affiche FFmpeg riche 9.1 D/R et le nom
+historique `ffmpeg` hors disposition active (~2,5 s) ; `nfs` affiche libnfs 5.0.2
+D/H/R et `libnfs` hors disposition active (~0,4 s). Aucun cache ni reconstruction.
+24 tests hôte, dont absence de résultat, redirection et famille invalide isolée.
 
 ### 🗜️ Consommer BZip2, XZ et Zstd indépendamment
 
