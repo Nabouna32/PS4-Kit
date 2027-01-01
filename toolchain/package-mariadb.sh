@@ -8,6 +8,15 @@ mode=$1 out=$(realpath -e "$2") openssl=$(realpath -e "$3") zlib=$(realpath -e "
 toolchain=$(cd "$(dirname "$0")" && pwd)
 prefix="$out/prefix" src="$out/mariadb-connector-c-3.4.12-src"
 test ! -e "$prefix"
+case "$mode" in
+ host) test ! -e "$out/build-sdk.sha256";;
+ debug|release)
+   sdk=$(cat "$out/build-sdk.path")
+   sdksha=$(cat "$out/build-sdk.sha256")
+   [[ "$sdk" =~ ^/[a-zA-Z0-9._/-]+$ && "$sdksha" =~ ^[0-9a-f]{64}$ ]]
+   python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha";;
+ *) exit 2;;
+esac
 grep -Fx "$mode" "$openssl/share/openssl-profile"
 grep -Fx "$mode" "$zstd/share/zstd-profile"
 (cd "$openssl"; sha256sum --quiet -c share/openssl-artifacts.sha256)
@@ -38,6 +47,7 @@ cp "$toolchain/mariadb-connector-c.lock.json" "$toolchain/mariadb-3.4.12-static-
 cp "$toolchain/../runtime/ps4-kit/fd.h" "$prefix/share/ps4-kit-fd.h"
 cp "$out/build/include/ma_config.h" "$prefix/share/mariadb-config.h"
 printf '%s\n' "$mode" > "$prefix/share/mariadb-profile"
+if [[ $mode != host ]]; then printf '%s\n' "$sdksha" > "$prefix/share/sdk-manifest.sha256"; fi
 sha256sum "$openssl/share/openssl-artifacts.sha256" | cut -d' ' -f1 > "$prefix/share/mariadb-openssl.sha256"
 sha256sum "$zstd/share/zstd-artifacts.sha256" | cut -d' ' -f1 > "$prefix/share/mariadb-zstd.sha256"
 cp "$out/zlib-identity" "$prefix/share/mariadb-zlib.identity"

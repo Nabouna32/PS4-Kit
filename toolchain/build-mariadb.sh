@@ -9,13 +9,24 @@ toolchain=$(cd "$(dirname "$0")" && pwd)
 runtime=$(cd "$toolchain/../runtime" && pwd)
 for path in "$sdk" "$archive" "$openssl" "$zlib" "$zstd" "$out"; do [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || exit 2; done
 test ! -e "$out"
-read -r version sha notice sdksha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","sha256","license_sha256","sdk_manifest_sha256")))' "$toolchain/mariadb-connector-c.lock.json")"
-printf '%s  %s\n' "$sha" "$archive" "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
+read -r version sha notice <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","sha256","license_sha256")))' "$toolchain/mariadb-connector-c.lock.json")"
+printf '%s  %s\n' "$sha" "$archive" | sha256sum -c -
+case "$mode" in
+ host) ;;
+ debug|release)
+   sdksha=$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)
+   python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha";;
+ *) exit 2;;
+esac
 grep -Fx "$mode" "$openssl/share/openssl-profile"
 (cd "$openssl"; sha256sum --quiet -c share/openssl-artifacts.sha256)
 grep -Fx "$mode" "$zstd/share/zstd-profile"
 (cd "$zstd"; sha256sum --quiet -c share/zstd-artifacts.sha256)
 mkdir "$out"
+if [[ $mode != host ]]; then
+ printf '%s\n' "$sdk" > "$out/build-sdk.path"
+ printf '%s\n' "$sdksha" > "$out/build-sdk.sha256"
+fi
 "$toolchain/check-zlib-provider.sh" "$mode" "$zlib" > "$out/zlib-identity"
 cmp "$out/zlib-identity" "$openssl/share/openssl-zlib.identity"
 tar -xf "$archive" -C "$out" --no-same-owner --no-same-permissions
