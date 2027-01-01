@@ -16,7 +16,7 @@
 
 Sans compiler ni créer de cache, contrôler le SDK local et afficher ses véritables interfaces :
 
-Sans chemin, \`info\` consulte \`PS4_KIT_SDK\` si défini, sinon le chemin stable \`~/dev/toolchains/ps4-kit\`. Un chemin explicite reste prioritaire. La racine sélectionnée est affichée dans le rapport lisible ; une racine absente, invalide ou redirigée est signalée sans repli vers une ancienne version. Les commandes JSON et les arguments générés conservent leur format.
+Sans chemin, `info` consulte `PS4_KIT_SDK` si défini, sinon le chemin stable `~/dev/toolchains/ps4-kit`. Un chemin explicite reste prioritaire. La racine sélectionnée est affichée dans le rapport lisible ; une racine absente, invalide ou redirigée est signalée sans repli vers une ancienne version. Les commandes JSON et les arguments générés conservent leur format.
 
 ```bash
 ./ps4-kit info
