@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.111 | Dernière mise à jour : 2027-01-01 02:47 (Europe/Paris)
+> Version : 1.112 | Dernière mise à jour : 2027-01-01 03:34 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -69,7 +69,7 @@ d'archive ni build de Kodi ou VLC n'est déclenché. Une entrée locale absente
 ou incompatible reste une erreur explicite de préparation. L'ancien SDK
 reste intact jusqu'au succès du contrôle et de l'échange atomique sous le
 garde partagé. Le rollback précédent n'est jamais écrasé par automatisme :
-sa retraite intervient après contrôle des consommateurs et des références.
+sa retraite intervient après contrôle des consommateurs et des références. Si les deux exportations attestées sont strictement identiques sauf kit_commit, le plan distingue ROLLBACK_IDENTICAL. Après contrôle des références externes, sync-sdk --apply --retire-identical sauvegarde les manifestes légers, revérifie les deux inventaires, puis retire uniquement ce rollback identique sous la garde commune. Un export dont un fichier ou un contrat change reste protégé ; aucune recompilation d’application n’est déclenchée.
 Le déclenchement externe sur fusion attend le contrôle GitHub de main vert,
 puis appelle cette commande. Ni publication d'artefact ni test console.
 
