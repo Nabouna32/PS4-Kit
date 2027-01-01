@@ -1,6 +1,6 @@
 # 🖼️ Pixels, images et glyphes
 
-> Version : 1.12 | Dernière mise à jour : 2027-01-01 20:38 (Europe/Paris)
+> Version : 1.13 | Dernière mise à jour : 2027-01-01 20:44 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -135,3 +135,10 @@ Les quatre headers images ont 18 noms déclarés, tous liés dans les quatre mod
 - Préparer la future sonde de décodage/encodage à partir de pixels synthétiques et d'un contrat indépendant confirmé (structure, dimensions, format, mémoire de travail, valeurs de retour). Ne jamais exécuter une fonction déclarée à partir d'une simple intuition. Le témoin ci-dessus ne teste ni lecture de glyphes système ni rendu.
 
 ⚪ Qualification PS4 réelle distincte dans #225/#974.
+
+
+### 🧪 Sonde ciblée de demande de taille PNG (#1015)
+
+Les sources PS4Recomp [PNG](https://github.com/wie-project/PS4Recomp/blob/main/pkg/runtime/modules/libScePngDec/ps4_pngdec.c) (blob eb283b19bd2b89a1aec002354b20c317b2837592) et [JPEG](https://github.com/wie-project/PS4Recomp/blob/main/pkg/runtime/modules/libSceJpegEnc/ps4_jpegenc.c) (70b48a11878a699302db22f2ba676ad8e92e3b7c) déclarent explicitement être des ports de shadPS4. Ce ne sont pas des confirmations indépendantes des trois signatures douteuses ; elles restent inchangées.
+
+La quatrième, PngEncQueryMemorySize, est déjà déclarée avec un seul paramètre dans OpenOrbis, de façon cohérente avec ces références. La [sonde PNG](../samples/png-query-check/) utilise uniquement ce contrat existant : structure 16 octets, une largeur de 16, attribut et quatrième champ à zéro, un seul appel, retour brut et intégrité des champs. Aucun tampon alloué ni encodage. Hôte et liens Debug/Release vérifiés ; la procédure matérielle utilise exclusivement Debug pour klog. Pas de PKG ni console. Ne pas utiliser cette preuve pour les trois autres fonctions.
