@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.70 | Dernière mise à jour : 2027-01-01 04:05 (Europe/Paris)
+> Version : 1.71 | Dernière mise à jour : 2027-01-01 04:24 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -51,6 +51,23 @@ ne constituent pas une preuve de compatibilité inter-SDK ou d'exécution cible.
 Aucun choix de version ou de profil implicite. Relevé réel : 70 fichiers
 CMake et 97 métadonnées pkg-config attestés, 31 familles/66 paquets,
 SDK 368109b inchangé et aucune erreur.
+
+### 🌐 Consommer cURL 8.22
+
+```bash
+./ps4-kit info "$SDK" --provider libcurl-8-22 --cmake-args debug
+./ps4-kit info "$SDK" --provider libcurl-8-22 --pkg-config-args release
+```
+
+La qualification utilise le reçu de construction existant de `port --ensure`,
+relié aux archives actives et aux véritables entrées (source, recettes, SDK,
+OpenSSL, Zstd, Brotli, nghttp2 et IDNA). Le SDK d'origine de l'archive reste
+celui du reçu ; l'argument de liaison vise le SDK actif. L'outil de conversion
+OELF historique n'est pas exigé pour une liaison consommateur. Les répertoires
+CMake/pkg-config sont fournis ensemble, aucune copie ni reconstruction.
+Sur SDK 58fe9b6, les deux profils cURL sont réutilisables (`relink_required`),
+21 modules pkg-config attestés, commandes statiques vérifiées en ~5,5 s,
+alors que seul l’en-tête JPEG non consommé a changé.
 
 ### 🔍 Rechercher une bibliothèque installée
 
