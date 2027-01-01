@@ -149,6 +149,8 @@ jobs:
         run: |
           cc -std=c11 -Wall -Wextra -Werror samples/png-query-check/main.c -o "$RUNNER_TEMP/png-query-check"
           "$RUNNER_TEMP/png-query-check"
+      - name: Vérifier la résolution LLVM de l’audit SDK
+        run: python3 -B toolchain/test-audit-capabilities.py
       - name: Vérifier les alias C des balises Mono historiques
         run: python3 -B toolchain/test-orbis-mono-header.py
       - name: Vérifier les inclusions des en-têtes NP et RTC

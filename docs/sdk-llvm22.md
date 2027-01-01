@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.120 | Dernière mise à jour : 2027-01-01 21:49 (Europe/Paris)
+> Version : 1.121 | Dernière mise à jour : 2027-01-01 21:55 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -491,7 +491,7 @@ Le [témoin](../toolchain/test-orbis-np-rtc-headers.py) contrôle la transformat
 
 OpenOrbis 0.5.4 fournit un en-tête libmonovm.h dont les structures sont déclarées sous leurs balises C++ implicites, mais les mêmes noms ne sont pas définis en C. La [transformation](../toolchain/orbis-mono-header.py) insère dans la garde existante 32 typedef C des balises déjà présentes, sous #ifndef __cplusplus. Elle vérifie la source originale SHA-256 52cf03c05796ef55319209222da1bc27ae8629a9c7966b03e73191d22ba8f203 (archive locale exacte) et le résultat bda0977d1ad45953d5291f1583dee973b3d09e73befd7f692bf5818c361aca05. Retirer le bloc rétablit exactement les octets d'origine. Aucun membre, type de champ, prototype ni import ajouté ou modifié.
 
-Le [témoin](../toolchain/test-orbis-mono-header.py) reproduit l’échec du C original, vérifie les 32 équivalences alias/balise, la sortie préprocesseur C++ inchangée et les tailles/alignements des 14 structures complètes plus 12 décalages de membres non bitfields. Sur SDK 12e6fbc, neuf objets sans lien (original C++, candidat C++ et C, hôte/Orbis Debug/Release) exposent les mêmes 320 octets de constantes, SHA-256 5a4c275b0a73e2058c416ab03938a73af00110a309b42e2946c3b53725ea4de4 dans les trois modes. Ce contrôle concerne exclusivement l'en-tête fourni : il ne qualifie aucun runtime Mono, aucune fonction ou ABI réelle de la console, ni un accès à des services.
+Le [témoin](../toolchain/test-orbis-mono-header.py) reproduit l’échec du C original, vérifie les 32 équivalences alias/balise, la sortie préprocesseur C++ inchangée et les tailles/alignements des 14 structures complètes plus 12 décalages de membres non bitfields. Sur SDK 12e6fbc, neuf objets sans lien (original C++, candidat C++ et C, hôte/Orbis Debug/Release) exposent les mêmes 320 octets de constantes, SHA-256 5a4c275b0a73e2058c416ab03938a73af00110a309b42e2946c3b53725ea4de4 dans les trois modes. Le résultat a aussi été reproduit sur l’export actif e5ea1bc (manifeste 54703f5b95560e8fe5f29c085d565243ba065563d05fca9aa1131a57d399bac6), avec un seul en-tête rafraîchi. Ce contrôle concerne exclusivement l'en-tête fourni : il ne qualifie aucun runtime Mono, aucune fonction ou ABI réelle de la console, ni un accès à des services.
 
 ### 🧠 Capacité mémoire libkernel
 

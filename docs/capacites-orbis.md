@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.23 | Dernière mise à jour : 2027-01-01 21:49 (Europe/Paris)
+> Version : 1.24 | Dernière mise à jour : 2027-01-01 21:55 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -10,7 +10,7 @@ L'audit initial de [92ad830](https://github.com/Nabouna32/PS4-Kit/tree/92ad830) 
 
 ## 🔍 Audit actualisé des en-têtes et liaisons
 
-SDK 12e6fbc, manifeste 1488b25d7c1962d2073124fc37b93701b9ac20f789ca92662d3f51c7d84581c9, LLVM 23.1.8 : 193 en-têtes de premier niveau compilés isolément en C et C++, 10 présentent un défaut dans au moins un langage (13 sur 09c0e14) ; les 44 témoins d'import (Debug/Release) réussissent. Les corrections NP et RTC #1018 ont passé 42 compilations sur l’export actif. Le candidat #1019 résout le défaut C de libmonovm.h par les seules balises déjà présentes, avec neuf objets dont les constantes de disposition sont identiques C/C++. Voir [les contrats](sdk-llvm22.md#-en-têtes-orbis-autonomes). Les défauts Font/FontFt, LibcInternal/libc, SysCore et autres en-têtes hérités restent distincts : ces contrôles n'attestent aucune capacité réseau, compte, ni appel PS4. La preuve historique ci-dessous reste attribuée à son ancien export, pas à l'état actuel.
+SDK e5ea1bc, manifeste 54703f5b95560e8fe5f29c085d565243ba065563d05fca9aa1131a57d399bac6, LLVM 23.1.8 : 193 en-têtes de premier niveau compilés isolément en C et C++, 9 présentent un défaut dans au moins un langage (13 sur 09c0e14, 10 sur 12e6fbc) ; les 44 témoins d'import (Debug/Release) réussissent. Les corrections NP et RTC #1018 ont passé 42 compilations sur l’export actif ; #1020 résout le défaut C de libmonovm.h par les seules balises déjà présentes, avec neuf objets identiques y compris sur l’export promu. Voir [les contrats](sdk-llvm22.md#-en-têtes-orbis-autonomes). Les défauts Font/FontFt, LibcInternal/libc, SysCore et autres en-têtes hérités restent distincts : ces contrôles n'attestent aucune capacité réseau, compte, ni appel PS4. La preuve historique ci-dessous reste attribuée à son ancien export, pas à l'état actuel.
 
 ## 📦 Couverture des recettes historiques PacBrew
 
@@ -116,8 +116,11 @@ La [RFC 6762 §5.1](https://www.rfc-editor.org/rfc/rfc6762#section-5.1) permet u
 
 ```bash
 python3 -B toolchain/audit-capabilities.py "$SDK" "$OPENORBIS_ARCHIVE" > audit.json
+# Comparaison uniquement si l'export est celui de la preuve historique :
 cmp docs/evidence/orbis-capabilities.json audit.json
 ```
+
+Depuis #1021, l’audit reprend la résolution LLVM de sync-sdk pour un export du runtime courant. Il trouve l’installation locale qualifiée ou le PATH existant, sans changer l’environnement du shell ni télécharger d’outil. Pour un export historique dont le verrou diffère, fournir son propre PATH de révision : aucun LLVM courant substitué. Les diagnostics sont sur stderr et seul le JSON va sur stdout. Un compilateur manquant reste une erreur explicite.
 
 Utiliser le même export et l’archive du [verrou](../toolchain/orbis-runtime.lock) pour une comparaison exacte. Le script contrôle le manifeste et l’empreinte de l’archive. Il compile isolément en Debug les fichiers .h de premier niveau des deux dossiers puis lie les témoins dans les deux modes avec stddef.h. Les diagnostics sont des données d’audit. Pour un autre export, examiner les différences au lieu d’exiger une empreinte identique.
 
