@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 2.03 | Dernière mise à jour : 2027-01-01 19:48 (Europe/Paris)
+> Version : 2.04 | Dernière mise à jour : 2027-01-01 20:06 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1735,6 +1735,12 @@ Le [verrou](../toolchain/medialibrary-source.lock.json) couvre les 253 blobs nat
     python3 -B toolchain/test-medialibrary-link.py --sdk "$SDK" --vlc-build "$VLC_BUILD" --medialibrary-build "$OUTPUT"
 
 Utiliser --download uniquement si besoin. Le build initial exige LLVM compatible Kit dans PATH, Meson ≥ 0.56, Ninja, les vrais préfixes SQLite/JPEG/xxHash et le LibVLC 3.0.24 statique déjà construit par le consommateur (en-têtes source et générés). Pas d'installation d'un deuxième LibVLC ni découverte hôte en cible. La commande conserve les empreintes des trois fournisseurs, des archives LibVLC, SDK, sources et patch. Debug seulement pour ce premier jalon ; lien final consommateur et Release distincts. Aucune exécution PS4.
+
+### Réutilisation incrémentale (#1009)
+
+Pour la même source verrouillée, le même patch et le même profil, ajouter --ensure à la commande de compilation. Un export dont les fichiers physiques n'ont pas changé ne lance pas Ninja et conserve le vrai manifeste de construction. Le témoin doit être lié de nouveau avec le SDK actuel ; la preuve de configuration et la preuve de construction restent distinctes. Lors d'un vrai changement, le script réutilise le répertoire Meson/Ninja, reconfigure si les options, chemins ou outils changent et compare les octets des dépendances effectivement consommées. Les objets concernés sont invalidés même si une date identique a été conservée ; les objets indépendants ne sont pas reconstruits. Les nouveaux en-têtes susceptibles de modifier un __has_include ou de masquer un en-tête existant sont aussi pris en compte. Un changement du compilateur impose la reprise des objets ; une origine historique absente ne bloque pas une reprise dont les dépendances sont attestées. Un marqueur de compilation en cours empêche de lier une archive partiellement renouvelée ; --ensure reprend le chantier interrompu. Une nouvelle version de source, de patch ou de profil nécessite une génération distincte (garder l'ancien build jusqu'au nouveau lien). Rien n'est téléchargé pour ces reprises.
+
+🟢 SDK a9b57c9 : les 2 956 fichiers sont inchangés par rapport à 789dc39 ; archive f34fc6cb conservée, témoin 33816f5d exactement reproduit. Un objet généré du seul témoin (Artist.cpp.o, sauvegardé préalablement) a été perturbé avec sa date intacte : la reprise réelle a compilé cet objet et seulement lui, puis recréé l'archive bit pour bit, retrouvant le SHA-256 de l'objet f475759ca28bda1d72a39879260c9ebc989267f0cba0cfbee4676953a309ec1b. Le lien ELF sous export actif reproduit 33816f5d. Tests locaux Ninja réels : changement d'en-tête à date identique, ajout conditionnel, objet altéré ; les objets non concernés restent inchangés. Aucun rebuild de LibVLC, aucune exécution console.
 
 ### 🧪 Qualification
 

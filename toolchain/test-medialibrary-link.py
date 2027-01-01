@@ -25,9 +25,14 @@ def link(sdk, vlc_build, ml):
     proof=json.loads((ml/"build-proof.json").read_text())
     archive=ml/"build/src/libmedialibrary.a"
     build_api=runpy.run_path(str(HERE/"build-medialibrary.py"))
+    origin=proof
+    proof=build_api["configured_proof"](ml,origin,archive)
     current=digest(sdk/"sdk-manifest.json")
-    subprocess.run([str(HERE.parent/"ps4-kit"),"info",str(sdk),"--expect-manifest-sha256",current,"--json"],stdout=subprocess.DEVNULL,check=True)
+    verified=json.loads(subprocess.check_output([str(HERE.parent/"ps4-kit"),"info",str(sdk),
+        "--expect-manifest-sha256",current,"--provider","sqlite","--provider","libjpeg-turbo",
+        "--provider","xxhash","--pkg-config-args","debug","--json"],text=True))
     if (proof["mode"]!="debug" or not build_api["same_sdk_payload"](sdk,proof["sdk_manifest_sha256"])
+            or build_api["provider_inputs"](verified["packages"])!=build_api["provider_inputs"](proof["providers"])
             or digest(archive)!=proof["medialibrary_sha256"]):
         raise ValueError("Archive/SDK du témoin différents")
     archives=[vlc_build/"lib/.libs/libvlc.a",vlc_build/"src/.libs/libvlccore.a"]
@@ -81,7 +86,7 @@ def link(sdk, vlc_build, ml):
                ("libmedialibrary.a","libsqlite3.a","libjpeg.a","libvlc.a")):
         raise ValueError("Archives utilisées absentes de la carte de lien")
     (ml/"witness-link-proof.json").write_text(json.dumps({
-        "sdk_manifest_sha256":current,"build_sdk_manifest_sha256":proof["sdk_manifest_sha256"],
+        "sdk_manifest_sha256":current,"build_sdk_manifest_sha256":origin["sdk_manifest_sha256"],
         "medialibrary_sha256":proof["medialibrary_sha256"],
         "vlc_archives":proof["vlc_archives"],
         "elf_sha256":digest(elf),"target_execution":"NOT_PERFORMED"},indent=2)+"\n")
