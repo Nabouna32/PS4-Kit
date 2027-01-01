@@ -433,6 +433,11 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     usbd = output / "include/orbis/Usbd.h"
     usbd_types = output / "include/orbis/_types/libusb.h"
     usbd.write_bytes(usb_header["adapt"](usbd.read_bytes(), usbd_types.read_bytes()))
+    # Le type de sortie JPEG est déjà défini par OpenOrbis ; seul son nom est corrigé.
+    jpeg_header = runpy.run_path(str(HERE / "orbis-jpeg-header.py"))
+    jpeg = output / "include/orbis/JpegEnc.h"
+    jpeg_types = output / "include/orbis/_types/jpeg.h"
+    jpeg.write_bytes(jpeg_header["adapt"](jpeg.read_bytes(), jpeg_types.read_bytes()))
     # Corriger les deux paramètres de sortie de capacité mémoire de la copie
     # exportée ; source et résultat vérifiés, aucune modification de stub.
     memory_abi = runpy.run_path(str(HERE / "orbis-memory-abi.py"))

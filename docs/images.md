@@ -1,6 +1,6 @@
 # 🖼️ Pixels, images et glyphes
 
-> Version : 1.9 | Dernière mise à jour : 2026-12-31 16:13 (Europe/Paris)
+> Version : 1.10 | Dernière mise à jour : 2027-01-01 04:11 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -67,7 +67,7 @@ Ces voies ne constituent pas une qualification des interfaces natives `Sce*`. Le
 
 ## ⚠️ Limites Orbis
 
-Dans [l’audit C et C++](evidence/orbis-capabilities.json), PngDec, PngEnc et JpegDec compilent. JpegEnc référence OrbisJpgEncOutputInfo, type inconnu. Font et FontFt dépendent de orbis/_types/font.h absent. La compilation des en-têtes ne prouve ni liaison, ni droits de redistribution, ni fidélité sur console. Comparer les mêmes pixels après qualification des interfaces et des droits dans #225. La composition de texte complexe reste hors de cet essai.
+Dans [l’audit C et C++ historique](evidence/orbis-capabilities.json), PngDec, PngEnc et JpegDec compilent. JpegEnc référençait `OrbisJpgEncOutputInfo`, un nom absent ; l’export corrige désormais uniquement cette faute vers le type `OrbisJpegEncOutputInfo` déjà déclaré dans `_types/jpeg.h` d’OpenOrbis 0.5.4. Le [témoin](../toolchain/test-orbis-jpeg-header.py) confirme l’échec d’origine, les identités exactes source/types/résultat et six compilations syntaxiques C/C++ (hôte, Debug, Release) avec SDK 0429b14. Aucun appel ni lien d’encodeur natif, aucune ABI inventée. Font et FontFt restent dépendants de `orbis/_types/font.h` absent. La compilation des en-têtes ne prouve ni liaison, ni droits de redistribution, ni fidélité sur console. Comparer les mêmes pixels après qualification des interfaces et des droits dans #225. La composition de texte complexe reste hors de cet essai.
 
 
 ## 🧩 libpng 1.6.59 statique
