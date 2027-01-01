@@ -201,6 +201,8 @@ jobs:
         run: python3 -B toolchain/test-diff-orbis-sdk.py
       - name: Vérifier les admissions SDK additives CMake
         run: python3 -B toolchain/test-sdk-additive.py
+      - name: Static SDK input transitions
+        run: python3 -B toolchain/test-sdk-static-transition.py
       - name: Tester les pilotes de compilation du SDK exporté
         run: bash toolchain/test-sdk-cc.sh
       - name: Vérifier les relevés sysctl de la sonde système
