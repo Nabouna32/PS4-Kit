@@ -8,8 +8,8 @@ mode=$1 sdk=$(realpath -e "$2") archive=$(realpath -e "$3") out=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
 for path in "$sdk" "$archive" "$out"; do [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || exit 2; done
 test ! -e "$out"
-read -r version sha notice patents authors sdksha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","sha256","license_sha256","patents_sha256","authors_sha256","sdk_manifest_sha256")))' "$toolchain/libaom.lock.json")"
-printf '%s  %s\n' "$sha" "$archive" "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
+read -r version sha notice patents authors <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","sha256","license_sha256","patents_sha256","authors_sha256")))' "$toolchain/libaom.lock.json")"
+printf '%s  %s\n' "$sha" "$archive" | sha256sum -c -
 nasm -v | grep -Fx 'NASM version 3.01'
 mkdir "$out"
 tar -xzf "$archive" -C "$out" --no-same-owner --no-same-permissions
@@ -22,6 +22,10 @@ case "$mode" in
  debug|release) export PS4_KIT_MODE="$mode"; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}" -DENABLE_AVX2=OFF -DENABLE_AVX512=OFF -DCONFIG_OS_SUPPORT=1);;
  *) exit 2;;
 esac
+if [[ $mode != host ]]; then
+ sdksha=$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)
+ python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
+fi
 if [ "$mode" = debug ]; then args+=("-DCMAKE_C_FLAGS_DEBUG=-g -O2" "-DCMAKE_CXX_FLAGS_DEBUG=-g -O2"); fi
 cmake -S "$src" -B "$out/build" -G Ninja "${args[@]}" -DCMAKE_INSTALL_PREFIX="$out/prefix" \
  -DAOM_TARGET_CPU=x86_64 -DENABLE_NASM=ON -DBUILD_SHARED_LIBS=OFF -DCONFIG_PIC=1 \
@@ -40,5 +44,10 @@ if [ "$mode" != host ] && grep -F 'warning: stack frame size' "$out/make.log"; t
 cmake --install "$out/build"
 test -s "$out/prefix/lib/libaom.a"
 if [ "$mode" != host ]; then python3 -B "$toolchain/check-libaom-stack.py" "$out/prefix/lib/libaom.a" | tee "$out/stack-audit.log"; fi
+if [[ $mode != host ]]; then
+ python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
+ mkdir -p "$out/prefix/share"
+ printf '%s\n' "$sdksha" >"$out/prefix/share/sdk-manifest.sha256"
+fi
 mkdir -p "$out/prefix/share/licenses/libaom"
 cp "$src/"{LICENSE,PATENTS,AUTHORS} "$out/prefix/share/licenses/libaom/"
