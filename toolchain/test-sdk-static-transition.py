@@ -136,6 +136,45 @@ class StaticTransitionTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError,"potentiellement consommé"):
                         API["inspect_sources"](args,tokens)
 
+    def test_orbis_namespace_does_not_match_ffmpeg_np_member(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            namespace = root / "include/orbis"
+            (namespace / "_types").mkdir(parents=True)
+            (namespace / "_types/Np.h").write_text("int foo;")
+            (namespace / "_types/relative.h").write_text('#include "Np.h"\n')
+            (namespace / "NpManager.h").write_text('#include <orbis/_types/Np.h>\n')
+            (root / "include/np.h").write_text("int unrelated;")
+            (root / "include/ordinary.h").write_text('#include <np.h>\n')
+            tokens = API["header_tokens"]((root,), ["include/orbis/_types/Np.h"])
+            self.assertIn(b"orbis/_types/np.h", tokens)
+            self.assertIn(b"orbis/_types/relative.h", tokens)
+            self.assertIn(b"orbis/npmanager.h", tokens)
+            self.assertIn(b"include/orbis", tokens)
+            self.assertNotIn(b"np", tokens)
+            self.assertNotIn(b"np.h", tokens)
+            self.assertNotIn(b"ordinary.h", tokens)
+            source = root / "libxeve.c"
+            for data, accepted in (
+                (b'imgb->np = 3; for(i=0; i<imgb->np; ++i) {}', True),
+                (b'#include <np.h>', True),
+                (b'#include <orbis/_types/Np.h>', False),
+                (b'#include <orbis/NpManager.h>', False),
+                (b'#include <orbis/_types/relative.h>', False),
+                (b'if __has_include("orbis/_types/Np.h")', False),
+                (b'CFLAGS+=-I/sdk/include/orbis/_types', False),
+                (b'CFLAGS+=-iquote orbis/_types', False),
+                (b'include_directories("/sdk/" "orbis")', False),
+                (b'#define HEADER(x) <orbis/_types/x.h>', False),
+            ):
+                source.write_bytes(data)
+                args = [(source, API["digest"](source))]
+                if accepted:
+                    self.assertEqual(API["inspect_sources"](args, tokens)[0]["files"], 1)
+                else:
+                    with self.assertRaisesRegex(ValueError, "potentiellement consommé"):
+                        API["inspect_sources"](args, tokens)
+
     def test_markdown_repository_link_is_not_a_compiler_input(self):
         with tempfile.TemporaryDirectory() as tmp:
             archive=Path(tmp)/"source.tar"
