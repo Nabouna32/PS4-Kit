@@ -99,18 +99,23 @@ def inspect_sources(sources, tokens):
         need(path.is_file() and path.resolve() == path and digest(path) == expected,
              "Archive source absente ou différente")
         count = 0
-        with tarfile.open(path, "r:*") as archive:
-            for member in archive:
-                if not member.isfile():
-                    continue
-                need(member.size <= 64 * 1024 * 1024, "Source trop volumineuse pour une preuve conservative")
-                stream = archive.extractfile(member)
-                need(stream is not None, "Source illisible")
-                data = stream.read().lower()
-                need(not any(re.search(rb"(?<![a-z0-9_])" + re.escape(token) + rb"(?![a-z0-9_])", data)
-                             for token in tokens),
-                     "En-tête SDK potentiellement consommé : " + member.name)
-                count += 1
+        def check(data, name):
+            need(not any(re.search(rb"(?<![a-z0-9_])" + re.escape(token) + rb"(?![a-z0-9_])", data.lower())
+                             for token in tokens), "En-tête SDK potentiellement consommé : " + name)
+        if path.suffix in (".patch", ".h", ".hpp", ".cmake", ".pc"):
+            need(path.stat().st_size <= 64 * 1024 * 1024, "Entrée de compilation trop volumineuse")
+            check(path.read_bytes(), path.name)
+            count = 1
+        else:
+            with tarfile.open(path, "r:*") as archive:
+                for member in archive:
+                    if not member.isfile():
+                        continue
+                    need(member.size <= 64 * 1024 * 1024, "Source trop volumineuse pour une preuve conservative")
+                    stream = archive.extractfile(member)
+                    need(stream is not None, "Source illisible")
+                    check(stream.read(), member.name)
+                    count += 1
         need(count > 0 and digest(path) == expected, "Source vide ou modifiée")
         checked.append({"sha256": expected, "files": count})
     return checked
@@ -150,17 +155,33 @@ def provider_sources(provider, manifest, expected, archives):
         need(exact, "Archive de construction vérifiée absente : " + name)
         sources.append((exact[0], fingerprint))
     need(sources, "Aucune archive source attestée dans le paquet")
+    sources.extend((provider/name, checksum) for name, checksum in files.items()
+                   if Path(name).suffix in (".patch", ".h", ".hpp", ".cmake", ".pc"))
     return sources
 
 
-def transition(reference, candidate, sources, verifier):
-    before, previous = read_verified(reference, verifier)
+def transition(reference, candidate, sources, verifier, *, reference_sha=None):
+    if reference.is_file():
+        # A previously verified manifest is sufficient for comparison. Its
+        # expected SHA is tied to the provider's historical qualified origin.
+        need(reference.resolve() == reference and reference_sha is not None,
+             "Identité du manifeste historique requise")
+        raw = reference.read_bytes()
+        previous = hashlib.sha256(raw).hexdigest()
+        need(previous == reference_sha, "Manifeste historique différent")
+        before = json.loads(raw)
+        roots = (candidate,)
+        old_manifest = reference
+    else:
+        before, previous = read_verified(reference, verifier)
+        roots = (reference, candidate)
+        old_manifest = reference / "sdk-manifest.json"
     after, current = read_verified(candidate, verifier)
     headers, runtime, packaging = classify(before, after)
-    tokens = header_tokens((reference, candidate), headers)
+    tokens = header_tokens(roots, headers)
     need(not headers or sources, "En-tête SDK modifié sans sources de compilation attestées")
     checked = inspect_sources(sources, tokens) if tokens else []
-    need(digest(reference / "sdk-manifest.json") == previous and
+    need(digest(old_manifest) == previous and
          digest(candidate / "sdk-manifest.json") == current, "SDK modifié")
     return {"reference": previous, "candidate": current, "state": "relink_required",
             "unused_header_candidates": headers, "runtime": runtime,
@@ -171,6 +192,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--candidate", type=Path, required=True)
+    parser.add_argument("--reference-sha", help="Empreinte de référence attestée si fichier manifeste")
     parser.add_argument("--source", nargs=2, action="append", default=[], metavar=("ARCHIVE", "SHA256"))
     parser.add_argument("--provider", type=Path)
     parser.add_argument("--provider-manifest", nargs=2, metavar=("RELATIVE_PATH", "SHA256"))
@@ -182,7 +204,7 @@ def main():
         if args.provider is not None:
             need(args.provider_manifest is not None, "Manifeste fournisseur obligatoire")
             sources += provider_sources(args.provider, *args.provider_manifest, args.archive_dir)
-        print(json.dumps(transition(args.reference, args.candidate, sources, verifier),
+        print(json.dumps(transition(args.reference, args.candidate, sources, verifier, reference_sha=args.reference_sha),
                          indent=2))
     except (OSError, KeyError, TypeError, ValueError, tarfile.TarError) as error:
         parser.exit(1, f"Transition statique non démontrée : {error}\n")
