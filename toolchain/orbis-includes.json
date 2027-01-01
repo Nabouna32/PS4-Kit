@@ -36,10 +36,31 @@
     ],
     "sha256": "f9b3c727a921ce10e363448b9a23850e82f641380e6166bf2158c8a0efc13147"
   },
+  "NpCommon.h": {
+    "includes": [
+      "stddef.h"
+    ],
+    "sha256": "11b667b7ea2d907e6f9640e1b07547e41514812d7523ed8a8eacad510d0b7920"
+  },
   "Ssl.h": {
     "includes": [
       "stddef.h"
     ],
     "sha256": "cdde7a4ece2b7ebdafb30960ebd600399a490baf1e87733303b7ed7a929ce2ff"
+  },
+  "_types/Np.h": {
+    "includes": [
+      "stddef.h",
+      "stdint.h",
+      "stdbool.h"
+    ],
+    "sha256": "fe1a9cf6890d29ed057b2fc13f0959eb426ed034946199e5dfabae6c054fd2ff"
+  },
+  "_types/rtc.h": {
+    "includes": [
+      "stdint.h"
+    ],
+    "pragma_once": true,
+    "sha256": "25bc0e3eebdcb28eb869c5ffb9e31df2d76db9af50b2fa3da478490adbdbdd33"
   }
 }

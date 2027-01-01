@@ -1916,7 +1916,7 @@ identique	include/orbis/NetCtlApDialog.h	include/orbis/NetCtlApDialog.h
 identique	include/orbis/Ngs2.h	include/orbis/Ngs2.h
 identique	include/orbis/NpAuth.h	include/orbis/NpAuth.h
 identique	include/orbis/NpCommerce.h	include/orbis/NpCommerce.h
-identique	include/orbis/NpCommon.h	include/orbis/NpCommon.h
+différent	include/orbis/NpCommon.h	include/orbis/NpCommon.h
 identique	include/orbis/NpFriendListDialog.h	include/orbis/NpFriendListDialog.h
 identique	include/orbis/NpManager.h	include/orbis/NpManager.h
 identique	include/orbis/NpMatching2.h	include/orbis/NpMatching2.h
@@ -1987,7 +1987,7 @@ identique	include/orbis/WebKit2Secure.h	include/orbis/WebKit2Secure.h
 identique	include/orbis/WkFontConfig.h	include/orbis/WkFontConfig.h
 identique	include/orbis/Xml.h	include/orbis/Xml.h
 identique	include/orbis/Zlib.h	include/orbis/Zlib.h
-identique	include/orbis/_types/Np.h	include/orbis/_types/Np.h
+différent	include/orbis/_types/Np.h	include/orbis/_types/Np.h
 identique	include/orbis/_types/appinst_util.h	include/orbis/_types/appinst_util.h
 identique	include/orbis/_types/audio_out.h	include/orbis/_types/audio_out.h
 identique	include/orbis/_types/bgft.h	include/orbis/_types/bgft.h
@@ -2006,7 +2006,7 @@ identique	include/orbis/_types/net.h	include/orbis/_types/net.h
 identique	include/orbis/_types/pad.h	include/orbis/_types/pad.h
 identique	include/orbis/_types/png.h	include/orbis/_types/png.h
 identique	include/orbis/_types/pthread.h	include/orbis/_types/pthread.h
-identique	include/orbis/_types/rtc.h	include/orbis/_types/rtc.h
+différent	include/orbis/_types/rtc.h	include/orbis/_types/rtc.h
 identique	include/orbis/_types/save_data.h	include/orbis/_types/save_data.h
 identique	include/orbis/_types/shell_ui.h	include/orbis/_types/shell_ui.h
 identique	include/orbis/_types/sys_service.h	include/orbis/_types/sys_service.h
