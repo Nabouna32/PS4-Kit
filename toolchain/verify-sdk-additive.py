@@ -136,6 +136,19 @@ def extend_provider_rules(reference_raw, candidate_raw, previous_catalogue):
     return result
 
 
+def matches_additive_rule(raw, expected, recipe):
+    """Cheap applicability check, never an admission or physical proof."""
+    reconstructed=json.loads(raw)
+    inventory=reconstructed["files"]
+    if (len(inventory)!=recipe["unchanged_files"]+len(recipe["added"]) or
+            any(inventory.get(name)!=metadata for name,metadata in recipe["added"].items())):
+        return False
+    for name in recipe["added"]:
+        del inventory[name]
+    reconstructed["kit_commit"]=recipe["reference"]["commit"]
+    return sha((json.dumps(reconstructed,indent=2)+"\n").encode())==expected
+
+
 def verify_provider_addition(sdk, expected, verifier, recipe_path):
     """Admettre uniquement l'ajout public explicitement qualifié par le Kit.
 
@@ -172,7 +185,7 @@ def verify_provider_sdk(sdk, expected, verifier, recipe_path, *, provider=None, 
     if actual == expected:
         return verifier(sdk, expect_manifest_sha256=expected)
     recipe = provider_rule(recipe_path, expected) if recipe_path.is_file() else None
-    if recipe is not None:
+    if recipe is not None and matches_additive_rule(raw,expected,recipe):
         try:
             return verify_provider_addition(sdk, expected, verifier, recipe_path)
         except ValueError:
@@ -184,13 +197,21 @@ def verify_provider_sdk(sdk, expected, verifier, recipe_path, *, provider=None, 
         if len(manifests) == 1:
             cache=Path.home()/".cache/ps4-kit/sdk-manifests"
             archives=[sdk.parent.parent/"archives", Path.home()/".cache/kodi-ps4/source-archives"]
-            for previous in sorted(cache.glob("*.json")):
+            # Only a canonical digest can become a cache filename. Let the
+            # verifier diagnose all other identities, as before.
+            if not hex_id(expected,64):
+                return verifier(sdk, expect_manifest_sha256=expected)
+            exact=cache/(expected+".json")
+            candidates=([exact] if exact.is_file() else []) + [
+                p for p in sorted(cache.glob("*.json"))
+                if p!=exact and hex_id(p.stem,64)]
+            for previous in candidates:
                 try:
                     old=read_regular(previous); identity=sha(old)
                     if previous.stem != identity or identity == actual:
                         continue
                     if identity != expected:
-                        if recipe is None:
+                        if recipe is None or not matches_additive_rule(old,expected,recipe):
                             continue
                         origin=json.loads(old)
                         prove_delta(old, dict(recipe, candidate={"commit":origin["kit_commit"],
