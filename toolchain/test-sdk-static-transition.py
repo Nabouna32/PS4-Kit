@@ -106,6 +106,27 @@ class StaticTransitionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Archive de construction vérifiée absente"):
                 API["provider_sources"](provider,"share/libzip-artifacts.sha256",digest(manifest),[archives])
 
+    def test_nested_matroska_and_mbedtls_sources_are_digest_bound(self):
+        for nested in ("source","sources"):
+            with tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp); provider=root/"provider"; share=provider/"share"; share.mkdir(parents=True)
+                archives=root/"archives";archives.mkdir()
+                names=["a.tar.xz","b.tar.xz"] if nested=="sources" else ["a.tar.xz"]
+                records={}
+                for name in names:
+                    archive=archives/name;archive.write_bytes(name.encode())
+                    records[name]={"url":"https://example.test/"+name,"sha256":hashlib.sha256(archive.read_bytes()).hexdigest()}
+                lock=share/"nested.lock.json"
+                lock.write_text(json.dumps({nested:records if nested=="sources" else records[names[0]]}))
+                manifest=share/"nested-artifacts.sha256"
+                digest=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+                manifest.write_text(f"{digest(lock)}  ./share/nested.lock.json\n")
+                got=API["provider_sources"](provider,"share/nested-artifacts.sha256",digest(manifest),[archives])
+                self.assertEqual(got,[(archives/name,digest(archives/name)) for name in names])
+                (archives/names[-1]).write_bytes(b"tampered")
+                with self.assertRaises(ValueError):
+                    API["provider_sources"](provider,"share/nested-artifacts.sha256",digest(manifest),[archives])
+
     def test_codeload_eight_character_archive_is_digest_bound(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp).resolve()

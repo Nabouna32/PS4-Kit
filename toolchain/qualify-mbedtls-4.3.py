@@ -35,7 +35,9 @@ def main():
     sdk, archives, output = (x.absolute() for x in (args.sdk, args.archives, args.output))
     require(all(x.resolve()==x for x in (sdk, archives, output)) and not output.exists()
             and output.parent.is_dir() and not output.is_relative_to(sdk), "Output must be new and outside SDK")
-    require(sha(sdk/"sdk-manifest.json")==LOCK["sdk_manifest_sha256"], "SDK drift")
+    sdksha=sha(sdk/"sdk-manifest.json")
+    verify_sdk=runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))["verify"]
+    verify_sdk(sdk,expect_manifest_sha256=sdksha)
     archive=archives/"mbedtls-4.3.0.tar.bz2"
     sidecar=archives/"mbedtls-4.3.0-sha256sum.txt"
     require(sha(archive)==LOCK["source"]["sha256"] and sha(sidecar)==LOCK["source"]["checksum_sha256"]
@@ -111,7 +113,7 @@ def main():
                 shutil.copyfile(src/name,dst)
             shutil.copyfile(LOCK_PATH,prefix/"share/mbedtls-4.3.lock.json")
             (prefix/"share/mbedtls-profile").write_text(profile+"\n")
-            (prefix/"share/sdk-manifest.sha256").write_text(LOCK["sdk_manifest_sha256"]+"\n")
+            (prefix/"share/sdk-manifest.sha256").write_text(sdksha+"\n")
             for pc in (prefix/"lib/pkgconfig").glob("*.pc"):
                 require(str(work) not in pc.read_text(),"Nonrelocatable pkg-config")
             for cm in (prefix/"lib/cmake").rglob("*.cmake"):
@@ -137,6 +139,7 @@ def main():
             manifest.write_text("".join(f"{sha(f)}  {f.relative_to(prefix).as_posix()}\n" for f in files))
             run("sha256sum","-c","--quiet",manifest,cwd=prefix)
             print("PASS",profile,len(files),sha(manifest),flush=True)
+        verify_sdk(sdk,expect_manifest_sha256=sdksha)
         require(not output.exists() and not output.is_symlink(),"Output appeared")
         candidate.rename(output)
 

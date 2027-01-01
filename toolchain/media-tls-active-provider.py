@@ -31,18 +31,18 @@ def resolve(sdk, family, mode):
             and proof["source_lock_sha256"] == source_sha
             and set(proof["profiles"]) == {"host", "debug", "release"},
             "Verrou source ou profils du fournisseur divergents")
-    ADDITIVE["verify_provider_sdk"](sdk, record["sdk_manifest_sha256"], SDK["verify"],
-                                   ROOT / "toolchain/sdk-provider-additions.json",
-        provider=sdk.parent/("ps4-kit-"+family)/"active"/mode, package_manifest=proof["profiles"][mode])
     prefix = sdk.parent / ("ps4-kit-" + family) / "active" / mode
     marker = f"share/{family}-profile"
     lock = f"share/{label}.lock.json"
     files = P["verified_inventory"](prefix, {f"share/{family}-artifacts.sha256": proof["profiles"][mode]})
     require({marker, lock, "share/sdk-manifest.sha256"} <= files.keys()
             and files[lock] == source_sha
-            and (prefix/marker).read_text().strip() == mode
-            and (prefix/"share/sdk-manifest.sha256").read_text().strip() == record["sdk_manifest_sha256"],
+            and (prefix/marker).read_text().strip() == mode,
             "Provenance du fournisseur divergente")
+    # Origin is authenticated by the active package inventory, not by the
+    # historical source lock's SDK used for its first build.
+    ADDITIVE["verify_recorded_provider_sdk"](sdk, mode, prefix, files, proof["profiles"][mode],
+                                             SDK["verify"], ROOT / "toolchain/sdk-provider-additions.json")
     args, pc = [], {}
     if family == "matroska":
         required = {"lib/libebml.a", "lib/libmatroska.a", "lib/pkgconfig/libebml.pc",
@@ -54,7 +54,12 @@ def resolve(sdk, family, mode):
             require(files.get(notice) == record["sources"][name]["license_sha256"],
                     "Licence Matroska divergente")
         utf = sdk.parent / "ps4-kit-utfcpp/active/common"
-        inputs = P["verified_inventory"](utf, {"share/utfcpp-artifacts.sha256": record["utfcpp_manifest_sha256"]})
+        # Legacy package keeps the historical header closure; new packages
+        # carry an inventoried marker of the exact headers used to build.
+        utfsha=(prefix/"share/utfcpp-manifest.sha256").read_text().strip() if "share/utfcpp-manifest.sha256" in files else record["utfcpp_manifest_sha256"]
+        require(len(utfsha)==64 and all(c in "0123456789abcdef" for c in utfsha),
+                "Origine UtfCpp invalide")
+        inputs = P["verified_inventory"](utf, {"share/utfcpp-artifacts.sha256": utfsha})
         config = "share/utf8cpp/cmake/utf8cppConfig.cmake"
         module = "lib/pkgconfig/utf8cpp.pc"
         require({config, module, "share/utfcpp-profile"} <= inputs.keys()

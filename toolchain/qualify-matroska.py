@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import runpy
 import subprocess
 import tarfile
 import tempfile
@@ -40,12 +41,18 @@ def main():
             not output.exists() and not output.is_symlink() and
             all(p.resolve() == p for p in (sdk, archives, output)) and
             not output.is_relative_to(sdk), "Chemins réels et sortie neuve hors SDK requis")
-    require(digest(sdk/"sdk-manifest.json")==LOCK["sdk_manifest_sha256"], "SDK différent")
+    sdksha=digest(sdk/"sdk-manifest.json")
+    verify_sdk=runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))["verify"]
+    verify_sdk(sdk,expect_manifest_sha256=sdksha)
     utf = sdk.parent/"ps4-kit-utfcpp/active/common"
     utf_manifest = utf/"share/utfcpp-artifacts.sha256"
-    require(utf.resolve()==utf and digest(utf_manifest)==LOCK["utfcpp_manifest_sha256"],
-            "UtfCpp actif différent")
-    run("sha256sum","-c","--quiet",utf_manifest,cwd=utf)
+    require(utf.resolve()==utf and utf_manifest.is_file() and not utf_manifest.is_symlink(),
+            "UtfCpp actif absent ou redirigé")
+    utfsha=digest(utf_manifest)
+    inventory=runpy.run_path(str(ROOT/"scripts/promote-provider.py"))["verified_inventory"]
+    inputs=inventory(utf,{"share/utfcpp-artifacts.sha256":utfsha})
+    require({"share/utf8cpp/cmake/utf8cppConfig.cmake","lib/pkgconfig/utf8cpp.pc","share/utfcpp-profile"}<=inputs.keys()
+            and (utf/"share/utfcpp-profile").read_text().strip()=="header-only","Fermeture UtfCpp incomplète")
     llvm_version=(sdk/"llvm-version.txt").read_text().strip()
     llvm=sdk.parent/f"llvm-{llvm_version}/bin"
     env=dict(os.environ,PATH=str(llvm)+":/usr/bin:/bin",LC_ALL="C")
@@ -133,7 +140,8 @@ target_link_libraries(witness PRIVATE Matroska::matroska)
             shutil.copytree(utf/"share/licenses/utfcpp",prefix/"share/licenses/utfcpp")
             shutil.copyfile(LOCK_PATH,prefix/"share/matroska.lock.json")
             (prefix/"share/matroska-profile").write_text(mode+"\n")
-            (prefix/"share/sdk-manifest.sha256").write_text(LOCK["sdk_manifest_sha256"]+"\n")
+            (prefix/"share/sdk-manifest.sha256").write_text(sdksha+"\n")
+            (prefix/"share/utfcpp-manifest.sha256").write_text(utfsha+"\n")
             require(not any(f.is_symlink() or ".so" in f.name for f in prefix.rglob("*")), "Paquet non statique")
             for f in [*(prefix/"lib/pkgconfig").glob("*.pc"),*(prefix/"lib/cmake").rglob("*.cmake")]:
                 require(str(work) not in f.read_text(),"Métadonnée non relocalisable : "+f.name)
@@ -163,6 +171,8 @@ target_link_libraries(witness PRIVATE Matroska::matroska)
             manifest.write_text("".join(f"{digest(f)}  {f.relative_to(prefix).as_posix()}\n" for f in files))
             run("sha256sum","-c","--quiet",manifest,cwd=prefix)
             print("PASS",mode,len(files),digest(manifest),flush=True)
+        verify_sdk(sdk,expect_manifest_sha256=sdksha)
+        inventory(utf,{"share/utfcpp-artifacts.sha256":utfsha})
         require(not output.exists() and not output.is_symlink(),"Sortie apparue pendant le build")
         candidate.rename(output)
     print("Candidat Matroska H/D/R qualifié hors SDK : ",output,flush=True)
