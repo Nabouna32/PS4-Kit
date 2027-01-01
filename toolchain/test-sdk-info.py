@@ -156,6 +156,33 @@ class InfoTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 identify(self.root,after,before,recipe)
 
+    def test_additive_rule_not_applicable_to_later_sdk(self):
+        old=json.loads(self.manifest.read_text())
+        old_raw=(json.dumps(old,indent=2)+"\n").encode()
+        before=hashlib.sha256(old_raw).hexdigest()
+        header=self.root/"include/ps4-kit/new_api.h"
+        header.write_text("/* added */")
+        new=dict(old,kit_commit="d"*40,files=API["VERIFY"]["inventory"](self.root))
+        with tempfile.TemporaryDirectory() as tmp:
+            recipe=Path(tmp).resolve()/"recipe.json"
+            recipe.write_text(json.dumps({"schema_version":1,"rules":[{"schema_version":1,
+                "reference":{"commit":old["kit_commit"],"manifest_sha256":before},
+                "added":{"include/ps4-kit/new_api.h":new["files"]["include/ps4-kit/new_api.h"]},
+                "unchanged_files":len(old["files"])}]}))
+            # New independent header: keep the old rule but require a new
+            # compatibility proof. A change to an old header does likewise.
+            extra=self.root/"include/ps4-kit/another_api.h"
+            extra.write_text("/* later */")
+            def identify():
+                new["files"]=API["VERIFY"]["inventory"](self.root)
+                data=(json.dumps(new,indent=2)+"\n").encode()
+                self.manifest.write_bytes(data)
+                return API["provider_identity"](self.root,hashlib.sha256(data).hexdigest(),before,recipe)
+            self.assertEqual(identify(),"differs")
+            extra.unlink()
+            (self.root/"include/ps4-kit/example.h").write_text("/* changed */")
+            self.assertEqual(identify(),"differs")
+
     def test_identity_session_reuses_only_verified_origins_and_rechecks_files(self):
         old = json.loads(self.manifest.read_text())
         old_raw = (json.dumps(old, indent=2)+"\n").encode()
