@@ -27,6 +27,29 @@ def run(command, cwd, env, log):
         raise RuntimeError(f"Échec {command[0]} ({result.returncode})")
 
 
+def install_metadata(prefix, mode, lock, identities, sdksha=None):
+    shutil.copyfile(LOCK,prefix/"share/libmpq.lock.json")
+    (prefix/"share/libmpq-profile").write_text(mode+"\n")
+    (prefix/"share/libmpq-dependencies.json").write_text(json.dumps(identities,sort_keys=True,indent=2)+"\n")
+    if sdksha is not None:
+        (prefix/"share/sdk-manifest.sha256").write_text(sdksha+"\n")
+    dollar = chr(36)
+    (prefix/"lib/pkgconfig/libmpq.pc").write_text(
+        "prefix="+dollar+"{pcfiledir}/../..\nlibdir="+dollar+"{prefix}/lib\nincludedir="+dollar+"{prefix}/include\n"
+        "Name: libmpq\nDescription: MPQ archive library\nVersion: "+lock["version"]+
+        "\nLibs: -L"+dollar+"{libdir} -lmpq\nRequires.private: liblzma bzip2 zlib\nCflags: -I"+dollar+"{includedir}\n")
+    cmake_dir = prefix/"lib/cmake/LibMPQ"
+    cmake_dir.mkdir(parents=True, exist_ok=True)
+    for name in ("LibMPQConfig.cmake", "LibMPQConfigVersion.cmake"):
+        shutil.copyfile(HERE/name, cmake_dir/name)
+
+
+def write_manifest(prefix):
+    manifest = prefix/"share/libmpq-artifacts.sha256"
+    files = sorted(f for f in prefix.rglob("*") if f.is_file() and f!=manifest)
+    manifest.write_text("".join(f"{digest(f)}  {f.relative_to(prefix)}\n" for f in files))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("host", "debug", "release"))
@@ -38,7 +61,8 @@ def main():
     for path in (sdk, archive, out):
         if not path.is_absolute() or path.resolve() != path:
             raise ValueError(f"Chemin non canonique : {path}")
-    if out.exists() or out.is_symlink() or not out.parent.is_dir():
+    if (out.exists() or out.is_symlink() or not out.parent.is_dir()
+            or out.is_relative_to(sdk) or any((parent/"sdk-manifest.json").exists() for parent in out.parents)):
         raise ValueError("Sortie déjà présente ou parent absent")
     lock = json.loads(LOCK.read_text())
     if digest(archive) != lock["sha256"]:
@@ -62,7 +86,6 @@ def main():
             root, _ = codec["resolve_one"](sdk, mode, family, record)
             roots[family] = root
             identities[family] = record["sha256"]
-        identities["zlib"] = zsha
         cc = llvm/"clang"
         cflags = "-O2 -g0 -fPIC"
         configure_host = []
@@ -75,10 +98,10 @@ def main():
             record = codec["qualify_independent"](sdk, mode, family)
             roots[family] = Path(record["prefix"])
             identities[family] = record["manifest_sha256"]
-        identities["zlib"] = digest(sdk/"lib/libz.a")
         cc = sdk/"bin/ps4-kit-cc"
         cflags = "-O0 -g -fPIC" if mode == "debug" else "-O2 -fPIC"
         configure_host = ["--host=x86_64-unknown-freebsd12"]
+    identities["zlib"] = {name: digest(zlib/name) for name in ("lib/libz.a", "include/zlib.h", "include/zconf.h")}
     deps = [zlib, roots["bzip2"], roots["liblzma"]]
     archives = [deps[0]/"lib/libz.a", deps[1]/"lib/libbz2.a", deps[2]/"lib/liblzma.a"]
     for dependency in archives:
@@ -117,16 +140,7 @@ def main():
     shutil.copyfile(src/"include/libmpq/mpq.h",prefix/"include/libmpq/mpq.h")
     for name in lock["license_files"]:
         shutil.copyfile(src/name,prefix/"share/licenses/libmpq"/name)
-    shutil.copyfile(LOCK,prefix/"share/libmpq.lock.json")
-    (prefix/"share/libmpq-profile").write_text(mode+"\n")
-    (prefix/"share/libmpq-dependencies.json").write_text(json.dumps(identities,sort_keys=True,indent=2)+"\n")
-    if mode != "host":
-        (prefix/"share/sdk-manifest.sha256").write_text(sdksha+"\n")
-    dollar = chr(36)
-    (prefix/"lib/pkgconfig/libmpq.pc").write_text(
-        "prefix="+dollar+"{pcfiledir}/../..\nlibdir="+dollar+"{prefix}/lib\nincludedir="+dollar+"{prefix}/include\n"
-        "Name: libmpq\nDescription: MPQ archive library\nVersion: "+lock["version"]+
-        "\nLibs: -L"+dollar+"{libdir} -lmpq\nLibs.private: -llzma -lbz2 -lz\nCflags: -I"+dollar+"{includedir}\n")
+    install_metadata(prefix, mode, lock, identities, sdksha if mode != "host" else None)
     witness = out/("witness" if mode=="host" else "witness.elf")
     run([str(cc),"-std=c99","-I"+str(prefix/"include"),str(HERE/"test-libmpq.c"),
          str(prefix/"lib/libmpq.a"),*(str(a) for a in reversed(archives)),"-o",str(witness)],
@@ -139,9 +153,7 @@ def main():
     if mode=="host":
         run([str(witness),str(out/"ordinary.mpq")],out,env,out/"witness.log")
         run([str(witness_cxx),str(out/"ordinary-cxx.mpq")],out,env,out/"witness-cxx.log")
-    manifest = prefix/"share/libmpq-artifacts.sha256"
-    files = sorted(f for f in prefix.rglob("*") if f.is_file() and f!=manifest)
-    manifest.write_text("".join(f"{digest(f)}  {f.relative_to(prefix)}\n" for f in files))
+    write_manifest(prefix)
     print(mode, "archive", digest(prefix/"lib/libmpq.a"), "C witness", digest(witness),
           "C++ witness", digest(witness_cxx))
 

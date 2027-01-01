@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.19 | Dernière mise à jour : 2027-01-01 04:11 (Europe/Paris)
+> Version : 1.20 | Dernière mise à jour : 2027-01-01 18:03 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -32,17 +32,18 @@ de son manifeste ni du SDK actif. Après promotion de libmodplug, le même inven
 | Données (3) | libarchive, libconfig, libjson-c | 🟢 Fournisseurs modernes ; libarchive de lecture à profil borné. |
 | Cryptographie (2) | libsodium, mbedtls | 🟢 Profils H/D/R qualifiés ; mémoire protégée Sodium et TLS réel Orbis non qualifiés. [Mbed TLS](network-contract.md#-mbed-tls-430--fournisseur-statique-facultatif) |
 | Audio tracker (1) | libmodplug | 🟢 [Fournisseur statique H/D/R](fournisseurs.md#-libmodplug-0892--décodage-de-modules-tracker), fournisseur actif qualifié hors console. |
-| À étudier (3) | freegnm, libmpv, libmpq | ⚪ Aucun fournisseur pérenne distinct attesté dans le Kit actuel. |
+| Archives MPQ (1) | libmpq | 🟢 [Recette statique 0.9.2 H/D/R](fournisseurs.md#-libmpq-092--archives), test hôte et liens Orbis ; console ⚪. |
+| À étudier (2) | freegnm, libmpv | ⚪ Aucun fournisseur pérenne distinct attesté dans le Kit actuel. |
 
-**Bilan des 34 portages : 31 représentés par une recette ou un fournisseur
-qualifié hors console, trois à examiner.** Les composites SDL ne sont pas
+**Bilan des 34 portages : 32 représentés par une recette ou un fournisseur
+qualifié hors console, deux à examiner.** Les composites SDL ne sont pas
 nécessairement des familles installées indépendamment. Les 11 outils de chaîne
 sont suivis séparément et non comptés comme portages livrés.
 
 La priorité est de qualifier les composants qui ajoutent un vrai usage :
 formats tracker (libmodplug qualifié ; libopenmpt, [#558](https://github.com/Nabouna32/PS4-Kit/issues/558), reste distinct),
-archives MPQ si une source et une licence compatibles sont établies, et
-bibliothèques de chiffrement portables si une application en a besoin.
+archives MPQ (libmpq 0.9.2 validé sur hôte, pas sur console), et
+bibliothèques portables selon les besoins des applications.
 FFmpeg/SDL couvrent déjà une partie des usages d'un lecteur autonome ; libmpv
 nécessite une étude spécifique. FreeGNM et les voies natives de rendu doivent
 être évalués sur les API autorisées, pas importés à l'aveugle. Aucune
