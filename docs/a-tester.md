@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.149 | Dernière mise à jour : 2027-01-01 20:44 (Europe/Paris)
+> Version : 1.150 | Dernière mise à jour : 2027-01-01 22:22 (Europe/Paris)
 
 ## 📌 Règle de requalification
 
@@ -259,3 +259,5 @@ Ces références restent ouvertes et ne sont pas des procédures exécutables su
 - Définir les témoins et limites de résolution pour HEVC, AV1, VP9 et 4K ([#188](https://github.com/Nabouna32/PS4-Kit/issues/188)).
 - Préparer les scénarios de dialogues et d’accessibilité ([#218](https://github.com/Nabouna32/PS4-Kit/issues/218)), de capture avec consentement ([#226](https://github.com/Nabouna32/PS4-Kit/issues/226)), de mouvement et second écran ([#227](https://github.com/Nabouna32/PS4-Kit/issues/227)).
 - Vérifier séparément la publication sur runner neuf ([#204](https://github.com/Nabouna32/PS4-Kit/issues/204)) et les critères de préversion ([#149](https://github.com/Nabouna32/PS4-Kit/issues/149)).
+
+- [ ] ⚪ **Disposition statfs (#1025)** — Une clé déjà montée, version Debug de la [sonde](../samples/statfs-layout-check/README.md#-procédure-future-sur-demande), capture klog ciblée ; relever uniquement les candidats, booléens et erreurs, aucun fsid brut. Hôte et liens D/R verts ; pas d'ABI native ni identité durable revendiquées. Pas de relance si une garde ou fermeture échoue.
