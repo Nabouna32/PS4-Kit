@@ -13,6 +13,10 @@ printf '%s  %s\n' "$sha" "$archive" | sha256sum -c -
 grep -Fx header-only "$utf/share/utfcpp-profile"
 (cd "$utf"; sha256sum --quiet -c share/utfcpp-artifacts.sha256)
 mkdir "$out"
+if [ "$mode" != host ]; then
+    sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1 > "$out/sdk-manifest.sha256"
+    python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$(cat "$out/sdk-manifest.sha256")"
+fi
 bash "$toolchain/check-zlib-provider.sh" "$mode" "$zlib" > "$out/zlib-identity"
 grep -Fx 'version 1.4' "$out/zlib-identity"
 sha256sum "$utf/share/utfcpp-artifacts.sha256" | cut -d' ' -f1 > "$out/utfcpp-manifest"
@@ -41,5 +45,8 @@ grep -Fx "utf8cpp_DIR:UNINITIALIZED=$utf/share/utf8cpp/cmake" "$out/build/CMakeC
 grep -E '^#define[[:space:]]+HAVE_ZLIB[[:space:]]+1$' "$out/build/config.h"
 cmake --build "$out/build" --parallel "${JOBS:-2}"
 cmake --install "$out/build"
+if [ "$mode" != host ]; then
+    python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$(cat "$out/sdk-manifest.sha256")"
+fi
 test -s "$out/prefix/lib/libtag.a"
 test -s "$out/prefix/lib/libtag_c.a"

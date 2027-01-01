@@ -5,9 +5,10 @@ from pathlib import Path
 import json
 import re
 import runpy
+import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
-FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack","soxr","speexdsp","libopusenc","libffi","libtheora","libzip","libsodium","bzip2","liblzma","zstd","ffmpeg-rich","libcurl-8-22","matroska","mbedtls"}
+FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack","soxr","speexdsp","libopusenc","libffi","libtheora","libzip","libsodium","bzip2","liblzma","zstd","ffmpeg-rich","libcurl-8-22","matroska","mbedtls","taglib"}
 
 
 def dependency_pc(roots,inputs):
@@ -119,6 +120,27 @@ def qualify(sdk,family,mode):
     elif family in ("bzip2","liblzma","zstd"):
         api=runpy.run_path(str(ROOT/"toolchain/libzip-codec-providers.py"))
         api["qualify_independent"](sdk,mode,family)
+    elif family=="taglib":
+        # Vérifier les dépendances réellement utilisées ; l'identité de
+        # construction absente de l'ancien paquet reste absente.
+        api=runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
+        manifest=prefix/"share/taglib-artifacts.sha256"
+        fingerprint=api["digest"](manifest)
+        api["verified_inventory"](prefix,{"share/taglib-artifacts.sha256":fingerprint})
+        if (prefix/"share/taglib-profile").read_text().strip()!=mode:
+            raise ValueError("Profil TagLib différent")
+        utf=sdk.parent/"ps4-kit-utfcpp/active/common"
+        utf_manifest=utf/"share/utfcpp-artifacts.sha256"
+        utf_sha=api["digest"](utf_manifest)
+        api["verified_inventory"](utf.parent,{"common/share/utfcpp-artifacts.sha256":utf_sha})
+        if (utf/"share/utfcpp-profile").read_text().strip()!="header-only" or (prefix/"share/taglib-utfcpp-manifest.sha256").read_text().strip()!=utf_sha:
+            raise ValueError("UtfCpp TagLib différent")
+        zlib=subprocess.check_output(["bash",str(ROOT/"toolchain/check-zlib-provider.sh"),mode,str(sdk)])
+        if zlib!=(prefix/"share/taglib-zlib.identity").read_bytes():
+            raise ValueError("Zlib TagLib différente")
+        args=["-DTAGLIB_ZLIB_ROOT="+str(sdk),"-DTAGLIB_UTFCPP_ROOT="+str(utf)]
+        version=json.loads((prefix/"share/taglib.lock.json").read_text())["version"]
+        if version!="2.3.2": raise ValueError("Version TagLib non attendue")
     elif family in ("matroska", "mbedtls"):
         api=runpy.run_path(str(ROOT/"toolchain/media-tls-active-provider.py"))
         data=api["resolve"](sdk,family,mode)
