@@ -121,7 +121,7 @@ aucun test PS4.
 
 ## 🎞️ libaom statique 3.15.3 — AV1
 
-[Fournisseur générique facultatif](../toolchain/build-libaom.sh) complémentaire de dav1d : encodeur et décodeur AV1, 8/10/12 bits, PIC, threads, détection CPU à l'exécution. [Source officielle verrouillée](../toolchain/libaom.lock.json), tag v3.15.3, commit `b141d9c45db236335351c8a4b2a14b3ade27c937`, archive SHA-256 exacte, notices LICENSE/PATENTS/AUTHORS conservées. Aucun CLI, aucun remplacement de dav1d ou FFmpeg. LLVM22, NASM3.01 et SDK1bec123 exact. Cible Jaguar sans objets AVX2/AVX512 (270 membres contre 330 hôte). Debug optimisé -O2 avec symboles ; Release distinct.
+[Fournisseur générique facultatif](../toolchain/build-libaom.sh) complémentaire de dav1d : encodeur et décodeur AV1, 8/10/12 bits, PIC, threads, détection CPU à l'exécution. [Source officielle verrouillée](../toolchain/libaom.lock.json), tag v3.15.3, commit `b141d9c45db236335351c8a4b2a14b3ade27c937`, archive SHA-256 exacte, notices LICENSE/PATENTS/AUTHORS conservées. Aucun CLI, aucun remplacement de dav1d ou FFmpeg. LLVM et NASM sélectionnés localement (fabrication historique : LLVM22, NASM3.01, SDK1bec123). Cible Jaguar sans objets AVX2/AVX512 (270 membres contre 330 hôte). Debug optimisé -O2 avec symboles ; Release distinct.
 
 ```bash
 toolchain/build-libaom.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT"
@@ -138,6 +138,15 @@ Sur WSL le 28 décembre 2026 : trois trames originales 64×48 par profondeur, 8/
 [Audit statique](../toolchain/check-libaom-stack.py) : réservations immédiates individuelles maximales Debug 98440 et Release 98520 octets, respect du seuil d'alerte 128 Kio ; aucun ajustement non immédiat sous la forme `sub rsp` observée. Ce n'est pas une borne de chaîne d'appels, de pile disponible ou de consommation réelle. Mesurer la pile, cadence, CPU, mémoire et choix de threads sur cible avant usage intensif. Aucun essai PS4 réel, aucune preuve d'accélération ou de temps réel.
 
 Paquets permanents `ps4-kit-libaom/4209e77d9ae2ea4cfc445f9f994314ae06a15bae/{host,debug,release}`, manifestes H `4a99a4fa00806b61b5bb72eafde20dad966812eb4c8d6b7da98abf123ca668fc`, D `9f861e51aaf5483250e8aa9c53dfe4b3e2561d16bbd8a3a032fcbcfcd7f4b172`, R `17a76759594b3a7f49c819c4d07798f3bbe0c6a30ab218630447be5bb6477822`.
+
+🟢 01/01/2027 06:30 (Europe/Paris) : nouvelles constructions H/D/R et
+témoins C/C++/CMake avec le SDK 638a993 (manifeste 778804a5), NASM 3.01.
+Archive officielle 6 632 070 octets, SHA-256 12c01dc731ed7b5a999e28120b45bf58a002ba3435a4ba2cfbc1e084a27c9c04.
+Manifestes H 1bb11578, D f8f36de7, R e36a8dfd ; marqueur du SDK exact D/R,
+absent en hôte. Source, configuration et garde de pile conservées ;
+les trois fournisseurs actifs sont inchangés. Le témoin --elf-only
+contrôle le lien sans conversion. Stages temporaires supprimés.
+Aucun essai PS4.
 
 ### 📦 Fournisseurs actifs libvpx et libaom (#842)
 
@@ -160,8 +169,8 @@ Les applications choisissent explicitement le fournisseur :
 ```
 
 CMake : `vpx::vpx` et `AOM::aom` (cf. configurations respectives) ;
-pkg-config : `vpx` et `aom`. L'identité SDK historique reste vérifiée par
-le témoin AOM par défaut ; l'option `--qualify-consumer-sdk` exige la preuve
+pkg-config : `vpx` et `aom`. Le témoin AOM vérifie le marqueur de fabrication des nouveaux préfixes ;
+les préfixes historiques conservent leur preuve d'origine ; l'option `--qualify-consumer-sdk` exige la preuve
 des octets exacts et du SDK de liaison. Les anciens chemins restent protégés
 si la fermeture FFmpeg riche les référence. Aucune intégration Kodi
 supplémentaire, performance, décodage matériel ou exécution PS4 revendiquée.
