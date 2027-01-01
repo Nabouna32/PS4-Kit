@@ -795,7 +795,7 @@ toolchain/test-soxr.sh "$MODE" "$SDK" "$OUT/prefix" "$CREATE_FSELF"
 PKG_CONFIG_LIBDIR="$OUT/prefix/lib/pkgconfig" pkg-config --static --cflags --libs soxr
 ```
 
-CMake : `find_package(soxr 0.1.3 EXACT CONFIG REQUIRED PATHS "$SOXR_PREFIX" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` et `soxr::soxr`, fermeture libm, refus profils et archive différente. SDK de construction 1bec123 épinglé ; nouvel export de construction exige une qualification distincte, sans retag.
+CMake : `find_package(soxr 0.1.3 EXACT CONFIG REQUIRED PATHS "$SOXR_PREFIX" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)` et `soxr::soxr`, fermeture libm, refus profils et archive différente. Fabrication historique SDK 1bec123 ; les nouvelles constructions attestent le SDK sélectionné, sans retag des paquets existants.
 
 ### 🧪 Qualification
 
@@ -805,7 +805,7 @@ Paquet permanent `ps4-kit-soxr/f4d7eea267c793befd8c1d235a68ac3f9607b3bd/{host,de
 
 ## 🎛️ SpeexDSP statique 1.2.1
 
-Traitement audio générique : rééchantillonnage, prétraitement, annulation d'écho et jitter. Dernière version officielle Xiph (2022), [archive, empreintes et licence BSD](../toolchain/speexdsp.lock.json). Quinze commits master après release examinés (refactor/docs/NEON), pas de correctif de sécurité explicite identifié. Profil float, SSE/SSE2, FFT smallft interne et neuf objets, PIC, programmes exclus. Upstream active -O3 en mode SSE, les symboles Debug restent présents ; aucun coût CPU déclaré. SDK1bec123 et libm uniquement. Ne fournit pas le codec Speex.
+Traitement audio générique : rééchantillonnage, prétraitement, annulation d'écho et jitter. Dernière version officielle Xiph (2022), [archive, empreintes et licence BSD](../toolchain/speexdsp.lock.json). Quinze commits master après release examinés (refactor/docs/NEON), pas de correctif de sécurité explicite identifié. Profil float, SSE/SSE2, FFT smallft interne et neuf objets, PIC, programmes exclus. Upstream active -O3 en mode SSE, les symboles Debug restent présents ; aucun coût CPU déclaré. Fabrication historique SDK 1bec123 ; fermeture libm uniquement. Ne fournit pas le codec Speex.
 
 ~~~bash
 toolchain/build-speexdsp.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT"
@@ -819,7 +819,7 @@ Paquet permanent ps4-kit-speexdsp/974627033cafe0849017a3699e6ba2ed84f9c301/{host
 
 ## 🎚️ WavPack statique 5.9.0
 
-Codec générique lossless PCM et DSD, profil statique PIC compilé avec threads, ASM x86-64, DSD et décodage historique activés. Aucun programme ni plugin. [Archive officielle, empreinte et licence BSD 3 clauses](../toolchain/wavpack.lock.json) ; conserver COPYING/AUTHORS. La release GitHub officielle publie le SHA-256 du tar.xz (pas de signature détachée annoncée). SDK 1bec123 exact, fermeture Threads et libm ; aucune mutation du SDK partagé.
+Codec générique lossless PCM et DSD, profil statique PIC compilé avec threads, ASM x86-64, DSD et décodage historique activés. Aucun programme ni plugin. [Archive officielle, empreinte et licence BSD 3 clauses](../toolchain/wavpack.lock.json) ; conserver COPYING/AUTHORS. La release GitHub officielle publie le SHA-256 du tar.xz (pas de signature détachée annoncée). Fabrication historique SDK 1bec123, fermeture Threads et libm ; aucune mutation du SDK partagé.
 
 ~~~bash
 toolchain/build-wavpack.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT"
@@ -830,6 +830,27 @@ toolchain/test-wavpack.sh "$MODE" "$SDK" "$OUT/prefix" "$CREATE_FSELF"
 PC wavpack 5.9.0 avec --static ; CMake find_package(WavPack 5.9.0 EXACT CONFIG REQUIRED) et cible WavPack::WavPack, archive et profil vérifiés. Hôte C/C++/CMake 3/3 : mires déterministes originales stéréo, PCM24 48 kHz 8192 trames exactes sur 50 606 octets compressés ; DSD natif MSB 2,8224 MHz (352 800 octets/s/canal), 8192 trames exactes sur 16 856 octets compressés, 2 workers demandés, seek à 4096 et fermeture callback unique. Entrée vide de données significatives refusée. L'encodeur DSD modifie les paramètres de configuration, le témoin garde la fréquence attendue immuable. D/R 6 OELF conformes ; H/D/R relocalisés et profil incompatible refusé. Legacy <4.0 compilé seulement ; aucune performance SIMD/thread ni exécution PS4 revendiquée.
 
 Paquet permanent ps4-kit-wavpack/4b7b6dbf3a1eb66f8a258da1bc274277f549af45/{host,debug,release}. SHA-256 des manifestes H : 8d5b6453cf4ec024e5e214ee78e4c6e3ec4cfcd88d93310d03c07ee1375569d7, D : 8ea490d00d9410660f263f39df7355a325264d2112d7b54302f91218001be92a, R : 8373115cc214a0acd81d58ff4549ade51c2d41b83a0d50008de1d34c559d1ac7.
+
+### 🧪 Trois recettes audio avec le SDK courant
+
+01/01/2027 06:48 (Europe/Paris) : neuf constructions neuves H/D/R et
+témoins C/C++/CMake avec le SDK 1359fbc (manifeste 5f3a5d70).
+Les marqueurs D/R attestent la fabrication réelle, absents en hôte.
+Sources, licences, caractéristiques SIMD/PCM/DSD et variantes conservées.
+Les trois archives officielles ont été récupérées une fois puis vérifiées
+contre leurs verrous de source.
+
+| Fournisseur | Archive (octets) | Manifestes H / D / R |
+| --- | ---: | --- |
+| SoXR | 94 384 | ec704ccc / 975615cf / b3efd85b |
+| SpeexDSP | 922 584 | 73997dea / ad1e78f6 / dc7da5bd |
+| WavPack | 812 996 | a7e61147 / faacf4d2 / 52ba0a16 |
+
+Le profil SoXR conserve le contrôle de ses seize objets et l'AVX limitée
+aux objets de dispatch attendus ; les témoins hôte fonctionnent aussi en
+scalaire. Les neuf fournisseurs actifs sont inchangés et les stages
+temporaires supprimés. --elf-only contrôle les liens cibles sans conversion.
+Aucun essai PS4 ni promotion des nouvelles archives.
 
 ## 🎶 libmpg123 statique 1.34.1
 
