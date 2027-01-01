@@ -2331,6 +2331,8 @@ et libc++abi. ⚪ Exécution PS4 non effectuée. JBIG reste OFF.
 
 ## 🎧 TagLib statique 2.3.2
 
+**Diagnostics Orbis (#975).** Le SIGSEGV réel VLC 01.12 a été symboliqué avec l’ELF reproduit SHA-256 exact 28ec5ee7… : lecture EBML d’un MKV → listener TagLib par défaut → std::cerr → basic_ostream::sentry, vtable nulle. Le [patch Orbis](../toolchain/taglib-orbis-diagnostics.patch) utilise le canal de diagnostic existant du Kit, conserve le message UTF-8 et le listener configurable, ne modifie ni démarrage ni flux globaux C++. En Release, politique de diagnostic inchangée. Hors Orbis, source amont inchangée. [Témoin hôte](../toolchain/test-taglib-debug-listener.sh) Debug/Release simulé : message littéral avec %, callback personnalisé et réinitialisation vérifiés. Liaison cible et nouvel essai PS4 à préciser après qualification.
+
 Fournisseur générique métadonnées audio C++17 et binding C, release officielle v2.3.2 SHA publié 3ca2d8afaa7f1cf7f6ed10e511ebc368bfacd6dcaa3dbfa690b89e502e8963dc, tag signé vérifié par API officielle. Notices LGPL2.1/MPL1.1 ; en redistribution statique respecter les obligations relatives aux sources et possibilités de reliaison. Aucun binaire publié. UtfCpp4.2.1 header-only exact et zlib1.4 unique verrouillés. Tous les formats WITH_* amont activés, binding C statique ; tests hôtes ci-dessous ne prétendent pas qualifier tous les formats.
 
 ```bash

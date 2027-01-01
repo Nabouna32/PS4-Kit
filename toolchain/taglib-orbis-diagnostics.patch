@@ -1,0 +1,34 @@
+--- a/taglib/toolkit/tdebuglistener.cpp
++++ b/taglib/toolkit/tdebuglistener.cpp
+@@ -25,7 +25,11 @@
+ 
+ #include "tdebuglistener.h"
+ 
+-#include <iostream>
++#if defined(__ORBIS__)
++# include <ps4-kit/diagnostics.h>
++#else
++# include <iostream>
++#endif
+ 
+ #ifdef _WIN32
+ # include <windows.h>
+@@ -40,7 +44,17 @@
+   public:
+     void printMessage(const String &msg) override
+     {
+-#ifdef _WIN32
++#if defined(__ORBIS__)
++
++      // Le diagnostic du Kit n’utilise pas les flux globaux C++.
++      // Le listener personnalisé de TagLib reste inchangé.
++      PS4_KIT_DEBUG_ONLY(
++        const std::string text = msg.to8Bit(true);
++        PS4_KIT_TRACE(text.c_str());
++      );
++      (void)msg;
++
++#elif defined(_WIN32)
+ 
+       const std::wstring wstr = msg.toWString();
+       const int len = WideCharToMultiByte(CP_ACP, 0, wstr.c_str(), -1, nullptr, 0, nullptr, nullptr);
