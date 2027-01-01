@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.152 | Dernière mise à jour : 2027-01-01 23:17 (Europe/Paris)
+> Version : 1.153 | Dernière mise à jour : 2027-01-01 23:27 (Europe/Paris)
 
 ## 📌 Règle de requalification
 
@@ -130,7 +130,7 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 - [ ] ⚪ **Fontconfig riche final** — Reprendre le [témoin Fontconfig](fournisseurs.md#-fontconfig-statique-2182) avec paire finale FreeType/HarfBuzz, deux polices DejaVu autorisées, fichier config et cache explicitement dédiés. Attendre deux fontes, sélection U+00E9, cache, fichiers inchangés et refus sans config explicite. Noter version, temps et résultat en D/R, aucune utilisation de bootstrap.
 - [ ] ⚪ **Fontconfig — témoin initial** — Préparer le [témoin Fontconfig](fournisseurs.md#-fontconfig-statique-2182) C/C++ D/R avec deux fontes DejaVu autorisées copiées sous le dossier applicatif et cache writable dédié. Attendre code 0 : config absente refusée, fichier et mémoire, deux fontes et sélection U+00E9, cache relu. Adapter les chemins et vérifier le comportement lstat/readlink/mmap sur Orbis sans toucher aux données utilisateur.
 - [ ] ⚪ **HarfBuzz riche final** — Reprendre le [témoin de paire finale](fournisseurs.md#-paire-finale-riche-freetype-2150--harfbuzz-1520) D/R avec la police DejaVu Sans autorisée : 4 glyphes latin, 3 arabe RTL, SVG/PDF présents, raster 22×24/232 pixels non nuls, PNG round-trip, subset 2 glyphes et auto-hint FT 55 appels hb_shape. Noter version, erreurs, temps et résultat ; ne pas utiliser l'intermédiaire seul sur console.
-- [ ] ⚪ **Copie stridée de glyphes/plans (#1029)** — Après consommation effective par VLC, contrôler un titre coloré avec emoji et drapeau et vérifier orientation et alpha ; les essais hôte 5 376 + 672 dispositions et liens D/R sont consignés dans [images](images.md#-copier-deux-surfaces-stridées-1029). Aucun essai PS4 supplémentaire si la fonction reste non consommée.
+- [ ] ⚪ **Copie stridée de glyphes/plans (#1029)** — VLC consomme désormais le helper (#228). Au prochain candidat autorisé, contrôler un titre coloré avec emoji et drapeau et vérifier orientation et alpha ; les essais hôte 5 376 + 672 dispositions, la comparaison exacte des 3 678 cellules et liens D/R sont consignés dans [images](images.md#-copier-deux-surfaces-stridées-1029). Ne pas répéter les autres essais déjà validés sans risque de régression.
 - [ ] ⚪ **HarfBuzz coloré COLRv1/CBDT** — Exécuter la [sonde #1027](../samples/color-font-check/) avec les deux polices AOSP exactes et notices, Debug ; klog BEGIN, cinq PASS, END. Hôte et liens D/R vérifiés, pas de PKG préparé.
 - [ ] ⚪ **FreeType riche final** — Reprendre le [témoin de paire finale](fournisseurs.md#-paire-finale-riche-freetype-2150--harfbuzz-1520) D/R : glyphes TTF/gzip/bzip2/WOFF2 identiques et Noto Color Emoji CBDT/PNG BGRA 136×128 (couleur/alpha présents). Noter version, CRC, temps et erreurs ; ne pas promouvoir le bootstrap #418 ni exécuter sur PS4 avant autorisation.
 - [ ] ⚪ **Glyphes individuels DualShock** — identifier et qualifier une ressource système normalement accessible ; PS4Icon ne présente ni touches individuelles ni OPTIONS/L1/R1. Ne pas inventer de correspondance. [#972](https://github.com/Nabouna32/PS4-Kit/issues/972).

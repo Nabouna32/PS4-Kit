@@ -1,6 +1,6 @@
 # 🖼️ Pixels, images et glyphes
 
-> Version : 1.15 | Dernière mise à jour : 2027-01-01 23:17 (Europe/Paris)
+> Version : 1.16 | Dernière mise à jour : 2027-01-01 23:27 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -31,7 +31,7 @@ Les deux spans sont vérifiés avant tout accès : premier/dernier rang, capacit
 
 - 🟢 Hôte GCC/G++ ASan/UBSan : 5 376 dispositions stridées et 672 compactes, signes/offsets indépendants, comparaison de tous les octets y compris le remplissage, truncations, recouvrement, valeurs extrêmes et adresse débordante refusés. Les anciens témoins et la portée GLES passent aussi.
 - 🟢 Liens natifs Orbis C11/C++20 Debug/Release, en-tête de la branche SHA-256 4889d63c2c55c96a7df808e11a19c0d8a5ce9a0664fd741eb4613ebd45339793 sur SDK a432989 : Debug C e0c30845a8e84a9e5a4378871e185b31dd9dba826f3cdbf41eaf254be7e6d167, C++ 2131a0fd5db079497e2164ca56097d2b6e498839f05ca865457e7a559e9ce213 ; Release C 93225b64181353e41db967096ff8f88f2a6d20412ab59a24c891fdf75dcc5359, C++ 0e81234f7d34aa7e50c634595f620326d2d3d07c8973c01bb15756061c1592e4.
-- ⚪ Consommation VLC à réaliser avec le Kit promu, comparer les glyphes et la capture à l'identique ; aucune exécution console revendiquée.
+- 🟢 Consommé dans VLC Orbis (#228), avec l'export 2b0604a : 3 678 cellules BGRA entières identiques bit à bit à l'ancienne copie, 3 833 séquences, capture GLES des emoji et du bouton Lecture/Pause identique aux preuves précédentes. Suite hôte complète, lien Orbis et CI verts ; seule l'API partagée est utilisée, aucun buffer intermédiaire. ⚪ Exécution console restant à confirmer.
 
 ### 🔧 Restaurer l’état GL de l’upload (#993)
 
