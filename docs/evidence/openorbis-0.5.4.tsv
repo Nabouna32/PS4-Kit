@@ -1900,7 +1900,7 @@ identique	include/orbis/JscCompiler.h	include/orbis/JscCompiler.h
 identique	include/orbis/Json.h	include/orbis/Json.h
 identique	include/orbis/Json2.h	include/orbis/Json2.h
 identique	include/orbis/KbEmulate.h	include/orbis/KbEmulate.h
-identique	include/orbis/LibcInternal.h	include/orbis/LibcInternal.h
+différent	include/orbis/LibcInternal.h	include/orbis/LibcInternal.h
 identique	include/orbis/LoginDialog.h	include/orbis/LoginDialog.h
 identique	include/orbis/LoginService.h	include/orbis/LoginService.h
 identique	include/orbis/M4aacEnc.h	include/orbis/M4aacEnc.h
@@ -2013,7 +2013,7 @@ identique	include/orbis/_types/sys_service.h	include/orbis/_types/sys_service.h
 identique	include/orbis/_types/sysmodule.h	include/orbis/_types/sysmodule.h
 identique	include/orbis/_types/user.h	include/orbis/_types/user.h
 identique	include/orbis/_types/video.h	include/orbis/_types/video.h
-identique	include/orbis/libc.h	include/orbis/libc.h
+différent	include/orbis/libc.h	include/orbis/libc.h
 différent	include/orbis/libkernel.h	include/orbis/libkernel.h
 identique	include/orbis/libmonocompiler.h	include/orbis/libmonocompiler.h
 identique	include/orbis/libmonocompilerbridge.h	include/orbis/libmonocompilerbridge.h

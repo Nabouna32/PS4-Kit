@@ -110,6 +110,11 @@ def adapt_orbis_header(raw, name, patch):
             f"En-tête Orbis différent : {name}")
     prefix = "#pragma once\n" if patch.get("pragma_once", False) else ""
     prefix += "".join(f"#include <{item}>\n" for item in patch["includes"])
+    for declaration in patch.get("remove_lines", ()):
+        line = (declaration + "\n").encode("ascii")
+        require(raw.splitlines(keepends=True).count(line) == 1,
+                f"Déclaration Orbis inattendue : {name}: {declaration}")
+        raw = b"".join(part for part in raw.splitlines(keepends=True) if part != line)
     return prefix.encode("ascii") + raw
 
 
