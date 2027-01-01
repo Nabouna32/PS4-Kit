@@ -274,7 +274,7 @@ Les trois manifestes et la fermeture Ogg sont attestés dans
 Le chemin de consommation est le préfixe stable
 `ps4-kit-libtheora/active/{host,debug,release}` après promotion qualifiée.
 Les [recettes](../toolchain/build-libtheora.sh) construisent uniquement
-le profil choisi, avec la source et la fermeture Ogg épinglées. La nouvelle construction D/R vérifie et enregistre le SDK réellement sélectionné, sans exiger son ancienne empreinte ; le profil hôte ne déclare pas de liaison au SDK Orbis. Les trois fournisseurs actifs historiques restent inchangés.
+le profil choisi, avec la source et la fermeture Ogg épinglées. La nouvelle construction D/R vérifie et enregistre le SDK réellement sélectionné, sans exiger son ancienne empreinte ; le profil hôte ne déclare pas de liaison au SDK Orbis. Les trois fournisseurs actifs historiques restent inchangés. Qualification 01/01/2027 05:03 (Paris), SDK 83a2e51 : trois constructions témoins H/D/R, C/C++/CMake et API historique vérifiés ; exécution uniquement hôte, Ninja zéro travail, fermeture et archives Ogg exactes. Six manifestes actifs (Theora/Ogg) inchangés ; aucune promotion ni exécution console.
 
 ~~~bash
 ./ps4-kit info "$SDK" --provider libtheora --cmake-args debug
