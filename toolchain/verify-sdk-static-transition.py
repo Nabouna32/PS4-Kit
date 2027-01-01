@@ -187,9 +187,17 @@ def provider_sources(provider, manifest, expected, archives):
         elif name.endswith(".lock.json"):
             data = json.loads(path.read_text())
             if isinstance(data, dict):
-                fingerprint = data.get("sha256") or data.get("sha512")
-                if isinstance(fingerprint, str):
-                    add(locked_archive_name(data), fingerprint)
+                # Single source records and the explicit nested structures
+                # used by Matroska (EBML + Matroska) and Mbed TLS (one source).
+                records = [data]
+                if isinstance(data.get("source"), dict):
+                    records.append(data["source"])
+                if isinstance(data.get("sources"), dict):
+                    records.extend(record for record in data["sources"].values() if isinstance(record,dict))
+                for record in records:
+                    fingerprint = record.get("sha256") or record.get("sha512")
+                    if isinstance(fingerprint, str):
+                        add(locked_archive_name(record), fingerprint)
     sources = []
     for name, fingerprint in sorted(found.items()):
         choices = [root / name for root in archives if (root / name).is_file()]

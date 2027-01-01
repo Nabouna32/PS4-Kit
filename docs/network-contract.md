@@ -535,4 +535,14 @@ Le préfixe autonome `ps4-kit-libnfs-5/active/<profil>` reste distinct du sysroo
 
 🔵 Orbis Debug/Release : liaison des témoins pkg-config et CMake dans le préfixe relocalisé. Le point d’extension officiel MBEDTLS_PSA_DRIVER_GET_ENTROPY utilise getrandom du Kit standard, exige la longueur intégrale, annule l’estimation et échoue sinon. Aucun repli ajouté. Le module réseau statique déclare explicitement SceNet, sans initialisation de module ni modification du démarrage. Aucun socket ouvert dans les témoins. Le fichier CMake et les .pc sont relocalisables ; pas de programmes, bibliothèques dynamiques ou tests amont installés.
 
+🟢 01/01/2027 06:55 (Europe/Paris) : constructions isolées H/D/R et
+témoins avec SDK bcac9dd (manifeste eecdddcf), 131 fichiers par profil,
+manifestes H 78edfb97, D f4262490, R bc3a5ca7. Origine SDK réellement
+choisie vérifiée avant/après, contrat de source, de licence et d'entropie
+existant conservé. Hôte : PSK/TLS en mémoire, SHA-256, appel PSA RNG,
+refus de clé incorrecte et raccord d'entropie simulé. Le vérificateur
+reconnaît l'archive officielle sous source dans le verrou, et valide
+les trois fournisseurs actifs historiques sans reconstruction. Aucune
+promotion, aucun réseau ni test PS4.
+
 ⚪ Console : entropie système, horloge/certificats valides, connexion TLS réelle et dépendances des applications à qualifier avant usage de production. Aucun remplacement forcé des fournisseurs actuels. [#913](https://github.com/Nabouna32/PS4-Kit/issues/913).

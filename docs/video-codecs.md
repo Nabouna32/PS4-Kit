@@ -485,4 +485,14 @@ Fournisseur statique commun, indépendant du démarrage et du SDK de base. Les [
 
 🟢 Liaison Orbis Debug et Release : les deux témoins indépendants lient les archives statiques. 77 fichiers attestés par profil ; manifestes vérifiés après déplacement du candidat.
 
-⚪ VLC : module de démultiplexage MKV officiel à consommer et tester ; aucune validation de lecture PS4 réelle. Kodi conserve son démultiplexage officiel FFmpeg sans dépendance ajoutée.
+🟢 01/01/2027 06:55 (Europe/Paris) : trois constructions neuves H/D/R et
+deux témoins CMake/pkg-config par profil sur SDK bcac9dd (manifeste
+eecdddcf). Les 78 fichiers par profil incluent le nouveau marqueur de
+fermeture UtfCpp réelle (35ba8b06) ; manifestes H 8c7e0e83, D f5d9ab30,
+R 32c918c7. Le SDK choisi et la fermeture d'en-têtes sont vérifiés avant
+et après. Sources/licences et métadonnées conservées. Les trois actifs
+historiques restent intacts ; le vérificateur de transition lit maintenant
+les deux archives sous sources du verrou et reconnaît l'absence de
+modification pertinente, sans reconstruire pour consommer le SDK courant.
+
+🔵 VLC : module Matroska lié dans le jalon 7feadc1 sur SDK bcac9dd ; aucune validation de lecture PS4 réelle. Kodi conserve son démultiplexage officiel FFmpeg sans dépendance ajoutée.

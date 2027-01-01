@@ -41,12 +41,8 @@ def resolve(sdk, family, mode):
             "Provenance du fournisseur divergente")
     # Origin is authenticated by the active package inventory, not by the
     # historical source lock's SDK used for its first build.
-    sdksha=(prefix/"share/sdk-manifest.sha256").read_text().strip()
-    require(len(sdksha)==64 and all(c in "0123456789abcdef" for c in sdksha),
-            "Origine SDK invalide")
-    ADDITIVE["verify_provider_sdk"](sdk, sdksha, SDK["verify"],
-                                   ROOT / "toolchain/sdk-provider-additions.json",
-        provider=prefix, package_manifest=proof["profiles"][mode])
+    ADDITIVE["verify_recorded_provider_sdk"](sdk, mode, prefix, files, proof["profiles"][mode],
+                                             SDK["verify"], ROOT / "toolchain/sdk-provider-additions.json")
     args, pc = [], {}
     if family == "matroska":
         required = {"lib/libebml.a", "lib/libmatroska.a", "lib/pkgconfig/libebml.pc",

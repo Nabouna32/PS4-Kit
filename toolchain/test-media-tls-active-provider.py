@@ -41,8 +41,14 @@ class ClosureTests(unittest.TestCase):
         def verify_sdk(sdk, digest, *unused, **kwargs):
             if sha(sdk/"sdk-manifest.json") != digest:
                 raise ValueError("SDK fixture divergent")
+        recorded=API["ADDITIVE"]["verify_recorded_provider_sdk"]
+        def fixture_verify(sdk, **kwargs):
+            if sha(sdk/"sdk-manifest.json")!=self.identity:
+                raise ValueError("SDK fixture divergent")
+        self.enterContext(patch.dict(recorded.__globals__,verify_provider_sdk=verify_sdk))
         self.enterContext(patch.dict(resolve.__globals__, ROOT=self.repo,
-                                      ADDITIVE={"verify_provider_sdk": verify_sdk}))
+                                      SDK={"verify":fixture_verify},
+                                      ADDITIVE={"verify_recorded_provider_sdk": recorded}))
 
     def prefix(self, family, mode):
         return self.root / ("ps4-kit-"+family) / "active" / mode
