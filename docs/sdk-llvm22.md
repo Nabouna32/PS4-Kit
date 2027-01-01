@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.116 | Dernière mise à jour : 2027-01-01 11:48 (Europe/Paris)
+> Version : 1.117 | Dernière mise à jour : 2027-01-01 15:49 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -64,7 +64,11 @@ seule commande depuis le checkout propre et synchronisé sur `main` :
 Le plan ne lance aucun build. Si le SDK stable correspond déjà au commit
 fusionné, la commande ne fait rien ; un candidat exact déjà construit est
 réutilisé. Sinon, l'export utilise le runtime, Mesa, les archives et les outils
-locaux existants (voir `--help` pour les chemins). Aucun téléchargement
+locaux existants (voir `--help` pour les chemins).
+
+Le LLVM du verrou est recherché lors du premier export ou contrôle : priorité à ~/dev/toolchains/llvm-VERSION/bin, sinon au PATH existant avec les compilateurs C et C++ de version exacte. Le PATH du shell appelant reste intact ; un plan ou un SDK déjà à jour ne requiert pas LLVM.
+
+Aucun téléchargement
 d'archive ni build de Kodi ou VLC n'est déclenché. Une entrée locale absente
 ou incompatible reste une erreur explicite de préparation. L'ancien SDK
 reste intact jusqu'au succès du contrôle et de l'échange atomique sous le
