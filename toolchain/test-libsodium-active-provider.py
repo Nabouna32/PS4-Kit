@@ -68,6 +68,20 @@ class Sodium(unittest.TestCase):
             "notices_sha256": digest(self.prefix / "share/licenses/libsodium/NOTICES.txt"),
             "cc0_sha256": digest(self.prefix / "share/licenses/libsodium/CC0-1.0.txt")}))
 
+    def test_new_attested_build_origin(self):
+        self.files["share/sdk-manifest.sha256"]=("b"*64+"\n").encode()
+        self.pack()
+        with self.assertRaisesRegex(ValueError,"Origine SDK cible différente"):
+            resolve(self.sdk,"debug")
+        proof=json.loads(self.proof.read_text())
+        proof["consumer_sdk_manifest_sha256"]="b"*64
+        self.proof.write_text(json.dumps(proof))
+        def verify(sdk,expect_manifest_sha256):
+            if sdk!=self.sdk or expect_manifest_sha256!="b"*64:
+                raise ValueError("SDK différent")
+        with patch.dict(resolve.__globals__, SDK={"verify":verify}):
+            self.assertEqual(resolve(self.sdk,"debug")["prefix"],str(self.prefix))
+
     def test_exact(self):
         self.assertEqual(resolve(self.sdk, "debug")["capability"], "system-entropy-no-protected-allocation")
 

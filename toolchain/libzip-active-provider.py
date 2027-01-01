@@ -23,9 +23,6 @@ def resolve(sdk, mode, prefix=None):
             or P["digest"](ROOT / f"toolchain/libzip-{lock['version']}-codec-budget.patch")
             != lock["rich_codecs"]["patch_sha256"]):
         raise ValueError("Source libzip différente")
-    ADDITIVE["verify_provider_sdk"](sdk, lock["sdk_manifest_sha256"], SDK["verify"],
-                                    ROOT / "toolchain/sdk-provider-additions.json",
-        provider=prefix or sdk.parent/"ps4-kit-libzip/active"/mode, package_manifest=proof["profiles"][mode])
     family = sdk.parent / "ps4-kit-libzip"
     active = family / "active" / mode
     if prefix is None:
@@ -36,15 +33,16 @@ def resolve(sdk, mode, prefix=None):
     required = {"include/zip.h", "include/zipconf.h", "lib/libzip.a",
                 "lib/pkgconfig/libzip.pc", "lib/cmake/libzip/libzip-config.cmake",
                 "lib/cmake/libzip/libzip-config-version.cmake", "share/libzip.lock.json",
-                "share/libzip-zlib.sha256", "share/sdk-manifest.sha256",
+                "share/libzip-zlib.sha256",
                 "share/libzip-profile", "share/licenses/libzip/LICENSE",
                 "share/licenses/libzip/SipHash-CC0.txt"}
     if (not required <= files.keys() or files["share/libzip.lock.json"] != proof["source_lock_sha256"]
             or files["share/licenses/libzip/LICENSE"] != lock["license_sha256"]
             or files["share/licenses/libzip/SipHash-CC0.txt"] != lock["siphash_notice_sha256"]
-            or (prefix / "share/libzip-profile").read_text().strip() != mode
-            or (prefix / "share/sdk-manifest.sha256").read_text().strip() != lock["sdk_manifest_sha256"]):
+            or (prefix / "share/libzip-profile").read_text().strip() != mode):
         raise ValueError("Paquet libzip incomplet ou modifié")
+    ADDITIVE["verify_recorded_provider_sdk"](sdk, mode, prefix, files, proof["profiles"][mode],
+        SDK["verify"], ROOT / "toolchain/sdk-provider-additions.json")
     zlib = sdk
     if mode == "host":
         zlib = sdk.parent / "ps4-kit-zlib" / lock["host_zlib_manifest_sha256"] / "host"

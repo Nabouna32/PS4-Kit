@@ -206,6 +206,33 @@ def verify_provider_sdk(sdk, expected, verifier, recipe_path, *, provider=None, 
     return verifier(sdk, expect_manifest_sha256=expected)
 
 
+def verify_recorded_provider_sdk(sdk, mode, provider, files, package_manifest,
+                                verifier, recipe_path, *, expected_origin=None):
+    """Use the build identity in the already verified package inventory.
+
+    A source lock identifies the source, not a future build's SDK. A native
+    host package has no target SDK linkage; legacy host marker is only
+    checked for integrity if it exists. Target markers remain mandatory.
+    """
+    require(mode in ("host", "debug", "release"), "Profil fournisseur invalide")
+    marker = "share/sdk-manifest.sha256"
+    origin = None
+    if marker in files:
+        raw = read_regular(provider / marker)
+        require(sha(raw) == files[marker], "Marqueur SDK fournisseur modifié")
+        text = raw.decode("ascii")
+        require(re.fullmatch(r"[a-f0-9]{64}\n", text), "Origine SDK fournisseur invalide")
+        origin = text.strip()
+    if mode == "host":
+        current = sha(read_regular(sdk / "sdk-manifest.json"))
+        return verifier(sdk, expect_manifest_sha256=current)
+    require(origin is not None, "Origine SDK cible absente")
+    require(expected_origin is None or origin == expected_origin,
+            "Origine SDK cible différente de l'attestation active")
+    return verify_provider_sdk(sdk, origin, verifier, recipe_path,
+                               provider=provider, package_manifest=package_manifest)
+
+
 def admit(sdk, built_sha, candidate_sha, proof_path=None, proof_sha=None):
     require(hex_id(built_sha, 64) and hex_id(candidate_sha, 64), "Empreinte SDK invalide")
     raw = read_regular(sdk / "sdk-manifest.json")

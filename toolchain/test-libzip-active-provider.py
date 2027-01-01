@@ -84,6 +84,30 @@ class Libzip(unittest.TestCase):
                 raise ValueError("SDK différent")
         self.enterContext(patch.dict(resolve.__globals__, ROOT=self.root, SDK={"verify": verify}))
 
+    def test_new_attested_build_origin_not_historical_source_sdk(self):
+        marker = self.prefix / "share/sdk-manifest.sha256"
+        marker.write_text("b"*64+"\n")
+        manifest = self.prefix / "share/libzip-artifacts.sha256"
+        def attest():
+            files = sorted(p for p in self.prefix.rglob("*") if p.is_file() and p!=manifest)
+            manifest.write_text("".join(f"{sha(p)}  ./{p.relative_to(self.prefix)}\n" for p in files))
+            proof = self.root / "toolchain/libzip-active.lock.json"
+            record=json.loads(proof.read_text())
+            record["profiles"]["debug"]=sha(manifest)
+            proof.write_text(json.dumps(record))
+        with self.assertRaises(ValueError):
+            resolve(self.sdk,"debug")
+        attest()
+        def verify(sdk,expect_manifest_sha256):
+            if sdk!=self.sdk or expect_manifest_sha256!="b"*64:
+                raise ValueError("SDK différent")
+        with patch.dict(resolve.__globals__, SDK={"verify":verify}):
+            self.assertEqual(resolve(self.sdk,"debug")["prefix"],str(self.prefix))
+            marker.unlink()
+            attest()
+            with self.assertRaisesRegex(ValueError,"Origine SDK cible absente"):
+                resolve(self.sdk,"debug")
+
     def test_exact_and_wrong_path(self):
         value = resolve(self.sdk, "debug")
         self.assertEqual(value["zlib"], str(self.sdk))
