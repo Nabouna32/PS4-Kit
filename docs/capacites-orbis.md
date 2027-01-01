@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.18 | Dernière mise à jour : 2026-12-31 18:17 (Europe/Paris)
+> Version : 1.19 | Dernière mise à jour : 2027-01-01 04:11 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -67,7 +67,7 @@ Les onze témoins couvrent libkernel, Sysmodule, SystemService, UserService, Net
 **Titre et diagnostic historiques : ces deux défauts ont depuis été corrigés.**
 
 - **Videodec2 (historique)**. En C++, inclure `<orbis/Videodec2.h>` puis `<ps4-kit/videodec2.h>` provoque un conflit sur `sceVideodec2QueryComputeMemoryInfo`. Utiliser uniquement [le contrat du kit](videodec2.md). Une déclaration sans paramètres et sans retour exploitable ne documente pas le contrat natif. [#208](https://github.com/Nabouna32/PS4-Kit/issues/208) a été résolue par #230 : huit inclusions croisées et neuf imports en C/C++ Debug/Release, sans déduire les signatures HEVC/Reset ni prétendre une exécution réelle.
-- **Dépendances d’inclusion (historique)**. `Net.h` seul échoue sur `size_t`. Le témoin se lie avec `<stddef.h>` avant cet en-tête. Les cas incluent aussi bool, des types non déclarés, des fichiers absents (Font, Usbd) et des conflits avec les primitives du compilateur. Un échec isolé peut signaler un prérequis à documenter. [#209](https://github.com/Nabouna32/PS4-Kit/issues/209) a été résolue par #231 : les échecs isolés ont été réduits de 22 à 15 en C et de 18 à 13 en C++, avec 44 liaisons identiques. Les [adaptations d’en-têtes](sdk-llvm22.md#-en-têtes-orbis-autonomes) versionnent les inclusions nécessaires ; Usbd/libusb et Font restent à qualifier séparément (#216/#225). Ces résultats sont ceux des révisions vérifiées, pas de nouveaux décomptes sur c9cef58.
+- **Dépendances d’inclusion (historique)**. `Net.h` seul échoue sur `size_t`. Le témoin se lie avec `<stddef.h>` avant cet en-tête. Les cas incluent aussi bool, des types non déclarés, des fichiers absents (Font, Usbd) et des conflits avec les primitives du compilateur. Un échec isolé peut signaler un prérequis à documenter. [#209](https://github.com/Nabouna32/PS4-Kit/issues/209) a été résolue par #231 : les échecs isolés ont été réduits de 22 à 15 en C et de 18 à 13 en C++, avec 44 liaisons identiques. Les [adaptations d’en-têtes](sdk-llvm22.md#-en-têtes-orbis-autonomes) versionnent les inclusions nécessaires ; Usbd est corrigé dans l’export actif (#874) ; libusb et Font restent à qualifier séparément (#216/#225). La faute de type JpegEnc est corrigée selon le [guide images](images.md). Ces résultats sont ceux des révisions vérifiées, pas de nouveaux décomptes sur c9cef58.
 
 ## 🧩 Matrice de décision
 

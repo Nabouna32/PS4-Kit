@@ -1895,7 +1895,7 @@ identique	include/orbis/InvitationDialog.h	include/orbis/InvitationDialog.h
 identique	include/orbis/Ipmi.h	include/orbis/Ipmi.h
 identique	include/orbis/JitBridge.h	include/orbis/JitBridge.h
 identique	include/orbis/JpegDec.h	include/orbis/JpegDec.h
-identique	include/orbis/JpegEnc.h	include/orbis/JpegEnc.h
+différent	include/orbis/JpegEnc.h	include/orbis/JpegEnc.h
 identique	include/orbis/JscCompiler.h	include/orbis/JscCompiler.h
 identique	include/orbis/Json.h	include/orbis/Json.h
 identique	include/orbis/Json2.h	include/orbis/Json2.h
