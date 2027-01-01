@@ -8,6 +8,10 @@ La sonde 01.04 (KFGY00001) a affiché la planche dans le contexte réel autoris�
 
 **Important pour les manettes** : U+F87F représente les quatre symboles groupés ; U+F8B7 représente la croix directionnelle groupée. Aucune correspondance individuelle Croix/Rond/Carré/Triangle, L1/R1/L2/R2 et OPTIONS n’a été observée dans cette charmap. Ne pas affecter arbitrairement un code à ces touches.
 
+## 🔌 Utiliser dans une application
+
+Inclure ps4-kit/system_icons.h. Les constantes nomment uniquement les formes clairement reconnues ; la fonction ps4_kit_ps4icon_observed couvre les 88 codes rendus dans cette campagne et ps4_kit_ps4icon_utf8 encode un code recensé en UTF-8 sans substitution implicite. PS4_KIT_PS4ICON_PATH indique le chemin normal. Vérifier toujours le résultat de FT_New_Face et FT_Get_Char_Index sur la console. L’indice du glyphe n’est pas un contrat portable entre firmwares et aucun accès spécial n’est fourni.
+
 ## 📋 Codes et indices (132 glyphes)
 
 🟢 Bitmap rendu et forme observée · ⚪ Aucun bitmap visible à la taille testée (absence visuelle, pas absence certaine de données internes).

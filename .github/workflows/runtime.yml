@@ -205,6 +205,10 @@ jobs:
         run: python3 -B toolchain/test-sdk-public-headers.py
       - name: Contrat graphique CMake partagé
         run: python3 -B toolchain/test-graphics-cmake-link.py
+      - name: Contrat des icônes système C et C++
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror toolchain/test-system-icons.c -o /tmp/kit-system-icons-c && /tmp/kit-system-icons-c
+          c++ -std=c++17 -Wall -Wextra -Werror -x c++ toolchain/test-system-icons.c -o /tmp/kit-system-icons-cpp && /tmp/kit-system-icons-cpp
       - name: Vérifier la sélection de l’ABI du runtime Orbis
         run: bash toolchain/test-runtime-abi-command.sh
       - name: Vérifier la comparaison de deux exports du SDK
