@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import shutil
 import subprocess
@@ -12,6 +13,54 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 PROMOTE = runpy.run_path(str(ROOT / "scripts/promote-sdk.py"))
+LLVM_VERSION = dict(line.split("=", 1) for line in
+                    (ROOT / "toolchain/orbis-runtime.lock").read_text().splitlines() if line)["LLVM_VERSION"]
+
+
+def llvm_environment(environment, home, *, version=LLVM_VERSION):
+    """Select the locked host compiler without changing the caller's PATH."""
+    major = version.split(".", 1)[0]
+    current_path = environment.get("PATH", "")
+    local = home / "dev/toolchains" / f"llvm-{version}" / "bin"
+    candidates = []
+    if local.is_dir():
+        path = current_path if current_path.split(os.pathsep)[0] == str(local) else (
+            str(local) + (os.pathsep + current_path if current_path else ""))
+        candidates.append((str(local), str(local), path))
+    candidates.append(("PATH existant", current_path, current_path))
+
+    failures = []
+    for label, lookup_path, path in candidates:
+        env = dict(environment, PATH=path)
+        ok = True
+        for name in (f"clang-{major}", f"clang++-{major}"):
+            driver = shutil.which(name, path=lookup_path)
+            if not driver:
+                failures.append(f"{label} : {name} absent")
+                ok = False
+                break
+            try:
+                process = subprocess.run([driver, "--version"], env=env, text=True,
+                                         capture_output=True, check=True, timeout=10)
+            except (OSError, subprocess.SubprocessError) as error:
+                failures.append(f"{label} : {name} inexécutable ({type(error).__name__})")
+                ok = False
+                break
+            first_line = process.stdout.splitlines()[0] if process.stdout else ""
+            match = re.search(r"\bclang version (\d+\.\d+\.\d+)\b", first_line)
+            observed = match.group(1) if match else "inconnue"
+            if observed != version:
+                failures.append(f"{label} : {name} version {observed}")
+                ok = False
+                break
+        if ok:
+            if failures:
+                print("LLVM : installation locale non retenue — " + "; ".join(failures),
+                      file=sys.stderr, flush=True)
+            print(f"LLVM {version} : {label}", flush=True)
+            return env
+    raise ValueError(f"LLVM {version} requis pour l'export ; " + "; ".join(failures)
+                     + ". Installer la version verrouillée ou fournir son PATH (aucun téléchargement).")
 
 
 def manifest(path):
@@ -143,8 +192,15 @@ def main():
         guard = runpy.run_path(str(ROOT / "scripts/disk_guard.py"))
         guard["admit_build"](args.stable, 1)
         fd = int(os.environ[guard["TOKEN"]])
+        tool_environment = None
+
         def run(command):
-            subprocess.run(command, cwd=ROOT, pass_fds=(fd,), check=True)
+            nonlocal tool_environment
+            # Resolve only when an actual export/check command is required.
+            # CURRENT remains a no-op even on a shell without LLVM in PATH.
+            if tool_environment is None:
+                tool_environment = llvm_environment(os.environ, Path.home())
+            subprocess.run(command, cwd=ROOT, env=tool_environment, pass_fds=(fd,), check=True)
         execute(args, PROMOTE["repo_main"](), run)
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Synchronisation SDK : {error}\n")

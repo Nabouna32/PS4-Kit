@@ -12,6 +12,56 @@ OLD = {"commit": "1"*40, "sha256": "a"*64}
 NEW = {"commit": "2"*40, "sha256": "b"*64}
 
 
+class LLVMEnvironmentTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.home = pathlib.Path(temp.name).resolve()
+        self.local = self.home / "dev/toolchains/llvm-23.1.8/bin"
+        self.other = self.home / "other"
+
+    def compilers(self, directory, version, *, cxx=True):
+        directory.mkdir(parents=True, exist_ok=True)
+        for name in ("clang-23", "clang++-23") if cxx else ("clang-23",):
+            path = directory / name
+            path.write_text("#!/bin/sh\necho clang version " + version + "\n")
+            path.chmod(0o700)
+
+    def test_locked_local_preferred_without_global_path_mutation(self):
+        self.compilers(self.local, "23.1.8")
+        self.compilers(self.other, "23.1.7")
+        env = {"PATH": str(self.other), "PS4_KIT_DISK_GUARD": "required"}
+        chosen = M["llvm_environment"](env, self.home, version="23.1.8")
+        self.assertEqual(chosen["PATH"], str(self.local) + ":" + str(self.other))
+        self.assertEqual(chosen["PS4_KIT_DISK_GUARD"], "required")
+        self.assertEqual(env["PATH"], str(self.other))
+
+    def test_path_valid_without_local_install(self):
+        self.compilers(self.other, "23.1.8")
+        env = {"PATH": str(self.other)}
+        self.assertEqual(M["llvm_environment"](env, self.home, version="23.1.8"), env)
+
+    def test_wrong_local_version_does_not_override_valid_path(self):
+        self.compilers(self.local, "23.1.7")
+        self.compilers(self.other, "23.1.8")
+        env = {"PATH": str(self.other)}
+        self.assertEqual(M["llvm_environment"](env, self.home, version="23.1.8"), env)
+
+    def test_wrong_version_explicit(self):
+        self.compilers(self.other, "23.1.7")
+        with self.assertRaisesRegex(ValueError, "23.1.8 requis.*23.1.7"):
+            M["llvm_environment"]({"PATH": str(self.other)}, self.home, version="23.1.8")
+
+    def test_missing_cpp_driver_explicit(self):
+        self.compilers(self.local, "23.1.8", cxx=False)
+        with self.assertRaisesRegex(ValueError, "clang[+][+]-23 absent"):
+            M["llvm_environment"]({"PATH": ""}, self.home, version="23.1.8")
+
+    def test_missing_installation_does_not_download(self):
+        with self.assertRaisesRegex(ValueError, "aucun téléchargement"):
+            M["llvm_environment"]({"PATH": ""}, self.home, version="23.1.8")
+
+
 class PlanTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
