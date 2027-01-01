@@ -361,10 +361,25 @@ def metadata(output, archives):
     cmake_dir.mkdir(parents=True)
     lines = ["# Generated from the verified native Mesa archive inventory",
              'get_filename_component(_ps4kit_root "@{CMAKE_CURRENT_LIST_DIR}/../../.." REALPATH)',
+             # Les fournisseurs actifs sont indépendants du SDK de base. Le
+             # chemin est relatif à l'installation et le mode de l'application.
+             'get_filename_component(_ps4kit_providers "@{_ps4kit_root}/.." ABSOLUTE)',
+             'if(DEFINED PS4_KIT_GRAPHICS_PROVIDERS)',
+             '  set(_ps4kit_providers "@{PS4_KIT_GRAPHICS_PROVIDERS}")',
+             'endif()',
+             'set(_ps4kit_graphics_mode "debug")',
+             'if(PS4_KIT_MODE STREQUAL "release")',
+             '  set(_ps4kit_graphics_mode "release")',
+             'endif()',
+             'set(_ps4kit_zink "@{_ps4kit_providers}/ps4-kit-zink-cache-guard/active/debug/lib/zink_screen.o")',
+             'set(_ps4kit_egl "@{_ps4kit_providers}/ps4-kit-orbis-egl-compat/active/@{_ps4kit_graphics_mode}/lib/libps4-kit-egl-compat.a")',
              "if(NOT TARGET PS4Kit::Graphics)",
              "  add_library(PS4Kit::Graphics INTERFACE IMPORTED)",
              '  set_property(TARGET PS4Kit::Graphics PROPERTY INTERFACE_INCLUDE_DIRECTORIES "@{_ps4kit_root}/include")',
-             '  set_property(TARGET PS4Kit::Graphics PROPERTY INTERFACE_LINK_LIBRARIES']
+             '  set_property(TARGET PS4Kit::Graphics PROPERTY INTERFACE_LINK_OPTIONS',
+             '    "LINKER:--wrap=sysconf" "LINKER:--wrap=vk_icdGetInstanceProcAddr")',
+             '  set_property(TARGET PS4Kit::Graphics PROPERTY INTERFACE_LINK_LIBRARIES',
+             '    "@{_ps4kit_zink}"']
     for token in tokens:
         if token.startswith("-lSce"):
             item = token
@@ -375,7 +390,7 @@ def metadata(output, archives):
         else:
             item = token
         lines.append('    "' + item + '"')
-    lines += ["  )", "endif()",
+    lines += ['    "@{_ps4kit_egl}"', "  )", "endif()",
               "if(NOT TARGET PS4Kit::Volumes)",
               "  add_library(PS4Kit::Volumes INTERFACE IMPORTED)",
               '  set_target_properties(PS4Kit::Volumes PROPERTIES',

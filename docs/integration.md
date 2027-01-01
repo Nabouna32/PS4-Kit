@@ -652,6 +652,8 @@ ps4_kit_link_mesa(app)
 ps4_kit_app(app)
 ```
 
+Pour le rendu Mesa, PS4Kit::Graphics (également utilisé par ps4_kit_link_mesa) ajoute automatiquement les fournisseurs EGL compat et Zink cache guard installés avec le Kit. Voir [compatibilité Mesa](../gpu/orbis-egl-compat/README.md). Une application sans graphique ne dépend pas de ces fournisseurs ; aucune deuxième liaison manuelle dans une application CMake.
+
 Les wrappers fichiers `*at` ne garantissent pas le [confinement relatif à un descripteur](volumes.md#-ouverture-relative-et-confinement).
 
 Le runtime de base et le démarrage sont automatiques. Utiliser `ps4_kit_add_eboot(app)` seul pour une conversion minimale. `ps4_kit_app` ajoute les extensions de fichiers, réseau et diagnostics puis demande cette conversion. Pour les partages, définir PS4_KIT_NETFS=ON et PS4_KIT_NETFS_PREFIX sur le préfixe Orbis contenant les en-têtes et archives de libsmb2 et libnfs. Sans ce choix, les partages sont désactivés. Le fournisseur SMB2 est qualifié hors console ; le fournisseur NFS et l’option NETFS combinée restent à qualifier ([#301](https://github.com/Nabouna32/PS4-Kit/issues/301)). Ne pas confondre présence de l’interface et fonctionnement matériel.
