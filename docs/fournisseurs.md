@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.95 | Dernière mise à jour : 2027-01-01 07:10 (Europe/Paris)
+> Version : 1.96 | Dernière mise à jour : 2027-01-01 07:25 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -32,6 +32,19 @@ reconnue uniquement par son empreinte attestée. Ces deux familles
 conservent leurs archives. Les profils cibles des familles concernées
 sont compatibles pour une nouvelle liaison, aucun résultat PS4 ni
 reconstruction inutile revendiqué.
+
+🟢 01/01/2027 07:25 (Europe/Paris) : export 2de0b58, manifeste
+a5f81e3df6385a98d9ef1ca7efce9a80592a2f267179d2ab59e9946951e35081.
+Les seules entrées modifiées sont link-wraps.txt, les deux kit-core.o et
+cmake/application.cmake ; le pilote lit les wraps uniquement à l'édition
+des liens. Une bibliothèque statique qui utilise le helper applicatif
+n'est pas déclarée compatible sans preuve : le contrôle cherche
+application.cmake et ps4_kit_app dans ses sources. Les huit familles
+FFmpeg, FreeType riche, AVIF, libffi, Matroska, Mbed TLS, SDL2 et EGL
+ont passé la résolution D/R ou la transition statique sur ce delta,
+sans reconstruire leurs archives. Nouvelle liaison du consommateur
+requise ; pas de test PS4 pour ce lot.
+
 
 
 
