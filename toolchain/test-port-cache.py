@@ -71,7 +71,7 @@ class CacheTests(unittest.TestCase):
                                    "/kit/openssl","/kit/dav1d","/kit/bzip2","/kit/xz","/tools/create-fself","","/work/spec.json"])
         with tempfile.TemporaryDirectory() as temp:
             sdk=Path(temp).resolve();(sdk/"sdk-manifest.json").write_text("unqualified")
-            with self.assertRaisesRegex(ValueError,"Fermeture de construction FFmpeg"):
+            with self.assertRaisesRegex(ValueError,"Fichier absent"):
                 CACHE["key"]("ffmpeg-rich",sdk,sdk/"archive")
 
     def test_curl_standard_recipe_commands(self):

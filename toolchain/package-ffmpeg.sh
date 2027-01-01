@@ -14,6 +14,10 @@ esac
 source="$out/ffmpeg-9.1"
 prefix="$out/prefix"
 toolchain=$(cd "$(dirname "$0")" && pwd)
+rich_lock_path="$toolchain/$rich_lock"
+if [ "$mode" != host ] && [ -n "${PS4_KIT_FFMPEG_TARGET_LOCK:-}" ]; then
+    rich_lock_path="$PS4_KIT_FFMPEG_TARGET_LOCK"
+fi
 if [ "$mode" = host ]; then
     zliblib=/usr/lib/x86_64-linux-gnu/libz.a; zlibinc=/usr/include
 else
@@ -44,7 +48,7 @@ for pair in "openssl:$openssl" "dav1d:$dav1d" "bzip2:$bzip2" "xz:$xz"; do
 done > "$prefix/share/ffmpeg-dependencies.sha256"
 if [ -n "$rich_spec" ]; then
     printf '%s\n' rich > "$prefix/share/ffmpeg-feature-profile"
-    cp "$toolchain/$rich_lock" "$prefix/share/ffmpeg-rich.lock.json"
+    cp "$rich_lock_path" "$prefix/share/ffmpeg-rich.lock.json"
     for name in aom libvpx soxr ogg opus vorbis libass fontconfig freetype harfbuzz fribidi libunibreak expat libpng brotli; do
         root=${rich_root[$name]}
         printf '%s  %s\n' "$(sha256sum "$root/share/$name-artifacts.sha256" | cut -d' ' -f1)" "$name-artifacts.sha256"
