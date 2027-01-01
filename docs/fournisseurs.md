@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.94 | Dernière mise à jour : 2027-01-01 06:07 (Europe/Paris)
+> Version : 1.95 | Dernière mise à jour : 2027-01-01 07:10 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -13,6 +13,26 @@ Le [contrôle commun de transition](../toolchain/verify-sdk-static-transition.py
 Les résolveurs du Kit consultent ce contrôle lorsque l’identité exacte/additive ne correspond plus. Le résultat `relink_required` distingue une archive conservée d’une archive compilée sur le SDK courant, sans altérer la provenance. À la promotion du SDK, seuls les manifestes historiques vérifiés (petits fichiers JSON) sont conservés dans le cache ; aucune copie du SDK n’est nécessaire à ce contrôle. Les archives de construction peuvent être identifiées en SHA-256 ou SHA-512. Le lien consommateur reste obligatoire ; une source ou entrée inconnue n’est pas déclarée compatible.
 
 Premier cas vérifié, 01/01 : de `8bf362e` à `5db8c3d`, le delta ABI verrouillé reste identique ; 251 fichiers de l’archive source libplist 2.9.1 ne référencent aucun des trois en-têtes ajoutés/modifiés. Le résultat est `relink_required`, pas une autorisation de réétiqueter les archives ni une preuve de fonctionnement console. Les cas futurs de modifications réelles des entrées doivent déclencher uniquement les reconstructions correspondantes.
+
+🟢 01/01/2027 07:10 (Europe/Paris) : audit du SDK 8d2fc0c, 98 familles et
+245 paquets inventoriés. Les 18 refus explicites de consommation ont
+été résolus par reconnaissance du SHA réellement attesté, sans
+reconstruction : le nom local peut inclure une version, une autre
+longueur de commit ou le nom de famille Kit ; liens Gitiles reconnus.
+Les recherches restent limitées aux deux répertoires d'archives
+canoniques et aux noms liés à la source/famille. Un fichier différent
+n'est jamais accepté. Sept archives réellement absentes ont été
+récupérées une fois, 29 417 075 octets au total ; aucune copie des
+archives déjà présentes. Highway : seule la référence Markdown autonome
+à un dépôt GitHub externe JPEGenc est écartée, les références aux
+en-têtes et les fichiers de compilation restent analysés.
+SDL2 : les 329 fichiers préparés locaux et leur reçu exact, inventorié
+dans le paquet, sont vérifiés avant analyse ; la source EGL locale est
+reconnue uniquement par son empreinte attestée. Ces deux familles
+conservent leurs archives. Les profils cibles des familles concernées
+sont compatibles pour une nouvelle liaison, aucun résultat PS4 ni
+reconstruction inutile revendiqué.
+
 
 
 ## 🎬 Auxiliaires AVC GPL communs

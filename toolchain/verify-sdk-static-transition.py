@@ -124,9 +124,14 @@ def inspect_sources(sources, tokens):
              "Archive source absente ou différente")
         count = 0
         def check(data, name):
+            # A standalone Markdown repository link is a reference to an
+            # external project, not a header or generated include. Retain all
+            # other prose, code examples and build inputs in the scan.
+            if Path(name).suffix.lower()==".md":
+                data = re.sub(rb"(?m)^[ \t]*(?:[-*][ \t]+)?\[[A-Za-z0-9_+-]+\]\(https://github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\),?[ \t]*$",b"",data)
             need(not any(re.search(rb"(?<![a-z0-9_])" + re.escape(token) + rb"(?![a-z0-9_])", data.lower())
                              for token in tokens), "En-tête SDK potentiellement consommé : " + name)
-        if path.suffix in (".patch", ".h", ".hpp", ".cmake", ".pc"):
+        if not re.search(r"\.(?:tar(?:\.(?:gz|xz|bz2))?|tgz|tbz2)$",path.name,re.I):
             need(path.stat().st_size <= 64 * 1024 * 1024, "Entrée de compilation trop volumineuse")
             check(path.read_bytes(), path.name)
             count = 1
@@ -159,7 +164,80 @@ def locked_archive_name(data):
         if data.get("commit") != git[2]:
             raise ValueError("Commit Codeload différent du verrou")
         return git[1] + "-" + git[2][:7] + ".tar.gz"
+    # Gitiles archive URLs carry only the commit in the final segment.
+    gitiles = re.fullmatch(r"https://[A-Za-z0-9.-]+\.googlesource\.com/(?:[A-Za-z0-9._-]+/)*([A-Za-z0-9._-]+)/\+archive/([0-9a-f]{40})\.tar\.gz", url)
+    if gitiles:
+        if data.get("commit") != gitiles[2]:
+            raise ValueError("Commit Gitiles différent du verrou")
+        return gitiles[1] + "-" + gitiles[2][:7] + ".tar.gz"
     return url.rsplit("/", 1)[-1]
+
+
+def local_archive_choices(name, roots, provider):
+    # The source record identifies bytes by digest. Some existing local
+    # archives use a version, full commit, or the Kit family name rather than
+    # the upstream short-commit spelling. Search only these source roots and
+    # related basenames; never infer identity from a filename.
+    direct = [root/name for root in roots if (root/name).is_file()]
+    pattern = re.fullmatch(r"([A-Za-z0-9._+-]+?)-(?:[0-9a-f]{7,40}|v?[0-9]+(?:\.[0-9]+)+(?:[A-Za-z0-9._+-]*))\.(?:tar\.(?:gz|xz|bz2)|tgz|tbz2)",name,re.I)
+    prefixes = {pattern[1].casefold()} if pattern else set()
+    prefixes.update(x.removeprefix("ps4-kit-").casefold() for x in provider.parts
+                    if x.startswith("ps4-kit-") and x!="ps4-kit-")
+    for root in roots:
+        if not root.is_dir():
+            continue
+        direct.extend(sorted(p for p in root.iterdir()
+                             if p.is_file() and any(p.name.casefold().startswith(prefix+"-") for prefix in prefixes)
+                             and re.fullmatch(r"[A-Za-z0-9._+-]+\.(?:tar\.(?:gz|xz|bz2)|tgz|tbz2)",p.name)))
+    return list(dict.fromkeys(direct))
+
+
+def local_prepared_sources(provider, files, repository):
+    """Recognize the two attested local-source formats, without rebuilding."""
+    result = []
+    egl = "share/orbis-egl-compat-source.sha256"
+    if egl in files:
+        row=(provider/egl).read_text().split()
+        need(len(row)==2 and re.fullmatch(r"[a-f0-9]{64}",row[0]) and
+             row[1]=="https://github.com/Nabouna32/PS4-Kit","Source EGL locale non attestée")
+        source=repository/"gpu/orbis-egl-compat/compat.c"
+        need(source.is_file() and source.resolve()==source and digest(source)==row[0],
+             "Source EGL locale absente ou différente")
+        result.append((source,row[0]))
+    receipt="share/sdl2-prepared.json"
+    if receipt in files:
+        need({"share/sdl2-build.json","share/sdl2.lock.json"}<=files.keys(),
+             "Provenance SDL2 locale incomplète")
+        raw=(provider/receipt).read_bytes()
+        record=json.loads(raw)
+        build=json.loads((provider/"share/sdl2-build.json").read_text())
+        lock=json.loads((provider/"share/sdl2.lock.json").read_text())
+        identity=record["source_inventory_sha256"]
+        need(build["prepared_receipt_sha256"]==files[receipt] and
+             build["source_lock_sha256"]==files["share/sdl2.lock.json"] and
+             identity==build["source_inventory_sha256"]==lock["source_inventory_sha256"],
+             "Provenance SDL2 divergente")
+        root=repository/"build/sdl2-orbis-qualification/source"
+        local_receipt=root/"ps4-kit-sdl2-prepared.json"
+        need(root.is_dir() and root.resolve()==root and local_receipt.is_file() and
+             local_receipt.resolve()==local_receipt and local_receipt.read_bytes()==raw,
+             "Source SDL2 préparée absente ou différente")
+        paths=list(root.rglob("*"))
+        need(all(p.resolve()==p and not p.is_symlink() and (p.is_dir() or p.is_file()) for p in paths),
+             "Entrée SDL2 non régulière")
+        entries=record["files"]
+        need(isinstance(entries,dict) and entries and
+             {p.relative_to(root).as_posix() for p in paths if p.is_file()}==
+             set(entries)|{"ps4-kit-sdl2-prepared.json"},"Inventaire SDL2 différent")
+        for name,fingerprint in sorted(entries.items()):
+            need(isinstance(name,str) and Path(name).as_posix()==name and
+                 not Path(name).is_absolute() and ".." not in Path(name).parts and
+                 re.fullmatch(r"[a-f0-9]{64}",fingerprint),"Entrée SDL2 invalide")
+            path=root/name
+            need(path.is_file() and path.resolve()==path and digest(path)==fingerprint,
+                 "Entrée SDL2 modifiée : "+name)
+            result.append((path,fingerprint))
+    return result
 
 
 def provider_sources(provider, manifest, expected, archives):
@@ -200,18 +278,14 @@ def provider_sources(provider, manifest, expected, archives):
                         add(locked_archive_name(record), fingerprint)
     sources = []
     for name, fingerprint in sorted(found.items()):
-        choices = [root / name for root in archives if (root / name).is_file()]
-        # Older local Codeload archives sometimes use eight rather than
-        # seven characters. Only the exact recorded digest authorizes reuse.
-        abbreviation = re.fullmatch(r"([A-Za-z0-9._+-]+)-([0-9a-f]{7})\.tar\.gz", name)
-        if abbreviation:
-            for root in archives:
-                choices.extend(sorted(root.glob(abbreviation[1]+"-"+abbreviation[2]+"[0-9a-f].tar.gz")))
         algorithm = "sha512" if len(fingerprint) == 128 else "sha256"
-        exact = [path for path in choices if path.resolve() == path and digest(path, algorithm) == fingerprint]
-        need(exact, "Archive de construction vérifiée absente : " + name)
-        sources.append((exact[0], digest(exact[0])))
-    need(sources, "Aucune archive source attestée dans le paquet")
+        choices = local_archive_choices(name, archives, provider)
+        exact = next((path for path in choices if path.resolve() == path and
+                      not path.is_symlink() and digest(path,algorithm) == fingerprint),None)
+        need(exact is not None, "Archive de construction vérifiée absente : " + name)
+        sources.append((exact, fingerprint if algorithm=="sha256" else digest(exact)))
+    sources.extend(local_prepared_sources(provider,files,Path(__file__).resolve().parents[1]))
+    need(sources, "Aucune source attestée dans le paquet")
     sources.extend((provider/name, checksum) for name, checksum in files.items()
                    if Path(name).suffix in (".patch", ".h", ".hpp", ".cmake", ".pc"))
     return sources
