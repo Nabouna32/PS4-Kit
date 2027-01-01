@@ -33,9 +33,13 @@ check() {
             test "$(realpath "$selected")" = "$(realpath "$sdk/lib/$runtime")"
         done
         if grep -F 'libstdc++' "$trace"; then echo "Runtime C++ hôte en cible" >&2; return 1; fi
-        OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
-        cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
-        python3 -B "$toolchain/check-oelf-dynamic.py" "$binary.oelf"
+        if [ "$fself" = "--elf-only" ]; then
+            llvm-readelf-"$llvm_major" -h "$binary" | grep -Eq 'X86-64|x86-64'
+        else
+            OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
+            cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
+            python3 -B "$toolchain/check-oelf-dynamic.py" "$binary.oelf"
+        fi
     fi
 }
 for lang in c cpp; do

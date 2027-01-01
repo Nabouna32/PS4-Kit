@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.93 | Dernière mise à jour : 2027-01-01 06:00 (Europe/Paris)
+> Version : 1.94 | Dernière mise à jour : 2027-01-01 06:07 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -2426,7 +2426,7 @@ Le [nouveau contrat additif](sdk-llvm22.md#-évolution-additive-et-fournisseurs-
 
 ## 🗺️ LERC statique 4.3.1 — compression raster numérique
 
-Source [officielle](../toolchain/lerc.lock.json) fixée au commit du tag v4.3.1 (signature du commit vérifiée API et SHA-256 de l'archive), Apache-2.0 LICENSE et NOTICE conservés. API C, implémentation C++17 statique PIC, sans autre bibliothèque codec. SDK1bec123 en cible.
+Source [officielle](../toolchain/lerc.lock.json) fixée au commit du tag v4.3.1 (signature du commit vérifiée API et SHA-256 de l'archive), Apache-2.0 LICENSE et NOTICE conservés. API C, implémentation C++17 statique PIC, sans autre bibliothèque codec. SDK 1bec123 est l’origine historique, pas un verrou de construction ; le SDK cible réellement sélectionné est vérifié avant et après puis attesté dans le paquet.
 
 ```bash
 toolchain/build-lerc.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT"
@@ -2437,6 +2437,15 @@ toolchain/test-lerc.sh "$MODE" "$SDK" "$OUT/prefix" "$CREATE_FSELF"
 PC `Lerc` 4.3.1, CMake `Lerc::Lerc` CONFIG EXACT avec contrôle de profil, y compris un projet C seul. La fermeture expose explicitement le runtime C++ de l'ABI correspondante : libstdc++ hôte, libc++/libc++abi du SDK en cible (traces exactes vérifiées et aucune libstdc++ cible), plus math. Aucun substitut hôte. Hôte : raster U16 RGB 32×24 avec masque, valeurs valides et masque bit à bit (1054 octets) ; deux bandes flottantes, bornes par bande et erreur max 0,009872 ≤ 0,01 (1712 octets). C/C++/CMake 3/3 par profil, puis relocalisé et permanent ; six OELF D/R par phase, segments et section dynamique contrôlés, mauvais profil refusé. Pas d'exécution cible ni promesse de performance.
 
 Identité historique `ps4-kit-lerc/14b75368dc81e7b2ac66567fc6783bde186ce640/{host,debug,release}`, désormais relocalisée sous `active/{host,debug,release}` (#824), 10 fichiers par profil ; manifestes H `da310c8f6f5894395d770b91ba5d0b778ca9033657ee3222aa4e2bebe7a731dc`, D `bb9d89bd4f8902f69c2d0e7976f2a24b43bbf51fde5a56cc093daf5e5f4ed430`, R `5111cf56c17420b2d086840ea07fed691aadf227678958499358193d8a3b31c1`. Aucun ancien paquet modifié ; intégration dans un profil TIFF enrichi séparée.
+
+🟢 01/01/2027 : avec SDK a4412f8 (manifeste 01796ba0), trois nouvelles
+constructions H/D/R et témoins C/C++/CMake réussis. L'archive officielle
+de 4 059 649 octets vérifiée SHA-256 (5a7152f6) a été conservée une fois.
+Manifestes H b1a7feea, D 19094346, R 39933781 ; marqueur SDK absent en
+hôte, exact D/R. Runtime libc++/libc++abi du SDK réellement lié et
+libstdc++ hôte absent en cible. Trois inventaires actifs inchangés,
+stage temporaire retiré ; --elf-only vérifie le lien sans conversion.
+Aucun test PS4.
 
 ## 📦 Libdeflate statique 1.27
 
