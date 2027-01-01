@@ -123,6 +123,65 @@ class PlanTests(unittest.TestCase):
                                   inspect=self.records.get,snapshot=lambda *a:self.fail("snapshot"))
         self.assertTrue(self.candidate.is_dir())
 
+    def archive_pair(self):
+        for path, identity in ((self.stable, NEW), (self.candidate, OLD)):
+            path.mkdir()
+            (path/"identity.json").write_text(json.dumps(identity))
+            (path/"payload").write_text(identity["commit"])
+        return lambda path: json.loads((path/"identity.json").read_text())
+
+    def test_archive_preserves_distinct_verified_old_export(self):
+        inspect = self.archive_pair()
+        archive = M["archive_previous"](self.stable, NEW, OLD, inspect=inspect)
+        self.assertEqual(archive.parent, self.stable.parent)
+        self.assertEqual(archive.name, "ps4-kit-rollback-" + "1"*12 + "-" + "a"*12)
+        self.assertEqual(inspect(archive), OLD)
+        self.assertEqual((archive/"payload").read_text(), OLD["commit"])
+        self.assertEqual(inspect(self.stable), NEW)
+        self.assertFalse(self.candidate.exists())
+
+    def test_archive_collision_does_not_replace(self):
+        inspect = self.archive_pair()
+        destination = self.stable.with_name("ps4-kit-rollback-" + "1"*12 + "-" + "a"*12)
+        destination.mkdir()
+        (destination/"precious").write_text("unchanged")
+        with self.assertRaisesRegex(ValueError, "déjà présente"):
+            M["archive_previous"](self.stable, NEW, OLD, inspect=inspect)
+        self.assertEqual((destination/"precious").read_text(), "unchanged")
+        self.assertTrue(self.candidate.is_dir())
+
+    def test_archive_race_never_replaces_new_destination(self):
+        inspect = self.archive_pair()
+        exchange = M["PROMOTE"]["exchange"]
+
+        def appears(target, candidate, had_previous):
+            target.mkdir()
+            (target/"precious").write_text("race")
+            return exchange(target,candidate,had_previous)
+
+        with patch.dict(M["PROMOTE"], {"exchange": appears}):
+            with self.assertRaises(OSError):
+                M["archive_previous"](self.stable, NEW, OLD, inspect=inspect)
+        destination = self.stable.with_name("ps4-kit-rollback-" + "1"*12 + "-" + "a"*12)
+        self.assertEqual((destination/"precious").read_text(), "race")
+        self.assertEqual(inspect(self.candidate), OLD)
+        self.assertEqual(inspect(self.stable), NEW)
+
+    def test_archive_rejects_mismatched_identity(self):
+        inspect = self.archive_pair()
+        with self.assertRaisesRegex(ValueError, "Identités SDK modifiées"):
+            M["archive_previous"](self.stable, OLD, OLD, inspect=inspect)
+        self.assertTrue(self.candidate.is_dir())
+
+    def test_archive_rejects_candidate_symlink(self):
+        self.stable.mkdir()
+        other = self.stable.with_name("other")
+        other.mkdir()
+        self.candidate.symlink_to(other)
+        with self.assertRaisesRegex(ValueError, "Chemins d'archive"):
+            M["archive_previous"](self.stable, NEW, OLD, inspect=lambda p: self.fail("inspect"))
+        self.assertTrue(self.candidate.is_symlink())
+
     def test_incomplete_candidate_not_ignored(self):
         self.candidate.mkdir()
         with self.assertRaises((ValueError, OSError)):
@@ -140,6 +199,10 @@ class PlanTests(unittest.TestCase):
                          qualified=self.stable.parent, openorbis_archive=self.stable.parent,
                          mesa_source=self.stable.parent)
         calls = []
+        self.archives = []
+        def archive(stable, current, previous):
+            self.archives.append((stable,current,previous))
+            self.records.pop(self.candidate,None)
         def run(command):
             calls.append(command)
             if "export" in command:
@@ -147,15 +210,20 @@ class PlanTests(unittest.TestCase):
             if "check" in command and fail_check:
                 raise RuntimeError("check failed")
             if "--apply" in command:
+                previous = self.records.get(self.stable)
                 self.records[self.stable] = NEW
+                if previous:
+                    self.records[self.candidate] = previous
         with patch.dict(M["execute"].__globals__, {"plan": lambda *a: state,
-                                                   "manifest": self.records.get}):
+                                                   "manifest": self.records.get,
+                                                   "archive_previous": archive}):
             M["execute"](args, NEW["commit"], run)
         return calls
 
     def test_execution_current_has_no_commands(self):
         self.records[self.stable] = NEW
         self.assertEqual(self.execute_fixture(self.plan()), [])
+        self.assertEqual(self.archives, [])
 
     def test_execution_resumes_candidate_before_promotion(self):
         self.records.update({self.stable: OLD, self.candidate: NEW})
@@ -163,12 +231,15 @@ class PlanTests(unittest.TestCase):
         self.assertEqual([call[1] for call in calls[:2]], ["verify", "check"])
         self.assertIn("--apply", calls[2])
         self.assertEqual(self.records[self.stable], NEW)
+        self.assertEqual(self.archives, [(self.stable, NEW, OLD)])
+        self.assertNotIn(self.candidate, self.records)
 
     def test_execution_check_failure_preserves_stable(self):
         self.records.update({self.stable: OLD, self.candidate: NEW})
         with self.assertRaises(RuntimeError):
             self.execute_fixture(self.plan(), fail_check=True)
         self.assertEqual(self.records[self.stable], OLD)
+        self.assertEqual(self.archives, [])
 
     def test_execution_new_candidate_reuses_local_inputs(self):
         self.records[self.stable] = OLD
@@ -176,6 +247,8 @@ class PlanTests(unittest.TestCase):
         self.assertEqual([call[1] for call in calls[:3]], ["export", "verify", "check"])
         self.assertIn("--apply", calls[3])
         self.assertEqual(self.records[self.stable], NEW)
+        self.assertEqual(self.archives, [(self.stable, NEW, OLD)])
+        self.assertNotIn(self.candidate, self.records)
 
 
 if __name__ == "__main__":

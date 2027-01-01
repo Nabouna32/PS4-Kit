@@ -105,6 +105,34 @@ def retire_identical(stable, expected_current, expected_previous, *, inspect=man
     print("ROLLBACK_IDENTIQUE_RETIRÉ", expected_previous["sha256"], flush=True)
 
 
+def archive_previous(stable, expected_current, expected_previous, *, inspect=manifest):
+    """Preserve the exact previous stable export after our successful exchange."""
+    candidate = stable.with_name("ps4-kit-candidate")
+    if (not stable.is_absolute() or stable.name != "ps4-kit" or stable.resolve() != stable
+            or candidate.resolve() != candidate or not stable.is_dir()
+            or not candidate.is_dir() or candidate.is_symlink()):
+        raise ValueError("Chemins d'archive SDK invalides")
+    commit, sha = expected_previous["commit"], expected_previous["sha256"]
+    if not re.fullmatch(r"[a-f0-9]{40}", commit) or not re.fullmatch(r"[a-f0-9]{64}", sha):
+        raise ValueError("Identité du rollback invalide")
+    archive = stable.with_name(f"ps4-kit-rollback-{commit[:12]}-{sha[:12]}")
+    if archive.exists() or archive.is_symlink():
+        raise ValueError(f"Archive SDK déjà présente : {archive} ; aucun remplacement")
+    if (stable.stat().st_dev != candidate.stat().st_dev or
+            candidate.stat().st_dev != archive.parent.stat().st_dev):
+        raise ValueError("Archive SDK sur un volume distinct")
+    if inspect(stable) != expected_current or inspect(candidate) != expected_previous:
+        raise ValueError("Identités SDK modifiées ; rollback conservé")
+    # Same atomic primitive as first promotion, RENAME_NOREPLACE. A path
+    # appearing after the check must never be overwritten by rename.
+    PROMOTE["exchange"](archive, candidate, False)
+    if (inspect(stable) != expected_current or inspect(archive) != expected_previous
+            or candidate.exists() or candidate.is_symlink()):
+        raise ValueError("Identité d'archive inattendue ; conserver les chemins")
+    print("ROLLBACK_ARCHIVÉ", str(archive), sha, flush=True)
+    return archive
+
+
 def plan(stable, main, inspect=manifest):
     candidate = stable.with_name("ps4-kit-candidate")
     if not stable.is_absolute() or stable.name != "ps4-kit" or stable.resolve() != stable:
@@ -159,8 +187,14 @@ def execute(args, main, run):
     final = manifest(args.stable)
     if final != incoming:
         raise ValueError("Identité stable inattendue après promotion")
-    if prune and state["stable"] and same_export_payload(args.stable, candidate):
-        retire_identical(args.stable, final, state["stable"])
+    if state["stable"]:
+        if prune and same_export_payload(args.stable, candidate):
+            retire_identical(args.stable, final, state["stable"])
+        else:
+            # The previous identity is known: it was the stable export that
+            # this transaction just exchanged. Do not apply this to an
+            # arbitrary orphan present before an export.
+            archive_previous(args.stable, final, state["stable"])
     print(json.dumps({"action": "UPDATED", "stable": final}), flush=True)
 
 
