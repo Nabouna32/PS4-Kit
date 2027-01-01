@@ -101,6 +101,27 @@ class ClosureTests(unittest.TestCase):
         record={"version":"4.3.0","sdk_manifest_sha256":self.identity,"license_sha256":licenses}
         return self.seal_profile("mbedtls",mode,"mbedtls-4.3",record),record
 
+    def test_current_mbedtls_origin_is_inventoried(self):
+        p,record=self.mbedtls()
+        record["sdk_manifest_sha256"]="a"*64  # old source lock
+        self.seal_profile("mbedtls","debug","mbedtls-4.3",record)
+        self.assertEqual(resolve(self.sdk,"mbedtls","debug")["version"],"4.3.0")
+        write(p/"share/sdk-manifest.sha256","b"*64+"\n")
+        with self.assertRaises(ValueError):
+            resolve(self.sdk,"mbedtls","debug")
+
+    def test_current_matroska_header_origin(self):
+        p,utf=self.matroska()
+        record=json.loads((self.repo/"toolchain/matroska.lock.json").read_text())
+        record["sdk_manifest_sha256"]="a"*64
+        record["utfcpp_manifest_sha256"]="b"*64
+        write(p/"share/utfcpp-manifest.sha256",sha(utf/"share/utfcpp-artifacts.sha256")+"\n")
+        self.seal_profile("matroska","debug","matroska",record)
+        self.assertEqual(resolve(self.sdk,"matroska","debug")["version"],"1.7.2")
+        write(utf/"include/utf8.h","modified")
+        with self.assertRaises(ValueError):
+            resolve(self.sdk,"matroska","debug")
+
     def test_matroska_transitive_contract(self):
         _,utf=self.matroska()
         result=resolve(self.sdk,"matroska","debug")
