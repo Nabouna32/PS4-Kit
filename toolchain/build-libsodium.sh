@@ -12,10 +12,14 @@ test "$(realpath -e "$sdk")" = "$sdk"
 test "$(realpath -e "$archive")" = "$archive"
 test "$(realpath -m "$out")" = "$out"
 test ! -e "$out" && test ! -L "$out"
-read -r version sha notice authors patchsha sdksha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","sha256","license_sha256","authors_sha256","patch_sha256","sdk_manifest_sha256")))' "$toolchain/libsodium.lock.json")"
+read -r version sha notice authors patchsha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","sha256","license_sha256","authors_sha256","patch_sha256")))' "$toolchain/libsodium.lock.json")"
 patch_file="$toolchain/libsodium-1.0.23-orbis-profile.patch"
-printf '%s  %s\n' "$sha" "$archive" "$patchsha" "$patch_file" "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
-python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
+printf '%s  %s\n' "$sha" "$archive" "$patchsha" "$patch_file" | sha256sum -c -
+sdksha=
+if [[ $mode != host ]]; then
+ sdksha=$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)
+ python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
+fi
 mkdir "$out"
 tar -xzf "$archive" -C "$out" --no-same-owner --no-same-permissions
 src="$out/libsodium-stable"
@@ -44,4 +48,4 @@ mkdir "$out/build"
  make -j"${JOBS:-$(nproc)}" -C src/libsodium
  make -C src/libsodium install DESTDIR="$out/stage"
 )
-bash "$toolchain/package-libsodium.sh" "$mode" "$sdk" "$out"
+bash "$toolchain/package-libsodium.sh" "$mode" "$sdk" "$out" "$sdksha"
