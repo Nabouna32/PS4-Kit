@@ -8,12 +8,16 @@ mode=$1 sdk=$(realpath -e "$2") prefix=$(realpath -e "$3") fself=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/mpg123-profile"
 (cd "$prefix"; sha256sum --quiet -c share/mpg123-artifacts.sha256)
-sdksha=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["sdk_manifest_sha256"])' "$prefix/share/mpg123.lock.json")
 if [ "$#" = 5 ]; then
     # Qualification consommateur distincte, sans réétiqueter la fabrication.
     python3 -B "$toolchain/codec-active-provider.py" "$sdk" mpg123 "$mode" "$prefix"
-else
-    printf '%s  %s\n' "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
+elif [ "$mode" != host ]; then
+    if [ -f "$prefix/share/sdk-manifest.sha256" ]; then
+        sdksha=$(cat "$prefix/share/sdk-manifest.sha256")
+    else
+        sdksha=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["sdk_manifest_sha256"])' "$prefix/share/mpg123.lock.json")
+    fi
+    python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
 fi
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
@@ -32,6 +36,8 @@ check() {
  selected=$(grep -m1 -F '/libmpg123.a' "$trace" | sed 's/(.*$//')
  test "$(realpath "$selected")" = "$prefix/lib/libmpg123.a"
  if [ "$mode" = host ]; then "$exe"
+ elif [ "$fself" = "--elf-only" ]; then
+  llvm-readelf-"$llvm_major" -h "$exe" | grep -Eq 'X86-64|x86-64'
  else
   OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$exe" -out="$exe.oelf" --eboot "$exe.eboot" --paid 0x3800000000000055 >/dev/null
   cmake -DOELF="$exe.oelf" -P "$sdk/cmake/check-oelf.cmake"
