@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.99 | Dernière mise à jour : 2027-01-01 14:36 (Europe/Paris)
+> Version : 2.00 | Dernière mise à jour : 2027-01-01 18:03 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -488,7 +488,7 @@ ne sont pas modifiées.
 | Images et raster | [QOI](#-qoi-10--images-rgbrgba-sans-perte) · [JPEG XL](#-libjxl-0130-statique--jpeg-xl) · [SDL2_image](#-sdl2_image-facultatif) · [WebP 1.6.0 facultatif](#-webp-160-facultatif) · [libjpeg-turbo](#-libjpeg-turbo-statique-322--jpeg-et-turbojpeg-simd) · [WebP statique](#-webp-statique-160--image-animation-et-sharpyuv) · [LibTIFF](#-libtiff-statique-472--cc-codecs-et-bigtiff) · [libavif](#-libavif-statique-142--image-av1) · [LibRaw](#-libraw-statique-0223--photos-rawdng) · [LERC](#-lerc-statique-431--compression-raster-numérique) · [Little CMS](#-little-cms-statique-220-icc) |
 | Polices et sous-titres | [FreeType](#-freetype-2150-facultatif) · [Fontconfig](#-fontconfig-statique-2182) · [libass](#-libass-statique-0175--rendu-ass-riche) · [libunibreak](#-libunibreak-statique-801--unicode-1700) · [FriBidi](#-fribidi-statique-1018--unicode-1800) |
 | Métadonnées | [Exiv2](#-exiv2-statique-0289) · [TagLib](#-taglib-statique-232) |
-| Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) · [libzip](#-libzip-1121--créer-et-modifier-des-archives-zip) |
+| Compression et archives | [liblzma](#-liblzma-statique-xz-utils-585) · [Zstandard](#-zstandard-statique-160) · [bzip2](#-bzip2-statique-108) · [Brotli](#-brotli-statique-121-362) · [LZO](#-lzo-statique-210) · [Libdeflate](#-libdeflate-statique-127) · [LZ4](#-lz4-statique-1120) · [libarchive](#-libarchive-statique-3812-archives-en-lecture) · [libzip](#-libzip-1121--créer-et-modifier-des-archives-zip) · [LibMPQ](#-libmpq-092--archives) |
 | Données SQL/XML/JSON/YAML/TOML/CBOR et configuration | [fast_float](#-fast_float-902--lecture-numérique-c) · [libcbor](#-libcbor-0152--sérialisation-binaire-cbor) · [toml++](#-toml-353--configuration-toml-header-only) · [LibYAML](#-libyaml-027-statique--analyse-et-émission-yaml) · [json-c](#-json-c-019-statique--json-en-c) · [Libconfig](#-libconfig-183-statique--configuration-c-et-c) · [SQLite](#-sqlite-statique-3550) · [Expat](#-expat-statique-2110) · [TinyXML2](#-tinyxml2-statique-1100) · [TinyXML legacy](#-tinyxml-legacy-statique-262) · [libplist](#-libplist-statique-291) · [nlohmann/json](#-nlohmannjson-3120-en-têtes-c) · [pugixml](#-pugixml-statique-116) · [libxml2](#-libxml2-statique-2154) · [libxslt](#-libxslt-statique-1145--exslt-0825) |
 | Géométrie, SIMD et traitement d'images | [meshoptimizer](#-meshoptimizer-13--optimisation-de-maillages-3d) · [Earcut](#-earcut-325--triangulation-de-polygones) · [Highway](#-highway-140-statique--simd-jaguar) · [libyuv](#-libyuv-2000--conversion-et-mise-à-léchelle) |
 | Codes matriciels | [qrcodegen](#-qrcodegen-180--génération-de-qr-codes) |
@@ -2839,3 +2839,49 @@ La [recette](../toolchain/build-libmodplug.sh) utilise le projet CMake amont, ar
 | Release | `0d2d1ded5e6b04750903ffb771abd22f0a05da1f572f02ce1e80d40eab1cb0cb` |
 
 13 fichiers attestés par profil, archive Debug 2,5 Mio, Release 584 Kio. [Identités de promotion](../toolchain/libmodplug-active.lock.json) ; le fournisseur est actif sous `~/dev/toolchains/ps4-kit-libmodplug/active/{debug,release}` après promotion contrôlée (28 fichiers, SDK global inchangé). Les commandes `ps4-kit source libmodplug` et `ps4-kit port libmodplug` reprennent le verrou et le garde communs ; `ps4-kit info --provider libmodplug --cmake-args debug` et `--pkg-config-args release` sélectionnent les profils actifs. Le profil hôte ne reste pas stocké. Libopenmpt et la qualification de ses sources (#558) demeurent distincts.
+
+
+## 📦 LibMPQ 0.9.2 — archives
+
+Fournisseur facultatif [#999](https://github.com/Nabouna32/PS4-Kit/issues/999),
+[release officielle v0.9.2](https://github.com/mbroemme/libmpq/releases/tag/v0.9.2).
+Le [verrou source](../toolchain/libmpq.lock.json) fixe l'archive et les notices ;
+LGPL-2.1-or-later selon le dossier amont RELICENSING.md et les en-têtes des sources.
+Les notices de tiers restent dans l'archive source originale ; aucune source
+ni archive de jeu n'est intégrée au dépôt. La redistribution d'une application
+liée statiquement doit respecter les termes LGPL applicables, notamment fournir
+les éléments nécessaires à une nouvelle liaison et les notices. Ce port ne
+qualifie pas l'accès à des contenus protégés.
+
+| Usage | Interface |
+|---|---|
+| Source | `ps4-kit source libmpq --archive <archive> [--download]` |
+| Candidat | `ps4-kit port libmpq --sdk <SDK> --archive <archive> --output <nouveau-dossier>` |
+| CMake | `find_package(LibMPQ 0.9.2 EXACT CONFIG REQUIRED)` · `LibMPQ::LibMPQ` |
+| pkg-config | `pkg-config --static --cflags --libs libmpq` |
+
+La recette compile l'amont inchangé avec LLVM 23.1.8 et réutilise zlib 1.4,
+bzip2 1.0.8 et liblzma 5.8.5 existants. La fermeture est résolue via
+`ps4-kit info <SDK> --provider libmpq --cmake-args debug` ou
+`--pkg-config-args release` après installation du candidat. Le SDK reste
+indépendant du fournisseur facultatif. Pour CMake, les racines bzip2,
+liblzma et zlib sont exposées par la même commande. Les métadonnées sont
+relocalisables ; aucune reconstruction sur un changement de chemin seul.
+Une transition SDK conserve l'origine réelle et réutilise le contrôle
+commun des entrées statiques, avec liaison consommatrice si nécessaire.
+
+| Vérification | État |
+|---|---|
+| Hôte C/C++ | 🟢 Création et relecture d'une archive originale compressée, 6 000 octets exacts ; refus d’un fichier absent et d’une archive tronquée à trois octets |
+| Orbis Debug/Release | 🟢 Compilation statique, liens C et C++ |
+| CMake et pkg-config H/D/R | 🟢 Liens depuis préfixe relocalisé ; refus d'une racine zlib absente |
+| Exécution PS4 réelle | ⚪ Non réalisée |
+
+Candidats vérifiés sur le SDK 2f12b21, manifeste
+`349709ce60a344d541e7fc49bf3794c8a5ace8065ac31505ce420a4c4aa10866`.
+Manifestes des profils : Debug
+`48f98cfa0be2e7fffd650ae4adf8caa826d48aadf86457f3ebd9684bb9cbcb53` ;
+Release `1990341e16762999660916f5548b613674388f1ba8b3b3d922f31df750ed9341`.
+Les archives sont strictement identiques aux premiers essais H/D/R.
+Le [témoin](../toolchain/test-libmpq.c) est synthétique et non protégé ;
+aucune application Kodi ou VLC n'a besoin de cette dépendance pour fonctionner.

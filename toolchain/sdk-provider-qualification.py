@@ -8,7 +8,7 @@ import runpy
 import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
-FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack","soxr","speexdsp","libopusenc","libffi","libtheora","libzip","libsodium","bzip2","liblzma","zstd","ffmpeg-rich","libcurl-8-22","matroska","mbedtls","taglib"}
+FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack","soxr","speexdsp","libopusenc","libffi","libtheora","libzip","libsodium","bzip2","liblzma","zstd","ffmpeg-rich","libcurl-8-22","matroska","mbedtls","taglib","libmpq"}
 
 
 def dependency_pc(roots,inputs):
@@ -71,6 +71,38 @@ def curl_consumer(sdk,mode):
     return {"cmake_args":args,"pkg_config_files":pc,"version":"8.22.0","build_sdk_manifest_sha256":origin}
 
 
+def libmpq_consumer(sdk, mode, prefix):
+    args,pc=[],{}
+    inspector=runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
+    manifest=prefix/"share/libmpq-artifacts.sha256"
+    fingerprint=inspector["digest"](manifest)
+    inspector["verified_inventory"](prefix,{"share/libmpq-artifacts.sha256":fingerprint})
+    if (prefix/"share/libmpq-profile").read_text().strip()!=mode:
+        raise ValueError("Profil libmpq différent")
+    origin=(prefix/"share/sdk-manifest.sha256").read_text().strip()
+    sdk_api=runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))
+    transition=runpy.run_path(str(ROOT/"toolchain/verify-sdk-additive.py"))
+    transition["verify_provider_sdk"](sdk,origin,sdk_api["verify"],ROOT/"toolchain/sdk-provider-additions.json",
+                                      provider=prefix,package_manifest=fingerprint)
+    identities=json.loads((prefix/"share/libmpq-dependencies.json").read_text())
+    codec=runpy.run_path(str(ROOT/"toolchain/libzip-codec-providers.py"))
+    for dep in ("bzip2","liblzma"):
+        data=codec["qualify_independent"](sdk,mode,dep)
+        if identities[dep]!=data["manifest_sha256"]:
+            raise ValueError("Fermeture libmpq différente : "+dep)
+        dep_root=Path(data["prefix"])
+        pc.update(dependency_pc((dep_root,),{str(dep_root/"lib/pkgconfig"/(dep+".pc"))}))
+        args.append("-DLIBMPQ_"+dep.upper()+"_ROOT="+str(dep_root))
+    names=("lib/libz.a","include/zlib.h","include/zconf.h")
+    if identities["zlib"]!={name:inspector["digest"](sdk/name) for name in names}:
+        raise ValueError("Zlib libmpq différente")
+    args.append("-DLIBMPQ_ZLIB_ROOT="+str(sdk))
+    version=json.loads((prefix/"share/libmpq.lock.json").read_text())["version"]
+    if version!="0.9.2":
+        raise ValueError("Version libmpq non attendue")
+    return {"cmake_args":args,"pkg_config_files":pc,"version":version,"build_sdk_manifest_sha256":origin}
+
+
 def qualify(sdk,family,mode):
     if family not in FAMILIES or mode not in ("debug","release"):
         raise ValueError("Famille/profil de qualification non reconnu")
@@ -120,6 +152,12 @@ def qualify(sdk,family,mode):
     elif family in ("bzip2","liblzma","zstd"):
         api=runpy.run_path(str(ROOT/"toolchain/libzip-codec-providers.py"))
         api["qualify_independent"](sdk,mode,family)
+    elif family=="libmpq":
+        data=libmpq_consumer(sdk,mode,prefix)
+        args=data["cmake_args"]
+        pc=data["pkg_config_files"]
+        version=data["version"]
+        origin=data["build_sdk_manifest_sha256"]
     elif family=="taglib":
         # Vérifier les dépendances réellement utilisées ; l'identité de
         # construction absente de l'ancien paquet reste absente.
