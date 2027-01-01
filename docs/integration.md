@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.69 | Dernière mise à jour : 2027-01-01 03:52 (Europe/Paris)
+> Version : 1.70 | Dernière mise à jour : 2027-01-01 04:05 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -408,9 +408,18 @@ même préfixe pour Release, aucune archive supplémentaire à relier.
 
 ### 📥 Récupérer la source exacte
 
-Les ports à source unique enregistrés (liste `./ps4-kit source --help`)
-peuvent vérifier une archive sans réseau, ou la récupérer uniquement si
-elle est absente et que `--download` a été demandé :
+Les sources à archive unique enregistrées peuvent être consultées sans réseau :
+
+```bash
+./ps4-kit source --list
+./ps4-kit source --list --json
+```
+
+Le catalogue lit les verrous existants (nom, version, URL, SHA-256), distingue
+`source + port` des recettes disposant seulement de la commande de source,
+et n'effectue ni installation ni compilation. Les sources peuvent ensuite
+être vérifiées sans réseau, ou récupérées uniquement si l'archive est absente
+et que `--download` a été demandé :
 
 ```bash
 archive=$(./ps4-kit source utf8proc --archive "$HOME/dev/archives/utf8proc-2.12.0.tar.gz" --download)
@@ -426,6 +435,11 @@ atomique sans écrasement (garde disque commun si installé). Aucun fichier
 source n'est extrait ou exécuté par cette commande, aucun cache
 supplémentaire ; les ports à plusieurs archives, dont Xiph, gardent leurs
 procédures et verrous actuels.
+
+Relevé hôte : 41 sources à archive unique (19 commandes de port associées,
+22 sources de recettes existantes), catalogue JSON en ~0,07 s. Les archives
+locales JPEG XL 0.13.0 et libdvbpsi 1.3.3 sont attestées en ~0,07 s chacune,
+sans téléchargement ni modification de leurs dates. Dix tests hôte.
 
 ### 🔧 Qualifier le port
 
