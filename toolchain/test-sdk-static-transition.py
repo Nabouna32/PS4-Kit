@@ -98,6 +98,44 @@ class StaticTransitionTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "potentiellement consommé"):
                         API["inspect_sources"](inputs, tokens)
 
+    def test_namespaced_header_does_not_match_unrelated_libc_basename(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            namespace=root/"include/ps4-kit"
+            namespace.mkdir(parents=True)
+            (namespace/"memory.h").write_text("int foo;")
+            (root/"include/memory.h").write_text("int unrelated;")
+            (root/"include/ordinary.h").write_text('#include "memory.h"\n')
+            (root/"include/version").write_text('#include <ordinary.h>\n')
+            (namespace/"dependent.h").write_text('#include "memory.h"\n')
+            (root/"include/actual.h").write_text('#include <ps4-kit/dependent.h>\n')
+            tokens=API["header_tokens"]((root,),["include/ps4-kit/memory.h"])
+            self.assertIn(b"ps4-kit/memory.h",tokens)
+            self.assertIn(b"ps4-kit/dependent.h",tokens)
+            self.assertIn(b"actual.h",tokens)
+            self.assertNotIn(b"memory.h",tokens)
+            self.assertNotIn(b"memory",tokens)
+            self.assertNotIn(b"ordinary.h",tokens)
+            self.assertNotIn(b"version",tokens)
+            source=root/"source.c"
+            for data,accepted in [
+                (b'#include <memory.h>\n#include <memory>\n#define VERSION 1',True),
+                (b'#include <ps4-kit/memory.h>',False),
+                (b'#include <ps4-kit/dependent.h>',False),
+                (b'#include "actual.h"',False),
+                (b'if __has_include("ps4-kit/memory.h")',False),
+                (b'CFLAGS+=-I/sdk/include/ps4-kit',False),
+                (b'include_directories("/sdk/" "ps4-kit")',False),
+                (b'#define KIT_HEADER(x) <ps4-kit/x.h>',False),
+            ]:
+                source.write_bytes(data)
+                args=[(source,API["digest"](source))]
+                if accepted:
+                    self.assertEqual(API["inspect_sources"](args,tokens)[0]["files"],1)
+                else:
+                    with self.assertRaisesRegex(ValueError,"potentiellement consommé"):
+                        API["inspect_sources"](args,tokens)
+
     def test_markdown_repository_link_is_not_a_compiler_input(self):
         with tempfile.TemporaryDirectory() as tmp:
             archive=Path(tmp)/"source.tar"

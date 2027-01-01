@@ -9,6 +9,7 @@ original provenance. A successful decision requires a fresh consumer link.
 import argparse
 import hashlib
 import json
+import posixpath
 from pathlib import Path
 import re
 import runpy
@@ -87,13 +88,18 @@ def classify(before, after):
 
 
 def header_tokens(roots, changed):
-    # Match include/import directives, rather than arbitrary common words in
-    # comments. Retain the stems of directly changed headers as a conservative
-    # guard for macro-generated includes in the provider sources.
-    names = {Path(name).name.lower().encode() for name in changed}
-    direct = {Path(name).stem.lower().encode() for name in changed}
+    # The standard compiler searches SDK/include, not SDK/include/ps4-kit.
+    # Preserve the namespace: a change to ps4-kit/memory.h is not a change
+    # to the C library memory.h, <memory>, or every header including them.
+    def qualified(rel):
+        return rel.startswith("include/ps4-kit/")
+
+    def include_name(rel):
+        return (rel.removeprefix("include/") if qualified(rel) else Path(rel).name).lower().encode()
+
     paths = set(changed)
-    if not names:
+    direct = {include_name(name).rsplit(b".", 1)[0] for name in changed}
+    if not paths:
         return set()
     entries = []
     for root in roots:
@@ -101,22 +107,40 @@ def header_tokens(roots, changed):
             base = root / folder
             if base.is_dir():
                 entries.extend((root, p) for p in base.rglob("*") if p.is_file())
-    pattern = re.compile(rb"(?m)^\s*#\s*(?:include|include_next|import)\s*[<\"]([^>\"\r\n]+)[>\"]")
+    pattern = re.compile(rb"(?m)^\s*#\s*(?:include|include_next|import)\s*([<\"])([^>\"\r\n]+)[>\"]")
+    # Keep the original conservative basename behavior for headers outside
+    # the explicit public namespace, including transitive dependencies.
     while True:
+        ordinary = {include_name(name) for name in paths if not qualified(name)}
+        namespaced = {include_name(name) for name in paths if qualified(name)}
         more = set()
+        lower_paths = {name.lower() for name in paths}
         for root, path in entries:
             rel = path.relative_to(root).as_posix()
             if rel in paths:
                 continue
-            includes = {line.rsplit(b"/", 1)[-1].lower()
-                        for line in pattern.findall(path.read_bytes())}
-            if includes & names:
-                paths.add(rel)
-                more.add(path.name.lower().encode())
-        if more <= names:
+            for delimiter, literal in pattern.findall(path.read_bytes()):
+                include = posixpath.normpath(literal.decode("utf-8", errors="replace")).lower()
+                if include.rsplit("/", 1)[-1].encode() in ordinary or include.encode() in namespaced:
+                    more.add(rel)
+                    break
+                # A quoted sibling/relative include can reach the same
+                # namespaced header without spelling its full include path.
+                if delimiter == b'"':
+                    relative = posixpath.normpath(posixpath.join(posixpath.dirname(rel), include))
+                    if relative in lower_paths:
+                        more.add(rel)
+                        break
+        if not more:
             break
-        names |= more
-    return names | direct
+        paths |= more
+    tokens = {include_name(name) for name in paths} | direct
+    if any(qualified(name) for name in paths):
+        # A nonstandard include search root exposes the bare basenames;
+        # refuse instead of guessing how a macro or build flag resolves it.
+        tokens.add(b"include/ps4-kit")
+    return tokens
+
 
 def inspect_sources(sources, tokens, *, cmake_package=False):
     checked = []
@@ -133,6 +157,10 @@ def inspect_sources(sources, tokens, *, cmake_package=False):
             lowered=data.lower()
             need(not any(re.search(rb"(?<![a-z0-9_])" + re.escape(token) + rb"(?![a-z0-9_])", lowered)
                              for token in tokens), "En-tête SDK potentiellement consommé : " + name)
+            if any(token.startswith(b"ps4-kit/") for token in tokens):
+                need(not re.search(rb"(?m:^\s*#\s*define[^\r\n]*ps4-kit/)|(?:-i|-isystem|include_directories)[^\r\n]*[/\"]ps4-kit(?:[/\"\s]|$)",
+                                   lowered),
+                     "Chemin SDK namespacé potentiellement consommé : " + name)
             # PS4Kit is a CMake package name, not the prefix of every
             # unrelated header such as FFmpeg's ps4kit-fd.h.
             if cmake_package:

@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 2.00 | Dernière mise à jour : 2027-01-01 18:03 (Europe/Paris)
+> Version : 2.01 | Dernière mise à jour : 2027-01-01 19:29 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -11,6 +11,8 @@ Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sou
 Le [contrôle commun de transition](../toolchain/verify-sdk-static-transition.py) compare deux exports effectivement vérifiés. Il distingue les entrées ABI/compilation, les objets du runtime qui nécessitent un nouveau lien, et les outils de packaging. En cas d’en-tête changé, il examine conservativement les inclusions directes et transitives du SDK et les sources archivées identifiées par SHA-256. Si une entrée est potentiellement utilisée ou une modification inconnue survient, il ne déclare pas la bibliothèque réutilisable. La provenance du fournisseur reste celle de sa fabrication : une transition favorable exige encore un lien réel du consommateur. Les recettes et dépendances propres au fournisseur restent à vérifier par leur contrat existant.
 
 Le fichier généré PS4KitConfig.cmake est un contrat CMake du consommateur. Sa modification seule ne force pas à reconstruire des bibliothèques statiques qui ne l’utilisent pas : la transition vérifie aussi les références au nom de package, aux cibles et aux aides CMake dans les entrées attestées. Le préfixe d’un nom d’en-tête distinct (par exemple ps4kit-fd.h) n’est pas à lui seul une consommation du package CMake. Une référence au contrat ou une source non attestée nécessite une qualification réelle plutôt qu’une présomption de compatibilité. Voir #991.
+
+Les en-têtes publics sous `include/ps4-kit/` sont résolus selon leur nom qualifié : `ps4-kit/memory.h` ne désigne ni `<memory.h>` ni `<memory>`. La recherche suit les inclusions qualifiées et les inclusions relatives entre en-têtes, conserve la règle prudente d'origine pour les autres en-têtes et refuse les entrées utilisant directement le sous-répertoire namespacé comme racine de recherche ou une construction macro ambiguë. La transition du seul en-tête memory.h (#1002) passait auparavant par 1 456 jetons et confondait le mot version du Makefile FFmpeg ; elle utilise maintenant trois jetons pertinents. Le lien consommateur reste nécessaire. Voir #1004.
 
 Les résolveurs du Kit consultent ce contrôle lorsque l’identité exacte/additive ne correspond plus. Le résultat `relink_required` distingue une archive conservée d’une archive compilée sur le SDK courant, sans altérer la provenance. À la promotion du SDK, seuls les manifestes historiques vérifiés (petits fichiers JSON) sont conservés dans le cache ; aucune copie du SDK n’est nécessaire à ce contrôle. Les archives de construction peuvent être identifiées en SHA-256 ou SHA-512. Le lien consommateur reste obligatoire ; une source ou entrée inconnue n’est pas déclarée compatible.
 
