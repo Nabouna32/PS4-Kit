@@ -11,3 +11,5 @@ La version 01.00 a tenté SST-Roman sans extraction, copie ou accès privilégi�
 Suivi : [grille matérielle](../../docs/a-tester.md) ; [issue #972](https://github.com/Nabouna32/PS4-Kit/issues/972).
 
 **01.01** : hôte ASan/UBSan, 5 918 codes parcourus dans DejaVu Sans, 96 PUA rapportés et 16 autres, borne et fichier absent vérifiés. Debug et Release avec SDK b77de1d, même FreeType autonome, ELF D c3ca7a15982f02e16b152153f1d163ba5131e41ce97ff501ed01ba0c152a8df5 / R 6bc50a75c792c89d97c98a087ad3416c17126d06c36e348c83a063944ebd0e5e. Matériel 01.01 encore non testé.
+
+**01.02 — planche visuelle** : ouvert sur PS4 via la police native PS4Icon (aucun fichier police ni bitmap exporté), 144 cases maximum, chaque code Unicode et index visibles et rapportés, glyphe 0 non mappé séparé si place. Le tableau reste affiché 120 s. Hôte : DejaVu Sans libre, 144 cases, limite signalée, 142 rendus non vides, pixels EGL/GLES comparés au tampon CPU. Debug et Release avec SDK 40e293a, ELF D 94714293c7d9355473635bcf8c5031e5d3c29089711eabdf00bbd2d3ec2954a9 / R 83aaca6557e290b0a9c87c1c1d148df0a6279a45083490cd2f6d45f730daa45f. Aucun essai visuel matériel encore.
