@@ -19,6 +19,10 @@ sha256sum "$utf/share/utfcpp-artifacts.sha256" | cut -d' ' -f1 > "$out/utfcpp-ma
 tar -xzf "$archive" -C "$out" --no-same-owner --no-same-permissions
 src="$out/taglib-$version"
 printf '%s  %s\n' "$lgpl" "$src/COPYING.LGPL" "$mpl" "$src/COPYING.MPL" | sha256sum -c -
+# Adapter uniquement le fournisseur Orbis ; l’hôte reste identique à l’amont.
+if [ "$mode" != host ]; then
+    patch --batch --forward --fuzz=0 -p1 -d "$src" < "$toolchain/taglib-orbis-diagnostics.patch"
+fi
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR
 case "$mode" in

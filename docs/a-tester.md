@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.145 | Dernière mise à jour : 2027-01-01 12:09 (Europe/Paris)
+> Version : 1.146 | Dernière mise à jour : 2027-01-01 12:21 (Europe/Paris)
 
 ## 🔧 Sémaphores POSIX #968
 
@@ -10,7 +10,7 @@
 ## ⏱️ Délais POSIX absolus #970
 
 - [ ] ⚪ Témoin standard du [test d’horloge](../toolchain/test-native-clock-sleep.py) : délai absolu passé, échéance future 10 ms, délai relatif 1 ms, retour 0 ; pas de longue attente. Vérifier également l'interruption et la durée sur horloge monotone. [Contrat logiciel](sdk-llvm22.md#-délais-relatifs-et-absolus-posix-970).
-- [ ] ⚪ VLC : lecture de la mire HEVC et H.264 en mouvement visible (comparaison longue), progression audio/vidéo, pause/reprise, fin puis Rond. L'image doit continuer et la fermeture rendre le menu ; relever les nouveaux jalons klog. La qualification réelle reste distincte des tests hôte et de liaison.
+- [x] 🟢 VLC 01.12 (Kit e8609f5) : Benjamin confirme le 01/01 à 12:13–12:14 lecture H.264/HEVC, pause/reprise, retour et fin naturelle vers la liste. Klog ultérieur confirme progression des images affichées/copées/swappées ; aucune sélection exacte de décodeur revendiquée. Le crash distinct en navigation relève de TagLib (#975). Le témoin POSIX isolé reste à tester.
 
 ## 🔐 Entropie système #884
 
