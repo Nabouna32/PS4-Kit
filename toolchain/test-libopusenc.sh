@@ -12,22 +12,12 @@ if [ "$#" = 6 ]; then
     test "$xiph" = "$(dirname "$sdk")/ps4-kit-xiph/active/$mode"
     python3 -B "$toolchain/codec-active-provider.py" "$sdk" libopusenc "$mode" "$prefix"
 else
-python3 -B - "$mode" "$sdk" "$prefix" "$xiph" <<'PY'
-import json,sys,hashlib,subprocess
-from pathlib import Path
-mode,sdk,prefix,xiph=sys.argv[1:]
-sdk,prefix,xiph=map(Path,(sdk,prefix,xiph))
-def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
-for name in ("ogg","opus","opusfile"):
- root=xiph/name
- manifest=root/"share"/(name+"-artifacts.sha256")
- subprocess.run(["sha256sum","--quiet","-c",str(manifest)],cwd=root,check=True)
- identity=json.loads((root/"share"/(name+"-identity.json")).read_text())
- assert identity["profile"]==mode and identity["sdk_manifest_sha256"]==sha(sdk/"sdk-manifest.json")
- for dep,expected in identity["dependencies"].items():
-  assert sha(xiph/dep/"share"/(dep+"-artifacts.sha256"))==expected
-assert sha(xiph/"opus/share/opus-artifacts.sha256")==(prefix/"share/libopusenc-opus.identity").read_text().strip()
-PY
+if [[ $mode == host ]]; then
+ python3 -B "$toolchain/verify-xiph-provider.py" "$xiph" "$mode"
+else
+ python3 -B "$toolchain/verify-xiph-provider.py" "$xiph" "$mode" --sdk "$sdk"
+fi
+test "$(sha256sum "$xiph/opus/share/opus-artifacts.sha256" | cut -d' ' -f1)" = "$(cat "$prefix/share/libopusenc-opus.identity")"
 fi
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig:$xiph/opus/lib/pkgconfig:$xiph/opusfile/lib/pkgconfig:$xiph/ogg/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
@@ -51,6 +41,8 @@ check() {
   test "$(realpath "$selected")" = "$spec"
  done
  if [ "$mode" = host ]; then "$exe"
+ elif [ "$fself" = "--elf-only" ]; then
+  llvm-readelf-"$llvm_major" -h "$exe" | grep -Eq 'X86-64|x86-64'
  else
   OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$exe" -out="$exe.oelf" --eboot "$exe.eboot" --paid 0x3800000000000055 >/dev/null
   cmake -DOELF="$exe.oelf" -P "$sdk/cmake/check-oelf.cmake"

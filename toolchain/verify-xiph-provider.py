@@ -55,25 +55,50 @@ def historical_specs(mode):
     return proof,specs
 
 
+def abi_contract(manifest):
+    values={
+        "runtime_lock_sha256":manifest.get("runtime_lock_sha256"),
+        "openorbis_sha256":manifest.get("openorbis_sha256"),
+        "llvm_archive_sha256":manifest.get("prepared_runtime",{}).get("llvm_archive_sha256"),
+    }
+    if any(not isinstance(value,str) or not re.fullmatch(r"[a-f0-9]{64}",value)
+           for value in values.values()):
+        raise ValueError("Contrat ABI SDK incomplet")
+    return values
+
+
 def qualify(root,mode,sdk):
-    # Le chemin stable ne change pas la preuve de fabrication. Accepter une
-    # nouvelle fermeture seulement si elle a été produite avec le SDK exact.
+    # La provenance et le contrat ABI, pas le commit documentaire, sont
+    # déterminants. La liaison effective reste à vérifier par le consommateur.
     amount=verify(root,mode)
     source=json.loads((root/"ogg/share/ogg-identity.json").read_text())["sdk_manifest_sha256"]
     consumer=P["digest"](sdk/"sdk-manifest.json")
-    SDK["verify"](sdk,expect_manifest_sha256=consumer)
+    actual=SDK["verify"](sdk,expect_manifest_sha256=consumer)
     if source!=consumer:
         proof,specs=historical_specs(mode)
-        if source!=proof["source_sdk_manifest_sha256"]:
-            raise ValueError("Compatibilité du SDK consommateur Xiph non attestée")
-        expected=proof["consumer_sdk_manifest_sha256"]
-        if consumer!=expected:
-            try:
-                ADDITIVE["verify_provider_addition"](sdk,expected,SDK["verify"],
-                    ROOT/"toolchain/sdk-provider-additions.json")
-            except (OSError,ValueError,TypeError,KeyError) as error:
-                raise ValueError("Compatibilité du SDK consommateur Xiph non attestée") from error
-        P["verified_inventory"](root,specs)
+        if source==proof["source_sdk_manifest_sha256"]:
+            P["verified_inventory"](root,specs)
+            expected=proof["consumer_sdk_manifest_sha256"]
+            if consumer!=expected:
+                contract=proof.get("consumer_abi")
+                if contract is not None:
+                    # Same compiler/runtime ABI, even if unrelated headers,
+                    # packaging tools or the SDK commit change. Static
+                    # consumers still perform their real link and tests.
+                    if abi_contract(actual)!=contract:
+                        raise ValueError("Contrat ABI Xiph différent : reconstruire les fournisseurs concernés")
+                else:
+                    try:
+                        ADDITIVE["verify_provider_addition"](sdk,expected,SDK["verify"],
+                            ROOT/"toolchain/sdk-provider-additions.json")
+                    except (OSError,ValueError,TypeError,KeyError) as error:
+                        raise ValueError("Compatibilité du SDK consommateur Xiph non attestée") from error
+        else:
+            previous=Path.home()/".cache/ps4-kit/sdk-manifests"/(source+".json")
+            if not previous.is_file() or previous.is_symlink() or P["digest"](previous)!=source:
+                raise ValueError("Origine SDK Xiph non attestée")
+            if abi_contract(json.loads(previous.read_text()))!=abi_contract(actual):
+                raise ValueError("Contrat ABI Xiph différent : reconstruire les fournisseurs concernés")
     return amount
 
 

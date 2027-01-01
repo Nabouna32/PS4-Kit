@@ -2,5 +2,11 @@
   "schema_version": 1,
   "historical_revision": "497fd748f4c8b6dfb1feda637c366ade3f2d1750",
   "source_sdk_manifest_sha256": "b2f48b4a4f3d4b1f959f5aca2445924d5a06b8fe0ce699a944384095112b52c1",
-  "consumer_sdk_manifest_sha256": "ed6ed04e3ed6ec98acf866ccb0e7e2abbc27dfc99d31aa6f41feaba0f57b84d4"
+  "consumer_sdk_manifest_sha256": "ed6ed04e3ed6ec98acf866ccb0e7e2abbc27dfc99d31aa6f41feaba0f57b84d4",
+  "abi_reference_manifest_sha256": "b7ba906802d59caadb626789358c6de976e259da9d6be99479a2e65cc8582645",
+  "consumer_abi": {
+    "runtime_lock_sha256": "341863f429081e00eba140a694914abbcad81f38f6e2f6a137aabeb30c1c2d56",
+    "openorbis_sha256": "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526",
+    "llvm_archive_sha256": "3c29e3e3f31b01df916fabbbf3590bb1901e6e88f96daa1891f9722a33916433"
+  }
 }
