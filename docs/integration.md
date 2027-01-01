@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.71 | Dernière mise à jour : 2027-01-01 04:24 (Europe/Paris)
+> Version : 1.72 | Dernière mise à jour : 2027-01-01 05:44 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -233,9 +233,14 @@ Depuis le checkout du Kit, créer un répertoire neuf (le parent doit déjà exi
     cmake --preset debug
     cmake --build --preset debug
 
-Le projet comprend CMake, deux sources C/C++, des presets Debug et Release, la notice MIT du modèle et un .gitignore. Il référence le SDK externe par PS4_KIT_SDK : aucun téléchargement, SDK copié ou chemin personnel. Le mode Release ne crée build/release que si demandé explicitement ; le SDK exige des dossiers distincts par mode. Refus explicite des destinations existantes, redirigées ou situées dans un export SDK.
+Le modèle mixte C/C++ reste le défaut. Pour ne générer que le langage nécessaire, ajouter au même appel :
 
-Qualification du modèle indépendant sur LLVM 23.1.8 et SDK 34ef602 : trois actions C/C++/liaison en Debug, trois en Release, puis aucun travail Ninja dans les deux profils. ELF x86-64 inspectés ; aucun PKG, aucune exécution sur PS4. Le dossier temporaire de qualification a été retiré.
+    ./ps4-kit new MonAppC /chemin/projets/MonAppC --language c
+    ./ps4-kit new MonAppCpp /chemin/projets/MonAppCpp --language cpp
+
+Le projet comprend CMake, uniquement les sources du langage choisi, des presets Debug et Release, la notice MIT du modèle et un .gitignore. Il référence le SDK externe par PS4_KIT_SDK : aucun téléchargement, SDK copié ou chemin personnel. Le mode Release ne crée build/release que si demandé explicitement ; le SDK exige des dossiers distincts par mode. Refus explicite des destinations existantes, redirigées ou situées dans un export SDK.
+
+Qualification du modèle indépendant sur LLVM 23.1.8 et SDK 34ef602 : trois actions C/C++/liaison en Debug, trois en Release, puis aucun travail Ninja dans les deux profils. ELF x86-64 inspectés ; aucun PKG, aucune exécution sur PS4. Le dossier temporaire de qualification a été retiré. Le 01/01/2027, SDK fa594a5 / LLVM 23.1.8 : les deux modèles C seul et C++ seul ont produit quatre ELF x86-64 D/R ; deux actions par profil puis aucun travail Ninja. Quatre tests de génération hôte réussis ; dossiers temporaires retirés.
 
 ### 🧩 Exemple : fournisseurs dans une même application
 
