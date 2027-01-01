@@ -1,6 +1,6 @@
 # 💾 Volumes visibles et capacité disponible
 
-> Version : 1.4 | Dernière mise à jour : 2026-12-30 07:51 (Europe/Paris)
+> Version : 1.5 | Dernière mise à jour : 2027-01-01 22:22 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -68,3 +68,7 @@ Le [test](../toolchain/test-volumes.c) mesure un répertoire temporaire hôte et
 - [ ] Après accord, utiliser un support autorisé avec un fichier témoin non sensible et un nom accentué. Relever uniquement compteurs, codes et tailles.
 - [ ] Comparer capacité et disponibilité avec une référence. Ouvrir le témoin en lecture seule puis fermer. Retirer seulement après fermeture sûre.
 - [ ] Reconnecter et vérifier absence de doublons et de données périmées. Garder les erreurs en cours de lecture en simulation, sans provoquer de retrait dangereux.
+
+## 🔎 Disposition statfs et identité persistante (#1025)
+
+Le volume détecté par le helper est une observation à un instant ; st_dev et le numéro du slot ne constituent pas une identité durable. Le f_fsid du type OpenOrbis est un scalaire alors que les sources FreeBSD 9 et 12 ont deux int32, et leurs tailles de noms diffèrent. La [sonde de disposition](../samples/statfs-layout-check/README.md) distingue ces hypothèses par deux lectures _fstatfs déjà utilisées, sur une racine effectivement montée et accessible, avec le tampon existant. Seulement la correspondance de disposition et la stabilité/non-nullité de l'identifiant sont rapportées, jamais la valeur brute. 12 cas hôte et liens D/R vérifiés, pas d'essai PS4. Aucun nouvel en-tête ABI ni helper d'identité exposé ; l'intégration MediaLibrary VLC #207 attend la preuve durable. Ne pas traiter la disposition candidate comme une structure firmware attestée.
