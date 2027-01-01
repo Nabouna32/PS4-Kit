@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.22 | Dernière mise à jour : 2027-01-01 21:43 (Europe/Paris)
+> Version : 1.23 | Dernière mise à jour : 2027-01-01 21:49 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -10,7 +10,7 @@ L'audit initial de [92ad830](https://github.com/Nabouna32/PS4-Kit/tree/92ad830) 
 
 ## 🔍 Audit actualisé des en-têtes et liaisons
 
-SDK 09c0e14, manifeste 5cd07422b3384ac8b091fa49b59e1f2808797c02a2bdfb69c8b0e80f60ee4952, LLVM 23.1.8 : 193 en-têtes de premier niveau compilés isolément en C et C++, 13 présentent un défaut dans au moins un langage ; les 44 témoins d'import (Debug/Release) réussissent. Les défauts Font/FontFt, LibcInternal/libc, SysCore et autres en-têtes hérités restent distincts. Trois échecs NP (NpCommon/NpManager/NpTrophy) sont corrigés par les seuls préfixes standards et la garde du type RTC, avec 42 compilations du candidat. Voir [le contrat et les preuves](sdk-llvm22.md#-inclusions-np-et-rtc-autonomes-1017) : la preuve de compilation n'atteste aucune capacité réseau, compte, ni appel PS4. La preuve historique ci-dessous reste attribuée à son ancien export, pas à l'état actuel.
+SDK 12e6fbc, manifeste 1488b25d7c1962d2073124fc37b93701b9ac20f789ca92662d3f51c7d84581c9, LLVM 23.1.8 : 193 en-têtes de premier niveau compilés isolément en C et C++, 10 présentent un défaut dans au moins un langage (13 sur 09c0e14) ; les 44 témoins d'import (Debug/Release) réussissent. Les corrections NP et RTC #1018 ont passé 42 compilations sur l’export actif. Le candidat #1019 résout le défaut C de libmonovm.h par les seules balises déjà présentes, avec neuf objets dont les constantes de disposition sont identiques C/C++. Voir [les contrats](sdk-llvm22.md#-en-têtes-orbis-autonomes). Les défauts Font/FontFt, LibcInternal/libc, SysCore et autres en-têtes hérités restent distincts : ces contrôles n'attestent aucune capacité réseau, compte, ni appel PS4. La preuve historique ci-dessous reste attribuée à son ancien export, pas à l'état actuel.
 
 ## 📦 Couverture des recettes historiques PacBrew
 

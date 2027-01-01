@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.119 | Dernière mise à jour : 2027-01-01 21:43 (Europe/Paris)
+> Version : 1.120 | Dernière mise à jour : 2027-01-01 21:49 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -485,7 +485,13 @@ Depuis #209, la recette ajoute les inclusions standard manquantes de Net, Http, 
 
 L’audit de l’export 09c0e14 a constaté l’échec de NpCommon, NpManager et NpTrophy lorsque les en-têtes sont inclus seuls. Le [registre de préfixes](../toolchain/orbis-includes.json) ajoute uniquement stddef.h à NpCommon, stddef.h/stdint.h/stdbool.h aux types NP et stdint.h plus la garde #pragma once au type RTC hérité (qui ne la possédait pas). NpManager et NpTrophy bénéficient de la dépendance corrigée ; leurs octets ne changent pas. Les trois sources sont identiques à l’archive OpenOrbis 0.5.4 verrouillée. Les déclarations, dispositions de structures et imports restent inchangés : aucune nouvelle ABI, aucun accès NP ni appel réseau.
 
-Le [témoin](../toolchain/test-orbis-np-rtc-headers.py) contrôle la transformation et les six refus (source modifiée ou double préfixe), l’identité des préfixes précédents et la couverture. Exécuté avec --sdk sur 09c0e14 : les 30 inclusions originales d’en-têtes individuels échouent comme attendu (types standard manquants) ; après transformation, 42 compilations C/C++ (hôte, Orbis Debug, Release) réussissent : chaque en-tête inclus deux fois et les deux ordres combinés, sans aucun lien ni exécution. Le test doit également réussir sur le prochain export porteur du correctif. Aucune qualification matérielle ni nouvelle fonction revendiquée.
+Le [témoin](../toolchain/test-orbis-np-rtc-headers.py) contrôle la transformation et les six refus (source modifiée ou double préfixe), l’identité des préfixes précédents et la couverture. Exécuté avec --sdk sur 09c0e14 : les 30 inclusions originales d’en-têtes individuels échouent comme attendu (types standard manquants) ; après transformation, 42 compilations C/C++ (hôte, Orbis Debug, Release) réussissent : chaque en-tête inclus deux fois et les deux ordres combinés, sans aucun lien ni exécution. Le test a également réussi sur l’export actif 12e6fbc après fusion #1018 : manifeste 1488b25d7c1962d2073124fc37b93701b9ac20f789ca92662d3f51c7d84581c9, trois en-têtes seuls rafraîchis et 2 953 fichiers conservés. Aucune qualification matérielle ni nouvelle fonction revendiquée.
+
+### 🔤 Alias C de l’en-tête Mono historique (#1019)
+
+OpenOrbis 0.5.4 fournit un en-tête libmonovm.h dont les structures sont déclarées sous leurs balises C++ implicites, mais les mêmes noms ne sont pas définis en C. La [transformation](../toolchain/orbis-mono-header.py) insère dans la garde existante 32 typedef C des balises déjà présentes, sous #ifndef __cplusplus. Elle vérifie la source originale SHA-256 52cf03c05796ef55319209222da1bc27ae8629a9c7966b03e73191d22ba8f203 (archive locale exacte) et le résultat bda0977d1ad45953d5291f1583dee973b3d09e73befd7f692bf5818c361aca05. Retirer le bloc rétablit exactement les octets d'origine. Aucun membre, type de champ, prototype ni import ajouté ou modifié.
+
+Le [témoin](../toolchain/test-orbis-mono-header.py) reproduit l’échec du C original, vérifie les 32 équivalences alias/balise, la sortie préprocesseur C++ inchangée et les tailles/alignements des 14 structures complètes plus 12 décalages de membres non bitfields. Sur SDK 12e6fbc, neuf objets sans lien (original C++, candidat C++ et C, hôte/Orbis Debug/Release) exposent les mêmes 320 octets de constantes, SHA-256 5a4c275b0a73e2058c416ab03938a73af00110a309b42e2946c3b53725ea4de4 dans les trois modes. Ce contrôle concerne exclusivement l'en-tête fourni : il ne qualifie aucun runtime Mono, aucune fonction ou ABI réelle de la console, ni un accès à des services.
 
 ### 🧠 Capacité mémoire libkernel
 
