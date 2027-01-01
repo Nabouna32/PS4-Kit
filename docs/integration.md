@@ -33,7 +33,7 @@ commande. Chaque manifeste de fournisseur est toujours contrôlé ; une
 identité SDK ou un catalogue modifié est refusé, et l'inventaire physique
 du SDK est revérifié avant la sortie si une preuve a été réutilisée.
 Aucun cache disque, aucun résultat persistant et aucune relaxation des
-contrats de compatibilité. Relevés sur SDK 8bf362e : 19,92 s et 18,37 s
+contrats de compatibilité. Une ancienne règle additive n’est plus considérée applicable si le nombre de fichiers ou les octets du manifeste reconstruit divergent : l’inventaire indique alors un SDK différent et laisse la qualification réelle du fournisseur décider de sa réutilisation. Une preuve applicable reste vérifiée physiquement. Relevés sur SDK 8bf362e : 19,92 s et 18,37 s
 avant, 15,52 s après (15 à 22 % de temps en moins), 88 familles,
 221 paquets et 1 510 433 245 octets logiques, zéro erreur.
 Rapport JSON identique octet pour octet :
