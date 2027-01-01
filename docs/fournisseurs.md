@@ -1,10 +1,17 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.87 | Dernière mise à jour : 2027-01-01 00:35 (Europe/Paris)
+> Version : 1.88 | Dernière mise à jour : 2027-01-01 02:12 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
 Les fiches ci-dessous décrivent les composants facultatifs, leurs recettes, sources, licences, identités de paquets, profils et preuves exactes. Ils restent distincts du sysroot : sélectionner uniquement les manifestes et combinaisons attestés. Une liaison Orbis n’est pas une validation sur console. Le [contrat des descripteurs](sdk-llvm22.md#-contrat-descripteurs-posix-opt-in-357) et la [compatibilité des exports](sdk-llvm22.md#-export-additif-session-avc-et-compatibilité-bornée) restent dans le guide SDK.
+
+### 🔁 Réutiliser une bibliothèque statique sans recompilation
+
+Le [contrôle commun de transition](../toolchain/verify-sdk-static-transition.py) compare deux exports effectivement vérifiés. Il distingue les entrées ABI/compilation, les objets du runtime qui nécessitent un nouveau lien, et les outils de packaging. En cas d’en-tête changé, il examine conservativement les inclusions directes et transitives du SDK et les sources archivées identifiées par SHA-256. Si une entrée est potentiellement utilisée ou une modification inconnue survient, il ne déclare pas la bibliothèque réutilisable. La provenance du fournisseur reste celle de sa fabrication : une transition favorable exige encore un lien réel du consommateur. Les recettes et dépendances propres au fournisseur restent à vérifier par leur contrat existant.
+
+Premier cas vérifié, 01/01 : de `8bf362e` à `5db8c3d`, le delta ABI verrouillé reste identique ; 251 fichiers de l’archive source libplist 2.9.1 ne référencent aucun des trois en-têtes ajoutés/modifiés. Le résultat est `relink_required`, pas une autorisation de réétiqueter les archives ni une preuve de fonctionnement console. Les cas futurs de modifications réelles des entrées doivent déclencher uniquement les reconstructions correspondantes.
+
 
 ## 🎬 Auxiliaires AVC GPL communs
 

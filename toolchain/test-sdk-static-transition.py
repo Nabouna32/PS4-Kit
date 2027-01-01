@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+import hashlib
+import io
+import json
+from pathlib import Path
+import runpy
+import tarfile
+import tempfile
+import unittest
+
+API = runpy.run_path(str(Path(__file__).with_name("verify-sdk-static-transition.py")))
+
+
+class StaticTransitionTests(unittest.TestCase):
+    def manifest(self, files):
+        values = {key: "unchanged" for key in API["ABI_KEYS"]}
+        values["files"] = files
+        return values
+
+    def test_runtime_changes_only_do_not_require_source_rebuild(self):
+        before = self.manifest({"lib/libc.a": {"sha256": "old"}})
+        after = self.manifest({"lib/libc.a": {"sha256": "new"}})
+        self.assertEqual(API["classify"](before, after), ([], ["lib/libc.a"], []))
+
+    def test_changed_compilation_driver_rejected(self):
+        with self.assertRaisesRegex(ValueError, "non classée"):
+            API["classify"](self.manifest({"bin/ps4-kit-cc": 1}),
+                            self.manifest({"bin/ps4-kit-cc": 2}))
+
+    def test_removed_header_and_abi_change_rejected(self):
+        with self.assertRaisesRegex(ValueError, "retiré"):
+            API["classify"](self.manifest({"include/foo.h": 1}), self.manifest({}))
+        before, after = self.manifest({}), self.manifest({})
+        after["headers_lock_sha256"] = "changed"
+        with self.assertRaisesRegex(ValueError, "ABI"):
+            API["classify"](before, after)
+
+    def test_source_scan_rejects_used_header_and_transitive_include(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "include").mkdir()
+            (root / "include/outer.h").write_text('#include "changed.h"\n')
+            (root / "include/changed.h").write_text("int foo;")
+            tokens = API["header_tokens"]((root,), ["include/changed.h"])
+            self.assertIn(b"outer.h", tokens)
+            archive = root / "source.tar"
+            for data, accepted in [(b"int main(void) {return 0;}", True),
+                                   (b'#include "outer.h"\n', False),
+                                   (b'#if __has_include("changed.h")\n#endif', False)]:
+                with tarfile.open(archive, "w") as tar:
+                    entry = tarfile.TarInfo("src/a.c")
+                    entry.size = len(data)
+                    tar.addfile(entry, io.BytesIO(data))
+                inputs = [(archive, hashlib.sha256(archive.read_bytes()).hexdigest())]
+                if accepted:
+                    self.assertEqual(API["inspect_sources"](inputs, tokens)[0]["files"], 1)
+                else:
+                    with self.assertRaisesRegex(ValueError, "potentiellement consommé"):
+                        API["inspect_sources"](inputs, tokens)
+
+    def test_source_digest_is_checked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "archive.tar"
+            path.write_bytes(b"not an archive")
+            with self.assertRaisesRegex(ValueError, "différente"):
+                API["inspect_sources"]([(path, "0" * 64)], {b"foo.h"})
+
+
+if __name__ == "__main__":
+    unittest.main()
