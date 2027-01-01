@@ -51,9 +51,11 @@ def main():
     for name, patch in REGISTRY.items():
         if name in PREFIXES:
             continue
-        raw = b"/* existing header */"
-        expected = "".join(f"#include <{item}>\n" for item in patch["includes"]).encode()
-        assert ADAPT(raw, name, dict(patch, sha256=digest(raw))) == expected + raw
+        untouched = b"/* existing header */"
+        raw = b"".join((line + "\n").encode() for line in patch.get("remove_lines", ())) + untouched
+        expected = ("#pragma once\n" if patch.get("pragma_once", False) else "")
+        expected += "".join(f"#include <{item}>\n" for item in patch["includes"])
+        assert ADAPT(raw, name, dict(patch, sha256=digest(raw))) == expected.encode() + untouched
     print("3 préfixes, 6 refus, préfixes historiques et couverture export : PASS")
     if args.sdk is None:
         return
