@@ -116,6 +116,80 @@ class InfoTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"historique"):
             qualification["curl_receipt_state"](api,active,dict(state,inputs={"sdk":"unknown"}))
 
+    def test_data_provider_contracts(self):
+        qualification=API["QUALIFICATION"]
+        recipes=Path(__file__).parent
+        for mode in ("debug","release"):
+            for family in ("sqlite","libjpeg-turbo"):
+                with self.subTest(mode=mode,family=family):
+                    prefix=self.root/"providers"/family/mode
+                    def put(name,data):
+                        f=prefix/name
+                        f.parent.mkdir(parents=True,exist_ok=True)
+                        f.write_bytes(data if isinstance(data,bytes) else data.encode())
+                    def seal():
+                        marker=prefix/"share"/f"{family}-artifacts.sha256"
+                        marker.write_text("".join(
+                            f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.relative_to(prefix).as_posix()}\n"
+                            for f in sorted(prefix.rglob("*")) if f.is_file() and f!=marker))
+                    put(f"share/{family}-profile",mode+"\n")
+                    if family=="sqlite":
+                        version="3.55.0"
+                        put("share/sqlite-source.sha256",
+                            "# https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip\n"
+                            "# SHA3-256 officiel : d1ae05ff834bde94ce8d795034d3727ea12fae09711b96703539ba580b824214\n"
+                            "c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782  sqlite-amalgamation-3550000.zip\n")
+                        put("share/sqlite-vfs-contract","orbis-vfs-identity-v1\n")
+                        put("share/sqlite-3.55.0-orbis-vfs.patch",(recipes/"sqlite-3.55.0-orbis-vfs.patch").read_bytes())
+                        for name in ("include/sqlite3.h","include/sqlite3ext.h","lib/libsqlite3.a",
+                                     "lib/cmake/SQLite3/SQLite3Config.cmake","lib/cmake/SQLite3/SQLite3ConfigVersion.cmake",
+                                     "lib/cmake/SQLite3/SQLite3Targets.cmake",f"lib/cmake/SQLite3/SQLite3Targets-{mode}.cmake"):
+                            put(name,"fixture")
+                        put("lib/pkgconfig/sqlite3.pc","Version: 3.55.0\n")
+                        changed="share/sqlite-vfs-contract"
+                        wrong="incorrect\n"
+                    else:
+                        version="3.2.2"
+                        put("share/libjpeg-turbo.lock.json",(recipes/"libjpeg-turbo.lock.json").read_bytes())
+                        put("share/libjpeg-turbo-build-contract",
+                            "libjpeg-turbo 3.2.2 static PIC v6b API/ABI, TurboJPEG and NASM x86_64 runtime dispatch, arithmetic/8/12/16 sample support; private namespaced libspng, exact external zlib1.4, no CLI.\n")
+                        put("share/libjpeg-turbo-zlib.identity","verified zlib\n")
+                        put("lib/cmake/libjpeg-turbo/libjpeg-turboConfig.cmake",(recipes/"libjpeg-turboConfig.cmake").read_bytes())
+                        for name in ("include/jpeglib.h","include/turbojpeg.h","lib/libjpeg.a","lib/libturbojpeg.a",
+                                     "lib/cmake/libjpeg-turbo/libjpeg-turboConfigVersion.cmake"):
+                            put(name,"fixture")
+                        for pc in ("libjpeg","libturbojpeg"):
+                            put(f"lib/pkgconfig/{pc}.pc","Version: 3.2.2\n")
+                        changed="share/libjpeg-turbo-zlib.identity"
+                        wrong="other zlib\n"
+                    seal()
+                    with patch.object(qualification["subprocess"],"check_output",return_value=b"verified zlib\n"):
+                        result=qualification["data_consumer"](self.root,mode,family,prefix)
+                        self.assertEqual(result["version"],version)
+                        self.assertNotIn("build_sdk_manifest_sha256",result)
+                        if family=="libjpeg-turbo":
+                            self.assertEqual(result["cmake_args"],[
+                                f"-DLIBJPEG_TURBO_ZLIB_LIBRARY={self.root}/lib/libz.a",
+                                f"-DLIBJPEG_TURBO_ZLIB_HEADER_DIR={self.root}/include"])
+                        original=(prefix/changed).read_bytes()
+                        put(changed,wrong)
+                        with self.assertRaisesRegex(ValueError,"Artefact modifié"):
+                            qualification["data_consumer"](self.root,mode,family,prefix)
+                        seal()
+                        with self.assertRaisesRegex(ValueError,"différent"):
+                            qualification["data_consumer"](self.root,mode,family,prefix)
+                        put(changed,original)
+                        put(f"share/{family}-profile","host\n")
+                        seal()
+                        with self.assertRaisesRegex(ValueError,"Profil"):
+                            qualification["data_consumer"](self.root,mode,family,prefix)
+                        put(f"share/{family}-profile",mode+"\n")
+                        artifact=prefix/("lib/libsqlite3.a" if family=="sqlite" else "lib/libjpeg.a")
+                        artifact.unlink()
+                        seal()
+                        with self.assertRaisesRegex(ValueError,"incomplète"):
+                            qualification["data_consumer"](self.root,mode,family,prefix)
+
     def test_inventory(self):
         info = API["inspect"](self.root, expected_manifest=self.digest,
                               expected_commit="a"*40)

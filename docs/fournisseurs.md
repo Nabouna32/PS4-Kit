@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 2.01 | Dernière mise à jour : 2027-01-01 19:29 (Europe/Paris)
+> Version : 2.02 | Dernière mise à jour : 2027-01-01 19:40 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1729,10 +1729,20 @@ par la PR #355 sont promus à l'identique vers
 `ps4-kit-sqlite/active/{debug,release}` (28 fichiers, 9 389 118 octets).
 Les deux manifestes et le contrat `orbis-vfs-identity-v1` sont intégralement
 vérifiés, y compris via le résolveur de preuves historiques qui conserve
-les identités du verrou wchar. L'identité SDK n'est pas enregistrée
-dans le marqueur consulté par info ; pas de nouvelle qualification
-inter-SDK implicite. Aucune base lue ou modifiée, aucun rebuild ni
-essai PS4.
+les identités du verrou wchar. L'identité SDK historique n'est pas enregistrée
+dans le marqueur consulté par info et reste inconnue : le résolveur commun
+(#1006) vérifie désormais le contrat VFS, le patch exact, la provenance de
+source, le profil, l'inventaire et les métadonnées. Il fournit les arguments
+pkg-config/CMake en mode relink_required ; le consommateur doit être lié
+réellement, sans affecter une nouvelle identité à l'archive.
+Huit liens C/C++ Debug/Release SQLite et JPEG ont été vérifiés avec le SDK
+8e31817, ainsi que les quatre exécutables CMake correspondants, dont TurboJPEG.
+Pour SQLite, manifestes Debug 6e239c594f5555730fbe6183dcb16bcd50f4f11ad8afe8fa647801e2deb5f537,
+Release 89e97e34d187ac826c131bf29a789e6dda2fe6272184a03fe905d57f2a711b76,
+archives b9df0d961dbb94fdf16b1fab6401a731b7cd509b685352e5c743bc10dc5e69fc
+et 3e5344f8f135669a23633099b1fa8f83b937a4901c4ba0df252770742ca8cbc0
+effectivement sélectionnées. Aucune base réelle lue ou modifiée, aucun
+rebuild ni essai PS4.
 
 🟢 **Retrait historique après consommation.** Kodi [#1076](https://github.com/Nabouna32/Kodi-PS4/pull/1076)
 consomme SQLite actif (et le contrat de fermeture Python) ; la liaison
@@ -2235,6 +2245,9 @@ L'import vérifie profil, manifeste, hash de flatc et --version ; sans hôte exp
 H/D/R C++17/C++20/CMake 3/3 initial, relocalisé et permanent. Deux générations identiques header et binary synthétique 88 octets SHA 83b5c3408894a0b997b3446584a508995d82bad140e811156bda134108366d22 ; troisième génération par CMake identique. Hôte : entier64 >2^53, texte UTF8, valeurs exactes, objet et FlexBuffers, parser JSON→binaire→JSON→binaire et vérification des données. D/R six OELF par phase, aucun parser hôte lié ; runtime sans générateur accepté, mauvais profil/manifeste refusé. Aucun test console ni test adversarial. Préfixes immuables 25f5297, SDK1bec123 : H 47 fichiers manifeste 666fb2ce552de6b3679f27627e5303c421850795a42c0e1f256660b8f60c5bbd, flatc SHA e553ee35a97f8b9954a6b85f02ea07aab0a1fb6d8ef7264575681c611d5219c4 ; D/R 41 fichiers, D 1c09d696d1d02f1f73b314818d58ac3469748b24b6ff179b90d1564afe8438de, R 76439a131a2a6b8385b84a838f870a2a6e12456242ded7b2e43c8281b6de789e.
 
 ## 🖼️ libjpeg-turbo statique 3.2.2 — JPEG et TurboJPEG SIMD
+
+🟢 **Consommation active (#1006).** Le résolveur commun vérifie l'inventaire, le verrou source, le profil, le contrat de compilation, la configuration CMake et l'identité exacte zlib. Il expose les arguments pkg-config/CMake vérifiés (voir aussi [SQLite](#-sqlite-statique-3550)), sans inventer une origine SDK aux paquets historiques. Liens réels C/C++ et CMake D/R réussis sous Kit 8e31817, manifestes Debug 6bec5efa5d6a2ec40cac2c50183230dc0f7e107893ccdb5fcba41d71eb3f82fd, Release f094930b4081e2ee605e607659a87092b7dbe6f2f210f0e4929efae7314cd783, archives JPEG 12a1dafe78aa245292e1d1c7df14acfff2c1905bd05f13248a0f14deeddfc6c4 et 78edfdc9470e5b760cbae02a9622197f01d5c6e6932c02e807aed225d43821b8. Les archives sont conservées, nouveau lien consommateur requis, pas de test PS4.
+
 
 [Source officielle 3.2.2](https://github.com/libjpeg-turbo/libjpeg-turbo/releases/tag/3.2.2), archive/digest/signature exacts, GPG VALIDSIG 0338C8D8D9FDA62CF9C421BD7EC2DBB6F4DBF434 (clé officielle projet). Notices IJG, BSD-3-Clause et composants internes conservées. Profil PIC, libjpeg API/ABI v6b (JPEG_LIB_VERSION=62), TurboJPEG API 3.2 (macro 3002000 distincte de la version release 3002002), arithmetic enc/dec, 8/12/16 échantillons, NASM3.01 ELF64 x86_64 SIMD dispatch runtime (ne présume pas support AVX2 Jaguar), build string déterministe 20261217. Aucun CLI/test upstream/fuzz cible.
 
