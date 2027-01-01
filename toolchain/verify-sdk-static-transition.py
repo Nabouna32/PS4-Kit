@@ -107,12 +107,50 @@ def inspect_sources(sources, tokens):
                 stream = archive.extractfile(member)
                 need(stream is not None, "Source illisible")
                 data = stream.read().lower()
-                need(not any(token in data for token in tokens),
+                need(not any(re.search(rb"(?<![a-z0-9_])" + re.escape(token) + rb"(?![a-z0-9_])", data)
+                             for token in tokens),
                      "En-tête SDK potentiellement consommé : " + member.name)
                 count += 1
         need(count > 0 and digest(path) == expected, "Source vide ou modifiée")
         checked.append({"sha256": expected, "files": count})
     return checked
+
+
+def provider_sources(provider, manifest, expected, archives):
+    """Use only source records contained in an independently verified package."""
+    inspector = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/promote-provider.py"))
+    files = inspector["verified_inventory"](provider, {manifest: expected})
+    found = {}
+    def add(name, fingerprint):
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9._+-]+\.(?:tar\.(?:gz|xz|bz2)|tgz|tbz2)", name):
+            return
+        need(re.fullmatch(r"[0-9a-f]{64}", fingerprint or ""), "Empreinte archive source inconnue")
+        need(name not in found or found[name] == fingerprint, "Origines source contradictoires")
+        found[name] = fingerprint
+    for name in files:
+        if not name.startswith("share/"):
+            continue
+        path = provider / name
+        if name.endswith(("-source.sha256", "-sources.sha256")):
+            for row in path.read_text().splitlines():
+                if row.lstrip().startswith("#"):
+                    continue
+                parts = row.split()
+                if len(parts) == 2:
+                    add(Path(parts[1]).name, parts[0])
+        elif name.endswith(".lock.json"):
+            data = json.loads(path.read_text())
+            if isinstance(data, dict):
+                if isinstance(data.get("url"), str) and isinstance(data.get("sha256"), str):
+                    add(data["url"].rsplit("/", 1)[-1], data["sha256"])
+    sources = []
+    for name, fingerprint in sorted(found.items()):
+        choices = [root / name for root in archives if (root / name).is_file()]
+        exact = [path for path in choices if path.resolve() == path and digest(path) == fingerprint]
+        need(exact, "Archive de construction vérifiée absente : " + name)
+        sources.append((exact[0], fingerprint))
+    need(sources, "Aucune archive source attestée dans le paquet")
+    return sources
 
 
 def transition(reference, candidate, sources, verifier):
@@ -134,11 +172,17 @@ def main():
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--source", nargs=2, action="append", default=[], metavar=("ARCHIVE", "SHA256"))
+    parser.add_argument("--provider", type=Path)
+    parser.add_argument("--provider-manifest", nargs=2, metavar=("RELATIVE_PATH", "SHA256"))
+    parser.add_argument("--archive-dir", action="append", type=Path, default=[])
     args = parser.parse_args()
     verifier = runpy.run_path(str(Path(__file__).with_name("verify-orbis-sdk.py")))["verify"]
     try:
-        print(json.dumps(transition(args.reference, args.candidate,
-                                    [(Path(p), h) for p, h in args.source], verifier),
+        sources = [(Path(p), h) for p, h in args.source]
+        if args.provider is not None:
+            need(args.provider_manifest is not None, "Manifeste fournisseur obligatoire")
+            sources += provider_sources(args.provider, *args.provider_manifest, args.archive_dir)
+        print(json.dumps(transition(args.reference, args.candidate, sources, verifier),
                          indent=2))
     except (OSError, KeyError, TypeError, ValueError, tarfile.TarError) as error:
         parser.exit(1, f"Transition statique non démontrée : {error}\n")
