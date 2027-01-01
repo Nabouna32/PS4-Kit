@@ -10,16 +10,22 @@ ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = ROOT / "samples/hello-orbis"
 
 
-def project_files(name):
+def project_files(name, language="mixed"):
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,62}", name):
         raise ValueError("Nom de projet invalide (lettres, chiffres, _ ou -)")
+    languages = {"mixed": ("C CXX", "main.cpp message.c", "c_std_11 cxx_std_17", "C/C++"),
+                 "c": ("C", "main.c", "c_std_11", "C"),
+                 "cpp": ("CXX", "main.cpp", "cxx_std_17", "C++")}
+    if language not in languages:
+        raise ValueError("Langage de projet invalide")
+    cmake_lang, sources, standards, label = languages[language]
     cmake = f"""# SPDX-License-Identifier: MIT
 cmake_minimum_required(VERSION 3.24)
-project({name} LANGUAGES C CXX)
+project({name} LANGUAGES {cmake_lang})
 find_package(PS4Kit CONFIG REQUIRED)
-add_executable(ps4_app main.cpp message.c)
+add_executable(ps4_app {sources})
 set_target_properties(ps4_app PROPERTIES OUTPUT_NAME {name})
-target_compile_features(ps4_app PRIVATE c_std_11 cxx_std_17)
+target_compile_features(ps4_app PRIVATE {standards})
 target_compile_options(ps4_app PRIVATE -Wall -Wextra -Werror)
 """
     presets = {
@@ -36,7 +42,7 @@ target_compile_options(ps4_app PRIVATE -Wall -Wextra -Werror)
     }
     readme = f"""# {name}
 
-Projet C/C++ Orbis minimal. Le SDK reste externe au projet.
+Projet {label} Orbis minimal. Le SDK reste externe au projet.
 
 D'abord définir PS4_KIT_SDK vers un export PS4 Kit local vérifié et placer
 la version LLVM requise dans PATH. Puis, depuis ce répertoire :
@@ -55,10 +61,15 @@ La liaison ne prouve pas l'exécution sur PS4.
              "CMakePresets.json": (json.dumps(presets, indent=2)+"\n").encode(),
              ".gitignore": b"/build/\n/CMakeUserPresets.json\n",
              "README.md": readme.encode()}
-    for filename in ("main.cpp", "message.c"):
-        source = SAMPLE / filename
+    template_sources = {
+        "mixed": {"main.cpp": "main.cpp", "message.c": "message.c"},
+        "c": {"main.c": "main-c.c"},
+        "cpp": {"main.cpp": "main-cpp.cpp"},
+    }
+    for filename, template in template_sources[language].items():
+        source = SAMPLE / template
         if not source.is_file() or source.is_symlink():
-            raise ValueError(f"Source du modèle absente ou redirigée : {filename}")
+            raise ValueError(f"Source du modèle absente ou redirigée : {template}")
         files[filename] = source.read_bytes()
     license_file = ROOT / "LICENSE"
     if not license_file.is_file() or license_file.is_symlink():
@@ -67,8 +78,8 @@ La liaison ne prouve pas l'exécution sur PS4.
     return files
 
 
-def create(name, destination):
-    files = project_files(name)
+def create(name, destination, language="mixed"):
+    files = project_files(name, language)
     destination = destination.absolute()
     parent = destination.parent
     if not parent.is_dir() or parent.resolve() != parent:
@@ -89,9 +100,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("name")
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--language", choices=("mixed", "c", "cpp"), default="mixed",
+                        help="C/C++ mixte (défaut), C seul ou C++ seul")
     args = parser.parse_args()
     try:
-        destination = create(args.name, args.destination)
+        destination = create(args.name, args.destination, args.language)
         print(f"Projet créé : {destination}")
         print("Définir PS4_KIT_SDK puis cmake --preset debug depuis le projet.")
     except (OSError, ValueError) as error:

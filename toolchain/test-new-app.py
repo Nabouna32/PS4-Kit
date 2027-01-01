@@ -33,6 +33,24 @@ class NewAppTests(unittest.TestCase):
         self.assertEqual((target / "LICENSE").read_bytes(), (API["ROOT"] / "LICENSE").read_bytes())
         self.assertFalse((target / "build").exists())
 
+    def test_single_language(self):
+        for language, filename, cmake_language, standard in (
+            ("c", "main.c", "C", "c_std_11"), ("cpp", "main.cpp", "CXX", "cxx_std_17")
+        ):
+            target = self.root / language
+            API["create"]("Single", target, language)
+            self.assertEqual({p.name for p in target.iterdir()},
+                             {"CMakeLists.txt", "CMakePresets.json", filename,
+                              ".gitignore", "README.md", "LICENSE"})
+            cmake=(target/"CMakeLists.txt").read_text()
+            self.assertIn(f"LANGUAGES {cmake_language})",cmake)
+            self.assertIn(f"add_executable(ps4_app {filename})",cmake)
+            self.assertIn(f"PRIVATE {standard})",cmake)
+        invalid=self.root/"invalid"
+        with self.assertRaises(ValueError):
+            API["create"]("Invalid",invalid,"rust")
+        self.assertFalse(invalid.exists())
+
     def test_refuse_existing_and_invalid(self):
         target = self.root / "application"
         target.mkdir()
