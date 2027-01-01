@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.112 | Dernière mise à jour : 2027-01-01 03:34 (Europe/Paris)
+> Version : 1.113 | Dernière mise à jour : 2027-01-01 06:14 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -313,7 +313,7 @@ Une révision de provenance dont le seul changement est `kit_commit`, avec un in
 
 - **Reliaisons acceptées** : les 17 groupes de la première suite et les 37 groupes historiques (LCMS2 commun) ont réellement passé leurs témoins canoniques sur c9cef58 ; les paquets conservent leurs identités d'origine. Le consommateur doit encore reconfigurer, recompiler et vérifier son produit complet sur le nouvel export.
 - **Verrou SDK de test** : TIFF core/riche refuse le nouveau manifeste et n'a pas été relinké. Les anciens paquets CPython, Xiph, libopusenc (fermeture Xiph), libaom, WavPack, mpg123, SpeexDSP, libavif et le profil FFmpeg riche exigent également le manifeste 1bec123 dans leurs tests/identités. Ils restent intacts et non requalifiés pour c9cef58 ; CPython dispose désormais d’un nouveau paquet distinct [qualifié par #552](fournisseurs.md#-chemins-pyconfig-explicites-552), sans promotion du runtime applicatif. Actualiser le contrat par un lot dédié, attestant explicitement la nouvelle combinaison ou reconstruisant un paquet distinct ; ne pas modifier les paquets ni contourner leur refus.
-- **Verrou SDK de construction** : les recettes LERC, libdeflate, libvpx et MariaDB ont encore une source de construction liée à 1bec123 bien que leurs archives existantes aient été relinkées avec succès. Une nouvelle construction sur c9cef58 exige une requalification de son verrou. Les autres paquets dont seuls les manifestes ont été contrôlés nécessitent les tests pertinents des consommateurs.
+- **Origine SDK de construction** : ce verrou historique a été levé pour MariaDB (#953), libdeflate (#957), LERC (#958) et libvpx. Les nouvelles constructions vérifient l’export réel et attestent son identité dans les inventaires cibles. Les preuves H/D/R sont dans les fiches [fournisseurs](fournisseurs.md) et [codecs vidéo](video-codecs.md#-libvpx-statique-1170--vp8vp9). Les paquets existants compatibles restent réutilisables ; recompiler uniquement si les entrées pertinentes changent, lier à nouveau les consommateurs concernés. Aucune qualification PS4 déduite.
 - Les restrictions #357 (FD Orbis) et [essais AVC](videodec2.md) restent indépendantes de cette preuve. Aucun SDK consommateur n'est promu par ce lot.
 
 ## 📚 Inventaire des en-têtes publics · #649
