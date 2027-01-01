@@ -146,8 +146,10 @@ def inspect_sources(sources, tokens):
 
 
 def locked_archive_name(data):
-    url = data.get("url")
-    if not isinstance(url, str):
+    # Some source locks (libzip) name the direct archive "source".
+    # Both formats are already part of the verified package inventory.
+    url = data.get("url",data.get("source"))
+    if not isinstance(url, str) or not url.startswith("https://"):
         return None
     # Codeload commit tarballs have no extension in the URL. The local
     # source inventory uses repo-shortcommit.tar.gz; its digest, never just
@@ -185,10 +187,9 @@ def provider_sources(provider, manifest, expected, archives):
         elif name.endswith(".lock.json"):
             data = json.loads(path.read_text())
             if isinstance(data, dict):
-                if isinstance(data.get("url"), str):
-                    fingerprint = data.get("sha256") or data.get("sha512")
-                    if isinstance(fingerprint, str):
-                        add(locked_archive_name(data), fingerprint)
+                fingerprint = data.get("sha256") or data.get("sha512")
+                if isinstance(fingerprint, str):
+                    add(locked_archive_name(data), fingerprint)
     sources = []
     for name, fingerprint in sorted(found.items()):
         choices = [root / name for root in archives if (root / name).is_file()]
