@@ -26,6 +26,8 @@ check() {
     selected=$(grep -m1 -E '/libdeflate.a(\(|$)' "$trace" | sed 's/(.*$//')
     test "$(realpath "$selected")" = "$prefix/lib/libdeflate.a"
     if [ "$mode" = host ]; then "$binary"
+    elif [ "$fself" = "--elf-only" ]; then
+        llvm-readelf-"$llvm_major" -h "$binary" | grep -Eq 'X86-64|x86-64'
     else
         OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$binary" -out="$binary.oelf" --eboot "$binary.eboot" --paid 0x3800000000000055 >/dev/null
         cmake -DOELF="$binary.oelf" -P "$sdk/cmake/check-oelf.cmake"
