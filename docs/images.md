@@ -1,6 +1,6 @@
 # 🖼️ Pixels, images et glyphes
 
-> Version : 1.11 | Dernière mise à jour : 2027-01-01 15:17 (Europe/Paris)
+> Version : 1.12 | Dernière mise à jour : 2027-01-01 20:38 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -111,3 +111,27 @@ Version/empreintes archive/zlib.h/zconf.h exactes comparées par CMake ; aucun c
 ### 🧪 Qualification
 
 Hôte C/C++/CMake 3/3 : image RGBA originale 17×11, écriture/lecture mémoire, PNG 157 octets, pixels/alpha identiques, CRC b160dc92. D/R six OELF puis six depuis préfixes relocalisés, liens libpng16/libz exacts. Deux profils 14 fichiers ; manifestes D 4506912398f1687b6c0e3aff1eec8ae91289f8723171e5b4c6f1d38294464ac1 et R 0f76f62bf275b1a1396d43c0c5f59d0f4a11289235661081d1594180c0837982. Pas de test PS4 réel, pas d'entrée adversariale ; profil typographique riche #389 à construire séparément, aucune mutation ancien SDK.
+
+
+## 🔎 Inventaire des imports natifs (#1013)
+
+[Outil d'audit](../toolchain/audit-image-font-imports.py) · [preuve exacte SDK 8ca0636](evidence/image-font-imports.json), manifeste e72575d8db49a4817f4416d103337da6924d77f5e841feeacc15e2402573db92. Les bibliothèques d'import sont celles du SDK local (pas de module système copié). Les témoins C/C++ Debug/Release ne font que prendre l'adresse des symboles existants et ne sont jamais exécutés.
+
+| Module | Imports | Déclarés | Syntaxe / lien |
+|---|---:|---:|---|
+| Font | 133 | 121 | 🔴 _types/font.h absent ; 121 listes de paramètres vides |
+| FontFt | 16 | 2 | 🔴 même en-tête absent ; deux listes vides |
+| PngDec | 6 | 5 | 🟢 4 liens ; DecodeWithInputControl non déclaré |
+| PngEnc | 4 | 4 | 🟢 4 liens |
+| JpegDec | 6 | 5 | 🟢 4 liens ; DecodeWithInputControl non déclaré |
+| JpegEnc | 4 | 4 | 🟢 4 liens |
+
+Les quatre headers images ont 18 noms déclarés, tous liés dans les quatre modes C/C++ D/R (16 ELF). Aucun des 169 noms d'import recensés pour les polices et images n'atteste à lui seul la signature, les champs ou le comportement. Les listes intégrales sont dans la preuve JSON ; ne pas créer un prototype à partir du seul nom.
+
+### 🧭 Points d'ABI à vérifier
+
+- Font/FontFt : l'en-tête _types/font.h manque toujours et 26 noms d'import n'apparaissent dans aucun des deux headers correspondants ; voir #974. Les 123 listes vides ne sont pas un contrat d'appel.
+- PNG/JPEG : les déclarations OpenOrbis de fonctions QueryMemorySize reprennent notamment plusieurs paramètres de Create. Les en-têtes indépendants [PNG decode](https://github.com/shadps4-emu/shadPS4/blob/main/src/core/libraries/libpng/pngdec.h) (blob 81887cee0743669400a9eb98382f633cc8edc007), [PNG encode](https://github.com/shadps4-emu/shadPS4/blob/main/src/core/libraries/libpng/pngenc.h) (405f73ccfea145db2afa688023d4876d61a5794e) et [JPEG encode](https://github.com/shadps4-emu/shadPS4/blob/main/src/core/libraries/jpeg/jpegenc.h) (7bbad23671c9ef952f14237667149c5c5904d636) proposent un seul paramètre et un résultat entier signé. Ce sont des indices d'une implémentation secondaire GPL, non une preuve PS4 : aucune copie de code, aucune modification de signature ni appel réel effectué.
+- Préparer la future sonde de décodage/encodage à partir de pixels synthétiques et d'un contrat indépendant confirmé (structure, dimensions, format, mémoire de travail, valeurs de retour). Ne jamais exécuter une fonction déclarée à partir d'une simple intuition. Le témoin ci-dessus ne teste ni lecture de glyphes système ni rendu.
+
+⚪ Qualification PS4 réelle distincte dans #225/#974.

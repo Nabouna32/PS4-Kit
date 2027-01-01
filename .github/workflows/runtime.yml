@@ -143,6 +143,8 @@ jobs:
         run: python3 -B toolchain/test-port-glm-metadata.py
       - name: Vérifier la transformation d’en-tête Usbd
         run: python3 -B toolchain/test-orbis-usbd-header.py
+      - name: Vérifier l’inventaire des imports natifs image et police
+        run: python3 -B toolchain/test-image-font-imports.py
       - name: Vérifier la transformation d’en-tête JPEG
         run: python3 -B toolchain/test-orbis-jpeg-header.py
       - name: Vérifier la sémantique de l’alias lstat64
