@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 import pathlib
+import json
 import runpy
 import tempfile
 import unittest
@@ -41,6 +42,36 @@ class PlanTests(unittest.TestCase):
     def test_preserve_other_candidate(self):
         self.records.update({self.stable: OLD, self.candidate: {"commit": "3"*40}})
         self.assertEqual(self.plan()["action"], "ROLLBACK_PRESENT")
+
+    def identical_pair(self):
+        for path, commit in ((self.stable, OLD["commit"]), (self.candidate, "3"*40)):
+            path.mkdir()
+            (path/"sdk-manifest.json").write_text(json.dumps({"kit_commit":commit,"files":{"lib/a":1}}))
+        self.records.update({self.stable: OLD, self.candidate: {"commit":"3"*40,"sha256":"c"*64}})
+
+    def test_identical_rollback_is_distinct_from_changed_rollback(self):
+        self.identical_pair()
+        self.assertEqual(self.plan()["action"], "ROLLBACK_IDENTICAL")
+        (self.candidate/"sdk-manifest.json").write_text(json.dumps({"kit_commit":"3"*40,"files":{"lib/a":2}}))
+        self.assertEqual(self.plan()["action"], "ROLLBACK_PRESENT")
+
+    def test_retirement_requires_identical_verified_pair(self):
+        self.identical_pair()
+        seen=[]
+        snap=lambda path, verifier, cache: seen.append(path)
+        M["retire_identical"](self.stable, OLD, self.records[self.candidate],
+                             inspect=self.records.get, snapshot=snap)
+        self.assertEqual(seen,[self.stable,self.candidate])
+        self.assertTrue(self.stable.is_dir())
+        self.assertFalse(self.candidate.exists())
+
+    def test_retirement_rejects_different_payload(self):
+        self.identical_pair()
+        (self.candidate/"sdk-manifest.json").write_text(json.dumps({"kit_commit":"3"*40,"files":{"lib/a":2}}))
+        with self.assertRaisesRegex(ValueError,"physiquement différent"):
+            M["retire_identical"](self.stable, OLD, self.records[self.candidate],
+                                  inspect=self.records.get,snapshot=lambda *a:self.fail("snapshot"))
+        self.assertTrue(self.candidate.is_dir())
 
     def test_incomplete_candidate_not_ignored(self):
         self.candidate.mkdir()

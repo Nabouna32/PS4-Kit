@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import runpy
+import shutil
 import subprocess
 import sys
 
@@ -23,6 +24,38 @@ def manifest(path):
     return {"commit": data["kit_commit"], "sha256": sha}
 
 
+def same_export_payload(stable, candidate):
+    if not stable.is_dir() or not candidate.is_dir():
+        return False
+    before = json.loads((candidate / "sdk-manifest.json").read_text())
+    after = json.loads((stable / "sdk-manifest.json").read_text())
+    return dict(before, kit_commit=after["kit_commit"]) == after
+
+
+def retire_identical(stable, expected_current, expected_previous, *, inspect=manifest, snapshot=None):
+    """Retrait explicite du seul rollback aux mêmes octets, sous garde du caller."""
+    candidate = stable.with_name("ps4-kit-candidate")
+    if (stable.name != "ps4-kit" or stable.resolve() != stable or candidate.resolve() != candidate
+            or not candidate.is_dir() or candidate.is_symlink()):
+        raise ValueError("Chemin de rollback invalide")
+    if inspect(stable) != expected_current or inspect(candidate) != expected_previous:
+        raise ValueError("Identités SDK modifiées ; rollback conservé")
+    if not same_export_payload(stable, candidate):
+        raise ValueError("Export physiquement différent ; rollback conservé")
+    if snapshot is None:
+        snapshot = runpy.run_path(str(ROOT / "toolchain/verify-sdk-static-transition.py"))["snapshot_verified_manifest"]
+    cache = Path.home() / ".cache/ps4-kit/sdk-manifests"
+    for path in (stable, candidate):
+        snapshot(path, PROMOTE["VERIFY"], cache)
+    # Reattestation after saving the lightweight history, before mutation.
+    if inspect(stable) != expected_current or inspect(candidate) != expected_previous:
+        raise ValueError("Export modifié pendant la sauvegarde ; rollback conservé")
+    if not same_export_payload(stable, candidate):
+        raise ValueError("Contenu modifié ; rollback conservé")
+    shutil.rmtree(candidate)
+    print("ROLLBACK_IDENTIQUE_RETIRÉ", expected_previous["sha256"], flush=True)
+
+
 def plan(stable, main, inspect=manifest):
     candidate = stable.with_name("ps4-kit-candidate")
     if not stable.is_absolute() or stable.name != "ps4-kit" or stable.resolve() != stable:
@@ -32,19 +65,23 @@ def plan(stable, main, inspect=manifest):
         return {"action": "CURRENT", "stable": current, "main": main}
     pending = inspect(candidate)
     action = "EXPORT" if pending is None else (
-        "CHECK_AND_PROMOTE" if pending["commit"] == main else "ROLLBACK_PRESENT")
+        "CHECK_AND_PROMOTE" if pending["commit"] == main else
+        "ROLLBACK_IDENTICAL" if current and same_export_payload(stable, candidate) else "ROLLBACK_PRESENT")
     return {"action": action, "stable": current, "candidate": pending, "main": main}
 
 
 def execute(args, main, run):
     state = plan(args.stable, main)
     print(json.dumps(state, indent=2), flush=True)
-    if state["action"] == "CURRENT":
-        return
-    if state["action"] == "ROLLBACK_PRESENT":
-        raise ValueError("Export précédent conservé au chemin candidat ; retirer uniquement après vérification des consommateurs")
     candidate = args.stable.with_name("ps4-kit-candidate")
-    if state["action"] == "EXPORT":
+    prune = getattr(args, "retire_identical", False)
+    if state["action"] == "CURRENT":
+        if prune and candidate.is_dir() and same_export_payload(args.stable, candidate):
+            retire_identical(args.stable, state["stable"], manifest(candidate))
+        return
+    if state["action"] == "ROLLBACK_PRESENT" or (state["action"] == "ROLLBACK_IDENTICAL" and not prune):
+        raise ValueError("Export précédent conservé au chemin candidat ; retirer uniquement après vérification des consommateurs")
+    if state["action"] in ("EXPORT", "ROLLBACK_IDENTICAL"):
         runtime = args.runtime
         work = args.workspace or runtime / "mesa-work"
         c_inputs = args.c_inputs or runtime / "c-inputs"
@@ -53,6 +90,8 @@ def execute(args, main, run):
         for path in paths:
             if not path.exists():
                 raise ValueError(f"Entrée locale manquante : {path} (aucun téléchargement automatique)")
+        if state["action"] == "ROLLBACK_IDENTICAL":
+            retire_identical(args.stable, state["stable"], state["candidate"])
         run([str(ROOT / "ps4-kit"), "export", "--workspace", str(work),
              "--runtime", str(runtime), "--c-inputs", str(c_inputs),
              "--openorbis-archive", str(args.openorbis_archive), "--qualified", str(evidence),
@@ -71,6 +110,8 @@ def execute(args, main, run):
     final = manifest(args.stable)
     if final != incoming:
         raise ValueError("Identité stable inattendue après promotion")
+    if prune and state["stable"] and same_export_payload(args.stable, candidate):
+        retire_identical(args.stable, final, state["stable"])
     print(json.dumps({"action": "UPDATED", "stable": final}), flush=True)
 
 
@@ -86,7 +127,11 @@ def main():
                         default=home / "archives/openorbis-0.5.4-toolchain-llvm-18.tar.gz")
     parser.add_argument("--mesa-source", type=Path, default=home / "archives/mesa-reference.git")
     parser.add_argument("--apply", action="store_true", help="Construire, vérifier et promouvoir sous garde commune")
+    parser.add_argument("--retire-identical", action="store_true",
+                        help="Retirer le seul rollback aux octets identiques après contrôle des références externes")
     args = parser.parse_args()
+    if args.retire_identical and not args.apply:
+        parser.error("--retire-identical exige --apply et un contrôle préalable des références")
     try:
         main_commit = PROMOTE["repo_main"]()
         if not args.apply:
