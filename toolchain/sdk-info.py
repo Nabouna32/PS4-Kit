@@ -373,10 +373,11 @@ def inspect_provider(sdk, family, sdk_identity, identity_session=None):
             try:
                 qualifications[mode] = QUALIFICATION["qualify"](sdk, family, mode)
                 qualifications[mode]["sdk_manifest_sha256"]=sdk_identity
-                # The provider's build identity remains unchanged. A positive
-                # closure check on a new SDK requires an actual consumer link.
+                # Keep the actual build-manifest field unchanged, including
+                # None. A verified closure also permits an old package which
+                # did not record its origin; the consumer must really relink.
                 for row in packages:
-                    if row["profile"] == mode and row["sdk_identity"] == "differs":
+                    if row["profile"] == mode and row["sdk_identity"] in ("differs", "not_recorded"):
                         row["sdk_identity"] = "relink_required"
                 if family == "libcurl-8-22":
                     rows = [row for row in packages if row["profile"] == mode]
