@@ -8,11 +8,15 @@ mode=$1 sdk=$(realpath -e "$2") prefix=$(realpath -e "$3") fself=$4
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/speexdsp-profile"
 (cd "$prefix"; sha256sum --quiet -c share/speexdsp-artifacts.sha256)
-sdksha=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["sdk_manifest_sha256"])' "$prefix/share/speexdsp.lock.json")
 if [ "$#" = 5 ]; then
     python3 -B "$toolchain/codec-active-provider.py" "$sdk" speexdsp "$mode" "$prefix"
-else
-    printf '%s  %s\n' "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
+elif [ "$mode" != host ]; then
+    if [ -f "$prefix/share/sdk-manifest.sha256" ]; then
+        sdksha=$(cat "$prefix/share/sdk-manifest.sha256")
+    else
+        sdksha=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["sdk_manifest_sha256"])' "$prefix/share/speexdsp.lock.json")
+    fi
+    python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
 fi
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
 unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
@@ -31,6 +35,8 @@ check() {
  selected=$(grep -m1 -F '/libspeexdsp.a' "$trace" | sed 's/(.*$//')
  test "$(realpath "$selected")" = "$prefix/lib/libspeexdsp.a"
  if [ "$mode" = host ]; then "$exe"
+ elif [ "$fself" = "--elf-only" ]; then
+  llvm-readelf-"$llvm_major" -h "$exe" | grep -Eq 'X86-64|x86-64'
  else
   OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$exe" -out="$exe.oelf" --eboot "$exe.eboot" --paid 0x3800000000000055 >/dev/null
   cmake -DOELF="$exe.oelf" -P "$sdk/cmake/check-oelf.cmake"
