@@ -123,6 +123,22 @@ static inline int ps4_kit_flexible_memory_with(Ps4KitFlexibleRead read, void *co
 }
 
 #ifdef __ORBIS__
+// Capacity of the main allocator heap actually established by the Kit.
+// This is neither physical RAM nor free memory, nor the direct/GPU pool.
+// Zero means the allocator could not report a capacity. Call during ordinary
+// application work; no change of allocation policy is requested here.
+#ifdef __cplusplus
+extern "C" {
+#endif
+size_t ps4rt_heap_size(void);
+#ifdef __cplusplus
+}
+#endif
+static inline size_t ps4_kit_main_heap_capacity(void)
+{
+    return ps4rt_heap_size();
+}
+
 static inline int ps4_kit_direct_native_read(void *context, int64_t begin, int64_t end,
                                              size_t alignment, int64_t *base, uint64_t *length)
 {

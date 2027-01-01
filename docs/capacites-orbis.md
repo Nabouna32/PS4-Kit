@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.20 | Dernière mise à jour : 2027-01-01 18:03 (Europe/Paris)
+> Version : 1.21 | Dernière mise à jour : 2027-01-01 18:32 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -183,6 +183,15 @@ if (ps4_kit_flexible_memory(&flexible, &status) == 0) {
     // Quantité flexible disponible rapportée, pas de total ni pourcentage.
 }
 ```
+
+Le helper Orbis `ps4_kit_main_heap_capacity()` (#1001) expose en octets la
+capacité du tas principal effectivement fourni par l'allocateur Kit, via
+le symbole existant `ps4rt_heap_size`. Il ne modifie ni les options du tas,
+ni le démarrage ni les protections. Zéro signifie indisponible : ce n'est
+ni une quantité libre, ni la RAM du système, ni le pool graphique. Le
+consommateur peut calculer son propre budget de cache à partir de cette
+capacité ; les limites de ses autres consommateurs restent indépendantes.
+Les liens C/C++ D/R sont vérifiés sans exécuter de programme sur console.
 
 Le parcours direct observe des intervalles disjoints alignés sur 16 Kio ; 64 intervalles en attente, au plus 256 requêtes. En cas d'erreur native, de valeur incohérente ou de budget épuisé, la sortie reste inchangée : aucune somme partielle n'est présentée. `status.native_rc`, `validation_error`, `queries` et `empty_ranges` séparent les résultats. Un résultat n'est pas atomique ; la mémoire peut évoluer durant les relevés. Le cache et la présentation relèvent de l'application. Un retour flexible réussi avec zéro octet reste une mesure valide.
 
