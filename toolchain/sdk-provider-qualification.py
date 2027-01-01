@@ -8,7 +8,7 @@ import runpy
 import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
-FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack","soxr","speexdsp","libopusenc","libffi","libtheora","libzip","libsodium","bzip2","liblzma","zstd","ffmpeg-rich","libcurl-8-22","matroska","mbedtls","taglib","libmpq"}
+FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack","soxr","speexdsp","libopusenc","libffi","libtheora","libzip","libsodium","bzip2","liblzma","zstd","ffmpeg-rich","libcurl-8-22","matroska","mbedtls","taglib","libmpq","sqlite","libjpeg-turbo"}
 
 
 def dependency_pc(roots,inputs):
@@ -103,6 +103,58 @@ def libmpq_consumer(sdk, mode, prefix):
     return {"cmake_args":args,"pkg_config_files":pc,"version":version,"build_sdk_manifest_sha256":origin}
 
 
+def data_consumer(sdk, mode, family, prefix):
+    """Check the existing SQLite/JPEG contracts; keep historical origin unknown."""
+    inspector=runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
+    manifest=f"share/{family}-artifacts.sha256"
+    files=inspector["verified_inventory"](prefix,{manifest:inspector["digest"](prefix/manifest)})
+    if (prefix/"share"/f"{family}-profile").read_text().strip()!=mode:
+        raise ValueError(f"Profil {family} différent")
+    recipes=ROOT/"toolchain"
+    args=[]
+    if family=="sqlite":
+        version=re.search(r"project\(ps4kit_sqlite VERSION ([0-9.]+) ",(recipes/"sqlite/CMakeLists.txt").read_text())[1]
+        source=re.search(r'<<\'EOF\'\n(# https://www\.sqlite\.org/.*?\n)EOF\n',
+                         (recipes/"build-sqlite.sh").read_text(),re.S)[1]
+        if (prefix/"share/sqlite-source.sha256").read_text()!=source:
+            raise ValueError("Source SQLite différente")
+        if ((prefix/"share/sqlite-vfs-contract").read_text().strip()!="orbis-vfs-identity-v1" or
+                (prefix/"share/sqlite-3.55.0-orbis-vfs.patch").read_bytes()!=(recipes/"sqlite-3.55.0-orbis-vfs.patch").read_bytes()):
+            raise ValueError("Contrat VFS SQLite différent")
+        modules={"sqlite3":"sqlite3"}
+        required={"include/sqlite3.h","include/sqlite3ext.h","lib/cmake/SQLite3/SQLite3Config.cmake",
+                  "lib/cmake/SQLite3/SQLite3ConfigVersion.cmake","lib/cmake/SQLite3/SQLite3Targets.cmake",
+                  f"lib/cmake/SQLite3/SQLite3Targets-{mode}.cmake"}
+    else:
+        lock=recipes/"libjpeg-turbo.lock.json"
+        version=json.loads(lock.read_text())["version"]
+        if (prefix/"share/libjpeg-turbo.lock.json").read_bytes()!=lock.read_bytes():
+            raise ValueError("Source libjpeg-turbo différente")
+        contract=re.search(r"'(libjpeg-turbo [^'\r\n]+)' >\"\$prefix/share/libjpeg-turbo-build-contract\"",
+                           (recipes/"package-libjpeg-turbo.sh").read_text())[1]
+        if (prefix/"share/libjpeg-turbo-build-contract").read_text().strip()!=contract:
+            raise ValueError("Contrat libjpeg-turbo différent")
+        if (prefix/"lib/cmake/libjpeg-turbo/libjpeg-turboConfig.cmake").read_bytes()!=(recipes/"libjpeg-turboConfig.cmake").read_bytes():
+            raise ValueError("Configuration libjpeg-turbo différente")
+        zlib=subprocess.check_output(["bash",str(recipes/"check-zlib-provider.sh"),mode,str(sdk)])
+        if zlib!=(prefix/"share/libjpeg-turbo-zlib.identity").read_bytes():
+            raise ValueError("Zlib libjpeg-turbo différente")
+        args=["-DLIBJPEG_TURBO_ZLIB_LIBRARY="+str(sdk/"lib/libz.a"),
+              "-DLIBJPEG_TURBO_ZLIB_HEADER_DIR="+str(sdk/"include")]
+        modules={"libjpeg":"jpeg","libturbojpeg":"turbojpeg"}
+        required={"include/jpeglib.h","include/turbojpeg.h",
+                  "lib/cmake/libjpeg-turbo/libjpeg-turboConfig.cmake","lib/cmake/libjpeg-turbo/libjpeg-turboConfigVersion.cmake"}
+    for module,archive in modules.items():
+        required.update({f"lib/lib{archive}.a",f"lib/pkgconfig/{module}.pc"})
+    if not required.issubset(files):
+        raise ValueError(f"Fermeture {family} incomplète")
+    for module in modules:
+        pc=(prefix/"lib/pkgconfig"/f"{module}.pc").read_text()
+        if re.findall(r"(?m)^Version:\s*(\S+)\s*$",pc)!=[version]:
+            raise ValueError(f"Version {module} différente")
+    return {"cmake_args":args,"version":version}
+
+
 def qualify(sdk,family,mode):
     if family not in FAMILIES or mode not in ("debug","release"):
         raise ValueError("Famille/profil de qualification non reconnu")
@@ -158,6 +210,10 @@ def qualify(sdk,family,mode):
         pc=data["pkg_config_files"]
         version=data["version"]
         origin=data["build_sdk_manifest_sha256"]
+    elif family in ("sqlite","libjpeg-turbo"):
+        data=data_consumer(sdk,mode,family,prefix)
+        args=data["cmake_args"]
+        version=data["version"]
     elif family=="taglib":
         # Vérifier les dépendances réellement utilisées ; l'identité de
         # construction absente de l'ancien paquet reste absente.
