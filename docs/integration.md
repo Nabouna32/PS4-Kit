@@ -660,7 +660,7 @@ Omettre la ligne Mesa pour un rendu CPU. Pour D3D9 ou D3D12, la remplacer par `p
 
 ### 📂 Chemins du paquet en contexte privilégié
 
-Les applications gardent leurs noms logiques `/app0/...`. Le wrapper de fichiers vérifie d’abord `/app0/eboot.bin`. Si cette racine n’existe pas dans le processus, il demande au noyau le chemin du fichier exécutable avec `KERN_PROC_PATHNAME`, vérifie que le chemin désigne bien `eboot.bin` et un dossier lisible, puis remplace uniquement le préfixe exact `/app0` par le dossier du paquet trouvé. Cela couvre `open`, `stat`, `lstat` et les appels `*at` qui passent par le runtime.
+Les applications gardent leurs noms logiques `/app0/...`. Le runtime fichier commun, lié dans `kit-core.o` avec ses options de `link-wraps.txt`, vérifie d’abord `/app0/eboot.bin`. Si cette racine n’existe pas dans le processus, il demande au noyau le chemin du fichier exécutable avec `KERN_PROC_PATHNAME`, vérifie que le chemin désigne bien `eboot.bin` et un dossier lisible, puis remplace uniquement le préfixe exact `/app0` par le dossier du paquet trouvé. Cela couvre `open`, `stat`, `lstat` et les appels `*at` qui passent par le runtime. Les drivers standard `ps4-kit-cc` et `ps4-kit-c++` le lient automatiquement ; un lien manuel doit inclure `kit-core.o` et `link-wraps.txt`.
 
 Si le noyau ne fournit pas un chemin valide, le wrapper conserve le comportement et l’erreur d’origine. Il ne modifie ni les droits du processus ni les chemins `/data` ou USB. La disponibilité et la valeur de `KERN_PROC_PATHNAME` dans le contexte Orbis privilégié restent à qualifier sur console ; les tests hôte du remplacement de préfixe ne valent pas preuve console.
 
