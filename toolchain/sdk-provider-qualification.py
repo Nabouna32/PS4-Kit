@@ -2,10 +2,12 @@
 # SPDX-License-Identifier: MIT
 """Relayer les contrats consommateurs existants, sans inventer une compatibilité."""
 from pathlib import Path
+import json
+import re
 import runpy
 
 ROOT=Path(__file__).resolve().parents[1]
-FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack","soxr","speexdsp","libopusenc","libffi","libtheora","libzip","libsodium","bzip2","liblzma","zstd","ffmpeg-rich","matroska","mbedtls"}
+FAMILIES={"xiph","libavif-decode","libwebp","libtiff","libtiff-rich","freetype-rich","flatbuffers","flatbuffers-piers","lz4","libarchive-lz4","libvpx","libaom","mpg123","wavpack","soxr","speexdsp","libopusenc","libffi","libtheora","libzip","libsodium","bzip2","liblzma","zstd","ffmpeg-rich","libcurl-8-22","matroska","mbedtls"}
 
 
 def dependency_pc(roots,inputs):
@@ -21,6 +23,53 @@ def dependency_pc(roots,inputs):
     return result
 
 
+def curl_receipt_state(api, active, state):
+    """The receipt is not a new identity: bind it to the active archives."""
+    if (api["identity"](active)!=state.get("identity") or
+            api["fingerprint"]("libcurl-8-22",active)!=state.get("artifacts")):
+        raise ValueError("Reçu cURL différent du fournisseur actif")
+    origin=state["inputs"].get("sdk")
+    if not isinstance(origin,str) or not re.fullmatch(r"[a-f0-9]{64}",origin):
+        raise ValueError("Identité SDK historique cURL invalide")
+    return origin
+
+
+def curl_consumer(sdk,mode):
+    """Validate the existing managed provider, without building any library."""
+    provider=sdk.parent/"ps4-kit-libcurl-8-22"
+    active=provider/"active"
+    receipt=provider/".port-cache.json"
+    if (active.resolve()!=active or not active.is_dir() or receipt.resolve()!=receipt or not receipt.is_file()):
+        raise ValueError("Reçu du fournisseur cURL actif absent ou redirigé")
+    raw=receipt.read_bytes()
+    state=json.loads(raw)
+    api=runpy.run_path(str(ROOT/"toolchain/port-cache.py"))
+    origin=curl_receipt_state(api,active,state)
+    archive=sdk.parent.parent/"archives/curl-8.22.0.tar.xz"
+    before=dict(state["inputs"])
+    # create-fself was an original OELF test tool, not a static library
+    # compilation input nor a prerequisite for an application's new link.
+    before.pop("fself",None)
+    after=api["key"]("libcurl-8-22",sdk,archive,active)
+    if not api["compatible_inputs"]("libcurl-8-22",before,after,active,sdk,archive):
+        raise ValueError("Entrées réellement différentes : réévaluer le fournisseur cURL")
+    roots=after["roots"][mode]
+    inspector=runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
+    inputs=set()
+    for name,value in roots.items():
+        root=Path(value)
+        rel="share/"+name+"-artifacts.sha256"
+        files=inspector["verified_inventory"](root,{rel:after["dependencies"][mode][name]})
+        inputs.update(str(root/f) for f in files)
+    pc=dependency_pc(roots.values(),inputs)
+    names={"openssl":"OPENSSL","zstd":"ZSTD","brotli":"BROTLI","nghttp2":"NGHTTP2","tls":"IDNA"}
+    args=["-DCURL_"+names[name]+"_PREFIX="+path for name,path in roots.items()]
+    args.extend(["-DCURL_ZLIB_LIBRARY="+str(sdk/"lib/libz.a"),"-DCURL_ZLIB_INCLUDE="+str(sdk/"include")])
+    if receipt.read_bytes()!=raw or curl_receipt_state(api,active,state)!=origin:
+        raise ValueError("Fournisseur cURL changé pendant la qualification")
+    return {"cmake_args":args,"pkg_config_files":pc,"version":"8.22.0","build_sdk_manifest_sha256":origin}
+
+
 def qualify(sdk,family,mode):
     if family not in FAMILIES or mode not in ("debug","release"):
         raise ValueError("Famille/profil de qualification non reconnu")
@@ -30,6 +79,7 @@ def qualify(sdk,family,mode):
     pc={}
     config_selection=None
     version=None
+    origin=None
     if family=="xiph":
         api=runpy.run_path(str(ROOT/"toolchain/verify-xiph-provider.py"))
         api["qualify"](prefix,mode,sdk)
@@ -60,6 +110,12 @@ def qualify(sdk,family,mode):
         args=data["cmake_args"]
         version=data["version"]
         pc=dependency_pc((value for name,value in data["roots"].items() if name!="zlib"),data["inputs"])
+    elif family=="libcurl-8-22":
+        data=curl_consumer(sdk,mode)
+        args=data["cmake_args"]
+        pc=data["pkg_config_files"]
+        version=data["version"]
+        origin=data["build_sdk_manifest_sha256"]
     elif family in ("bzip2","liblzma","zstd"):
         api=runpy.run_path(str(ROOT/"toolchain/libzip-codec-providers.py"))
         api["qualify_independent"](sdk,mode,family)
@@ -130,4 +186,6 @@ def qualify(sdk,family,mode):
         result["version"]=version
     if config_selection is not None:
         result["cmake_config_selection"]=config_selection
+    if origin is not None:
+        result["build_sdk_manifest_sha256"]=origin
     return result

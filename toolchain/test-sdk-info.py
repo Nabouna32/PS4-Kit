@@ -86,6 +86,19 @@ class InfoTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"exécutable"):
             API["provider_inventory"](active,"avc-gpl",api)
 
+    def test_curl_receipt_binds_active_artifacts_and_origin(self):
+        qualification=API["QUALIFICATION"]
+        active=self.root/"active"
+        api={"identity":lambda path:[3,7],"fingerprint":lambda family,path:{"debug/share/curl-artifacts.sha256":"a"*64}}
+        state={"identity":[3,7],"artifacts":{"debug/share/curl-artifacts.sha256":"a"*64},"inputs":{"sdk":"b"*64}}
+        self.assertEqual(qualification["curl_receipt_state"](api,active,state),"b"*64)
+        with self.assertRaisesRegex(ValueError,"Reçu"):
+            qualification["curl_receipt_state"](api,active,dict(state,identity=[3,8]))
+        with self.assertRaisesRegex(ValueError,"Reçu"):
+            qualification["curl_receipt_state"](api,active,dict(state,artifacts={}))
+        with self.assertRaisesRegex(ValueError,"historique"):
+            qualification["curl_receipt_state"](api,active,dict(state,inputs={"sdk":"unknown"}))
+
     def test_inventory(self):
         info = API["inspect"](self.root, expected_manifest=self.digest,
                               expected_commit="a"*40)

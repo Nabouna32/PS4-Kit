@@ -374,6 +374,13 @@ def inspect_provider(sdk, family, sdk_identity, identity_session=None):
                 for row in packages:
                     if row["profile"] == mode and row["sdk_identity"] == "differs":
                         row["sdk_identity"] = "relink_required"
+                if family == "libcurl-8-22":
+                    rows = [row for row in packages if row["profile"] == mode]
+                    origin = qualifications[mode]["build_sdk_manifest_sha256"]
+                    if len(rows) != 1 or rows[0]["version"] != qualifications[mode]["version"]:
+                        raise ValueError("Version cURL consommateur divergente")
+                    rows[0]["sdk_manifest_sha256"] = origin
+                    rows[0]["sdk_identity"] = "matches" if origin == sdk_identity else "relink_required"
                 if family == "ffmpeg-rich":
                     rows = [row for row in packages if row["profile"] == mode]
                     version = qualifications[mode]["version"]
