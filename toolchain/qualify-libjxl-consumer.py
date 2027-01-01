@@ -3,15 +3,17 @@
 """Relier les API JPEG XL C avec leur fermeture pkg-config réellement sélectionnée."""
 import argparse
 import hashlib
-import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shlex
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCK = json.loads((ROOT/"toolchain/libjxl.lock.json").read_text())
+SDK = runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))
+ADDITIVE = runpy.run_path(str(ROOT/"toolchain/verify-sdk-additive.py"))
+INVENTORY = runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
 
 
 def sha(path):
@@ -26,18 +28,17 @@ def resolve_flags(mode, sdk, prefix, hwy, brotli, lcms, *, threads=True):
     for path in (sdk,*roots):
         if not path.is_absolute() or path.resolve()!=path:
             raise ValueError("Chemin de qualification non canonique")
-    if mode!="host" and sha(sdk/"sdk-manifest.json")!=LOCK["sdk_manifest_sha256"]:
-        raise ValueError("SDK différent")
     dependencies=[]
     for name,root in zip(("libjxl","highway","brotli","lcms2"),roots):
         if (root/"share"/(name+"-profile")).read_text().strip()!=mode:
             raise ValueError(f"Profil différent : {name}")
         manifest=root/"share"/(name+"-artifacts.sha256")
         fingerprint=sha(manifest)
-        subprocess.run(["sha256sum","-c","--quiet",str(manifest)],cwd=root,check=True)
-        if name!="libjxl":
-            if mode!="host" and fingerprint!=LOCK["providers"][name]["profiles"][mode]:
-                raise ValueError(f"Manifeste différent : {name}")
+        files=INVENTORY["verified_inventory"](root,{str(manifest.relative_to(root)):fingerprint})
+        if name=="libjxl":
+            ADDITIVE["verify_recorded_provider_sdk"](sdk,mode,root,files,fingerprint,
+                SDK["verify"],ROOT/"toolchain/sdk-provider-additions.json")
+        else:
             dependencies.append(f"{fingerprint}  {name}-artifacts.sha256")
     if (prefix/"share/libjxl-dependencies.sha256").read_text().splitlines()!=dependencies:
         raise ValueError("Fermeture de fabrication JXL différente")

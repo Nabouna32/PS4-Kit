@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.91 | Dernière mise à jour : 2027-01-01 03:19 (Europe/Paris)
+> Version : 1.92 | Dernière mise à jour : 2027-01-01 05:39 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -995,6 +995,21 @@ build-lcms2.sh puis package-lcms2.sh. Exécuter via le garde
 scripts/disk_guard.py --kit-build --dest FAMILY --peak-bytes 3000000000.
 En cas de correction des seuls drapeaux de compilation, la recette reprend
 le même workspace d'identité source et dépendances inchangée.
+
+La recette contrôle le SDK courant, pas l'identité historique 368109b.
+Elle vérifie les versions, profils et inventaires effectifs de Highway,
+Brotli et LCMS2, inscrit leur fermeture exacte dans le paquet, et
+atteste le SHA du SDK réellement utilisé avant/après construction.
+Le témoin reprend l'origine attestée du paquet, et relie avec le SDK
+actif lorsque ses entrées statiques sont inchangées.
+
+🟢 01/01/2027 : avec SDK 6d93aeb (manifeste 516fe3a2), les fournisseurs
+JXL actifs D/R sont conservés sans reconstruction et les deux ELF
+témoins sont liés (SHA a286d557 et b04224cc). Deux nouvelles constructions
+isolées D/R avec la même archive source vérifiée (aucun téléchargement)
+et la fermeture active ont également passé : manifestes c5bcfdbb et
+6c56a459, marqueur SDK exact 516fe3a2 ; inventaires actifs inchangés.
+Aucun test matériel.
 
 🟢 LLVM 23.1.8 et SDK 368109b : une image RGB originale de 19×11
 (627 octets) encodée sans perte en 238 octets, pixels décodés exactement

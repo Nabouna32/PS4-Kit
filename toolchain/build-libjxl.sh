@@ -15,7 +15,7 @@ export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
 case "$mode" in
  host) unset PS4_KIT_MODE; type=Release; args=(-DCMAKE_C_COMPILER=clang-"$major" -DCMAKE_CXX_COMPILER=clang++-"$major" "-DCMAKE_CXX_FLAGS=-march=btver2 -DHWY_COMPILE_ONLY_STATIC=1 -DHWY_BASELINE_TARGETS=HWY_SSE4");;
- debug|release) python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk"; export PS4_KIT_MODE="$mode"; type="${mode^}"; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_CXX_FLAGS=-DHWY_COMPILE_ONLY_STATIC=1 -DHWY_BASELINE_TARGETS=HWY_SSE4");;
+ debug|release) sdksha=$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1); python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"; export PS4_KIT_MODE="$mode"; type="${mode^}"; args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_CXX_FLAGS=-DHWY_COMPILE_ONLY_STATIC=1 -DHWY_BASELINE_TARGETS=HWY_SSE4");;
  *) exit 2;;
 esac
 # Garder symboles et diagnostics Debug, mais éviter les grandes piles
@@ -27,21 +27,17 @@ elif [[ $mode == release ]]; then
   args+=("-DCMAKE_CXX_FLAGS_RELEASE=-O2 -DNDEBUG -Werror=frame-larger-than")
 fi
 export PKG_CONFIG_LIBDIR="$hwy/lib/pkgconfig:$brotli/lib/pkgconfig:$lcms/lib/pkgconfig"
-python3 -B - "$toolchain/libjxl.lock.json" "$mode" "$sdk" "$hwy" "$brotli" "$lcms" <<'PYDEPS'
-import hashlib,json,sys,subprocess
+python3 -B - "$mode" "$hwy" "$brotli" "$lcms" <<'PYDEPS'
+import sys,subprocess
 from pathlib import Path
-lock=json.loads(Path(sys.argv[1]).read_text());mode=sys.argv[2];sdk=Path(sys.argv[3])
+mode=sys.argv[1]
 def require(condition,message):
  if not condition: raise ValueError(message)
-if mode!="host":
- require(hashlib.sha256((sdk/"sdk-manifest.json").read_bytes()).hexdigest()==lock["sdk_manifest_sha256"],"SDK exact requis")
-for name, path in zip(("highway","brotli","lcms2"),map(Path,sys.argv[4:])):
+for name, path in zip(("highway","brotli","lcms2"),map(Path,sys.argv[2:])):
  require((path/"share"/(name+"-profile")).read_text().strip()==mode,f"Profil {name} divergent")
  manifest=path/"share"/(name+"-artifacts.sha256")
- if mode!="host":
-  require(hashlib.sha256(manifest.read_bytes()).hexdigest()==lock["providers"][name]["profiles"][mode],f"Manifeste {name} divergent")
  subprocess.run(["sha256sum","-c","--quiet",str(manifest)],cwd=path,check=True)
-for mod,version,root in (("libhwy","1.4.0",Path(sys.argv[4])),("libbrotlienc","1.2.1",Path(sys.argv[5])),("libbrotlidec","1.2.1",Path(sys.argv[5])),("lcms2","2.20",Path(sys.argv[6]))):
+for mod,version,root in (("libhwy","1.4.0",Path(sys.argv[2])),("libbrotlienc","1.2.1",Path(sys.argv[3])),("libbrotlidec","1.2.1",Path(sys.argv[3])),("lcms2","2.20",Path(sys.argv[4]))):
  require(subprocess.check_output(["pkg-config","--modversion",mod],text=True).strip()==version,f"Version {mod} différente")
  require(Path(subprocess.check_output(["pkg-config","--path",mod],text=True).strip()) == root/"lib/pkgconfig"/(mod+".pc"),f"Chemin {mod} différent")
 PYDEPS
@@ -110,7 +106,10 @@ mkdir -p "$prefix/share/licenses/libjxl"
 cp "$src/LICENSE" "$src/PATENTS" "$src/AUTHORS" "$prefix/share/licenses/libjxl/"
 cp "$toolchain/libjxl.lock.json" "$toolchain/libjxl-0.13.0-lcms2-pc.patch" "$prefix/share/"
 printf '%s\n' "$mode" > "$prefix/share/libjxl-profile"
-if [[ $mode != host ]]; then sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1 > "$prefix/share/sdk-manifest.sha256"; fi
+if [[ $mode != host ]]; then
+  python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
+  printf '%s\n' "$sdksha" > "$prefix/share/sdk-manifest.sha256"
+fi
 for name in highway brotli lcms2; do
  case "$name" in highway) path=$hwy;; brotli) path=$brotli;; lcms2) path=$lcms;; esac
  printf '%s  %s-artifacts.sha256\n' "$(sha256sum "$path/share/$name-artifacts.sha256" | cut -d' ' -f1)" "$name"
