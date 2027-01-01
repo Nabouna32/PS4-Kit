@@ -3,7 +3,6 @@
 """Relier les API JPEG XL C avec leur fermeture pkg-config réellement sélectionnée."""
 import argparse
 import hashlib
-import json
 import os
 from pathlib import Path
 import re
@@ -12,7 +11,6 @@ import shlex
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCK = json.loads((ROOT/"toolchain/libjxl.lock.json").read_text())
 SDK = runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))
 ADDITIVE = runpy.run_path(str(ROOT/"toolchain/verify-sdk-additive.py"))
 INVENTORY = runpy.run_path(str(ROOT/"scripts/promote-provider.py"))

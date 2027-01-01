@@ -27,17 +27,17 @@ elif [[ $mode == release ]]; then
   args+=("-DCMAKE_CXX_FLAGS_RELEASE=-O2 -DNDEBUG -Werror=frame-larger-than")
 fi
 export PKG_CONFIG_LIBDIR="$hwy/lib/pkgconfig:$brotli/lib/pkgconfig:$lcms/lib/pkgconfig"
-python3 -B - "$toolchain/libjxl.lock.json" "$mode" "$sdk" "$hwy" "$brotli" "$lcms" <<'PYDEPS'
-import hashlib,json,sys,subprocess
+python3 -B - "$mode" "$hwy" "$brotli" "$lcms" <<'PYDEPS'
+import sys,subprocess
 from pathlib import Path
-lock=json.loads(Path(sys.argv[1]).read_text());mode=sys.argv[2];sdk=Path(sys.argv[3])
+mode=sys.argv[1]
 def require(condition,message):
  if not condition: raise ValueError(message)
-for name, path in zip(("highway","brotli","lcms2"),map(Path,sys.argv[4:])):
+for name, path in zip(("highway","brotli","lcms2"),map(Path,sys.argv[2:])):
  require((path/"share"/(name+"-profile")).read_text().strip()==mode,f"Profil {name} divergent")
  manifest=path/"share"/(name+"-artifacts.sha256")
  subprocess.run(["sha256sum","-c","--quiet",str(manifest)],cwd=path,check=True)
-for mod,version,root in (("libhwy","1.4.0",Path(sys.argv[4])),("libbrotlienc","1.2.1",Path(sys.argv[5])),("libbrotlidec","1.2.1",Path(sys.argv[5])),("lcms2","2.20",Path(sys.argv[6]))):
+for mod,version,root in (("libhwy","1.4.0",Path(sys.argv[2])),("libbrotlienc","1.2.1",Path(sys.argv[3])),("libbrotlidec","1.2.1",Path(sys.argv[3])),("lcms2","2.20",Path(sys.argv[4]))):
  require(subprocess.check_output(["pkg-config","--modversion",mod],text=True).strip()==version,f"Version {mod} différente")
  require(Path(subprocess.check_output(["pkg-config","--path",mod],text=True).strip()) == root/"lib/pkgconfig"/(mod+".pc"),f"Chemin {mod} différent")
 PYDEPS
