@@ -1,12 +1,16 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.21 | Dernière mise à jour : 2027-01-01 18:32 (Europe/Paris)
+> Version : 1.22 | Dernière mise à jour : 2027-01-01 21:43 (Europe/Paris)
 
 ## 📌 Résumé
 
 L’[export actif](sdk-llvm22.md#-promotion-vers-le-sdk-unique) contient 422 fichiers de liaison `.so` à la racine de `lib/` (inventaire vérifié le 30 décembre 2026 sur le SDK LLVM 23.1.8). Le manifeste de capacités v1 indique toujours `unknown` pour la disponibilité réelle AVC, réseau et sortie audio. La présence d'un fichier ou d'un symbole n'est pas une preuve d'exécution ou de droit d'accès.
 
 L'audit initial de [92ad830](https://github.com/Nabouna32/PS4-Kit/tree/92ad830) portait sur 12 interfaces exportées et onze témoins applicatifs liés dans les deux langages et modes. Il reste une preuve historique. L'export 9bb7939 a ensuite fait l'objet de [844 contrôles de liaison/conversion](sdk-llvm22.md#-vérifier-chaque-bibliothèque-de-liaison), un symbole par bibliothèque et mode. Ne pas attribuer automatiquement ces essais à une autre révision ; c9cef58 est un delta additif attesté de 1bec123, pas un nouvel essai console. Le [suivi #207](https://github.com/Nabouna32/PS4-Kit/issues/207) conserve les décisions initiales, [#282](https://github.com/Nabouna32/PS4-Kit/issues/282) la couverture restante ; les essais réels sont exclusivement dans la [grille permanente](a-tester.md).
+
+## 🔍 Audit actualisé des en-têtes et liaisons
+
+SDK 09c0e14, manifeste 5cd07422b3384ac8b091fa49b59e1f2808797c02a2bdfb69c8b0e80f60ee4952, LLVM 23.1.8 : 193 en-têtes de premier niveau compilés isolément en C et C++, 13 présentent un défaut dans au moins un langage ; les 44 témoins d'import (Debug/Release) réussissent. Les défauts Font/FontFt, LibcInternal/libc, SysCore et autres en-têtes hérités restent distincts. Trois échecs NP (NpCommon/NpManager/NpTrophy) sont corrigés par les seuls préfixes standards et la garde du type RTC, avec 42 compilations du candidat. Voir [le contrat et les preuves](sdk-llvm22.md#-inclusions-np-et-rtc-autonomes-1017) : la preuve de compilation n'atteste aucune capacité réseau, compte, ni appel PS4. La preuve historique ci-dessous reste attribuée à son ancien export, pas à l'état actuel.
 
 ## 📦 Couverture des recettes historiques PacBrew
 

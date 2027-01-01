@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.118 | Dernière mise à jour : 2027-01-01 15:54 (Europe/Paris)
+> Version : 1.119 | Dernière mise à jour : 2027-01-01 21:43 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -480,6 +480,12 @@ de cache, ne prouve pas une compatibilité ABI et ne signe pas l’export.
 ## 🧩 En-têtes Orbis autonomes
 
 Depuis #209, la recette ajoute les inclusions standard manquantes de Net, Http, Ssl, Keyboard, CommonDialog, ImeDialog et MsgDialog dans le seul export. Le [registre OpenOrbis 0.5.4](../toolchain/orbis-includes.json) fixe les empreintes des fichiers avant adaptation. Une différence arrête la construction. Les déclarations restent originales sauf corrections ABI documentées et contrôlées. Un ancien export doit être reconstruit.
+
+### 📚 Inclusions NP et RTC autonomes (#1017)
+
+L’audit de l’export 09c0e14 a constaté l’échec de NpCommon, NpManager et NpTrophy lorsque les en-têtes sont inclus seuls. Le [registre de préfixes](../toolchain/orbis-includes.json) ajoute uniquement stddef.h à NpCommon, stddef.h/stdint.h/stdbool.h aux types NP et stdint.h plus la garde #pragma once au type RTC hérité (qui ne la possédait pas). NpManager et NpTrophy bénéficient de la dépendance corrigée ; leurs octets ne changent pas. Les trois sources sont identiques à l’archive OpenOrbis 0.5.4 verrouillée. Les déclarations, dispositions de structures et imports restent inchangés : aucune nouvelle ABI, aucun accès NP ni appel réseau.
+
+Le [témoin](../toolchain/test-orbis-np-rtc-headers.py) contrôle la transformation et les six refus (source modifiée ou double préfixe), l’identité des préfixes précédents et la couverture. Exécuté avec --sdk sur 09c0e14 : les 30 inclusions originales d’en-têtes individuels échouent comme attendu (types standard manquants) ; après transformation, 42 compilations C/C++ (hôte, Orbis Debug, Release) réussissent : chaque en-tête inclus deux fois et les deux ordres combinés, sans aucun lien ni exécution. Le test doit également réussir sur le prochain export porteur du correctif. Aucune qualification matérielle ni nouvelle fonction revendiquée.
 
 ### 🧠 Capacité mémoire libkernel
 

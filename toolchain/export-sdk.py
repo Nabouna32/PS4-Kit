@@ -104,13 +104,20 @@ def copy_libc_headers(runtime, output):
     copy_tree(HERE / "sdk-libc-overlay", target)
 
 
+def adapt_orbis_header(raw, name, patch):
+    # La garde optionnelle concerne uniquement le type RTC sans garde.
+    require(hashlib.sha256(raw).hexdigest() == patch["sha256"],
+            f"En-tête Orbis différent : {name}")
+    prefix = "#pragma once\n" if patch.get("pragma_once", False) else ""
+    prefix += "".join(f"#include <{item}>\n" for item in patch["includes"])
+    return prefix.encode("ascii") + raw
+
+
 def adapt_orbis_headers(output):
     # Préserver les déclarations et les octets de la source OpenOrbis 0.5.4.
     for name, patch in json.loads((HERE / "orbis-includes.json").read_text()).items():
         header = output / "include/orbis" / name
-        require(digest(header) == patch["sha256"], f"En-tête Orbis différent : {name}")
-        prefix = "".join(f"#include <{item}>\n" for item in patch["includes"])
-        header.write_bytes(prefix.encode("ascii") + header.read_bytes())
+        header.write_bytes(adapt_orbis_header(header.read_bytes(), name, patch))
 
 
 def export_ipv4_multicast(output):
