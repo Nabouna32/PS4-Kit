@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.114 | Dernière mise à jour : 2027-01-01 06:23 (Europe/Paris)
+> Version : 1.115 | Dernière mise à jour : 2027-01-01 11:03 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -892,3 +892,11 @@ Le [catalogue](fournisseurs.md) porte désormais les fiches et procédures déta
 ## 📄 libxslt statique 1.1.45 / EXSLT 0.8.25
 
 [Fiche et preuves dans le catalogue](fournisseurs.md#-libxslt-statique-1145--exslt-0825).
+
+## 🔧 Sémaphores POSIX natifs (#968)
+
+VLC 01.10 sur le SDK 0851c924 a reproduit une erreur EINVAL dans sem_post lors de l'ouverture du décodeur logiciel HEVC ; la pile symbolisée correspond à OpenVideoCodec → post_mt → vlc_sem_post. L'archive OpenOrbis appelle ksem_init avec l'adresse de l'identifiant mais passe ensuite cette adresse à ksem_post, alors que le [contrat FreeBSD](https://cgit.freebsd.org/src/tree/sys/kern/syscalls.master) attend l'identifiant par valeur.
+
+L'export sélectionne les dix symboles POSIX sem_* de libkernel, déjà disponibles, en retirant seulement les neuf membres d'archive libc identifiés par empreinte et symboles. Aucun changement de déclaration C, du démarrage ou des droits. Le témoin POSIX utilise stockage pile/tas, attente bloquante et temporisée, signal inter-thread et cycle nommé hôte. Les objets des autres membres restent identiques.
+
+🟢 Hôte : opérations, timeout, thread et sémaphore nommé. 🟢 Liens Debug/Release sur SDK 0851c924 avec archive isolée : dix imports sem_* et aucun ksem_* ; refus sans mutation d'un membre manquant. ⚪ Exécution PS4 native et compatibilité effective du stockage sem_t à vérifier avec le [témoin](../toolchain/test-native-semaphore.c) et [protocole](a-tester.md#-sémaphores-posix-968). Le gel AVC reste distinct.
