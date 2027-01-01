@@ -5,10 +5,12 @@ import argparse
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import runpy
 import shutil
 import subprocess
+import tempfile
 
 HERE=Path(__file__).resolve().parent
 KIT=HERE.parent
@@ -21,9 +23,83 @@ def digest(path):
         return hashlib.file_digest(stream,"sha256").hexdigest()
 
 
-def build(source, output, sdk, vlc_build, mode):
+def same_sdk_payload(sdk, old_sha):
+    if not isinstance(old_sha,str) or not re.fullmatch(r"[a-f0-9]{64}",old_sha):
+        raise ValueError("Identité historique SDK invalide")
+    current=sdk/"sdk-manifest.json"
+    if digest(current)==old_sha:
+        return True
+    previous=Path.home()/".cache/ps4-kit/sdk-manifests"/(old_sha+".json")
+    if not previous.is_file() or previous.is_symlink() or digest(previous)!=old_sha:
+        return False
+    old,new=json.loads(previous.read_text()),json.loads(current.read_text())
+    contract=runpy.run_path(str(HERE/"verify-sdk-static-transition.py"))
+    return old["files"]==new["files"] and all(old.get(k)==new.get(k) for k in contract["ABI_KEYS"])
+
+
+def provider_inputs(packages):
+    return {p["family"]:(p["profile"],p["version"],p["manifest_sha256"],p["modules"]) for p in packages}
+
+
+def verify_work(source, work, lock):
+    files=ACQUIRE["inventory"](lock)
+    if not work.is_dir() or work.resolve()!=work:
+        raise ValueError("Copie source absente ou redirigée")
+    actual=set()
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp=Path(tmp)
+        (tmp/"src").mkdir()
+        shutil.copyfile(source/"src/meson.build",tmp/"src/meson.build")
+        subprocess.run(["patch","-s","--fuzz=0","-p1","-i",str(PATCH)],cwd=tmp,check=True)
+        for p in work.rglob("*"):
+            if p.is_symlink() or not (p.is_dir() or p.is_file()):
+                raise ValueError("Copie source redirigée")
+            if not p.is_file():
+                continue
+            name=p.relative_to(work).as_posix()
+            if name=="source-inventory.json":
+                if json.loads(p.read_text())!=lock:
+                    raise ValueError("Inventaire de copie différent")
+                continue
+            if name not in files:
+                raise ValueError("Fichier de copie non attesté")
+            expected=digest(tmp/name) if name=="src/meson.build" else files[name][3]["sha256"]
+            if digest(p)!=expected:
+                raise ValueError(f"Copie de source différente : {name}")
+            actual.add(name)
+    if actual!=files.keys():
+        raise ValueError("Copie source incomplète")
+
+
+def ensure_existing(source,output,sdk,vlc_build,mode,source_id,lock,proof,archives):
+    old=json.loads((output/"build-proof.json").read_text())
+    archive=output/"build/src/libmedialibrary.a"
+    if digest(archive)!=old["medialibrary_sha256"]:
+        raise ValueError("Archive existante différente")
+    verify_work(source,output/"source",lock)
+    vlc=vlc_build.parent
+    vlc_proof=json.loads((vlc_build/"link-proof.json").read_text())
+    # Les en-têtes source correspondent au commit réellement lié par VLC ;
+    # un commit de documentation n'en modifie pas le contenu.
+    subprocess.run(["git","-C",str(vlc),"diff","--quiet",vlc_proof["source"],"--","include"],check=True)
+    if subprocess.check_output(["git","-C",str(vlc),"status","--porcelain","--","include"],text=True):
+        raise ValueError("En-têtes LibVLC modifiés")
+    current={"source_inventory_sha256":source_id,"patch_sha256":digest(PATCH),
+             "mode":mode,"vlc_archives":{str(p):digest(p) for p in archives},
+             "vlc_pc_sha256":digest(vlc_build/"lib/libvlc.pc"),
+             "vlc_version_header_sha256":digest(vlc_build/"include/vlc/libvlc_version.h")}
+    if (any(old.get(k)!=v for k,v in current.items()) or
+            provider_inputs(old["providers"])!=provider_inputs(proof["packages"]) or
+            not same_sdk_payload(sdk,old["sdk_manifest_sha256"])):
+        raise ValueError("Entrées physiques modifiées : construction neuve nécessaire")
+    print("Archive MediaLibrary conservée :",old["medialibrary_sha256"],
+          "; origine",old["sdk_manifest_sha256"],"; SDK actuel",proof["sdk_manifest_sha256"],
+          "; nouveau lien consommateur requis.")
+
+
+def build(source, output, sdk, vlc_build, mode, ensure=False):
     source,output,sdk,vlc_build=(x.absolute() for x in (source,output,sdk,vlc_build))
-    if any(x.resolve()!=x for x in (source,output,sdk,vlc_build)) or output.exists():
+    if any(x.resolve()!=x for x in (source,output,sdk,vlc_build)) or (output.exists() and not ensure):
         raise ValueError("Chemins redirigés ou sortie déjà présente")
     if any((p/"sdk-manifest.json").exists() for p in (output,*output.parents)):
         raise ValueError("Sortie dans le SDK interdite")
@@ -43,6 +119,8 @@ def build(source, output, sdk, vlc_build, mode):
     archives=[vlc_build/"lib/.libs/libvlc.a",vlc_build/"src/.libs/libvlccore.a"]
     if any(not a.is_file() or a.resolve()!=a for a in archives):
         raise ValueError("Archives LibVLC cible absentes ou redirigées")
+    if output.exists():
+        return ensure_existing(source,output,sdk,vlc_build,mode,source_id,lock,proof,archives)
     guard=runpy.run_path(str(KIT/"scripts/disk_guard.py"))
     guard["admit_build"](output.parent,1024*1024*1024)
     output.mkdir()
@@ -113,9 +191,10 @@ def main():
     for name in ("source","output","sdk","vlc-build"):
         parser.add_argument("--"+name,type=Path,required=True)
     parser.add_argument("--mode",choices=("debug",),default="debug")
+    parser.add_argument("--ensure",action="store_true",help="Réutiliser une archive aux entrées identiques")
     a=parser.parse_args()
     try:
-        build(a.source,a.output,a.sdk,a.vlc_build,a.mode)
+        build(a.source,a.output,a.sdk,a.vlc_build,a.mode,a.ensure)
     except (OSError,ValueError,TypeError,KeyError,subprocess.CalledProcessError) as error:
         parser.exit(1,f"MediaLibrary : {error} ; voir les journaux de sortie\n")
 
