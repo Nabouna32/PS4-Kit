@@ -303,10 +303,14 @@ def compile_variant(output, runtime, installed, mode, lib):
     core = lib / "kit-core.o"
     with tempfile.TemporaryDirectory(dir=output) as tmp:
         random_obj = Path(tmp) / "random.o"
+        fileat_obj = Path(tmp) / "fileat.o"
         combined = Path(tmp) / "core.o"
         run(f"clang-{LLVM_MAJOR}", *flags, "-std=c11", "-c", str(KIT / "runtime/ps4_random.c"),
             "-o", str(random_obj))
-        run(f"ld.lld-{LLVM_MAJOR}", "-r", str(core), str(random_obj), "-o", str(combined))
+        run(f"clang++-{LLVM_MAJOR}", "-nostdinc++", "-isystem", str(sysroot / "include/c++/v1"),
+            *flags, "-std=c++20", "-ffunction-sections", "-fdata-sections",
+            "-c", str(KIT / "runtime/ps4_fileat.cpp"), "-o", str(fileat_obj))
+        run(f"ld.lld-{LLVM_MAJOR}", "-r", str(core), str(random_obj), str(fileat_obj), "-o", str(combined))
         # An application can provide getrandom. Otherwise use the Orbis fallback before libc.
         run(f"llvm-objcopy-{LLVM_MAJOR}", "--weaken-symbol=getrandom", str(combined), str(core))
     defined = graphics.link.symbols(run(f"llvm-nm-{LLVM_MAJOR}", "--defined-only", "--extern-only",
@@ -315,6 +319,13 @@ def compile_variant(output, runtime, installed, mode, lib):
             "Incorrect Orbis entropy provider bindings")
     wraps = sorted(n.removeprefix("__wrap_") for n in defined if n.startswith("__wrap_"))
     require("exit" in wraps, "Contrat de sortie absent du runtime applicatif")
+    required_paths = {
+        "open", "close", "stat", "lstat", "access", "mkdir", "rmdir", "unlink", "rename",
+        "getcwd", "chdir", "fchdir", "fstatat", "openat", "faccessat", "mkdirat", "renameat",
+        "unlinkat", "fchmodat", "utimensat", "realpath", "readlink", "readlinkat",
+    }
+    require(required_paths <= set(wraps),
+            "Le runtime fichier commun n'est pas lié au noyau SDK")
     policy = " ".join("-Wl,--wrap=" + n for n in wraps) + "\n"
     path = output / "link-wraps.txt"
     if mode == "debug":
