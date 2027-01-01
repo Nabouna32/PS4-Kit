@@ -115,6 +115,8 @@ jobs:
         run: python3 -B toolchain/test-port-source.py
       - name: Vérifier la sélection de sources MediaLibrary sans médias
         run: python3 -B toolchain/test-medialibrary-source.py
+      - name: Vérifier les dépendances incrémentales MediaLibrary avec Ninja
+        run: python3 -B toolchain/test-medialibrary-incremental.py
       - name: Vérifier la sélection de sources SDL2 sans médias
         run: |
           python3 -B toolchain/test-sdl2-source.py
