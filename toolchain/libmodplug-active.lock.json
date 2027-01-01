@@ -5,5 +5,15 @@
   "profiles": {
     "debug": "a6c63c8bd08e09f7b681b73bf45895d68732cea3eeffd737f50da5ed51f0661e",
     "release": "0d2d1ded5e6b04750903ffb771abd22f0a05da1f572f02ce1e80d40eab1cb0cb"
+  },
+  "reuse_recipe": {
+    "orbis-runtime.lock": "341863f429081e00eba140a694914abbcad81f38f6e2f6a137aabeb30c1c2d56",
+    "qualify-static-provider.py": "b54f72ab90f30d4d4e9f920d6a8f262117f2ef70cce5850ba540bb1c390b8b15",
+    "port-qualify.py": "bdd97a1c6fbe065af144649bff0e9c9d1c851b398c0a45618c813b43efa7ee8e",
+    "libmodplug.lock.json": "42ae354336bef5db1652ee10c918eda815982585ff26b9cc6cf5e1e017a1ffda",
+    "build-libmodplug.sh": "8847722c532fcd421c509c1b15ece4c8445bde4ead848c5cdde9645b881d27db",
+    "qualify-libmodplug.py": "d3f3d305e80f5d6456c05f25a163d9d34bb197b4433934c45d217de4cde87875",
+    "test-libmodplug.c": "6f597f4599c10a79def1174b9671fe4de272f0109ad134d7062c811f36d098aa",
+    "ModPlugConfig.cmake": "21332aba179b39c9abe65f7b004b48bdba953ee9432090bff4aa02766bca18bd"
   }
 }

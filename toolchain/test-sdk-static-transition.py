@@ -79,6 +79,15 @@ class StaticTransitionTests(unittest.TestCase):
             self.assertEqual(seen, [hashlib.sha256(raw).hexdigest()])
             self.assertEqual(list(snapshot.parent.iterdir()), [snapshot])
 
+    def test_pinned_codeload_archive_name(self):
+        commit = "e1930a2f23607ae1af0ed2362bcc9e49293e2fc7"
+        lock = {"url": "https://codeload.github.com/Konstanty/libmodplug/tar.gz/" + commit,
+                "commit": commit}
+        self.assertEqual(API["locked_archive_name"](lock), "libmodplug-e1930a2.tar.gz")
+        with self.assertRaisesRegex(ValueError, "Commit Codeload différent"):
+            API["locked_archive_name"](dict(lock, commit="0"*40))
+        self.assertEqual(API["locked_archive_name"]({"url":"https://example.org/a.tar.xz"}),"a.tar.xz")
+
     def test_sha512_source_digest(self):
         with tempfile.TemporaryDirectory() as tmp:
             file = Path(tmp)/"source"
