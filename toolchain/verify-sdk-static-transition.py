@@ -145,6 +145,21 @@ def inspect_sources(sources, tokens):
     return checked
 
 
+def locked_archive_name(data):
+    url = data.get("url")
+    if not isinstance(url, str):
+        return None
+    # Codeload commit tarballs have no extension in the URL. The local
+    # source inventory uses repo-shortcommit.tar.gz; its digest, never just
+    # the file name, remains the admission criterion.
+    git = re.fullmatch(r"https://codeload\.github\.com/[A-Za-z0-9._-]+/([A-Za-z0-9._-]+)/tar\.gz/([0-9a-f]{40})", url)
+    if git:
+        if data.get("commit") != git[2]:
+            raise ValueError("Commit Codeload différent du verrou")
+        return git[1] + "-" + git[2][:7] + ".tar.gz"
+    return url.rsplit("/", 1)[-1]
+
+
 def provider_sources(provider, manifest, expected, archives):
     """Use only source records contained in an independently verified package."""
     inspector = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/promote-provider.py"))
@@ -173,7 +188,7 @@ def provider_sources(provider, manifest, expected, archives):
                 if isinstance(data.get("url"), str):
                     fingerprint = data.get("sha256") or data.get("sha512")
                     if isinstance(fingerprint, str):
-                        add(data["url"].rsplit("/", 1)[-1], fingerprint)
+                        add(locked_archive_name(data), fingerprint)
     sources = []
     for name, fingerprint in sorted(found.items()):
         choices = [root / name for root in archives if (root / name).is_file()]

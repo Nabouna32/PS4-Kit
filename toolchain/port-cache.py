@@ -47,8 +47,6 @@ def key(provider, sdk, archive, existing=None):
     name = "ffmpeg-rich-target.lock.json" if provider in ("ffmpeg-rich", "libcurl-8-22") else f"{provider}.lock.json"
     lock = json.loads((ROOT / "toolchain" / name).read_text())
     identity = checked_file(sdk / "sdk-manifest.json")
-    if provider == "libmodplug" and identity != lock["sdk_manifest_sha256"]:
-        raise ValueError("SDK cible non qualifié pour cette recette standard")
     if provider == "ffmpeg-rich" and identity != lock["sdk_manifest_sha256"] and existing is None:
         raise ValueError("Fermeture de construction FFmpeg à vérifier pour le SDK actuel")
     if provider == "ffmpeg-rich":
@@ -169,6 +167,28 @@ def compatible_inputs(provider, before, after, prefix, sdk, archive):
         return False
     print("Entrées de compilation conservées ; nouvelle liaison avec le SDK actif", file=sys.stderr)
     return True
+
+
+def reuse_published_modplug(output, inputs, sdk, archive):
+    """Reuse the original published ModPlug without inventing a cache receipt."""
+    active = output.parent / "active"
+    if output.exists() or (output.parent / ".port-cache.json").exists() or not active.is_dir():
+        return False
+    proof = json.loads((ROOT / "toolchain/libmodplug-active.lock.json").read_text())
+    if (proof["source_lock_sha256"] != checked_file(ROOT / "toolchain/libmodplug.lock.json")
+            or proof.get("reuse_recipe") != compile_inputs(inputs)["recipe"]):
+        return False
+    observed = fingerprint("libmodplug", active)
+    expected = {mode + "/share/libmodplug-artifacts.sha256": proof["profiles"][mode]
+                for mode in ("debug", "release")}
+    if observed != expected:
+        raise ValueError("Fournisseur ModPlug actif différent de la preuve publiée")
+    origins = {(active / mode / "share/sdk-manifest.sha256").read_text().strip()
+               for mode in ("debug", "release")}
+    if len(origins) != 1:
+        raise ValueError("Identités SDK ModPlug divergentes")
+    before = dict(inputs, sdk=origins.pop())
+    return compatible_inputs("libmodplug", before, inputs, active, sdk, archive)
 
 
 def identity(path):
@@ -300,6 +320,9 @@ def main():
                         "--output", str(sdk), "--expect-manifest-sha256", inputs["sdk"]], check=True)
         def compatible(before, after, prefix):
             return compatible_inputs(args.provider, before, after, prefix, sdk, archive)
+        if args.provider == "libmodplug" and transition is None and reuse_published_modplug(output, inputs, sdk, archive):
+            print("REUSED_ACTIVE")
+            return
         if transition is not None:
             print(reuse_retained_active(output, inputs, transition,
                                         lambda p: fingerprint(args.provider, p), compatible))
