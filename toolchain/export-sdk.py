@@ -471,6 +471,10 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     jpeg = output / "include/orbis/JpegEnc.h"
     jpeg_types = output / "include/orbis/_types/jpeg.h"
     jpeg.write_bytes(jpeg_header["adapt"](jpeg.read_bytes(), jpeg_types.read_bytes()))
+    # Le C exige des typedef de ses balises : aucun type ou membre nouveau.
+    mono_header = runpy.run_path(str(HERE / "orbis-mono-header.py"))
+    mono = output / "include/orbis/libmonovm.h"
+    mono.write_bytes(mono_header["adapt"](mono.read_bytes()))
     # Corriger les deux paramètres de sortie de capacité mémoire de la copie
     # exportée ; source et résultat vérifiés, aucune modification de stub.
     memory_abi = runpy.run_path(str(HERE / "orbis-memory-abi.py"))

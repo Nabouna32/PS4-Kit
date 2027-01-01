@@ -2017,7 +2017,7 @@ identique	include/orbis/libc.h	include/orbis/libc.h
 différent	include/orbis/libkernel.h	include/orbis/libkernel.h
 identique	include/orbis/libmonocompiler.h	include/orbis/libmonocompiler.h
 identique	include/orbis/libmonocompilerbridge.h	include/orbis/libmonocompilerbridge.h
-identique	include/orbis/libmonovm.h	include/orbis/libmonovm.h
+différent	include/orbis/libmonovm.h	include/orbis/libmonovm.h
 identique	include/orbis/libmonovmbridge.h	include/orbis/libmonovmbridge.h
 identique	include/paths.h	include/paths.h
 identique	include/poll.h	include/poll.h
