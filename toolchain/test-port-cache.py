@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 from pathlib import Path
 import hashlib
+import json
 import runpy
 import subprocess
 import tempfile
@@ -134,5 +135,31 @@ class CacheTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 CACHE["refresh"](output, new, build, inventory, EXCHANGE, compatible)
             self.assertEqual(len(builds), 1)
+
+
+    def test_retained_rollback_allows_verified_active_reuse(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            candidate = root/"candidate"
+            active = root/"active"
+            candidate.mkdir(); active.mkdir()
+            (candidate/"lib.a").write_bytes(b"old")
+            (active/"lib.a").write_bytes(b"new")
+            def inventory(path):
+                return {"lib.a": hashlib.sha256((path/"lib.a").read_bytes()).hexdigest()}
+            saved = {"inputs": {"sdk": "a", "source": "s"}, "artifacts": inventory(active),
+                     "identity": CACHE["identity"](active)}
+            (root/".port-cache.json").write_text(json.dumps(saved))
+            transition = {"active": inventory(active), "active_inode": active.stat().st_ino}
+            compatible = lambda old, new, _: old["source"] == new["source"]
+            reuse = lambda inputs: CACHE["reuse_retained_active"](candidate, inputs, transition,
+                                                                 inventory, compatible)
+            self.assertEqual(reuse({"sdk": "b", "source": "s"}), "REUSED_ACTIVE")
+            with self.assertRaisesRegex(ValueError, "réellement modifiées"):
+                reuse({"sdk": "b", "source": "different"})
+            self.assertEqual((candidate/"lib.a").read_bytes(), b"old")
+            (active/"lib.a").write_bytes(b"corrupt")
+            with self.assertRaisesRegex(ValueError, "actif modifié"):
+                reuse({"sdk": "b", "source": "s"})
 
 if __name__ == "__main__": unittest.main()

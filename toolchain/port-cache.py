@@ -229,6 +229,22 @@ def refresh(output, inputs, build, inventory, exchange, compatible=None):
     return "REBUILT"
 
 
+def reuse_retained_active(output, inputs, transition, inventory, compatible):
+    """An existing rollback protects mutation, not reuse of verified active files."""
+    active = output.parent / "active"
+    receipt = output.parent / ".port-cache.json"
+    if not receipt.is_file() or receipt.is_symlink() or not active.is_dir() or active.is_symlink():
+        raise ValueError("Rollback présent, reçu actif absent : conserver les préfixes")
+    state = json.loads(receipt.read_text())
+    actual = inventory(active)
+    if (identity(active) != state.get("identity") or actual != state.get("artifacts")
+            or actual != transition.get("active") or active.stat().st_ino != transition.get("active_inode")):
+        raise ValueError("Fournisseur actif modifié : conserver les préfixes")
+    if state["inputs"] == inputs or compatible(state["inputs"], inputs, active):
+        return "REUSED_ACTIVE"
+    raise ValueError("Entrées réellement modifiées ; retirer le rollback après contrôle des consommateurs")
+
+
 def ffmpeg_commands(sdk, archive, mode, roots, work, spec, fself):
     base = [mode, "lgpl3", str(sdk)]
     dependencies = [roots[name] for name in ("openssl", "dav1d", "bzip2", "xz")]
@@ -265,9 +281,11 @@ def main():
         peak = {"ffmpeg-rich": 30, "libcurl-8-22": 5}.get(args.provider, 1) * guard["GB"]
         guard["admit"](output.parent, peak, 5 * guard["GB"], (output,))
         promotion = runpy.run_path(str(ROOT / "scripts/promote-provider.py"))
-        if promotion["receipt"](output.parent) is not None:
-            raise ValueError("Rollback de promotion existant : conserver le candidat")
-        existing = output if output.is_dir() else output.parent / "active"
+        transition = promotion["receipt"](output.parent)
+        # A retained rollback is not the active provider; reuse may still be
+        # proven without changing either directory.
+        existing = output.parent / "active" if transition is not None else (
+            output if output.is_dir() else output.parent / "active")
         if not existing.is_dir():
             existing = None
         def current_inputs():
@@ -280,6 +298,12 @@ def main():
         inputs = current_inputs()
         subprocess.run([sys.executable, "-B", str(ROOT / "toolchain/verify-orbis-sdk.py"),
                         "--output", str(sdk), "--expect-manifest-sha256", inputs["sdk"]], check=True)
+        def compatible(before, after, prefix):
+            return compatible_inputs(args.provider, before, after, prefix, sdk, archive)
+        if transition is not None:
+            print(reuse_retained_active(output, inputs, transition,
+                                        lambda p: fingerprint(args.provider, p), compatible))
+            return
         def build(stage):
             if args.provider == "ffmpeg-rich":
                 stage.mkdir()
@@ -306,7 +330,7 @@ def main():
                 raise ValueError("Entrées modifiées pendant le build")
         exchange = runpy.run_path(str(ROOT / "scripts/promote-sdk.py"))["exchange"]
         print(refresh(output, inputs, build, lambda p: fingerprint(args.provider, p), exchange,
-                      lambda before, after, prefix: compatible_inputs(args.provider, before, after, prefix, sdk, archive)))
+                      compatible))
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Rafraîchissement du candidat refusé : {error}\n")
 
