@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 from pathlib import Path
 import hashlib
+import json
 import runpy
 import subprocess
 import tempfile
@@ -70,7 +71,7 @@ class CacheTests(unittest.TestCase):
                                    "/kit/openssl","/kit/dav1d","/kit/bzip2","/kit/xz","/tools/create-fself","","/work/spec.json"])
         with tempfile.TemporaryDirectory() as temp:
             sdk=Path(temp).resolve();(sdk/"sdk-manifest.json").write_text("unqualified")
-            with self.assertRaisesRegex(ValueError,"SDK cible non qualifié"):
+            with self.assertRaisesRegex(ValueError,"Fermeture de construction FFmpeg"):
                 CACHE["key"]("ffmpeg-rich",sdk,sdk/"archive")
 
     def test_curl_standard_recipe_commands(self):
@@ -85,7 +86,7 @@ class CacheTests(unittest.TestCase):
         self.assertEqual(test[2:],["release",str(sdk),str(work/"prefix"),*dependencies,str(fself)])
         with tempfile.TemporaryDirectory() as temp:
             sdk=Path(temp).resolve();(sdk/"sdk-manifest.json").write_text("unqualified")
-            with self.assertRaisesRegex(ValueError,"SDK cible non qualifié"):
+            with self.assertRaisesRegex(ValueError,"Fichier absent"):
                 CACHE["key"]("libcurl-8-22",sdk,sdk/"archive")
 
     def test_unmanaged_candidate_preserved(self):
@@ -95,5 +96,70 @@ class CacheTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"non géré"):
                 CACHE["refresh"](output,{},lambda p:self.fail("unexpected build"),lambda p:{},EXCHANGE)
             self.assertEqual((output/"keep").read_text(),"untouched")
+
+
+    def test_compare_compilation_inputs_not_sdk_identity(self):
+        old = {"sdk": "a", "source": "s", "recipe": {"build": "1", "port-cache.py": "old"},
+               "dependencies": {"debug": {"zlib": "a", "openssl": "x"}}}
+        new = {"sdk": "b", "source": "s", "recipe": {"build": "1", "port-cache.py": "new"},
+               "dependencies": {"debug": {"zlib": "b", "openssl": "x"}}}
+        self.assertEqual(CACHE["compile_inputs"](old), CACHE["compile_inputs"](new))
+        new["dependencies"]["debug"]["openssl"] = "new"
+        self.assertNotEqual(CACHE["compile_inputs"](old), CACHE["compile_inputs"](new))
+        new["dependencies"]["debug"]["openssl"] = "x"
+        new["recipe"]["build"] = "2"
+        self.assertNotEqual(CACHE["compile_inputs"](old), CACHE["compile_inputs"](new))
+
+    def test_validated_receipt_reused_after_sdk_transition(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            output = root / "candidate"
+            builds = []
+            def build(path):
+                builds.append(path)
+                path.mkdir()
+                (path / "lib.a").write_bytes(b"archive")
+            def inventory(path):
+                return {"lib.a": hashlib.sha256((path/"lib.a").read_bytes()).hexdigest()}
+            def compatible(before, after, prefix):
+                self.assertEqual(inventory(prefix), {"lib.a": hashlib.sha256(b"archive").hexdigest()})
+                return before["recipe"] == after["recipe"]
+            old = {"sdk": "a", "recipe": "same"}
+            new = {"sdk": "b", "recipe": "same"}
+            self.assertEqual(CACHE["refresh"](output, old, build, inventory, EXCHANGE), "REBUILT")
+            self.assertEqual(CACHE["refresh"](output, new, build, inventory, EXCHANGE, compatible), "REUSED")
+            output.rename(root/"active")
+            self.assertEqual(CACHE["refresh"](output, new, build, inventory, EXCHANGE, compatible), "REUSED_ACTIVE")
+            self.assertEqual(len(builds), 1)
+            (root/"active/lib.a").write_bytes(b"corrupt")
+            with self.assertRaises(ValueError):
+                CACHE["refresh"](output, new, build, inventory, EXCHANGE, compatible)
+            self.assertEqual(len(builds), 1)
+
+
+    def test_retained_rollback_allows_verified_active_reuse(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            candidate = root/"candidate"
+            active = root/"active"
+            candidate.mkdir(); active.mkdir()
+            (candidate/"lib.a").write_bytes(b"old")
+            (active/"lib.a").write_bytes(b"new")
+            def inventory(path):
+                return {"lib.a": hashlib.sha256((path/"lib.a").read_bytes()).hexdigest()}
+            saved = {"inputs": {"sdk": "a", "source": "s"}, "artifacts": inventory(active),
+                     "identity": CACHE["identity"](active)}
+            (root/".port-cache.json").write_text(json.dumps(saved))
+            transition = {"active": inventory(active), "active_inode": active.stat().st_ino}
+            compatible = lambda old, new, _: old["source"] == new["source"]
+            reuse = lambda inputs: CACHE["reuse_retained_active"](candidate, inputs, transition,
+                                                                 inventory, compatible)
+            self.assertEqual(reuse({"sdk": "b", "source": "s"}), "REUSED_ACTIVE")
+            with self.assertRaisesRegex(ValueError, "réellement modifiées"):
+                reuse({"sdk": "b", "source": "different"})
+            self.assertEqual((candidate/"lib.a").read_bytes(), b"old")
+            (active/"lib.a").write_bytes(b"corrupt")
+            with self.assertRaisesRegex(ValueError, "actif modifié"):
+                reuse({"sdk": "b", "source": "s"})
 
 if __name__ == "__main__": unittest.main()

@@ -39,16 +39,18 @@ def checked_file(path):
     return digest(path)
 
 
-def key(provider, sdk, archive):
+def key(provider, sdk, archive, existing=None):
     files = ["orbis-runtime.lock", "qualify-static-provider.py", "port-qualify.py",
              "port-cache.py", "verify-orbis-sdk.py", *RECIPES[provider]]
-    # The existing target recipe still requires its qualified SDK. Never
-    # rewrite the identity of an existing package to make it appear current.
+    # Source and build recipe remain pinned; the SDK itself is verified at
+    # its actual identity, not at an unrelated historical provider commit.
     name = "ffmpeg-rich-target.lock.json" if provider in ("ffmpeg-rich", "libcurl-8-22") else f"{provider}.lock.json"
     lock = json.loads((ROOT / "toolchain" / name).read_text())
     identity = checked_file(sdk / "sdk-manifest.json")
-    if identity != lock["sdk_manifest_sha256"]:
+    if provider == "libmodplug" and identity != lock["sdk_manifest_sha256"]:
         raise ValueError("SDK cible non qualifié pour cette recette standard")
+    if provider == "ffmpeg-rich" and identity != lock["sdk_manifest_sha256"] and existing is None:
+        raise ValueError("Fermeture de construction FFmpeg à vérifier pour le SDK actuel")
     if provider == "ffmpeg-rich":
         source = json.loads((ROOT / "toolchain/ffmpeg-rich-active.lock.json").read_text())["source_archive_sha256"]
     elif provider == "libcurl-8-22":
@@ -70,8 +72,12 @@ def key(provider, sdk, archive):
         result["roots"] = {}
         result["dependencies"] = {}
         for mode in ("debug", "release"):
-            roots, _ = resolver["resolve_roots"](mode, sdk, api["roots_for"](sdk, mode),
-                                                  ROOT / "toolchain" / name)
+            if identity == lock["sdk_manifest_sha256"]:
+                roots, _ = resolver["resolve_roots"](mode, sdk, api["roots_for"](sdk, mode),
+                                                      ROOT / "toolchain" / name)
+            else:
+                roots = api["resolve"](sdk, mode, prefix=existing / mode)["roots"]
+                roots = {n: Path(value) for n, value in roots.items()}
             result["roots"][mode] = {n: str(p) for n, p in roots.items()}
             result["dependencies"][mode] = {
                 n: identity if n == "zlib" else checked_file(p / "share" / (n + "-artifacts.sha256"))
@@ -120,12 +126,57 @@ def fingerprint(provider, candidate):
     return specs
 
 
+# Verification/dispatch changes do not alter the compilation recipe when
+# the *actual* provider closure and source inputs still match. Recheck all
+# loaded artifacts using the current validators before accepting reuse.
+VALIDATION_ONLY = {"port-cache.py", "verify-orbis-sdk.py",
+                   "ffmpeg-rich-active-provider.py", "resolve-ffmpeg-rich.py"}
+
+
+def compile_inputs(inputs):
+    result = {k: v for k, v in inputs.items() if k != "sdk"}
+    result["recipe"] = {k: v for k, v in inputs["recipe"].items()
+                        if k not in VALIDATION_ONLY}
+    if "dependencies" in inputs:
+        result["dependencies"] = {}
+        for mode, deps in inputs["dependencies"].items():
+            result["dependencies"][mode] = {
+                name: ("sdk-zlib" if name == "zlib" and value == inputs["sdk"] else value)
+                for name, value in deps.items()}
+    return result
+
+
+def compatible_inputs(provider, before, after, prefix, sdk, archive):
+    if compile_inputs(before) != compile_inputs(after):
+        return False
+    if before["sdk"] == after["sdk"]:
+        return True
+    # The historical receipt is bound to the exact inventoried artifacts by
+    # refresh. Verify the old SDK manifest and actual provider source inputs.
+    helper = runpy.run_path(str(ROOT / "toolchain/verify-sdk-static-transition.py"))
+    verifier = runpy.run_path(str(ROOT / "toolchain/verify-orbis-sdk.py"))["verify"]
+    reference = Path.home() / ".cache/ps4-kit/sdk-manifests" / (before["sdk"] + ".json")
+    label = {"ffmpeg-rich": "ffmpeg", "libcurl-8-22": "curl"}.get(provider, provider)
+    try:
+        for mode in ("debug", "release"):
+            package = prefix / mode
+            manifest = "share/" + label + "-artifacts.sha256"
+            sources = helper["provider_sources"](package, manifest, checked_file(package / manifest),
+                                                  [archive.parent])
+            helper["transition"](reference, sdk, sources, verifier, reference_sha=before["sdk"])
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"Entrées de compilation modifiées ou non attestées : {error}", file=sys.stderr)
+        return False
+    print("Entrées de compilation conservées ; nouvelle liaison avec le SDK actif", file=sys.stderr)
+    return True
+
+
 def identity(path):
     st = path.stat()
     return [st.st_dev, st.st_ino]
 
 
-def refresh(output, inputs, build, inventory, exchange):
+def refresh(output, inputs, build, inventory, exchange, compatible=None):
     """Only replace candidates built by this cache, retaining them on failure."""
     if output.name != "candidate" or output.resolve() != output or not output.parent.is_dir():
         raise ValueError("Candidat de fournisseur canonique requis")
@@ -139,7 +190,7 @@ def refresh(output, inputs, build, inventory, exchange):
         previous = json.loads(receipt.read_text())
         if previous.get("identity") != identity(output) or previous.get("artifacts") != inventory(output):
             raise ValueError("Candidat existant modifié : conservé")
-        if previous.get("inputs") == inputs:
+        if previous.get("inputs") == inputs or (compatible and compatible(previous["inputs"], inputs, output)):
             return "REUSED"
     elif receipt.exists():
         # A successful promotion can move our candidate to active. Do not
@@ -150,7 +201,7 @@ def refresh(output, inputs, build, inventory, exchange):
                 promoted.get("identity") != identity(active) or
                 promoted.get("artifacts") != inventory(active)):
             raise ValueError("Reçu sans candidat ni fournisseur actif correspondant")
-        if promoted.get("inputs") == inputs:
+        if promoted.get("inputs") == inputs or (compatible and compatible(promoted["inputs"], inputs, active)):
             return "REUSED_ACTIVE"
     with tempfile.TemporaryDirectory(prefix=".port-build-", dir=output.parent) as temp:
         staged = Path(temp) / "candidate"
@@ -176,6 +227,22 @@ def refresh(output, inputs, build, inventory, exchange):
                     exchange(staged, output, False)
             raise
     return "REBUILT"
+
+
+def reuse_retained_active(output, inputs, transition, inventory, compatible):
+    """An existing rollback protects mutation, not reuse of verified active files."""
+    active = output.parent / "active"
+    receipt = output.parent / ".port-cache.json"
+    if not receipt.is_file() or receipt.is_symlink() or not active.is_dir() or active.is_symlink():
+        raise ValueError("Rollback présent, reçu actif absent : conserver les préfixes")
+    state = json.loads(receipt.read_text())
+    actual = inventory(active)
+    if (identity(active) != state.get("identity") or actual != state.get("artifacts")
+            or actual != transition.get("active") or active.stat().st_ino != transition.get("active_inode")):
+        raise ValueError("Fournisseur actif modifié : conserver les préfixes")
+    if state["inputs"] == inputs or compatible(state["inputs"], inputs, active):
+        return "REUSED_ACTIVE"
+    raise ValueError("Entrées réellement modifiées ; retirer le rollback après contrôle des consommateurs")
 
 
 def ffmpeg_commands(sdk, archive, mode, roots, work, spec, fself):
@@ -214,10 +281,15 @@ def main():
         peak = {"ffmpeg-rich": 30, "libcurl-8-22": 5}.get(args.provider, 1) * guard["GB"]
         guard["admit"](output.parent, peak, 5 * guard["GB"], (output,))
         promotion = runpy.run_path(str(ROOT / "scripts/promote-provider.py"))
-        if promotion["receipt"](output.parent) is not None:
-            raise ValueError("Rollback de promotion existant : conserver le candidat")
+        transition = promotion["receipt"](output.parent)
+        # A retained rollback is not the active provider; reuse may still be
+        # proven without changing either directory.
+        existing = output.parent / "active" if transition is not None else (
+            output if output.is_dir() else output.parent / "active")
+        if not existing.is_dir():
+            existing = None
         def current_inputs():
-            state = key(args.provider, sdk, archive)
+            state = key(args.provider, sdk, archive, existing)
             if args.provider in ("ffmpeg-rich", "libcurl-8-22"):
                 if args.fself is None or not args.fself.is_absolute() or not os.access(args.fself, os.X_OK):
                     raise ValueError("Outil de test cible explicite requis")
@@ -226,6 +298,12 @@ def main():
         inputs = current_inputs()
         subprocess.run([sys.executable, "-B", str(ROOT / "toolchain/verify-orbis-sdk.py"),
                         "--output", str(sdk), "--expect-manifest-sha256", inputs["sdk"]], check=True)
+        def compatible(before, after, prefix):
+            return compatible_inputs(args.provider, before, after, prefix, sdk, archive)
+        if transition is not None:
+            print(reuse_retained_active(output, inputs, transition,
+                                        lambda p: fingerprint(args.provider, p), compatible))
+            return
         def build(stage):
             if args.provider == "ffmpeg-rich":
                 stage.mkdir()
@@ -251,7 +329,8 @@ def main():
             if current_inputs() != inputs:
                 raise ValueError("Entrées modifiées pendant le build")
         exchange = runpy.run_path(str(ROOT / "scripts/promote-sdk.py"))["exchange"]
-        print(refresh(output, inputs, build, lambda p: fingerprint(args.provider, p), exchange))
+        print(refresh(output, inputs, build, lambda p: fingerprint(args.provider, p), exchange,
+                      compatible))
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Rafraîchissement du candidat refusé : {error}\n")
 
