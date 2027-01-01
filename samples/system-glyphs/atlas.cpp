@@ -88,9 +88,18 @@ GLuint shader(GLenum type,const char *src) {
     if(!ok){glDeleteShader(id);return 0;}
     return id;
 }
+bool failEgl(const char *step) {
+    char text[96];std::snprintf(text,sizeof text,"FONTATLAS EGL failure step=%s error=0x%x\n",step,unsigned(eglGetError()));report(text);
+    return false;
+}
+bool failGl(const char *step,GLenum error) {
+    char text[96];std::snprintf(text,sizeof text,"FONTATLAS GL failure step=%s error=0x%x\n",step,unsigned(error));report(text);
+    return false;
+}
 bool show(const Frame &frame) {
     EGLDisplay d=eglGetDisplay(EGL_DEFAULT_DISPLAY);
-    if(d==EGL_NO_DISPLAY||!eglInitialize(d,nullptr,nullptr))return false;
+    if(d==EGL_NO_DISPLAY)return failEgl("get-display");
+    if(!eglInitialize(d,nullptr,nullptr))return failEgl("initialize");
     EGLConfig cfg;EGLint count=0;
 #ifdef __ORBIS__
     constexpr EGLint kind=EGL_WINDOW_BIT;
@@ -102,30 +111,36 @@ bool show(const Frame &frame) {
     EGLSurface surface=EGL_NO_SURFACE;EGLContext context=EGL_NO_CONTEXT;
     GLuint program=0,tex=0,vs=0,fs=0;bool result=false;
     do {
-        if(!eglBindAPI(EGL_OPENGL_ES_API)||!eglChooseConfig(d,attr,&cfg,1,&count)||count<1)break;
+        if(!eglBindAPI(EGL_OPENGL_ES_API)){failEgl("bind-api");break;}
+        if(!eglChooseConfig(d,attr,&cfg,1,&count)||count<1){failEgl("choose-config");break;}
+        // Même ordre que la présentation VLC qualifiée sur matériel.
+        context=eglCreateContext(d,cfg,EGL_NO_CONTEXT,cv);
+        if(context==EGL_NO_CONTEXT){failEgl("create-context");break;}
 #ifdef __ORBIS__
         surface=eglCreateWindowSurface(d,cfg,(EGLNativeWindowType)KP_MESA_NATIVE_WINDOW,nullptr);
 #else
         const EGLint size[]={EGL_WIDTH,W,EGL_HEIGHT,H,EGL_NONE};
         surface=eglCreatePbufferSurface(d,cfg,size);
 #endif
-        context=eglCreateContext(d,cfg,EGL_NO_CONTEXT,cv);
-        if(surface==EGL_NO_SURFACE||context==EGL_NO_CONTEXT||!eglMakeCurrent(d,surface,surface,context))break;
+        if(surface==EGL_NO_SURFACE){failEgl("create-surface");break;}
+        if(!eglMakeCurrent(d,surface,surface,context)){failEgl("make-current");break;}
+        if(!eglSwapInterval(d,1)){failEgl("swap-interval");break;}
+        report("FONTATLAS EGL ready\n");
         vs=shader(GL_VERTEX_SHADER,R"(#version 300 es
 out vec2 uv;
 void main(){uv=vec2(gl_VertexID&1,gl_VertexID>>1);gl_Position=vec4(uv.x*2.-1.,1.-uv.y*2.,0.,1.);})");
         fs=shader(GL_FRAGMENT_SHADER,R"(#version 300 es
 precision highp float;in vec2 uv;out vec4 color;uniform sampler2D tex;
 void main(){color=texture(tex,uv);})");
-        if(!vs||!fs)break;
+        if(!vs||!fs){failGl("shader",glGetError());break;}
         program=glCreateProgram();glAttachShader(program,vs);glAttachShader(program,fs);glLinkProgram(program);
-        GLint linked=0;glGetProgramiv(program,GL_LINK_STATUS,&linked);if(!linked)break;
-        glUseProgram(program);glViewport(0,0,W,H);glGenTextures(1,&tex);glBindTexture(GL_TEXTURE_2D,tex);
+        GLint linked=0;glGetProgramiv(program,GL_LINK_STATUS,&linked);if(!linked){failGl("link",glGetError());break;}
+        glUseProgram(program);glViewport(0,0,W,H);glActiveTexture(GL_TEXTURE0);glGenTextures(1,&tex);glBindTexture(GL_TEXTURE_2D,tex);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
         glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,W,H,0,GL_RGBA,GL_UNSIGNED_BYTE,frame.data());
         glUniform1i(glGetUniformLocation(program,"tex"),0);glDrawArrays(GL_TRIANGLE_STRIP,0,4);glFinish();
-        if(glGetError()!=GL_NO_ERROR)break;
+        if(const auto error=glGetError();error!=GL_NO_ERROR){failGl("draw",error);break;}
 #ifndef __ORBIS__
         // Comparer des pixels repères du framebuffer au tableau CPU.
         bool identical=true;
@@ -136,7 +151,7 @@ void main(){color=texture(tex,uv);})");
         }
         if(!identical)break;
 #endif
-        if(!eglSwapBuffers(d,surface))break;
+        if(!eglSwapBuffers(d,surface)){failEgl("swap");break;}
         report("FONTATLAS READY\n");
 #ifdef __ORBIS__
         // La planche reste visible, sans entrée automatique ni fichier.
