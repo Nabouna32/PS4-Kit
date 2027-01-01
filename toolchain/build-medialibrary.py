@@ -17,6 +17,7 @@ KIT=HERE.parent
 ACQUIRE=runpy.run_path(str(HERE/"fetch-medialibrary-source.py"))
 PATCH=HERE/"medialibrary-0.13.3-orbis-xxhash.patch"
 INC=runpy.run_path(str(HERE/"medialibrary_incremental.py"))
+BANK=runpy.run_path(str(HERE/"medialibrary_bank.py"))
 
 
 def digest(path):
@@ -89,19 +90,13 @@ def compiler_inputs(sdk):
 
 
 def verify_vlc_headers(vlc_build):
-    vlc=vlc_build.parent
+    bank=BANK["verify"](vlc_build)
+    if bank is not None:
+        return bank["headers_sha256"]
+    # Les anciens témoins avaient un ELF préalable. Aucune tolérance lorsque
+    # la nouvelle preuve existe mais ne correspond plus aux fichiers.
     vlc_proof=json.loads((vlc_build/"link-proof.json").read_text())
-    if not re.fullmatch(r"[a-f0-9]{40}",vlc_proof["source"]):
-        raise ValueError("Commit des en-têtes LibVLC invalide")
-    subprocess.run(["git","-C",str(vlc),"diff","--quiet",vlc_proof["source"],"--","include"],check=True)
-    if subprocess.check_output(["git","-C",str(vlc),"status","--porcelain","--","include"],text=True):
-        raise ValueError("En-têtes LibVLC modifiés depuis le lien")
-    # Les objets MediaLibrary dépendent du contenu des en-têtes, pas du commit
-    # de documentation du consommateur.
-    tree=subprocess.check_output(["git","-C",str(vlc),"ls-tree",vlc_proof["source"],"include"],text=True)
-    if not tree.strip():
-        raise ValueError("Arbre des en-têtes LibVLC absent")
-    return hashlib.sha256(tree.encode()).hexdigest()
+    return BANK["header_tree"](vlc_build.parent,vlc_proof["source"])
 
 
 def provider_headers(proof,vlc_build):
