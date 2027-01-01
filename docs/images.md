@@ -12,7 +12,7 @@ Le nouvel en-tête MIT [plane_upload.h](../runtime/ps4-kit/plane_upload.h) véri
 
 🟢 Tests hôte C/C++ ASan/UBSan, limites et plan inchangé sur refus, 316 932 comparaisons exactes avec le helper Kodi actuel (toutes les décisions et tous les champs), quatre liens Orbis D/R C/C++ réussis. L’alignement d’un pixel RGB paddé à quatre octets reste explicite.
 
-🟡 Export source du Kit prêt ; l’adoption par Kodi et VLC est suivie dans #905 et attend l’export SDK qualifié après lstat. Aucun nouvel essai console revendiqué.
+🟢 En-tête exporté par le Kit et consommé par Kodi (OrbisPlaneUpload.h) et VLC (outputs.hpp). Les nouveaux scénarios de rendu restent à qualifier sur console.
 
 ## 🎨 Créer une miniature
 

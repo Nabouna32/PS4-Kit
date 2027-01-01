@@ -55,11 +55,11 @@ Audit hors console le 28 décembre 2026 (export c9cef58, manifeste `3c7613403c28
 
 Ne pas substituer une normalisation de chaîne, une séquence de stat/lstat, ou la vérification du fichier final à cette garantie. Les chemins physiques choisis et contrôlés par l'application sont un contrat différent de la résolution de noms non fiables fournis par un document/index externe. SQLite refuse déjà l'option explicite `SQLITE_OPEN_NOFOLLOW` de son VFS Orbis lorsque les parents ne peuvent pas être attestés ; voir [son contrat](sdk-llvm22.md). Aucun test réel, aucune API nouvelle et aucun contournement des permissions. La future qualification nécessite d'abord une primitive autorisée dont le contrat garantit une résolution relative confinée.
 
-## 📂 Résolution native de lstat (#903)
+## 📂 Contrat actuel lstat / fstat
 
-Le candidat VLC 01.03 atteint son interface, mais son parcours direct est vide alors que les mires existent. Sur l’ELF exact, lstat.lo appelle fstatat.lo qui retourne ENOSYS (78). L’export retire uniquement le membre lstat.lo identifié par empreinte et conserve l’alias faible lstat64, qui délègue à lstat natif de libkernel. Aucun recours à stat, qui suivrait les liens, ni traitement d’un refus de permissions comme un succès. Le stub fstatat reste inchangé.
+Le SDK expose lstat natif de libkernel et conserve l’alias lstat64. Le [témoin](../toolchain/test-native-lstat.py) vérifie la sémantique de l’alias sur hôte (lien symbolique et ENOENT) et la liaison Debug/Release de l’import natif. L’accès USB et le parcours de médias sont confirmés dans les candidats VLC récents ; Benjamin signale lstat fonctionnel et pense que fstat fonctionne aussi (01/01/2027). **⚪ À requalifier précisément** : fichier, répertoire, absence, lien synthétique, identité/type/taille de fstat et comparaison avec le fichier connu. Ne pas traiter les anciens refus comme des limitations définitives.
 
-Le témoin [test-native-lstat.py](../toolchain/test-native-lstat.py) vérifie la sémantique de l’alias sur hôte (lien symbolique et ENOENT) puis, avec --sdk et LLVM verrouillé, la liaison Debug/Release de l’import natif et la conservation des autres membres. Ce lien ne prouve pas encore la sémantique ni l’accès sur PS4. L’export candidat et son adoption dans les applications doivent être qualifiés avant promotion.
+L’ancienne anomalie est documentée dans [#903](https://github.com/Nabouna32/PS4-Kit/issues/903). fstatat/openat et la résolution relative confinée constituent un contrat distinct ; aucune preuve supplémentaire n’est déduite des observations lstat/fstat.
 
 ## 🧪 Validation #215
 
