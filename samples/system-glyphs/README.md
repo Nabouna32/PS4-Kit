@@ -14,3 +14,7 @@ Les symboles de commande individuels ne sont pas établis par cette charmap. Les
 - ⚪ Identifier la source normale des glyphes individuels DualShock. Pas de correspondance arbitraire.
 
 Preuves et détails des étapes antérieures : [issue #972](https://github.com/Nabouna32/PS4-Kit/issues/972) et [lien graphique commun #983](https://github.com/Nabouna32/PS4-Kit/pull/983).
+
+## 🔎 Recherche des commandes individuelles
+
+La cible system-glyph-buttons vérifie le bloc U+F880–U+F8B6 comme hypothèse non confirmée (aucune affectation inventée). Elle essaie uniquement les polices système ordinaires nommées dans la source, dont DFHEI5-SONY (chemin utilisé par [PS4CheatsManager](https://github.com/bucanero/PS4CheatsManager/blob/main/source/main.c)), les variantes SST, un candidat japonais, un supplément de WebKit et PS4Icon comme témoin. Le probe indique ouverture, charmap et glyphes rendus pour chaque police ; si des candidats existent, il affiche la planche de la police la mieux couverte. Si aucun n’existe, arrêt explicite sans affichage. Aucun inventaire global, copie ou accès privilégié.
