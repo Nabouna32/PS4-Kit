@@ -96,7 +96,7 @@ un autre SHA est refusé, jamais remplacé silencieusement.
 ~~~
 
 Cette commande prépare un candidat unique H/D/R, lance les tests hôtes
-et ne promeut rien implicitement. Après promotion attestée, utiliser
+et ne promeut rien implicitement. La nouvelle construction cible vérifie le SDK fourni, puis le paquet atteste cette même empreinte réelle, sans exiger celle du SDK historique. Le profil hôte ne prétend pas avoir lié le SDK Orbis. Les sources, le patch et les notices restent épinglés. Après promotion attestée, utiliser
 `ps4-kit-libsodium/active/{host,debug,release}`. Les arguments exacts sont
 générés par `./ps4-kit info "$SDK" --provider libsodium --cmake-args debug`
 ou `--pkg-config-args debug`.

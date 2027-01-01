@@ -4,16 +4,22 @@ set -Eeuo pipefail
 toolchain=$(cd "$(dirname "$0")" && pwd -P)
 source "$toolchain/orbis-runtime.lock"
 major="${LLVM_VERSION%%.*}"
-[ "$#" = 3 ] || exit 2
-mode=$1 sdk=$2 out=$3
+[ "$#" = 4 ] || exit 2
+mode=$1 sdk=$2 out=$3 sdksha=$4
 case "$mode" in host|debug|release) ;; *) exit 2;; esac
 for path in "$sdk" "$out"; do [[ "$path" =~ ^/[a-zA-Z0-9._/-]+$ ]] || exit 2; done
 test "$(realpath -e "$sdk")" = "$sdk"
 test "$(realpath -e "$out")" = "$out"
-read -r version notice authors patchsha sdksha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","license_sha256","authors_sha256","patch_sha256","sdk_manifest_sha256")))' "$toolchain/libsodium.lock.json")"
+read -r version notice authors patchsha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","license_sha256","authors_sha256","patch_sha256")))' "$toolchain/libsodium.lock.json")"
 src="$out/libsodium-stable"
 patch_file="$toolchain/libsodium-1.0.23-orbis-profile.patch"
-printf '%s  %s\n' "$notice" "$src/LICENSE" "$authors" "$src/AUTHORS" "$patchsha" "$patch_file" "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
+printf '%s  %s\n' "$notice" "$src/LICENSE" "$authors" "$src/AUTHORS" "$patchsha" "$patch_file" | sha256sum -c -
+if [[ $mode == host ]]; then
+ test -z "$sdksha"
+else
+ [[ "$sdksha" =~ ^[0-9a-f]{64}$ ]]
+ printf '%s  %s\n' "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
+fi
 stage="$out/stage/usr"
 prefix="$out/prefix"
 test ! -e "$prefix" && test ! -L "$prefix"
@@ -65,10 +71,10 @@ cp "$src/LICENSE" "$src/AUTHORS" "$prefix/share/licenses/libsodium/"
 python3 -B "$toolchain/libsodium-notices.py" "$src" "$prefix/share/licenses/libsodium"
 cp "$toolchain/libsodium.lock.json" "$patch_file" "$prefix/share/"
 printf '%s\n' "$mode" > "$prefix/share/libsodium-profile"
-printf '%s\n' "$sdksha" > "$prefix/share/sdk-manifest.sha256"
 if [[ $mode == host ]]; then
  printf '%s\n' native-host > "$prefix/share/libsodium-capability"
 else
+ printf '%s\n' "$sdksha" > "$prefix/share/sdk-manifest.sha256"
  printf '%s\n' system-entropy-no-protected-allocation > "$prefix/share/libsodium-capability"
  # Le profil bas niveau n'est pas annoncé ; vérifier les imports réels.
  llvm-nm-$major --undefined-only "$prefix/lib/libsodium.a" > "$out/undefined.txt"
