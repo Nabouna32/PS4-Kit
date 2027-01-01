@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.72 | Dernière mise à jour : 2027-01-01 05:44 (Europe/Paris)
+> Version : 1.73 | Dernière mise à jour : 2027-01-01 05:49 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -343,14 +343,19 @@ aucun OELF, PKG, test console, réexport SDK ou cache persistant.
 
 ## 🩺 Diagnostiquer son environnement
 
-Lancer `./ps4-kit doctor` pour contrôler les outils du PATH avant une
-construction. Avec `./ps4-kit doctor "$SDK"`, l'inventaire SDK est également
-vérifié et sa version LLVM attestée est utilisée plutôt que celle du checkout.
+Lancer ./ps4-kit doctor : les outils du PATH et l'export actif sont
+contrôlés automatiquement (même résolution que info : chemin explicite,
+puis PS4_KIT_SDK, puis ~/dev/toolchains/ps4-kit). La version LLVM réellement
+attestée est utilisée ; aucun SDK ancien choisi en secours. Sur une machine
+sans export installé, le diagnostic outils seul reste possible ; demander
+explicitement ./ps4-kit doctor --tools-only pour ignorer l'export.
+Le JSON expose sdk_path et sdk_verified. Un chemin explicite ou une
+variable PS4_KIT_SDK invalide sont des erreurs, jamais ignorés.
 Le rapport `--json` permet d'intégrer ce contrôle dans un script. Code de
 sortie 0 : prérequis disponibles ; 1 : outil manquant, inaccessible ou version
 incompatible ou capacité disque demandée non qualifiée ; 2 : SDK, verrou
 ou arguments invalides. Rien n'est installé ou compilé.
-Ce diagnostic ne remplace ni `check`, ni un build, ni un essai sur PS4.
+Ce diagnostic ne remplace ni `check`, ni un build, ni un essai sur PS4. Le 01/01/2027, SDK d08ee22 : douze outils conformes, même SHA pour doctor et info ; outils seuls et chemin explicitement invalide vérifiés. 35 tests hôte (27 info, 8 doctor).
 
 **Préflight espace disque (#852).** Mesurer avant un chantier lourd sans
 créer le dossier ni réserver un verrou :

@@ -15,6 +15,22 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = r"[0-9]+[.][0-9]+[.][0-9]+"
+selected_sdk = runpy.run_path(str(ROOT / "toolchain/sdk-location.py"))["selected_sdk"]
+
+
+def doctor_sdk(explicit, tools_only=False, environ=None, home=None):
+    if tools_only:
+        if explicit is not None:
+            raise ValueError("--tools-only ne peut pas accompagner un chemin SDK")
+        return None
+    environ = os.environ if environ is None else environ
+    root = selected_sdk(explicit, environ, home)
+    # A new development machine may not have an export yet. An explicit
+    # path or environment variable is never silently replaced or ignored.
+    if explicit is None and "PS4_KIT_SDK" not in environ and not root.exists() and not root.is_symlink():
+        return None
+    return root
+
 
 
 def required_llvm(sdk):
@@ -170,7 +186,8 @@ def disk_preflight(destination, peak_gb, *, guard=None, disk_usage=shutil.disk_u
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("sdk", nargs="?", type=Path, help="Export à vérifier (facultatif)")
+    parser.add_argument("sdk", nargs="?", type=Path, help="Export à vérifier ; sinon PS4_KIT_SDK ou le chemin actif")
+    parser.add_argument("--tools-only", action="store_true", help="Contrôler uniquement les outils, sans export")
     parser.add_argument("--json", action="store_true", help="Rapport structuré pour scripts")
     parser.add_argument("--build-dir",type=Path,help="Destination envisagée (non créée)")
     parser.add_argument("--peak-gb",type=int,help="Budget pic envisagé en Go décimaux, marge 5 Go ajoutée")
@@ -178,22 +195,23 @@ def main():
     if (args.build_dir is None)!=(args.peak_gb is None) or (args.peak_gb is not None and args.peak_gb<=0):
         parser.error("--build-dir et --peak-gb strictement positif sont requis ensemble")
     try:
-        version, identity = required_llvm(args.sdk)
+        sdk=doctor_sdk(args.sdk,args.tools_only)
+        version, identity = required_llvm(sdk)
         tools = diagnose(version)
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         parser.exit(2, f"Diagnostic impossible : {error}\n")
     toolchain_ok = all(tool["status"] == "ok" for tool in tools)
     disk = disk_preflight(args.build_dir,args.peak_gb) if args.build_dir is not None else None
     ok = toolchain_ok and (disk is None or disk["status"]=="capacity_ok")
-    hint = llvm_path_hint(args.sdk, version, tools)
-    report = {"expected_llvm": version, "sdk_manifest_sha256": identity,
+    hint = llvm_path_hint(sdk, version, tools)
+    report = {"expected_llvm": version, "sdk_path": str(sdk) if sdk else None, "sdk_manifest_sha256": identity,
               "sdk_verified": identity is not None, "tools": tools, "ready": ok,
               "llvm_path_hint": hint, "toolchain_ready":toolchain_ok, "disk_preflight":disk}
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
         print(f"LLVM attendu : {version}")
-        print(f"SDK : {identity}" if identity else "SDK : non fourni (non vérifié)")
+        print(f"SDK : {sdk} ({identity})" if identity else "SDK : non fourni (non vérifié)")
         for tool in tools:
             state = "OK" if tool["status"] == "ok" else "ERREUR"
             print(f"{state} {tool['tool']} : {tool['version'] or tool['status']} "

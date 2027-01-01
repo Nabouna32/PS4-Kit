@@ -153,6 +153,24 @@ class DoctorTests(unittest.TestCase):
             self.assertIn("volumes distincts",report["error"])
             self.assertEqual(report["status"],"unknown")
 
+    def test_sdk_selection_is_consistent_and_explicit(self):
+        resolve=API["doctor_sdk"]
+        with tempfile.TemporaryDirectory() as tmp:
+            home=Path(tmp).resolve()
+            stable=home/"dev/toolchains/ps4-kit"
+            self.assertIsNone(resolve(None,environ={},home=home))
+            stable.mkdir(parents=True)
+            self.assertEqual(resolve(None,environ={},home=home),stable)
+            alternate=home/"other-sdk"
+            self.assertEqual(resolve(None,environ={"PS4_KIT_SDK":str(alternate)},home=home),alternate)
+            self.assertEqual(resolve(stable,environ={"PS4_KIT_SDK":str(alternate)},home=home),stable)
+            self.assertIsNone(resolve(None,True,environ={"PS4_KIT_SDK":str(alternate)},home=home))
+            with self.assertRaises(ValueError):
+                resolve(stable,True,environ={},home=home)
+            for invalid in ("", "relative"):
+                with self.assertRaises(ValueError):
+                    resolve(None,environ={"PS4_KIT_SDK":invalid},home=home)
+
     def test_disk_preflight_requires_both_options(self):
         for args in (["--peak-gb","0"],["--build-dir","/tmp"],["--peak-gb","5"]):
             result=subprocess.run([str(API["ROOT"]/"ps4-kit"),"doctor",*args],

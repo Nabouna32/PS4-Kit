@@ -522,19 +522,7 @@ def pkg_config_command(info, mode):
             "target_execution": "NOT_PERFORMED"}
 
 
-def selected_sdk(explicit, environ=None, home=None):
-    """Résoudre une seule racine, sans recherche de versions de secours."""
-    if explicit is not None:
-        return explicit.absolute()
-    environ = os.environ if environ is None else environ
-    if "PS4_KIT_SDK" in environ:
-        value = environ["PS4_KIT_SDK"]
-        if not value or not Path(value).is_absolute():
-            raise ValueError("PS4_KIT_SDK doit désigner un dossier absolu")
-        return Path(value)
-    home = Path.home() if home is None else home
-    return home / "dev/toolchains/ps4-kit"
-
+selected_sdk = runpy.run_path(str(Path(__file__).with_name("sdk-location.py")))["selected_sdk"]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
