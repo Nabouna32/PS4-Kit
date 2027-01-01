@@ -4,7 +4,7 @@
 
 ## 📌 Règle de requalification
 
-Les anciens résultats négatifs sont remis à ⚪ À retester sur les SDK actuels ; conserver les succès acquis et consigner les preuves associées aux candidates. Les anciennes affirmations non confirmées ne sont pas des limites définitives. [Campagne Kodi #1195](https://github.com/Nabouna32/Kodi-PS4/issues/1195). Le propriétaire signale lstat fonctionnel et pense que fstat fonctionne aussi ; les cas exacts restent à confirmer par les sondes standard, sans changement de droits.
+Décision 01/01/2027 13:35 (Europe/Paris) : les résultats négatifs antérieurs non supersédés par un succès sont remis à ⚪ À retester sur les SDK actuels ; conserver les succès acquis. Les nouveaux échecs à partir de ce jalon restent 🔴 avec leur preuve. Les anciennes affirmations non confirmées ne sont pas des limites définitives. [Campagne Kodi #1195](https://github.com/Nabouna32/Kodi-PS4/issues/1195). Le propriétaire signale lstat fonctionnel et pense que fstat fonctionne aussi ; les cas exacts restent à confirmer par les sondes standard, sans changement de droits.
 
 ## 🔧 Sémaphores POSIX #968
 
@@ -96,6 +96,7 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 
 #### Runtime, ABI et ressources
 
+- [ ] ⚪ **UDP + métadonnées fichiers (#609)** — [Témoin platform-check](../samples/platform-check/README.md), boucle UDP, ports, options multicast (sans annonce LAN), répertoire synthétique et stat/lstat/fstat/readlink/NOFOLLOW, nettoyage contrôlé. Hôte et liens D/R réussis ; PS4 à requalifier après disponibilité.
 - [ ] ⚪ **Informations système (#608, reprise #936 Kodi)** — [Sonde Debug](../samples/system-info-check/README.md) : uname, noyau, CPU/fréquence/température brute/compteurs, stat/lstat/fstat sur propre exécutable, capacité et USB 0–7. Benjamin signale noyau/température CPU accessibles ; vérifier chaque résultat actuel. Pas de changement de droits.
 
 - [ ] ⚪ **ABI wchar_t** — Compiler le témoin SDK C/C++ D/R (voir [procédure](sdk-llvm22.md#-limites-du-type-wchar_t-orbis)). Sur console vérifier l’affichage/traitement d’un texte U+00E9 et d’un caractère supplémentaire U+1F3B5 selon les fonctions du consommateur ; ne pas assimiler wchar_t à wint_t. Noter le résultat observé et la révision du SDK.
