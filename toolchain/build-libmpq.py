@@ -131,12 +131,19 @@ def main():
     run([str(cc),"-std=c99","-I"+str(prefix/"include"),str(HERE/"test-libmpq.c"),
          str(prefix/"lib/libmpq.a"),*(str(a) for a in reversed(archives)),"-o",str(witness)],
         out,env,out/"link.log")
+    cxx = llvm/"clang++" if mode == "host" else sdk/"bin/ps4-kit-c++"
+    witness_cxx = out/"witness-cxx"
+    run([str(cxx),"-std=c++17","-x","c++","-I"+str(prefix/"include"),str(HERE/"test-libmpq.c"),
+         "-x","none",str(prefix/"lib/libmpq.a"),*(str(a) for a in reversed(archives)),
+         "-o",str(witness_cxx)], out, env, out/"link-cxx.log")
     if mode=="host":
         run([str(witness),str(out/"ordinary.mpq")],out,env,out/"witness.log")
+        run([str(witness_cxx),str(out/"ordinary-cxx.mpq")],out,env,out/"witness-cxx.log")
     manifest = prefix/"share/libmpq-artifacts.sha256"
     files = sorted(f for f in prefix.rglob("*") if f.is_file() and f!=manifest)
     manifest.write_text("".join(f"{digest(f)}  {f.relative_to(prefix)}\n" for f in files))
-    print(mode, "archive", digest(prefix/"lib/libmpq.a"), "witness", digest(witness))
+    print(mode, "archive", digest(prefix/"lib/libmpq.a"), "C witness", digest(witness),
+          "C++ witness", digest(witness_cxx))
 
 
 if __name__ == "__main__":
