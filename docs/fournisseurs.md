@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.92 | Dernière mise à jour : 2027-01-01 05:39 (Europe/Paris)
+> Version : 1.93 | Dernière mise à jour : 2027-01-01 06:00 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -2440,7 +2440,7 @@ Identité historique `ps4-kit-lerc/14b75368dc81e7b2ac66567fc6783bde186ce640/{hos
 
 ## 📦 Libdeflate statique 1.27
 
-Le [verrou](../toolchain/libdeflate.lock.json) fixe l'archive officielle par digest publié et tag vérifié via API, notice MIT, SDK 1bec123. Profil statique PIC, compression/décompression raw DEFLATE, zlib et gzip, dispatch SIMD amont ; aucun programme gzip cible, aucune substitution de zlib SDK. Les bibliothèques peuvent coexister sans doublon de symboles.
+Le [verrou](../toolchain/libdeflate.lock.json) fixe l'archive officielle par digest publié et tag vérifié via API, notice MIT. SDK 1bec123 est l'origine historique : une nouvelle construction vérifie le SDK sélectionné avant et après compilation et inscrit son manifeste dans le paquet cible, sans figer ce choix dans le verrou source. Profil statique PIC, compression/décompression raw DEFLATE, zlib et gzip, dispatch SIMD amont ; aucun programme gzip cible, aucune substitution de zlib SDK. Les bibliothèques peuvent coexister sans doublon de symboles.
 
 ```bash
 toolchain/build-libdeflate.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT"
@@ -2452,6 +2452,14 @@ toolchain/test-libdeflate-zlib.sh "$MODE" "$SDK" "$OUT/prefix" "$ZLIB" "$CREATE_
 PC libdeflate 1.27 et CMake libdeflate::libdeflate_static CONFIG EXACT ; racine fermée et contrôle profil. Hôte : 4096 octets synthétiques, trois formats et niveaux 0/1/6/12, 12 décompressions exactes, checksums CRC32/Adler32 ; interopération avec zlib1.4 exacte dans les deux sens (65 octets compressés dans chaque sens), checksums identiques. H/D/R C/C++/CMake plus coexistence zlib 4/4 par profil, depuis construction, déplacement et préfixe permanent ; 8 OELF D/R par phase, mauvais profil refusé. Exécution et performances sur PS4 inconnues.
 
 Identité historique `ps4-kit-libdeflate/7704d0f92788d6188860d218d3d44fba4ae923de/{host,debug,release}`, désormais relocalisée sous `active/{host,debug,release}` (#824), 11 fichiers par profil ; manifestes H `f96ab239b5aa0513c2a16e823e365ca9b8afaab8ac535b8e5481b5ca70a070a8`, D `db3f021317983423c5883cae2d7942db3b80a5f2eb49b037356a0c92de4d1220`, R `aca671dbf765f8e436d3817e02313f863cd383c251db342df370977f2285c2ab`. Hôte zlib1.4 permanent et SDK cible exacts imposés uniquement au témoin interopération, pas de dépendance de libdeflate elle-même. Aucun SDK actif modifié, aucun test PS4 réel.
+
+🟢 01/01/2027 : avec SDK 3858252 (manifeste 63e02c8f), trois nouvelles
+constructions H/D/R et témoins C/C++/CMake réussis. L'archive officielle
+de 241 525 octets a été vérifiée SHA-256 (fd87458f) et conservée une fois.
+Manifestes H 6aee19d8, D 82047025, R 029d6eaa ; marqueur SDK absent en
+hôte, exact en D/R. Les trois inventaires actifs sont restés inchangés ;
+le stage temporaire a été retiré. Le témoin cible accepte --elf-only
+pour vérifier la liaison sans conversion du binaire. Aucun test PS4.
 
 ## 📦 LZ4 statique 1.12.0
 
