@@ -3,6 +3,8 @@ import pathlib
 import runpy
 import tempfile
 import unittest
+from argparse import Namespace
+from unittest.mock import patch
 
 M = runpy.run_path(str(pathlib.Path(__file__).with_name("sync-sdk.py")))
 OLD = {"commit": "1"*40, "sha256": "a"*64}
@@ -49,6 +51,50 @@ class PlanTests(unittest.TestCase):
         self.stable.symlink_to(self.candidate)
         with self.assertRaises(ValueError):
             self.plan()
+
+
+    def execute_fixture(self, state, *, fail_check=False):
+        args = Namespace(stable=self.stable, runtime=self.stable.parent,
+                         workspace=self.stable.parent, c_inputs=self.stable.parent,
+                         qualified=self.stable.parent, openorbis_archive=self.stable.parent,
+                         mesa_source=self.stable.parent)
+        calls = []
+        def run(command):
+            calls.append(command)
+            if "export" in command:
+                self.records[self.candidate] = NEW
+            if "check" in command and fail_check:
+                raise RuntimeError("check failed")
+            if "--apply" in command:
+                self.records[self.stable] = NEW
+        with patch.dict(M["execute"].__globals__, {"plan": lambda *a: state,
+                                                   "manifest": self.records.get}):
+            M["execute"](args, NEW["commit"], run)
+        return calls
+
+    def test_execution_current_has_no_commands(self):
+        self.records[self.stable] = NEW
+        self.assertEqual(self.execute_fixture(self.plan()), [])
+
+    def test_execution_resumes_candidate_before_promotion(self):
+        self.records.update({self.stable: OLD, self.candidate: NEW})
+        calls = self.execute_fixture(self.plan())
+        self.assertEqual([call[1] for call in calls[:2]], ["verify", "check"])
+        self.assertIn("--apply", calls[2])
+        self.assertEqual(self.records[self.stable], NEW)
+
+    def test_execution_check_failure_preserves_stable(self):
+        self.records.update({self.stable: OLD, self.candidate: NEW})
+        with self.assertRaises(RuntimeError):
+            self.execute_fixture(self.plan(), fail_check=True)
+        self.assertEqual(self.records[self.stable], OLD)
+
+    def test_execution_new_candidate_reuses_local_inputs(self):
+        self.records[self.stable] = OLD
+        calls = self.execute_fixture(self.plan())
+        self.assertEqual([call[1] for call in calls[:3]], ["export", "verify", "check"])
+        self.assertIn("--apply", calls[3])
+        self.assertEqual(self.records[self.stable], NEW)
 
 
 if __name__ == "__main__":
