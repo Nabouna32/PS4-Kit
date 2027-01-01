@@ -57,7 +57,7 @@ Le nouvel en-tête MIT [pcm_block.h](../runtime/ps4-kit/pcm_block.h) rassemble l
 
 🟢 [Témoin C/C++](../toolchain/test-pcm-block.c) : ASan/UBSan, fragments de 1 et 512 trames, décalage, deux blocs et vidange du reliquat, erreurs de bornes/chevauchement, arrêt après échec de callback, S16/F32. Liens Orbis Debug/Release, C et C++ (quatre ELF), réussis sans exécution cible.
 
-🟡 Export source du Kit prêt ; promotion et migration Kodi/VLC à effectuer avec le prochain SDK qualifié, après le test lstat #903. Aucun changement de rythme ou de port audio imposé aux lecteurs.
+🟢 En-tête exporté par le Kit et consommé par Kodi (OrbisPcm.h) et VLC (outputs.hpp). Aucun changement de rythme ou de port audio imposé aux lecteurs ; les formats et parcours matériels non qualifiés restent à tester.
 
 ## ⏱️ Mesurer une file
 

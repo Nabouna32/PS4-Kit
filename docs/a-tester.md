@@ -2,6 +2,10 @@
 
 > Version : 1.148 | Dernière mise à jour : 2027-01-01 12:48 (Europe/Paris)
 
+## 📌 Règle de requalification
+
+Les anciens résultats négatifs sont remis à ⚪ À retester sur les SDK actuels ; conserver les succès acquis et consigner les preuves associées aux candidates. Les anciennes affirmations non confirmées ne sont pas des limites définitives. [Campagne Kodi #1195](https://github.com/Nabouna32/Kodi-PS4/issues/1195). Le propriétaire signale lstat fonctionnel et pense que fstat fonctionne aussi ; les cas exacts restent à confirmer par les sondes standard, sans changement de droits.
+
 ## 🔧 Sémaphores POSIX #968
 
 - [ ] ⚪ Exécuter le [témoin standard](../toolchain/test-native-semaphore.c) avec le SDK natif : init à zéro, post, getvalue, wait/trywait, timeout ETIMEDOUT, destroy, signal inter-thread, canaris pile et tas intacts. Le test nommé est optionnel, sans l'activer par défaut sur console.
@@ -49,7 +53,7 @@
 
 ## 🧩 Modules applicatifs #573
 
-- [ ] ⚪ [Recette #746](../samples/module-check/README.md) — depuis une sonde dédiée en contexte normal, relever chargement depuis le PKG, résolution, appel et arrêt. 🟡 Le témoin antérieur #618 réussissait depuis /app0. 🔴 Refus historique sur /data. Ne pas relancer les variantes privilégiées.
+- [ ] ⚪ [Recette #746](../samples/module-check/README.md) — depuis une sonde dédiée en contexte normal, relever chargement depuis le PKG, résolution, appel et arrêt. 🟡 Le témoin antérieur #618 réussissait depuis /app0. ⚪ Requalifier les cas autorisés du parcours standard. Ne pas relancer les variantes privilégiées.
 
 ## 🎨 Conversion de pixels libyuv #732
 
@@ -198,7 +202,7 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 
 #### Réseau, descripteurs et services autorisés
 
-- [x] 🔴 cURL 8.22 / FD (#599) : essai du 29/12 à 22:14, build 1221a092426f953c : lancement et retour menu confirmés par Benjamin, klog sans BEGIN/END, diagnostic non concluant. Build 1c899caf9589ad32 exécuté à 22:22 : journal et klog concordants, F_GETFD EINVAL sur pipe et pipe2, F_GETFL/SETFL fonctionnent, curl_multi_init échoue errno 22. 🔴 Diagnostic cURL, [résultat exact #599](https://github.com/Nabouna32/PS4-Kit/issues/599#issuecomment-8200317198). Comparaison native/fichier/socket exécutée à 22:26 (bbe76b30da68c3de) : GETFD/SETFD natifs 0x80020016 sur chaque type. [Preuve exacte](https://github.com/Nabouna32/PS4-Kit/issues/599#issuecomment-8200417186). Ne pas répéter les sondes ; retester la requête HTTP(S) Kodi seulement sur le candidat corrigé. exécuter la [sonde autonome](../samples/curl-fd-check/README.md), relever les codes par extrémité de pipe, pipe2 vérifié et initialisation cURL. Aucun flux réseau ; ne pas déduire une réussite du seul retour pipe2. Noter le build et la ligne END.
+- [ ] ⚪ **cURL / FD (#599)** — Requalifier le contrat fd du SDK actuel sur une sonde autonome normale, pipe/pipe2, socket/fichier autorisés, F_GETFD/F_SETFD, F_GETFL/SETFL et curl_multi_init. Noter les codes et la version, puis vérifier une requête HTTP(S) Kodi. Les anciens échecs restent dans [#599](https://github.com/Nabouna32/PS4-Kit/issues/599) et ne sont plus un verdict courant.
 
 
 - [ ] ⚪ **FD POSIX** — Construire les [témoins FD](sdk-llvm22.md) C/C++ D/R, fournir un fichier synthétique autorisé contenant probe, initialiser le réseau selon l'application et vérifier uniquement sur loopback autorisée. Lire/seek, vérifier F_GETFD/F_SETFD et F_GETFL/F_SETFL réellement relus, refus d'un fd fermé, erreur EINVAL et éventuelle erreur de fermeture, bascule TCP non bloquant (EAGAIN sans donnée) puis échange réel. Consigner séparément les codes bruts POSIX et sceKernelFcntl ; ne jamais déduire une identité sceNet ou ignorer un échec.
