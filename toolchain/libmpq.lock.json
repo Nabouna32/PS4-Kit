@@ -1,0 +1,17 @@
+{
+  "name": "libmpq",
+  "version": "0.9.2",
+  "license": "LGPL-2.1-or-later",
+  "url": "https://github.com/mbroemme/libmpq/releases/download/v0.9.2/libmpq-0.9.2.tar.gz",
+  "sha256": "39722f95792fcc637bca87714131b2cccd24b584e700b7b8c65eace63fdb8cf7",
+  "license_files": {
+    "COPYING.LESSER": "72b672113d642cbb8ef5dcc76938db801983c56e50b1400ab930f1a64d6dc8d9",
+    "COPYING": "58530d09b6fcb91ae27071be0081af90e6c2d7fdf991d34a29e234a2a5e75455",
+    "RELICENSING.md": "f41d9fc2bd101a23931e4fb6bb819adc9a217ead01069607339999c16abc44f0"
+  },
+  "dependencies": {
+    "zlib": "1.4",
+    "bzip2": "1.0.8",
+    "liblzma": "5.8.5"
+  }
+}
