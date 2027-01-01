@@ -53,11 +53,21 @@ def compiler_environment(manifest, environment, home, *, resolver=None):
         return resolver(environment, home)
 
 
-def probe(sdk, temp, lang, header, mode="debug", module=None, *, environment):
+def header_inventory(sdk, recursive=False):
+    for directory in ("orbis", "ps4-kit"):
+        root = sdk / "include" / directory
+        paths = root.rglob("*.h") if recursive else root.glob("*.h")
+        for path in sorted(paths):
+            yield path.relative_to(sdk / "include").as_posix()
+
+
+def probe(sdk, temp, lang, header, mode="debug", module=None, *, environment, double_include=False):
     driver = sdk / "bin" / ("ps4-kit-cc" if lang == "c" else "ps4-kit-c++")
     src = temp / ("test." + lang)
     code = ("#include <stddef.h>\n" if module else "") + f"#include <{header}>\n"
-    args = ["-std=c11" if lang == "c" else "-std=c++20", str(src)]
+    if double_include and not module:
+        code += f"#include <{header}>\n"
+    args = [("-std=c17" if double_include else "-std=c11") if lang == "c" else "-std=c++20", str(src)]
     elf = temp / "test.elf"
     if module:
         symbol = PROBES[module]
@@ -86,6 +96,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sdk", type=Path)
     parser.add_argument("archive", type=Path)
+    parser.add_argument("--recursive-headers", action="store_true",
+                        help="include nested types, with each header included twice (C17/C++20)")
+    parser.add_argument("--header-mode", choices=("debug", "release"), default="debug",
+                        help="SDK mode used for header syntax checks (default Debug)")
+    parser.add_argument("--headers-only", action="store_true",
+                        help="skip the independent link witnesses")
     args = parser.parse_args()
     sdk = args.sdk.resolve()
     subprocess.run(["python3", "-B", HERE / "verify-orbis-sdk.py", "--output", sdk],
@@ -100,12 +116,19 @@ def main():
             "headers": {}, "links": {}}
     with tempfile.TemporaryDirectory() as work:
         temp = Path(work)
-        for directory in ("orbis", "ps4-kit"):
-            for path in sorted((sdk / "include" / directory).glob("*.h")):
-                name = directory + "/" + path.name
-                data["headers"][name] = {lang: probe(sdk, temp, lang, name, environment=environment)
-                                          for lang in ("c", "cpp")}
-        for module, symbol in PROBES.items():
+        if args.recursive_headers or args.header_mode != "debug" or args.headers_only:
+            data["header_checks"] = {
+                "scope": "recursive" if args.recursive_headers else "top-level",
+                "includes": 2 if args.recursive_headers else 1,
+                "mode": args.header_mode, "links_skipped": args.headers_only,
+            }
+        for name in header_inventory(sdk, args.recursive_headers):
+            data["headers"][name] = {
+                lang: probe(sdk, temp, lang, name, args.header_mode,
+                            environment=environment, double_include=args.recursive_headers)
+                for lang in ("c", "cpp")
+            }
+        for module, symbol in (() if args.headers_only else PROBES.items()):
             header = "ps4-kit/videodec2.h" if module == "Videodec2" else f"orbis/{module}.h"
             data["links"][symbol] = {
                 mode + "/" + lang: probe(sdk, temp, lang, header, mode, module, environment=environment)

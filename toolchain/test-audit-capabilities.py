@@ -6,6 +6,7 @@ import hashlib
 import io
 from pathlib import Path
 import runpy
+import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
@@ -14,6 +15,35 @@ LOCK = hashlib.sha256((HERE / "orbis-runtime.lock").read_bytes()).hexdigest()
 
 
 class AuditEnvironment(unittest.TestCase):
+    def test_header_inventory_preserves_default_and_can_include_nested_types(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            for name in ("orbis/AudioOut.h", "orbis/_types/audio_out.h",
+                         "orbis/_types/readme.txt", "ps4-kit/audio_port.h",
+                         "ps4-kit/detail/extra.h"):
+                path = root / "include" / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            self.assertEqual(list(API["header_inventory"](root)),
+                             ["orbis/AudioOut.h", "ps4-kit/audio_port.h"])
+            self.assertEqual(list(API["header_inventory"](root, True)),
+                             ["orbis/AudioOut.h", "orbis/_types/audio_out.h",
+                              "ps4-kit/audio_port.h", "ps4-kit/detail/extra.h"])
+
+    def test_recursive_probe_repeats_real_include_and_selects_mode(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            driver = bin_dir / "ps4-kit-cc"
+            driver.write_text("#!/bin/sh\ntest \"$PS4_KIT_MODE\" = release && test \"$1\" = -std=c17\n")
+            driver.chmod(0o700)
+            result = API["probe"](root, root, "c", "orbis/_types/net.h", "release",
+                                  environment={}, double_include=True)
+            self.assertEqual(result, "OK")
+            self.assertEqual((root / "test.c").read_text(),
+                             "#include <orbis/_types/net.h>\n#include <orbis/_types/net.h>\n")
+
     def test_selects_current_sdk_and_keeps_stdout_json_clean(self):
         environment = {"PATH": "/original", "OTHER": "unchanged"}
         home = Path("/test/home")
