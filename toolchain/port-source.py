@@ -19,11 +19,18 @@ from urllib.request import build_opener, HTTPSHandler, HTTPRedirectHandler, Requ
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "toolchain"
-SOURCES = ("glm", "tomlplusplus", "earcut", "fast-float", *runpy.run_path(str(TOOLS/"port-qualify.py"))["PROVIDERS"])
+PORT_SOURCES = ("glm", "tomlplusplus", "earcut", "fast-float", *runpy.run_path(str(TOOLS/"port-qualify.py"))["PROVIDERS"])
+# Existing single-archive recipes whose origin and SHA are already recorded.
+# Source availability does not imply a new automated port/build recipe.
+SOURCE_ONLY = ("exiv2", "flatbuffers", "fmt", "fribidi", "harfbuzz", "lcms2", "lerc",
+               "libavif", "libdeflate", "libdvbpsi", "libjpeg-turbo", "libjxl", "libplist",
+               "libpng", "libunibreak", "lz4", "nlohmann-json", "pcre2", "pugixml",
+               "spdlog", "tinyxml2", "utfcpp")
+SOURCES = (*PORT_SOURCES, *SOURCE_ONLY)
 MAX_BYTES = 256 * 1024 * 1024
 TIMEOUT = 15
 DEADLINE = 120
-ORIGINS = {"github.com", "codeload.github.com", "chromium.googlesource.com", "download.libsodium.org"}
+ORIGINS = {"github.com", "codeload.github.com", "chromium.googlesource.com", "download.libsodium.org", "download.videolan.org"}
 GITHUB_REDIRECTS = {"github.com", "codeload.github.com", "release-assets.githubusercontent.com",
                     "objects.githubusercontent.com"}
 
@@ -42,7 +49,7 @@ def validate_url(url, allowed):
     return parsed.hostname
 
 
-def read_lock(component):
+def lock_record(component):
     require(component in SOURCES, "Source unique non enregistrée")
     lock_path = TOOLS/(component+".lock.json")
     require(lock_path.is_file() and lock_path.resolve() == lock_path, "Verrou source absent ou redirigé")
@@ -52,7 +59,23 @@ def read_lock(component):
             and re.fullmatch(r"[a-f0-9]{64}", digest), "Identité source non attestée")
     origin = validate_url(url, ORIGINS)
     allowed = GITHUB_REDIRECTS if origin in GITHUB_REDIRECTS else {origin}
-    return url, digest, allowed
+    return data, allowed
+
+
+def read_lock(component):
+    data, allowed = lock_record(component)
+    return data["url"], data["sha256"], allowed
+
+
+def source_catalog():
+    entries = []
+    for component in sorted(SOURCES):
+        data, _ = lock_record(component)
+        entries.append({"component": component, "version": data.get("version"),
+                        "url": data["url"], "sha256": data["sha256"],
+                        "port_command": component in PORT_SOURCES})
+    return {"schema_version": 1, "sources": entries,
+            "scope": "single_archive_sources", "network_access": False}
 
 
 def checked_path(archive):
@@ -172,12 +195,29 @@ def source(component, archive, fetch=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
         epilog="Sélection SDL2 Orbis sans médias : ./ps4-kit source sdl2-orbis --directory DOSSIER [--download]")
-    parser.add_argument("component", choices=SOURCES)
-    parser.add_argument("--archive", required=True, type=Path,
+    parser.add_argument("component", choices=SOURCES, nargs="?")
+    parser.add_argument("--list", action="store_true", help="Lister versions et sources enregistrées, sans réseau")
+    parser.add_argument("--json", action="store_true", help="Catalogue structuré avec --list")
+    parser.add_argument("--archive", type=Path,
                         help="fichier source ; parent existant et non redirigé")
     parser.add_argument("--download", action="store_true", help="télécharger uniquement si absent")
     args = parser.parse_args()
     try:
+        if args.list:
+            if args.component or args.archive or args.download:
+                raise ValueError("--list ne sélectionne ni archive ni téléchargement")
+            result = source_catalog()
+            if args.json:
+                print(json.dumps(result, indent=2, ensure_ascii=False))
+            else:
+                for entry in result["sources"]:
+                    print(f"{entry['component']} · {entry['version'] or 'version non déclarée'} · "
+                          + ("source + port" if entry["port_command"] else "source seule")
+                          + f"\n  {entry['url']}")
+                print("Catalogue local de recettes ; aucune connexion, aucun téléchargement.")
+            return
+        if not args.component or args.archive is None or args.json:
+            raise ValueError("Composant et --archive requis ; --json est réservé au catalogue --list")
         print(source(args.component, args.archive, args.download))
     except (OSError, ValueError, URLError, KeyError, TypeError) as error:
         parser.exit(1, f"Source refusée : {error}\n")

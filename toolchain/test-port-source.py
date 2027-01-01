@@ -67,6 +67,17 @@ class SourceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             API["read_lock"]("xiph")
 
+    def test_catalog_distinguishes_source_from_port(self):
+        report = API["source_catalog"]()
+        entries = {entry["component"]: entry for entry in report["sources"]}
+        self.assertEqual(len(entries), len(API["SOURCES"]))
+        self.assertFalse(report["network_access"])
+        self.assertTrue(entries["libmodplug"]["port_command"])
+        self.assertFalse(entries["libjxl"]["port_command"])
+        self.assertEqual(entries["libpng"]["version"], "1.6.59")
+        self.assertEqual(entries["libdvbpsi"]["version"], "1.3.3")
+        self.assertEqual(entries["libjxl"]["sha256"], API["read_lock"]("libjxl")[1])
+
     def test_download_atomic_and_reuse(self):
         path, opener = self.run_download(FakeResponse(length=str(len(DATA))))
         self.assertEqual(path, self.archive)
