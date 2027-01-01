@@ -21,7 +21,8 @@ ABI_KEYS = ("schema_version", "name", "headers_lock_sha256", "native_lock_sha256
             "native_proof_sha256", "clock_runtime_lock_sha256", "exported_archives",
             "prepared_runtime", "capabilities")
 RUNTIME_PATHS = {"lib/kit-core.o", "lib/release/kit-core.o", "lib/libc.a",
-                 "runtime/ps4_fileat.cpp", "link-wraps.txt", "cmake/application.cmake"}
+                 "runtime/ps4_fileat.cpp", "link-wraps.txt", "cmake/application.cmake",
+                 "lib/cmake/PS4Kit/PS4KitConfig.cmake"}
 PACKAGING_PATHS = {"bin/app-runtime.lock.json", "bin/ps4-kit-package-check",
                    "bin/ps4-kit-sfo-info"}
 HEADER = re.compile(r"^(?:include|libc-overlay)/[A-Za-z0-9_./+-]+\.(?:h|hpp)$")
@@ -117,7 +118,7 @@ def header_tokens(roots, changed):
         names |= more
     return names | direct
 
-def inspect_sources(sources, tokens):
+def inspect_sources(sources, tokens, *, cmake_package=False):
     checked = []
     for path, expected in sources:
         need(path.is_file() and path.resolve() == path and digest(path) == expected,
@@ -129,8 +130,14 @@ def inspect_sources(sources, tokens):
             # other prose, code examples and build inputs in the scan.
             if Path(name).suffix.lower()==".md":
                 data = re.sub(rb"(?m)^[ \t]*(?:[-*][ \t]+)?\[[A-Za-z0-9_+-]+\]\(https://github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\),?[ \t]*$",b"",data)
-            need(not any(re.search(rb"(?<![a-z0-9_])" + re.escape(token) + rb"(?![a-z0-9_])", data.lower())
+            lowered=data.lower()
+            need(not any(re.search(rb"(?<![a-z0-9_])" + re.escape(token) + rb"(?![a-z0-9_])", lowered)
                              for token in tokens), "En-tête SDK potentiellement consommé : " + name)
+            # PS4Kit is a CMake package name, not the prefix of every
+            # unrelated header such as FFmpeg's ps4kit-fd.h.
+            if cmake_package:
+                need(not re.search(rb"(?<![a-z0-9_-])ps4kit(?![a-z0-9_-])",lowered),
+                     "Configuration CMake SDK potentiellement consommée : " + name)
         if not re.search(r"\.(?:tar(?:\.(?:gz|xz|bz2))?|tgz|tbz2)$",path.name,re.I):
             need(path.stat().st_size <= 64 * 1024 * 1024, "Entrée de compilation trop volumineuse")
             check(path.read_bytes(), path.name)
@@ -315,8 +322,17 @@ def transition(reference, candidate, sources, verifier, *, reference_sha=None):
     # sources: a static provider using the helper is not assumed compatible.
     if "cmake/application.cmake" in runtime:
         tokens.update({b"application.cmake",b"ps4_kit_app"})
-    need(not tokens or sources, "Entrée SDK modifiée sans sources de compilation attestées")
-    checked = inspect_sources(sources, tokens) if tokens else []
+    # The generated package serves application targets (including Graphics).
+    # If a provider's attested compilation inputs use it, do not infer that
+    # their compile options or imported targets stayed unchanged.
+    cmake_package="lib/cmake/PS4Kit/PS4KitConfig.cmake" in runtime
+    if cmake_package:
+        tokens.update({b"ps4kitconfig", b"ps4kitconfig.cmake", b"ps4kit-config.cmake",
+                       b"ps4kit_dir", b"_ps4kit_root", b"_ps4kit_providers",
+                       b"ps4_kit_graphics_providers", b"ps4_kit_link_mesa",
+                       b"ps4_kit_app"})
+    need(not (tokens or cmake_package) or sources, "Entrée SDK modifiée sans sources de compilation attestées")
+    checked = inspect_sources(sources, tokens, cmake_package=cmake_package) if tokens or cmake_package else []
     need(digest(old_manifest) == previous and
          digest(candidate / "sdk-manifest.json") == current, "SDK modifié")
     return {"reference": previous, "candidate": current, "state": "relink_required",

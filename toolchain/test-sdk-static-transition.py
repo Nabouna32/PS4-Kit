@@ -29,6 +29,39 @@ class StaticTransitionTests(unittest.TestCase):
         self.assertEqual(API["classify"](before,after),
                          ([],["cmake/application.cmake","lib/kit-core.o","link-wraps.txt"],[]))
 
+    def test_consumer_cmake_config_requires_non_consumption_proof(self):
+        config = "lib/cmake/PS4Kit/PS4KitConfig.cmake"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            old, new = root/"old", root/"new"
+            old.mkdir(); new.mkdir()
+            for directory, value in ((old, "old"), (new, "new")):
+                (directory/"sdk-manifest.json").write_text(json.dumps(self.manifest({config:value})))
+            source = root/"provider.cmake"
+            verify = lambda *args, **kwargs: None  # synthetic manifest fixtures
+            self.assertEqual(API["classify"](self.manifest({config:1}),self.manifest({config:2})),
+                             ([],[config],[]))
+            with self.assertRaisesRegex(ValueError,"sans sources"):
+                API["transition"](old,new,[],verify)
+            for data in ("add_library(provider STATIC provider.c)",
+                         '#include "ps4kit-fd.h"',
+                         "find_package(PS4Kit CONFIG REQUIRED)",
+                         "target_link_libraries(provider PRIVATE PS4Kit::Graphics)",
+                         "include(PS4KitConfig.cmake)",
+                         "include(ps4kit-config.cmake)",
+                         "ps4_kit_link_mesa(provider)",
+                         "set(PS4Kit_DIR /somewhere)"):
+                source.write_text(data)
+                inputs=[(source,API["digest"](source))]
+                if data.startswith(("add_library","#include")):
+                    result=API["transition"](old,new,inputs,verify)
+                    self.assertEqual(result["state"],"relink_required")
+                    self.assertEqual(result["runtime"],[config])
+                    self.assertEqual(result["sources"][0]["files"],1)
+                else:
+                    with self.assertRaisesRegex(ValueError,"potentiellement consommé"):
+                        API["transition"](old,new,inputs,verify)
+
     def test_changed_compilation_driver_rejected(self):
         with self.assertRaisesRegex(ValueError, "non classée"):
             API["classify"](self.manifest({"bin/ps4-kit-cc": 1}),
