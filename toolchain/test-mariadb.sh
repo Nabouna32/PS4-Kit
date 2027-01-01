@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/orbis-runtime.lock"
 llvm_major="${LLVM_VERSION%%.*}"
-{ [ "$#" = 7 ] || [ "$#" = 8 ]; } || { echo "Usage : $0 MODE SDK PREFIX OPENSSL ZLIB ZSTD CREATE_FSELF [namespaced]" >&2; exit 2; }
+{ [ "$#" = 7 ] || [ "$#" = 8 ]; } || { echo "Usage : $0 MODE SDK PREFIX OPENSSL ZLIB ZSTD CREATE_FSELF|--elf-only [namespaced]" >&2; exit 2; }
 mode=$1 sdk=$(realpath -e "$2") prefix=$(realpath -e "$3") ssl=$(realpath -e "$4") zlib=$(realpath -e "$5") zstd=$(realpath -e "$6") fself=$7 layout=${8:-legacy}
 toolchain=$(cd "$(dirname "$0")" && pwd)
 grep -Fx "$mode" "$prefix/share/mariadb-profile"
@@ -44,6 +44,9 @@ check() {
   test "$(realpath "$selected")" = "$name"
  done
  if [ "$mode" = host ]; then "$exe"
+ elif [ "$fself" = "--elf-only" ]; then
+  llvm-readelf-$llvm_major -h "$exe" | grep -E 'Machine:.*X86-64'
+  python3 -B "$toolchain/check-oelf-dynamic.py" "$exe"
  else
   OO_PS4_TOOLCHAIN="$sdk" "$fself" -in="$exe" -out="$exe.oelf" --eboot "$exe.eboot" --paid 0x3800000000000055 >/dev/null
   cmake -DOELF="$exe.oelf" -P "$sdk/cmake/check-oelf.cmake"
