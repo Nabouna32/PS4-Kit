@@ -27,6 +27,17 @@ class PortCommandTests(unittest.TestCase):
                     self.assertIn(flag, result.stdout)
         self.assertEqual(self.invoke("unknown").returncode, 2)
 
+    def test_ffmpeg_cache_entrypoint(self):
+        self.assertIn("ffmpeg-rich",self.invoke("--help").stdout)
+        result=self.invoke("ffmpeg-rich","--help")
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn("--ensure",result.stdout)
+        self.assertIn("--fself",result.stdout)
+        self.assertIn("libcurl-8-22",self.invoke("--help").stdout)
+        result=self.invoke("libcurl-8-22","--help")
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn("--ensure",result.stdout)
+
     def test_guard_and_recipe_mapping(self):
         for name in API["PROVIDERS"]:
             invocation = API["command"](name, Path("/sdk"), Path("/source archive"), Path("/build/candidate"))

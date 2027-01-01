@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.24 | Dernière mise à jour : 2026-12-31 19:26 (Europe/Paris)
+> Version : 1.26 | Dernière mise à jour : 2027-01-01 01:46 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -202,11 +202,17 @@ Le profil explicite `rich` est une extension facultative de la même recette, zl
 
 Créer un JSON local associant chaque clé du verrou au préfixe réel du mode (pour zlib cible : le SDK exact). Les chemins doivent être absolus, sans espace. Le résolveur refuse un SDK, un inventaire, une clé ou un fournisseur différent et vérifie chaque fichier du manifeste. Passer ce JSON en dixième argument de `build-ffmpeg.sh`, en dixième argument de `package-ffmpeg.sh`, et en onzième argument de `test-ffmpeg.sh` (dixième : dossier fixtures ou chaîne vide). Pour la consommation CMake, définir `FFMPEG_FEATURE_PROFILE=rich`, `FFMPEG_LICENSE_PROFILE=lgpl3`, toutes les racines `FFMPEG_<NOM>_ROOT` demandées par [la configuration](../toolchain/FFmpegConfig.cmake), ainsi que zlib explicite ; pour pkg-config, ajouter les répertoires relatifs de tous les fournisseurs à `PKG_CONFIG_LIBDIR`. Le lien statique utilise un groupe d'archives. Aucun fournisseur hôte implicite.
 
+Pour une reconstruction standard du profil riche LGPL3, `ps4-kit port ffmpeg-rich --ensure --sdk <SDK standard qualifié> --archive <archive> --output <famille>/candidate --fself <outil de test cible>` prépare désormais les racines Debug/Release à partir du Kit et utilise les recettes existantes de construction et de test. Le cache ne reconstruit qu’en cas de changement d’entrées dûment identifié ; un candidat antérieur vérifié est conservé si l’opération échoue. Ceci ne remplace ni la qualification des dépendances antérieures ni la promotion ; SDK cible exact, fermeture vérifiée et profil LGPL3 restent obligatoires. Commandes et refus testés sur hôte, pas de nouveau build FFmpeg cible.
+
 **Qualification WSL du 28 décembre 2026** : H/D/R installés et 9/9 consommations C/C++/CMake, puis 9/9 depuis les préfixes relocalisés (six OELF D/R contrôlés par phase). Hôte : les sept mires historiques, silence SoXR 4410→4800 échantillons exact, cinq encodeurs sur trames originales ou silence (paquets : AV1 3, VP8 3, VP9 3, Opus 4, Vorbis 2), filtres ASS/subtitles disponibles, pas de test du rendu ASS via FFmpeg. Refus CMake d'une licence ou d'un profil implicite. La régression du profil de base LGPL3 hôte réussit avec le paquet historique. Debug : compilation terminée, commande initiale interrompue au stade installation après modification de la recette ; installation et packaging séparés RC0, tests complets réussis sans recompilation. Pas de test PS4 réel, de benchmark, de connexion réseau, d'accélération matérielle ni d'adoption par un consommateur.
 
 Paquets historiques `ps4-kit-ffmpeg-rich/334d68b344abeb155cdbe66314b3f5befb95fa8e/{host,debug,release}`, 201 entrées SHA-256 chacun. Manifestes H `c476195c78d97eccbda172d3ee4aa4a79333c7531aba89ea0a20880ce67cac02`, D `27127b800217f74df9ee94d185692d5a59bd38e8311535839198009bb80ff4d1`, R `041888e197e6edc47abe0fb3c8deb867ca2a14d9ae34b4bb10d66f152ca02ec0`. Aucun artefact distribué, aucune modification du SDK actif.
 
 ### 🔁 Qualification cible actuelle pour VLC · #888
+
+🟢 **Nouveau candidat 5db8c3d (01/01/2027) :** reconstruction FFmpeg riche LGPL3 des deux profils sur le SDK `5db8c3d`, via `ps4-kit port ffmpeg-rich --ensure`. Les 19 fournisseurs par profil ont été vérifiés avant fabrication ; zlib et ses en-têtes sont identiques. Les six liaisons C/C++/CMake ont réussi, les profils/configurations de composants sont identiques à la référence précédente et les inventaires complets sont attestés : Debug `0351c043998b8ef356be3129261efec1b738b5f4c6204ae55510fb87f8019e06`, Release `9d65c6402897b63b7422df541d5889620573763500910e9314883ea3852826b9`. La promotion standard et le lien VLC réel restent à réaliser ; aucun essai console.
+
+**Référence historique 8bf362e :**
 
 🟢 FFmpeg 9.1 riche LGPL3, SDK 8bf362e / LLVM 23.1.8, six archives par
 profil cible. Les [verrous](../toolchain/ffmpeg-rich-active.lock.json)

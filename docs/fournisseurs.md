@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 1.86 | Dernière mise à jour : 2027-01-01 00:20 (Europe/Paris)
+> Version : 1.87 | Dernière mise à jour : 2027-01-01 00:35 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -2740,6 +2740,8 @@ Hôte C/C++/CMake 3/3 : deux transformations mémoire originales identiques, Uni
 Fournisseur facultatif [#919](https://github.com/Nabouna32/PS4-Kit/issues/919), [commit officiel e1930a2](https://github.com/Konstanty/libmodplug/commit/e1930a2f23607ae1af0ed2362bcc9e49293e2fc7), 17 corrections de robustesse après le tag v0.8.9.2. Le [verrou source](../toolchain/libmodplug.lock.json) atteste les 56 blobs de l’archive contre l’arbre Git non tronqué ; fichiers source/documentation uniquement, aucune musique ni fixture amont. COPYING déclare le domaine public, AUTHORS conservé. Pas de promesse de sûreté face à tout média non fiable.
 
 La compilation native hôte ne lit plus le manifeste du SDK cible : l’archive source et la licence restent vérifiées. La compilation cible conserve son contrôle SDK. Témoin hôte : construction complète de l’archive statique sans SDK présent (35 actions Ninja), inventaire SHA-256 valide ; le mode Debug cible refuse toujours l’absence du SDK.
+
+`ps4-kit port libmodplug --ensure --sdk <SDK standard qualifié> --archive <archive> --output <famille>/candidate` fait désormais gagner les essais de reconstruction : les mêmes entrées et les artefacts vérifiés sont réutilisés ; une modification de recette provoque une reconstruction dans un chemin temporaire, avec remplacement atomique uniquement de son propre candidat vérifié après succès. Un candidat promu et inchangé est réutilisé. Un échec conserve le précédent ; aucun candidat inconnu ni rollback n’est effacé. Cette première intégration ne modifie pas les règles d’admission du SDK cible, ne promeut pas le résultat ; [FFmpeg riche](video-codecs.md) et [cURL 8.22](network-contract.md) disposent d’entrées standard séparées non testées sur Orbis. Tests du cache sur hôte C réel, pas une compilation PS4.
 
 | Accès | Sélection |
 |---|---|

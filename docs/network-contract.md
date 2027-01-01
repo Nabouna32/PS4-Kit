@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.37 | Dernière mise à jour : 2026-12-31 17:25 (Europe/Paris)
+> Version : 1.38 | Dernière mise à jour : 2027-01-01 00:43 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -324,6 +324,8 @@ Les [témoins HTTP/1.1](../toolchain/test-libcurl-http.c) et [HTTP/2 indépendan
 Requalification #412 sur SDK 5b55519/zlib 1.4 et OpenSSL #402 exacts : H/D/R RC0, trois exécutions H C/C++/CMake, HTTP1 200 br/zstd/gzip/Basic quatre connexions locales, h2c + TLS1.3/ALPN H2 HTTP200/Brotli 46 octets exacts et GOAWAY/FIN/drainage complet, TLS vérif0. Six OELF D/R puis six depuis préfixes relocalisés et PC/CMake/curl-config exacts, 24 fichiers D/R ; manifestes D 724264ad42b7a9499f1780a15dbd0bd74d7da3c5e8149ab3d88b31dd64d999a8 et R 5ca4bc406bbfe77997e13bfcbe89a8a957b6e4c398d2661c616c37aa5b672989. Les protocoles retirés restent absents ; aucune promotion de curl historique, aucune PS4 réelle.
 
 ## 🌐 cURL 8.22.0 compatible SMB/NTLM — candidat #597
+
+La préparation d’un nouveau candidat standard 8.22 se fait aussi avec `ps4-kit port libcurl-8-22 --ensure --sdk <SDK standard qualifié> --archive <archive> --output <famille>/candidate --fself <outil de test cible>`. La commande choisit les cinq fournisseurs actifs par profil, vérifie leurs inventaires, enchaîne les recettes de construction et de test en Debug/Release, et reconstruit uniquement si les entrées diffèrent. Aucune promotion ou modification du runtime. Le préfixe stable nghttp2 est désormais disponible : 26 fichiers Debug/Release de la génération 8f3b09c restent identiques aux manifestes de référence, vérifiés après promotion. L’ancien chemin est préservé provisoirement par des liens physiques aux mêmes données, pour les références historiques de Kodi ; aucun second contenu binaire stocké. Le paquet hôte n’est pas présent. Commandes et refus testés sur hôte, aucun nouveau cURL cible construit.
 
 La version 8.24.0 reste le fournisseur moderne par défaut. Le dernier
 tarball officiel conservant SMB/SMBS et NTLM ([table des versions](https://curl.se/docs/releases.html))
