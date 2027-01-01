@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.122 | Dernière mise à jour : 2027-01-02 00:12 (Europe/Paris)
+> Version : 1.123 | Dernière mise à jour : 2027-01-02 00:51 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -509,7 +509,11 @@ L'audit récursif Orbis sur l'export 7cd20b4 (manifeste e3a1b9304b93e40834ddfa35
 | _types/net | stdint.h, stddef.h |
 | SysCore | orbis/_types/kernel.h (type OrbisAppInfo existant) |
 
-Les dépendants Bgft et _types/msg_dialog sont corrigés transitivement, sans modification de leurs octets. [Témoin](../toolchain/test-orbis-includes.py) : 9 préfixes exacts, 18 refus d'entrées modifiées/déjà préfixées, 20 échecs originaux reproduits et 22 inclusions doubles réussies dans chacun des modes Debug/Release, soit 44 contrôles du candidat sur SDK 7cd20b4 sans lien ni appel. Les en-têtes Font/FontFt (dépendance absente et ABI non étayée, #974) et les conflits de fonctions builtin LLVM dans libc.h/LibcInternal.h restent distincts. Aucune exécution PS4 et aucune modification de démarrage, de droits ou de runtime.
+Les dépendants Bgft et _types/msg_dialog sont corrigés transitivement, sans modification de leurs octets. [Témoin](../toolchain/test-orbis-includes.py) : 9 préfixes exacts, 18 refus d'entrées modifiées/déjà préfixées, 20 échecs originaux reproduits et 22 inclusions doubles réussies dans chacun des modes Debug/Release, soit 44 contrôles du candidat sur SDK 7cd20b4 sans lien ni appel. Les en-têtes Font/FontFt (dépendance absente et ABI non étayée, #974) restent distincts.
+
+### 🧪 Déclarations builtin LLVM (#1034)
+
+Les deux en-têtes historiques libc.h/LibcInternal.h déclarent six fonctions atomiques __sync_*_16 avec des prototypes void incompatibles avec les builtin Clang. Les octets sources sont vérifiés dans la même archive OpenOrbis ; le registre retire uniquement ces six lignes exactes dans chaque copie exportée. Tous les autres octets restent inchangés ; aucun prototype inventé. La bibliothèque d'import libSceLibcInternal.so reste identique à l'archive (SHA-256 bb320b5b16601bd3a9a4a7ed7f4a2e68bd0138373838264909f349aedb3558a3) avec les six symboles présents. [Témoin](../toolchain/test-orbis-includes.py) sur 5c9e447 : huit refus d'entrées modifiées/manquantes/dupliquées, 24 échecs originaux reproduits et 26 inclusions doubles réussies dans chacun des modes Debug/Release, soit 52 contrôles syntaxiques. Les autres prototypes historiques restent non typés et produisent des avertissements de Clang : une inclusion réussie ne valide pas leur ABI ni leur coexistence avec tous les en-têtes standard. Aucune exécution PS4, modification de droits ou de runtime.
 
 ### 🧠 Capacité mémoire libkernel
 

@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.25 | Dernière mise à jour : 2027-01-02 00:12 (Europe/Paris)
+> Version : 1.26 | Dernière mise à jour : 2027-01-02 00:51 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -12,7 +12,7 @@ L'audit initial de [92ad830](https://github.com/Nabouna32/PS4-Kit/tree/92ad830) 
 
 SDK e5ea1bc, manifeste 54703f5b95560e8fe5f29c085d565243ba065563d05fca9aa1131a57d399bac6, LLVM 23.1.8 : 193 en-têtes de premier niveau compilés isolément en C et C++, 9 présentent un défaut dans au moins un langage (13 sur 09c0e14, 10 sur 12e6fbc) ; les 44 témoins d'import (Debug/Release) réussissent. Les corrections NP et RTC #1018 ont passé 42 compilations sur l’export actif ; #1020 résout le défaut C de libmonovm.h par les seules balises déjà présentes, avec neuf objets identiques y compris sur l’export promu. Voir [les contrats](sdk-llvm22.md#-en-têtes-orbis-autonomes). Les défauts Font/FontFt, LibcInternal/libc, SysCore et autres en-têtes hérités restent distincts : ces contrôles n'attestent aucune capacité réseau, compte, ni appel PS4. La preuve historique ci-dessous reste attribuée à son ancien export, pas à l'état actuel.
 
-L'audit #1032 étend le contrôle aux fichiers imbriqués (dont _types) et à l'inclusion double. Sur 7cd20b4, les 189 en-têtes Orbis récursifs ont donné 174 réussites C17 et 176 C++20 ; neuf dépendances manquantes ont été identifiées et le candidat a passé 44 contrôles Debug/Release. Les détails et limites figurent dans [le contrat des inclusions](sdk-llvm22.md#-dépendances-dinclusion-restantes-1032). Ce périmètre est différent des 193 en-têtes de premier niveau de l'audit historique, qui incluait aussi ps4-kit.
+L'audit #1032 étend le contrôle aux fichiers imbriqués (dont _types) et à l'inclusion double. Sur 7cd20b4, les 189 en-têtes Orbis récursifs ont donné 174 réussites C17 et 176 C++20 ; neuf dépendances manquantes ont été identifiées et le candidat a passé 44 contrôles Debug/Release. Les détails et limites figurent dans [le contrat des inclusions](sdk-llvm22.md#-dépendances-dinclusion-restantes-1032). Ce périmètre est différent des 193 en-têtes de premier niveau de l'audit historique, qui incluait aussi ps4-kit. Le lot #1034 retire ensuite les six déclarations builtin incompatibles de chacun des deux en-têtes libc hérités ; les huit contrôles supplémentaires réussissent (voir [preuve et limites ABI](sdk-llvm22.md#-déclarations-builtin-llvm-1034)).
 
 ## 📦 Couverture des recettes historiques PacBrew
 

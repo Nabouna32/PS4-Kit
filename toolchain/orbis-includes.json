@@ -30,6 +30,18 @@
     ],
     "sha256": "0f300aa544c181280a4fb54faae8f0cb73ab617538ff6242be553ff0044f307c"
   },
+  "LibcInternal.h": {
+    "includes": [],
+    "remove_lines": [
+      "void __sync_fetch_and_add_16();",
+      "void __sync_fetch_and_and_16();",
+      "void __sync_fetch_and_or_16();",
+      "void __sync_fetch_and_sub_16();",
+      "void __sync_fetch_and_xor_16();",
+      "void __sync_lock_test_and_set_16();"
+    ],
+    "sha256": "acfe8341f70db3e6951ae20c0ccd2447e064d46051853f7d8a216d0b507a2250"
+  },
   "MsgDialog.h": {
     "includes": [
       "stddef.h"
@@ -119,5 +131,17 @@
     ],
     "pragma_once": true,
     "sha256": "25bc0e3eebdcb28eb869c5ffb9e31df2d76db9af50b2fa3da478490adbdbdd33"
+  },
+  "libc.h": {
+    "includes": [],
+    "remove_lines": [
+      "void __sync_fetch_and_add_16();",
+      "void __sync_fetch_and_and_16();",
+      "void __sync_fetch_and_or_16();",
+      "void __sync_fetch_and_sub_16();",
+      "void __sync_fetch_and_xor_16();",
+      "void __sync_lock_test_and_set_16();"
+    ],
+    "sha256": "23f8aadda315d82430b6c854d982429125624f4338e04ca2d540a4d3143b76ea"
   }
 }
