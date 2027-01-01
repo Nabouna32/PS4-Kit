@@ -10,8 +10,8 @@ test "$(realpath -e "$sdk")" = "$sdk"
 test "$(realpath -e "$archive")" = "$archive"
 test "$(realpath -m "$out")" = "$out"
 test ! -e "$out" && test ! -L "$out"
-read -r version sha notice sdksha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j["version"],j["sha256"],j["license_sha256"],j["sdk_manifest_sha256"])' "$here/libdvbpsi.lock.json")"
-printf '%s  %s\n' "$sha" "$archive" "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
+read -r version sha notice <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(j["version"],j["sha256"],j["license_sha256"])' "$here/libdvbpsi.lock.json")"
+printf '%s  %s\n' "$sha" "$archive" | sha256sum -c -
 llvm="$(dirname "$sdk")/llvm-$LLVM_VERSION/bin"
 export PATH="$llvm:/usr/bin:/bin"
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
@@ -20,7 +20,10 @@ export LC_ALL=C
 args=()
 case "$mode" in
  host) unset PS4_KIT_MODE; export CC="$llvm/clang" CFLAGS="-O2 -g0 -fPIC";;
- debug|release) export PS4_KIT_MODE="$mode" CC="$sdk/bin/ps4-kit-cc"
+ debug|release)
+ sdksha=$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)
+ python3 -B "$here/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
+ export PS4_KIT_MODE="$mode" CC="$sdk/bin/ps4-kit-cc"
  args+=(--host=x86_64-unknown-freebsd12)
  if [ "$mode" = debug ]; then export CFLAGS="-O0 -g -fPIC"; else export CFLAGS="-O2 -fPIC"; fi;;
  *) exit 2;;
@@ -48,7 +51,9 @@ sed -i -e 's|^prefix=.*$|prefix=${pcfiledir}/../..|' -e 's|^libdir=.*$|libdir=${
 cp "$src/COPYING" "$src/AUTHORS" "$prefix/share/licenses/libdvbpsi/"
 cp "$here/libdvbpsi.lock.json" "$prefix/share/"
 printf '%s\n' "$mode" > "$prefix/share/libdvbpsi-profile"
-printf '%s\n' "$sdksha" > "$prefix/share/sdk-manifest.sha256"
+if [[ $mode != host ]]; then
+ printf '%s\n' "$sdksha" > "$prefix/share/sdk-manifest.sha256"
+fi
 test -z "$(grep -rlF "$out" "$prefix/lib/pkgconfig" || true)"
 test -z "$(find "$prefix" -type l -print -quit)"
 (cd "$prefix"; find . -type f ! -path './share/libdvbpsi-artifacts.sha256' -print0 | sort -z | xargs -0 sha256sum > share/libdvbpsi-artifacts.sha256)
