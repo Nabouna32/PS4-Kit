@@ -1,6 +1,6 @@
 # 🖼️ Pixels, images et glyphes
 
-> Version : 1.13 | Dernière mise à jour : 2027-01-01 20:44 (Europe/Paris)
+> Version : 1.14 | Dernière mise à jour : 2027-01-01 22:43 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -142,3 +142,7 @@ Les quatre headers images ont 18 noms déclarés, tous liés dans les quatre mod
 Les sources PS4Recomp [PNG](https://github.com/wie-project/PS4Recomp/blob/main/pkg/runtime/modules/libScePngDec/ps4_pngdec.c) (blob eb283b19bd2b89a1aec002354b20c317b2837592) et [JPEG](https://github.com/wie-project/PS4Recomp/blob/main/pkg/runtime/modules/libSceJpegEnc/ps4_jpegenc.c) (70b48a11878a699302db22f2ba676ad8e92e3b7c) déclarent explicitement être des ports de shadPS4. Ce ne sont pas des confirmations indépendantes des trois signatures douteuses ; elles restent inchangées.
 
 La quatrième, PngEncQueryMemorySize, est déjà déclarée avec un seul paramètre dans OpenOrbis, de façon cohérente avec ces références. La [sonde PNG](../samples/png-query-check/) utilise uniquement ce contrat existant : structure 16 octets, une largeur de 16, attribut et quatrième champ à zéro, un seul appel, retour brut et intégrité des champs. Aucun tampon alloué ni encodage. Hôte et liens Debug/Release vérifiés ; la procédure matérielle utilise exclusivement Debug pour klog. Pas de PKG ni console. Ne pas utiliser cette preuve pour les trois autres fonctions.
+
+## 🎨 Coloration OpenType standard
+
+La [sonde HarfBuzz raster COLRv1/CBDT (#1027)](../samples/color-font-check/) forme et rasterise les glyphes AOSP exacts, dont séquence ZWJ et drapeau. Hôte : cinq témoins, BGRA prémultiplié et transparence vérifiés ; liens Orbis D/R avec la paire active. Aucune police ajoutée au SDK, aucune exécution PS4 ni rendu GLES revendiqués. Le détail des sources, licences, résultats et procédure est dans la sonde.

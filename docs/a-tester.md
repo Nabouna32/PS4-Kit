@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.150 | Dernière mise à jour : 2027-01-01 22:22 (Europe/Paris)
+> Version : 1.151 | Dernière mise à jour : 2027-01-01 22:43 (Europe/Paris)
 
 ## 📌 Règle de requalification
 
@@ -130,6 +130,7 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 - [ ] ⚪ **Fontconfig riche final** — Reprendre le [témoin Fontconfig](fournisseurs.md#-fontconfig-statique-2182) avec paire finale FreeType/HarfBuzz, deux polices DejaVu autorisées, fichier config et cache explicitement dédiés. Attendre deux fontes, sélection U+00E9, cache, fichiers inchangés et refus sans config explicite. Noter version, temps et résultat en D/R, aucune utilisation de bootstrap.
 - [ ] ⚪ **Fontconfig — témoin initial** — Préparer le [témoin Fontconfig](fournisseurs.md#-fontconfig-statique-2182) C/C++ D/R avec deux fontes DejaVu autorisées copiées sous le dossier applicatif et cache writable dédié. Attendre code 0 : config absente refusée, fichier et mémoire, deux fontes et sélection U+00E9, cache relu. Adapter les chemins et vérifier le comportement lstat/readlink/mmap sur Orbis sans toucher aux données utilisateur.
 - [ ] ⚪ **HarfBuzz riche final** — Reprendre le [témoin de paire finale](fournisseurs.md#-paire-finale-riche-freetype-2150--harfbuzz-1520) D/R avec la police DejaVu Sans autorisée : 4 glyphes latin, 3 arabe RTL, SVG/PDF présents, raster 22×24/232 pixels non nuls, PNG round-trip, subset 2 glyphes et auto-hint FT 55 appels hb_shape. Noter version, erreurs, temps et résultat ; ne pas utiliser l'intermédiaire seul sur console.
+- [ ] ⚪ **HarfBuzz coloré COLRv1/CBDT** — Exécuter la [sonde #1027](../samples/color-font-check/) avec les deux polices AOSP exactes et notices, Debug ; klog BEGIN, cinq PASS, END. Hôte et liens D/R vérifiés, pas de PKG préparé.
 - [ ] ⚪ **FreeType riche final** — Reprendre le [témoin de paire finale](fournisseurs.md#-paire-finale-riche-freetype-2150--harfbuzz-1520) D/R : glyphes TTF/gzip/bzip2/WOFF2 identiques et Noto Color Emoji CBDT/PNG BGRA 136×128 (couleur/alpha présents). Noter version, CRC, temps et erreurs ; ne pas promouvoir le bootstrap #418 ni exécuter sur PS4 avant autorisation.
 - [ ] ⚪ **Glyphes individuels DualShock** — identifier et qualifier une ressource système normalement accessible ; PS4Icon ne présente ni touches individuelles ni OPTIONS/L1/R1. Ne pas inventer de correspondance. [#972](https://github.com/Nabouna32/PS4-Kit/issues/972).
 - [x] 🟢 **PS4Icon.ttf, planche 01.04** — 132 indices, 131 codes Unicode, 88 bitmaps rendus ; vraie image PS4 observée et klog READY. [Répertoire complet](system-glyphs.md).
