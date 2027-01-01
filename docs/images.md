@@ -1,6 +1,6 @@
 # 🖼️ Pixels, images et glyphes
 
-> Version : 1.14 | Dernière mise à jour : 2027-01-01 22:43 (Europe/Paris)
+> Version : 1.15 | Dernière mise à jour : 2027-01-01 23:17 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -13,6 +13,25 @@ Le nouvel en-tête MIT [plane_upload.h](../runtime/ps4-kit/plane_upload.h) véri
 🟢 Tests hôte C/C++ ASan/UBSan, limites et plan inchangé sur refus, 316 932 comparaisons exactes avec le helper Kodi actuel (toutes les décisions et tous les champs), quatre liens Orbis D/R C/C++ réussis. L’alignement d’un pixel RGB paddé à quatre octets reste explicite.
 
 🟢 En-tête exporté par le Kit et consommé par Kodi (OrbisPlaneUpload.h) et VLC (outputs.hpp). Les nouveaux scénarios de rendu restent à qualifier sur console.
+
+### ↕️ Copier deux surfaces stridées (#1029)
+
+`ps4_kit_plane_copy_rows_strided` étend le contrat compact existant à deux allocations indépendantes : adresse de base, capacité, offset de la première ligne logique et pas signé `ptrdiff_t` de chaque côté, nombre de lignes et octets visibles. Le cas d'usage VLC est un glyphe BGRA prémultiplié HarfBuzz bottom-up à recopier dans une cellule top-down avec stride de l'atlas et bord transparent ; les octets gardent leur ordre et leur alpha, aucune allocation ou copie intermédiaire, aucun remplissage lu ni écrasé.
+
+Exemple : source inversée, destination à pas positif (dimensions, capacité et produits vérifiés au préalable par l'appelant).
+
+```c
+ps4_kit_plane_copy_rows_strided(destination, destination_bytes,
+    destination_offset, destination_stride,
+    source, source_bytes, source_last_row, -source_stride,
+    visible_row_bytes, height);
+```
+
+Les deux spans sont vérifiés avant tout accès : premier/dernier rang, capacité réelle et dépassement, `PTRDIFF_MIN` sans overflow, pas plus petit que la ligne, chevauchement même uniquement dans le remplissage intermédiaire. Retour 1 si succès, 0 sans écriture sinon. L'ancien `ps4_kit_plane_copy_rows` conserve sa signature et son comportement compact en déléguant à ce même contrat. Le helper n'infère jamais la taille d'un buffer et ne valide pas les droits mémoire de l'appelant.
+
+- 🟢 Hôte GCC/G++ ASan/UBSan : 5 376 dispositions stridées et 672 compactes, signes/offsets indépendants, comparaison de tous les octets y compris le remplissage, truncations, recouvrement, valeurs extrêmes et adresse débordante refusés. Les anciens témoins et la portée GLES passent aussi.
+- 🟢 Liens natifs Orbis C11/C++20 Debug/Release, en-tête de la branche SHA-256 4889d63c2c55c96a7df808e11a19c0d8a5ce9a0664fd741eb4613ebd45339793 sur SDK a432989 : Debug C e0c30845a8e84a9e5a4378871e185b31dd9dba826f3cdbf41eaf254be7e6d167, C++ 2131a0fd5db079497e2164ca56097d2b6e498839f05ca865457e7a559e9ce213 ; Release C 93225b64181353e41db967096ff8f88f2a6d20412ab59a24c891fdf75dcc5359, C++ 0e81234f7d34aa7e50c634595f620326d2d3d07c8973c01bb15756061c1592e4.
+- ⚪ Consommation VLC à réaliser avec le Kit promu, comparer les glyphes et la capture à l'identique ; aucune exécution console revendiquée.
 
 ### 🔧 Restaurer l’état GL de l’upload (#993)
 
