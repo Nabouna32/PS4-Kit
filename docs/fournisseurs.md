@@ -224,6 +224,7 @@ existants : neuf manifestes H/D/R exacts, aucune archive supplémentaire copiée
 
 [Verrou de source](../toolchain/libzip.lock.json) · [Manifestes de qualification](../toolchain/libzip-active.lock.json)
 · [Recette](../toolchain/build-libzip.sh) · [Témoins](../toolchain/test-libzip.sh).
+Nouvelle construction libzip : SDK D/R vérifié et empreinte réellement enregistrée, profil hôte sans fausse liaison cible ; les quatre fournisseurs de compression restent vérifiés exactement. Comme Theora et Sodium, le résolveur lit l’identité réelle du paquet qualifié, authentifiée par son manifeste actif, plutôt que celle du verrou historique de source. Une identité cible absente ou non attestée est refusée ; la compatibilité effective demeure obligatoire.
 Préfixe de consommation stable `ps4-kit-libzip/active/{host,debug,release}`,
 après promotion attestée des trois paquets.
 

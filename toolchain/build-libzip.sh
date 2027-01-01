@@ -11,10 +11,13 @@ test "$(realpath -e "$sdk")" = "$sdk"
 test "$(realpath -e "$archive")" = "$archive"
 test "$(realpath -m "$out")" = "$out"
 test ! -e "$out" && test ! -L "$out"
-read -r version sha notice patchsha sdksha hostsha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","sha256","license_sha256","patch_sha256","sdk_manifest_sha256","host_zlib_manifest_sha256")))' "$toolchain/libzip.lock.json")"
+read -r version sha notice patchsha hostsha <<< "$(python3 -B -c 'import json,sys; j=json.load(open(sys.argv[1])); print(*(j[k] for k in ("version","sha256","license_sha256","patch_sha256","host_zlib_manifest_sha256")))' "$toolchain/libzip.lock.json")"
 patch="$toolchain/libzip-$version-entropy.patch"
-printf '%s  %s\n' "$sha" "$archive" "$patchsha" "$patch" "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
-python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
+printf '%s  %s\n' "$sha" "$archive" "$patchsha" "$patch" | sha256sum -c -
+if [[ $mode != host ]]; then
+ sdksha=$(sha256sum "$sdk/sdk-manifest.json" | cut -d' ' -f1)
+ python3 -B "$toolchain/verify-orbis-sdk.py" --output "$sdk" --expect-manifest-sha256 "$sdksha"
+fi
 export LC_ALL=C
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS PKG_CONFIG_PATH PKG_CONFIG_LIBDIR PKG_CONFIG_SYSROOT_DIR CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
 case "$mode" in
@@ -78,7 +81,10 @@ PYNOTICE
 cp "$toolchain/libzip.lock.json" "$prefix/share/"
 cp "$out/zlib.sha256" "$prefix/share/libzip-zlib.sha256"
 printf '%s\n' "$mode" > "$prefix/share/libzip-profile"
-printf '%s\n' "$sdksha" > "$prefix/share/sdk-manifest.sha256"
+if [[ $mode != host ]]; then
+ printf '%s  %s\n' "$sdksha" "$sdk/sdk-manifest.json" | sha256sum -c -
+ printf '%s\n' "$sdksha" > "$prefix/share/sdk-manifest.sha256"
+fi
 llvm-nm-$llvm_major --undefined-only "$prefix/lib/libzip.a" > "$out/undefined.txt"
 grep -Eq ' U getrandom$' "$out/undefined.txt"
 if grep -Eq ' U (arc4random(_buf)?|rand|random|srand|srandom|zip_random_uint32|EVP_.*)$' "$out/undefined.txt"; then

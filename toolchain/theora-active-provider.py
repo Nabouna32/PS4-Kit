@@ -20,9 +20,6 @@ def resolve(sdk, mode, prefix=None):
     if (proof["schema_version"] != 1 or proof["version"] != lock["version"]
             or P["digest"](path) != proof["source_lock_sha256"]):
         raise ValueError("Source Theora différente")
-    ADDITIVE["verify_provider_sdk"](sdk, lock["sdk_manifest_sha256"], SDK["verify"],
-                                    ROOT / "toolchain/sdk-provider-additions.json",
-        provider=prefix or sdk.parent/"ps4-kit-libtheora/active"/mode, package_manifest=proof["profiles"][mode])
     family = sdk.parent / "ps4-kit-libtheora"
     active = family / "active" / mode
     if prefix is None:
@@ -36,16 +33,17 @@ def resolve(sdk, mode, prefix=None):
                 "lib/libtheora.a", "lib/libtheoraenc.a", "lib/libtheoradec.a",
                 "lib/pkgconfig/theora.pc", "lib/pkgconfig/theoraenc.pc", "lib/pkgconfig/theoradec.pc",
                 "lib/cmake/Theora/TheoraConfig.cmake", "share/libtheora.lock.json",
-                "share/libtheora-ogg.identity", "share/sdk-manifest.sha256",
+                "share/libtheora-ogg.identity",
                 "share/libtheora-profile", "share/licenses/libtheora/COPYING"}
     if (not required <= files.keys() or files["share/libtheora.lock.json"] != proof["source_lock_sha256"]
             or files["share/licenses/libtheora/COPYING"] != lock["license_sha256"]
             or (prefix / "share/libtheora-profile").read_text().strip() != mode
-            or (prefix / "share/sdk-manifest.sha256").read_text().strip() != lock["sdk_manifest_sha256"]
             or (prefix / "share/libtheora-ogg.identity").read_text().strip() != lock["ogg_manifest_sha256"][mode]
             or not {"lib/libogg.a", "lib/pkgconfig/ogg.pc", "share/ogg-profile"} <= ogg_files.keys()
             or (ogg / "share/ogg-profile").read_text().strip() != mode):
         raise ValueError("Fermeture Theora/Ogg incomplète ou différente")
+    ADDITIVE["verify_recorded_provider_sdk"](sdk, mode, prefix, files, proof["profiles"][mode],
+        SDK["verify"], ROOT / "toolchain/sdk-provider-additions.json")
     for archive in ("libtheora.a", "libtheoraenc.a", "libtheoradec.a"):
         with (prefix / "lib" / archive).open("rb") as stream:
             if stream.read(8) != b"!<arch>\n":
