@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <limits.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <ps4-kit/plane_upload.h>
 
 #ifdef __cplusplus
@@ -76,6 +77,97 @@ static void unpackScopeTests()
 }
 #endif
 
+
+static void stridedCopyTests(void)
+{
+    unsigned tested=0;
+    uint8_t input[96], output[96], expected[96], original[96];
+    for(size_t i=0;i<sizeof(input);++i) input[i]=(uint8_t)(i*17u+11u);
+    memcpy(original,input,sizeof(input));
+    // Both signs and independent nonzero origins/row padding, using an
+    // independent small reference loop and comparing the whole allocation.
+    for(unsigned rows=1;rows<=4;++rows)
+    for(size_t width=1;width<=7;++width)
+    for(size_t ip=width;ip<width+4;++ip)
+    for(size_t op=width;op<width+4;++op)
+    for(int reverse_in=0;reverse_in<2;++reverse_in)
+    for(int reverse_out=0;reverse_out<2;++reverse_out)
+    for(size_t base=1;base<=3;++base) {
+        const size_t first_in=base+(reverse_in?(rows-1)*ip:0);
+        const size_t first_out=base+2+(reverse_out?(rows-1)*op:0);
+        const ptrdiff_t si=reverse_in?-(ptrdiff_t)ip:(ptrdiff_t)ip;
+        const ptrdiff_t so=reverse_out?-(ptrdiff_t)op:(ptrdiff_t)op;
+        const size_t in_size=base+(rows-1)*ip+width;
+        const size_t out_size=base+2+(rows-1)*op+width;
+        memset(output,0xa5,sizeof(output));
+        memset(expected,0xa5,sizeof(expected));
+        for(unsigned r=0;r<rows;++r) for(size_t x=0;x<width;++x)
+            expected[(ptrdiff_t)first_out+(ptrdiff_t)r*so+x]=input[(ptrdiff_t)first_in+(ptrdiff_t)r*si+x];
+        assert(ps4_kit_plane_copy_rows_strided(output,out_size,first_out,so,
+                   input,in_size,first_in,si,width,rows));
+        assert(!memcmp(expected,output,sizeof(output)) && !memcmp(original,input,sizeof(input)));
+        // A one-byte-short allocation on either side must not alter output.
+        assert(!ps4_kit_plane_copy_rows_strided(output,out_size-1,first_out,so,
+                   input,in_size,first_in,si,width,rows));
+        assert(!ps4_kit_plane_copy_rows_strided(output,out_size,first_out,so,
+                   input,in_size-1,first_in,si,width,rows));
+        assert(!memcmp(expected,output,sizeof(output)));
+        ++tested;
+    }
+    // Compact API delegates without changing its original row order,
+    // boundaries or refusal behavior.
+    unsigned compact_tested=0;
+    for(unsigned rows=1;rows<=4;++rows)
+    for(size_t width=1;width<=7;++width)
+    for(size_t pitch=width;pitch<width+4;++pitch)
+    for(int reverse=0;reverse<2;++reverse)
+    for(size_t base=1;base<=3;++base) {
+        const size_t first=base+(reverse?(rows-1)*pitch:0);
+        const int stride=reverse?-(int)pitch:(int)pitch;
+        const size_t in_size=base+(rows-1)*pitch+width;
+        const size_t out_size=rows*width;
+        memset(output,0xa5,sizeof(output));
+        memset(expected,0xa5,sizeof(expected));
+        for(unsigned r=0;r<rows;++r) for(size_t x=0;x<width;++x)
+            expected[(size_t)r*width+x]=input[(ptrdiff_t)first+(ptrdiff_t)r*stride+x];
+        assert(ps4_kit_plane_copy_rows(output,out_size,input,in_size,first,stride,width,rows));
+        assert(!memcmp(expected,output,sizeof(output)));
+        assert(!ps4_kit_plane_copy_rows(output,out_size-1,input,in_size,first,stride,width,rows));
+        assert(!ps4_kit_plane_copy_rows(output,out_size,input,in_size-1,first,stride,width,rows));
+        assert(!memcmp(expected,output,sizeof(output)));
+        ++compact_tested;
+    }
+    // Same allocation with independently disjoint visible spans is safe.
+    memset(output,0xa5,sizeof(output));
+    memcpy(output,input,16);
+    assert(ps4_kit_plane_copy_rows_strided(output,96,24,7,output,96,0,8,2,2));
+    assert(!memcmp(output+24,input,2) && !memcmp(output+31,input+8,2));
+    memcpy(expected,output,sizeof(output));
+    // Only the padding of the source would be written, but the span
+    // overlaps; conservatively refuse as with the old compact API.
+    assert(!ps4_kit_plane_copy_rows_strided(output,96,3,2,output,96,0,8,2,2));
+    assert(!ps4_kit_plane_copy_rows_strided(output,96,0,3,input,96,0,3,4,2));
+    assert(!ps4_kit_plane_copy_rows_strided(output,96,1,-6,input,96,0,6,4,2));
+    assert(!ps4_kit_plane_copy_rows_strided(output,96,0,6,input,96,1,-6,4,2));
+    assert(!ps4_kit_plane_copy_rows_strided(output,96,0,0,input,96,0,4,4,1));
+    assert(!ps4_kit_plane_copy_rows_strided(output,96,0,4,input,96,0,4,0,1));
+    assert(!ps4_kit_plane_copy_rows_strided(output,96,0,4,input,96,0,4,4,0));
+    assert(!ps4_kit_plane_copy_rows_strided(output,96,SIZE_MAX,4,input,96,0,4,4,1));
+    assert(!ps4_kit_plane_copy_rows_strided(output,SIZE_MAX,0,4,input,96,0,4,4,1));
+    assert(!ps4_kit_plane_copy_rows_strided(output,96,0,4,input,SIZE_MAX,0,4,4,1));
+    assert(!ps4_kit_plane_copy_rows_strided(output,96,0,PTRDIFF_MIN,input,96,0,4,4,2));
+    assert(!ps4_kit_plane_copy_rows_strided(output,96,0,4,input,96,0,PTRDIFF_MIN,4,2));
+    assert(!ps4_kit_plane_copy_rows_strided(output,96,0,4,(const void *)(UINTPTR_MAX-2),4,0,4,4,1));
+    assert(!ps4_kit_plane_copy_rows_strided((void *)(UINTPTR_MAX-2),4,0,4,input,96,0,4,4,1));
+    assert(!memcmp(expected,output,sizeof(output)));
+    // A one-row surface may have an otherwise unused extreme signed stride.
+    assert(ps4_kit_plane_copy_rows_strided(output,96,1,PTRDIFF_MIN,input,96,3,PTRDIFF_MIN,4,1));
+    assert(!memcmp(output+1,input+3,4));
+    assert(ps4_kit_plane_copy_rows(output,96,input,96,3,INT_MIN,4,1));
+    assert(!memcmp(output,input+3,4));
+    printf("Plane strided copy: %u layouts and %u compact layouts + truncation/overlap/limits PASS\n",tested,compact_tested);
+}
+
 int main(void)
 {
 #ifdef __cplusplus
@@ -139,5 +231,6 @@ int main(void)
     assert(!ps4_kit_plane_copy_rows(target, sizeof(target), source, sizeof(source), 1, INT_MIN, 4, UINT_MAX));
     assert(!memcmp(target, backward, sizeof(backward)));
     assert(!memcmp(source + 1, forward, 4) && source[5] == 99);
+    stridedCopyTests();
     return 0;
 }

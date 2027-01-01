@@ -54,45 +54,80 @@ static inline int ps4_kit_plane_upload_plan(unsigned width, unsigned height,
     return 1;
 }
 
-// Copy the visible rows into a tightly packed destination without reading
-// padding. The source allocation and first visible row are explicit, so a
-// negative stride cannot read before the provided buffer. No writes on error;
-// overlapping source and destination spans (including padding) are rejected.
+// Internal arithmetic span: low and end include any gaps between visible
+// rows (but not padding after the final row). No pointer dereference here.
+typedef struct {
+    size_t pitch, low, end;
+} Ps4KitPlaneRows;
+
+static inline int ps4_kit_plane_row_span(size_t capacity, size_t first_row,
+                                         ptrdiff_t stride, size_t row_bytes,
+                                         unsigned rows, Ps4KitPlaneRows *span)
+{
+    if (!span || !rows || !stride || !row_bytes || first_row > capacity ||
+        capacity > (size_t)PTRDIFF_MAX)
+        return 0;
+    // -(PTRDIFF_MIN) would overflow; its magnitude is representable in size_t.
+    const size_t pitch = stride < 0 ? (size_t)-(stride + 1) + 1u : (size_t)stride;
+    if (row_bytes > pitch || rows - 1u > (size_t)PTRDIFF_MAX / pitch)
+        return 0;
+    const size_t travel = (size_t)(rows - 1u) * pitch;
+    if (stride < 0 ? travel > first_row : travel > capacity - first_row)
+        return 0;
+    const size_t low = stride < 0 ? first_row - travel : first_row;
+    const size_t high = stride < 0 ? first_row : first_row + travel;
+    if (row_bytes > capacity - high) return 0;
+    const Ps4KitPlaneRows result = {pitch, low, high + row_bytes};
+    *span = result;
+    return 1;
+}
+
+// Copy visible rows from and into independently strided allocations. Bases,
+// capacities and offsets of the first logical rows are explicit. Source and
+// destination may each have a positive or negative stride; row padding is
+// neither read nor overwritten. Overlapping spans including intervening
+// padding are rejected before any write. The caller must supply real
+// allocation capacities (not inferred from an unknown pointer).
+static inline int ps4_kit_plane_copy_rows_strided(
+    void *destination, size_t destination_bytes, size_t destination_first,
+    ptrdiff_t destination_stride, const void *source, size_t source_bytes,
+    size_t source_first, ptrdiff_t source_stride, size_t row_bytes, unsigned rows)
+{
+    if (!destination || !source) return 0;
+    Ps4KitPlaneRows src_span, dst_span;
+    if (!ps4_kit_plane_row_span(source_bytes, source_first, source_stride, row_bytes, rows, &src_span) ||
+        !ps4_kit_plane_row_span(destination_bytes, destination_first, destination_stride, row_bytes, rows, &dst_span))
+        return 0;
+    const uintptr_t src = (uintptr_t)source, dst = (uintptr_t)destination;
+    if (src_span.end - 1 > UINTPTR_MAX - src || dst_span.end - 1 > UINTPTR_MAX - dst)
+        return 0;
+    const uintptr_t a = src + src_span.low, b = dst + dst_span.low;
+    const size_t n = src_span.end - src_span.low, m = dst_span.end - dst_span.low;
+    if (a <= b ? b - a < n : a - b < m) return 0;
+
+    const uint8_t *input = (const uint8_t *)source;
+    uint8_t *output = (uint8_t *)destination;
+    for (unsigned row = 0; row < rows; ++row) {
+        const size_t in_delta = (size_t)row * src_span.pitch;
+        const size_t out_delta = (size_t)row * dst_span.pitch;
+        const size_t in_offset = source_stride < 0 ? source_first - in_delta : source_first + in_delta;
+        const size_t out_offset = destination_stride < 0 ? destination_first - out_delta : destination_first + out_delta;
+        memcpy(output + out_offset, input + in_offset, row_bytes);
+    }
+    return 1;
+}
+
+// Existing compact-destination contract (same validation and no writes on
+// failure). Keep the original argument types and behavior for consumers.
 static inline int ps4_kit_plane_copy_rows(void *destination, size_t destination_bytes,
                                          const void *source, size_t source_bytes,
                                          size_t first_row, int stride,
                                          size_t row_bytes, unsigned rows)
 {
-    if (!destination || !source || !rows || !stride || !row_bytes ||
-        source_bytes > (size_t)PTRDIFF_MAX || destination_bytes > (size_t)PTRDIFF_MAX)
-        return 0;
-    const size_t pitch = stride < 0 ? (size_t)-(int64_t)stride : (size_t)stride;
-    if (row_bytes > pitch || rows > destination_bytes / row_bytes ||
-        rows - 1u > (size_t)PTRDIFF_MAX / pitch || first_row > source_bytes)
-        return 0;
-    const size_t travel = (size_t)(rows - 1u) * pitch;
-    if (stride < 0 ? travel > first_row : travel > source_bytes - first_row)
-        return 0;
-    const size_t low = stride < 0 ? first_row - travel : first_row;
-    const size_t high = stride < 0 ? first_row : first_row + travel;
-    if (row_bytes > source_bytes - high) return 0;
-    const size_t source_span = high - low + row_bytes;
-    const size_t packed = (size_t)rows * row_bytes;
-    const uintptr_t src = (uintptr_t)source, dst = (uintptr_t)destination;
-    if (high + row_bytes - 1 > UINTPTR_MAX - src || packed - 1 > UINTPTR_MAX - dst)
-        return 0;
-    const uintptr_t start = src + low;
-    if (start <= dst ? dst - start < source_span : start - dst < packed)
-        return 0;
-
-    const uint8_t *input = (const uint8_t *)source;
-    uint8_t *output = (uint8_t *)destination;
-    for (unsigned row = 0; row < rows; ++row) {
-        const size_t delta = (size_t)row * pitch;
-        const size_t offset = stride < 0 ? first_row - delta : first_row + delta;
-        memcpy(output + (size_t)row * row_bytes, input + offset, row_bytes);
-    }
-    return 1;
+    if (row_bytes > (size_t)PTRDIFF_MAX) return 0;
+    return ps4_kit_plane_copy_rows_strided(destination, destination_bytes, 0,
+        (ptrdiff_t)row_bytes, source, source_bytes, first_row,
+        (ptrdiff_t)stride, row_bytes, rows);
 }
 
 // GL state must not depend on the previously uploaded texture. The RGB
