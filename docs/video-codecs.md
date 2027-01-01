@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.27 | Dernière mise à jour : 2027-01-01 03:44 (Europe/Paris)
+> Version : 1.28 | Dernière mise à jour : 2027-01-01 06:14 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -93,7 +93,7 @@ Le [témoin](../toolchain/test-dav1d.c) décode deux [mires AV1 synthétiques](.
 
 ## 🎞️ libvpx statique 1.17.0 — VP8/VP9
 
-Source [officielle](../toolchain/libvpx.lock.json) fixée au tag v1.17.0 et commit identique sur Google et miroir WebM ; signature GPG du tag vérifiée (clé publique WebM via keyserver, confiance locale non certifiée), archive SHA-256 exacte, LICENSE/PATENTS/AUTHORS conservés. Une plateforme Orbis explicite sélectionne objets ELF64 NASM3.01 avec LLVM22, PIC, threads, dispatch SIMD amont ; AVX2/AVX512 désactivés en cible (Jaguar), nomination optionnelle des threads non qualifiée désactivée sans modifier la synchronisation. Ne pas attribuer une preuve de performance ou d'exécution cible.
+Source [officielle](../toolchain/libvpx.lock.json) fixée au tag v1.17.0 et commit identique sur Google et miroir WebM ; signature GPG du tag vérifiée (clé publique WebM via keyserver, confiance locale non certifiée), archive SHA-256 exacte, LICENSE/PATENTS/AUTHORS conservés. Une plateforme Orbis explicite sélectionne objets ELF64 NASM 3.01 avec LLVM 23.1.8 (nouvelle construction), PIC, threads, dispatch SIMD amont ; AVX2/AVX512 désactivés en cible (Jaguar), nomination optionnelle des threads non qualifiée désactivée sans modifier la synchronisation. Ne pas attribuer une preuve de performance ou d'exécution cible.
 
 ```bash
 toolchain/build-libvpx.sh "$MODE" "$SDK" "$ARCHIVE" "$OUT"
@@ -106,6 +106,18 @@ VP8/VP9 encodeurs/décodeurs, VP9 10/12 bits, post-traitements, concealment et m
 Hôte : trois trames originales 64×48 par profil codec, VP8 8 bits 298 octets et écart pixels max1 (borne12), VP9 8/10/12 bits sans perte 1422/2249/3062 octets, pixels exacts. Deux threads demandés, sortie du témoin identique en dispatch automatique et scalaire (masque restrictif 0, aucune ISA forcée). C/C++/CMake 3/3 par H/D/R relocalisé et permanent ; six OELF D/R par phase, segments et tables dynamiques, mauvais profil refusé. Aucune PS4 réelle ni substitution de FFmpeg.
 
 Paquet permanent `ps4-kit-libvpx/e68e24c48ea59098bb430062f8ab72af2b0dfbb3/{host,debug,release}`, 22 fichiers par profil ; manifestes H `46febbce86255601d3025b68f585f10a4ffccedb613cf1df098e6b403cec099a`, D `d18feeaf940b8b7825df368019ef5ca377303a28829d6a9961ecfab1b479fe78`, R `f8fb7164e0ba1164ee057d76f8734dc89c0f3118fbbee0e89823fe17aafcc85e`. SDK1bec123 et anciens fournisseurs préservés.
+
+🟢 01/01/2027 : nouvelles constructions H/D/R et témoins C/C++/CMake
+avec SDK 2c4dab5 (manifeste 61201d72) et NASM 3.01, archive officielle
+5 675 704 octets vérifiée SHA-256 073bd620, conservée une fois. Manifestes
+H ba8b7b55, D 51bfd867, R 03f25301 ; origine SDK exacte D/R, absente en
+hôte. Configuration VP8/VP9 et haute profondeur conservée, AVX2/AVX512
+désactivés en cible ; dispatch automatique/scalaire hôte concordants.
+La recette vérifie le SDK effectivement choisi avant/après construction ;
+le verrou source n'impose plus l'ancien manifeste. Trois actifs inchangés,
+stages temporaires supprimés. --elf-only vérifie le lien sans conversion ;
+aucun test PS4.
+
 
 ## 🎞️ libaom statique 3.15.3 — AV1
 
