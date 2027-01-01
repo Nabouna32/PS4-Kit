@@ -56,10 +56,11 @@ int main(int argc, char **argv)
 {
     (void)argc; (void)argv;
 #ifdef __ORBIS__
-    // Link-only witness for the two native paths, never executed by CI.
+    // Link-only witness for native capacity paths, never executed by CI.
     if (argc == 2) {
         Ps4KitDirectMemory d; Ps4KitMemoryStatus s; uint64_t f;
-        return ps4_kit_direct_memory(&d, &s) || ps4_kit_flexible_memory(&f, &s);
+        return ps4_kit_direct_memory(&d, &s) || ps4_kit_flexible_memory(&f, &s) ||
+               ps4_kit_main_heap_capacity() == 0;
     }
 #endif
     Fixture f = {0, 0, 0, 0};
