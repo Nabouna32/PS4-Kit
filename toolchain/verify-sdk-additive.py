@@ -177,7 +177,6 @@ def verify_provider_addition(sdk, expected, verifier, recipe_path):
 
 def verify_provider_sdk(sdk, expected, verifier, recipe_path, *, provider=None, package_manifest=None):
     """Use exact/additive identity, or verify static compilation inputs before relink."""
-    require(hex_id(expected,64), "Identité SDK fournisseur invalide")
     manifest = sdk / "sdk-manifest.json"
     if not manifest.is_file() or manifest.is_symlink():
         return verifier(sdk, expect_manifest_sha256=expected)
@@ -198,6 +197,10 @@ def verify_provider_sdk(sdk, expected, verifier, recipe_path, *, provider=None, 
         if len(manifests) == 1:
             cache=Path.home()/".cache/ps4-kit/sdk-manifests"
             archives=[sdk.parent.parent/"archives", Path.home()/".cache/kodi-ps4/source-archives"]
+            # Only a canonical digest can become a cache filename. Let the
+            # verifier diagnose all other identities, as before.
+            if not hex_id(expected,64):
+                return verifier(sdk, expect_manifest_sha256=expected)
             exact=cache/(expected+".json")
             candidates=([exact] if exact.is_file() else []) + [
                 p for p in sorted(cache.glob("*.json"))
