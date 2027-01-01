@@ -19,7 +19,7 @@ Le nouvel en-tête MIT [plane_upload.h](../runtime/ps4-kit/plane_upload.h) véri
 En C++, <ps4-kit/plane_upload.h> fournit aussi ps4kit::GlesUnpackScope, utilisable autour de glTexImage2D ou glTexSubImage2D. Le consommateur donne les fonctions GL ordinaires et indique explicitement si GLES 3 ou EXT_unpack_subimage est disponible. La portée sauvegarde l’alignement et, si pris en charge, la longueur de ligne puis les rétablit à la destruction ; set permet de passer aux bords compacts sans interroger à nouveau le contexte. Les formats, données et appels de transfert restent du ressort de l’application.
 
 - Aucun état modifié si l’alignement n’est pas 1, 2, 4 ou 8, si la longueur est négative ou si elle est non nulle sans support. La portée est non copiable ; une portée invalide doit être signalée au consommateur.
-- Ne pas changer de contexte durant la portée. Les erreurs GL restent à traiter par le renderer ; le helper ne les efface pas et ne prétend pas vérifier le transfert.
+- Ne pas changer de contexte durant la portée ni modifier directement ces deux états (utiliser set ou une portée imbriquée). Les erreurs GL restent à traiter par le renderer ; le helper ne les efface pas et ne prétend pas vérifier le transfert.
 - Les deux appels de lecture d’état peuvent coûter du temps : créer une portée par groupe d’uploads et réutiliser set, pas une par pixel ou ligne. GLES 2 sans extension ne lit que l’alignement.
 
 Tests C/C++ hôte (ASan/UBSan) : état initial non nul, imbrication, sortie anticipée, GLES2 sans extension, valeurs invalides. Témoin de compilation avec les vraies déclarations GLES du SDK (Debug/Release), intégré à check SDK. Consommation par VLC et audit Kodi suivis dans #993 ; aucun résultat PS4 revendiqué.

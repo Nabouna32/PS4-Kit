@@ -110,7 +110,8 @@ namespace ps4kit {
 // Scope for the two GLES pixel-unpack states used by plane uploads. The caller
 // supplies the ordinary GL functions and knows whether row length is supported
 // (GLES 3 or EXT_unpack_subimage). No GL dependency for non-graphics users.
-// A current context must remain active until destruction. GL errors are left
+// A current context must remain active until destruction; change these states
+// only through this scope (or another nested scope). GL errors are left
 // to the renderer; this helper does not consume glGetError.
 class GlesUnpackScope {
 public:
