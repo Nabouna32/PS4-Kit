@@ -16,6 +16,8 @@ cp "$out/taglib-2.3.2"/COPYING.{LGPL,MPL} "$prefix/share/licenses/taglib/"
 cp "$toolchain/taglib.lock.json" "$prefix/share/"
 if [ "$mode" != host ]; then
     cp "$toolchain/taglib-orbis-diagnostics.patch" "$prefix/share/licenses/taglib/"
+    grep -Ex '[0-9a-f]{64}' "$out/sdk-manifest.sha256" >/dev/null
+    cp "$out/sdk-manifest.sha256" "$prefix/share/"
 fi
 cp "$out/zlib-identity" "$prefix/share/taglib-zlib.identity"
 cp "$out/utfcpp-manifest" "$prefix/share/taglib-utfcpp-manifest.sha256"
