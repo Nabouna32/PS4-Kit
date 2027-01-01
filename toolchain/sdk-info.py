@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import runpy
@@ -518,9 +519,24 @@ def pkg_config_command(info, mode):
             "target_execution": "NOT_PERFORMED"}
 
 
+def selected_sdk(explicit, environ=None, home=None):
+    """Résoudre une seule racine, sans recherche de versions de secours."""
+    if explicit is not None:
+        return explicit.absolute()
+    environ = os.environ if environ is None else environ
+    if "PS4_KIT_SDK" in environ:
+        value = environ["PS4_KIT_SDK"]
+        if not value or not Path(value).is_absolute():
+            raise ValueError("PS4_KIT_SDK doit désigner un dossier absolu")
+        return Path(value)
+    home = Path.home() if home is None else home
+    return home / "dev/toolchains/ps4-kit"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("sdk", type=Path)
+    parser.add_argument("sdk", nargs="?", type=Path,
+                        help="Export à consulter ; sinon PS4_KIT_SDK ou ~/dev/toolchains/ps4-kit")
     parser.add_argument("--json", action="store_true", help="Inventaire JSON stable")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--provider", action="append", default=[], metavar="FAMILLE",
@@ -541,6 +557,7 @@ def main():
             raise ValueError("La génération d’arguments exige un ou plusieurs --provider explicites")
         if args.find is not None and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]*", args.find):
             raise ValueError("Recherche par nom de famille non vide (lettres, chiffres, tirets)")
+        args.sdk = selected_sdk(args.sdk)
         info = inspect(args.sdk, expected_manifest=args.expect_manifest_sha256,
                        expected_commit=args.expect_kit_commit)
         if len(set(args.provider)) != len(args.provider):
@@ -586,6 +603,7 @@ def main():
             print(json.dumps(info, indent=2, ensure_ascii=False))
         else:
             print(f"PS4 Kit {info['kit_commit']} — inventaire vérifié")
+            print(f"Export : {args.sdk}")
             print(f"Manifeste : {info['manifest_sha256']}")
             print(f"{info['file_count']} fichiers · {len(info['static_archives'])} archives statiques · "
                   f"{len(info['link_modules'])} modules de liaison")

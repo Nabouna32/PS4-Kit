@@ -14,6 +14,23 @@ from unittest.mock import Mock, patch
 API = runpy.run_path(str(Path(__file__).with_name("sdk-info.py")))
 
 
+class SelectionTests(unittest.TestCase):
+    def test_explicit_environment_and_default(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            select = API["selected_sdk"]
+            env = {"PS4_KIT_SDK": str(home / "custom")}
+            self.assertEqual(select(home / "explicit", env, home), home / "explicit")
+            self.assertEqual(select(None, env, home), home / "custom")
+            self.assertEqual(select(None, {}, home), home / "dev/toolchains/ps4-kit")
+            for value in ("", "relative/path"):
+                with self.assertRaisesRegex(ValueError, "absolu"):
+                    select(None, {"PS4_KIT_SDK": value}, home)
+            # Une racine explicitement choisie mais absente n'est jamais remplacée.
+            with self.assertRaisesRegex(ValueError, "absente"):
+                API["inspect"](select(None, env, home))
+
+
 class InfoTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
