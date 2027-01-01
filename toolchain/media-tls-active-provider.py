@@ -32,7 +32,8 @@ def resolve(sdk, family, mode):
             and set(proof["profiles"]) == {"host", "debug", "release"},
             "Verrou source ou profils du fournisseur divergents")
     ADDITIVE["verify_provider_sdk"](sdk, record["sdk_manifest_sha256"], SDK["verify"],
-                                   ROOT / "toolchain/sdk-provider-additions.json")
+                                   ROOT / "toolchain/sdk-provider-additions.json",
+        provider=sdk.parent/("ps4-kit-"+family)/"active"/mode, package_manifest=proof["profiles"][mode])
     prefix = sdk.parent / ("ps4-kit-" + family) / "active" / mode
     marker = f"share/{family}-profile"
     lock = f"share/{label}.lock.json"

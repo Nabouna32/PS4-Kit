@@ -352,6 +352,16 @@ def inspect_provider(sdk, family, sdk_identity, identity_session=None):
             "sdk_identity": identities[sdk_manifest],
         })
     qualifications = {}
+    if family not in QUALIFIED_FAMILIES:
+        for entry in packages:
+            if entry["sdk_identity"] != "differs" or entry["profile"] not in ("debug", "release"):
+                continue
+            try:
+                ADDITIVE["verify_provider_sdk"](sdk, entry["sdk_manifest_sha256"], VERIFY["verify"], ADDITIONS,
+                    provider=Path(entry["prefix"]), package_manifest=entry["manifest_sha256"])
+                entry["sdk_identity"]="relink_required"
+            except (OSError, KeyError, TypeError, ValueError):
+                pass  # Keep the honest differing identity; no automatic admission.
     if family in QUALIFIED_FAMILIES:
         for mode in ("debug", "release"):
             if not any(row["profile"] == mode for row in packages):
@@ -359,6 +369,11 @@ def inspect_provider(sdk, family, sdk_identity, identity_session=None):
             try:
                 qualifications[mode] = QUALIFICATION["qualify"](sdk, family, mode)
                 qualifications[mode]["sdk_manifest_sha256"]=sdk_identity
+                # The provider's build identity remains unchanged. A positive
+                # closure check on a new SDK requires an actual consumer link.
+                for row in packages:
+                    if row["profile"] == mode and row["sdk_identity"] == "differs":
+                        row["sdk_identity"] = "relink_required"
                 if family == "ffmpeg-rich":
                     rows = [row for row in packages if row["profile"] == mode]
                     version = qualifications[mode]["version"]
@@ -389,7 +404,7 @@ def target_packages(providers, mode):
             if provider["family"] in QUALIFIED_FAMILIES:
                 if provider.get("consumer_qualification",{}).get(mode,{}).get("state")!="qualified":
                     raise ValueError(f"Fermeture consommateur non qualifiée : {provider['family']} {mode}")
-            elif identity not in ("matches", "additive") and not (entry["profile"] == "common" and identity == "not_recorded"):
+            elif identity not in ("matches", "additive", "relink_required") and not (entry["profile"] == "common" and identity == "not_recorded"):
                 raise ValueError(f"Identité SDK non qualifiée : {provider['family']} {entry['profile']}")
             yield provider["family"], entry
 
@@ -565,7 +580,7 @@ def main():
                 for package in provider["packages"]:
                     identity = {"matches":"SDK identique", "additive":"SDK compatible par ajout attesté",
                                 "differs":"SDK différent, compatibilité à établir",
-                                "not_recorded":"identité SDK non enregistrée"}[package["sdk_identity"]]
+                                "not_recorded":"identité SDK non enregistrée", "relink_required":"archive conservée, nouveau lien requis"}[package["sdk_identity"]]
                     qualification=provider["consumer_qualification"].get(package["profile"],{})
                     if qualification.get("state")=="qualified":
                         if package["sdk_identity"]=="differs":

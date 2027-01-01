@@ -21,7 +21,8 @@ def resolve(sdk, mode, prefix=None):
             or P["digest"](path) != proof["source_lock_sha256"]):
         raise ValueError("Source Theora différente")
     ADDITIVE["verify_provider_sdk"](sdk, lock["sdk_manifest_sha256"], SDK["verify"],
-                                    ROOT / "toolchain/sdk-provider-additions.json")
+                                    ROOT / "toolchain/sdk-provider-additions.json",
+        provider=prefix or sdk.parent/"ps4-kit-libtheora/active"/mode, package_manifest=proof["profiles"][mode])
     family = sdk.parent / "ps4-kit-libtheora"
     active = family / "active" / mode
     if prefix is None:

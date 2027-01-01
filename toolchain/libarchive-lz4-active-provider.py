@@ -23,7 +23,8 @@ def resolve(sdk, mode):
             or proof["version"]!=json.loads(lock.read_text())["version"]):
         raise ValueError("Identité LibArchive différente")
     ADDITIVE["verify_provider_sdk"](sdk, proof["sdk_manifest_sha256"], SDK["verify"],
-        ROOT/"toolchain/sdk-provider-additions.json")
+        ROOT/"toolchain/sdk-provider-additions.json",
+        provider=sdk.parent/"ps4-kit-libarchive-lz4/active"/mode, package_manifest=proof["profiles"][mode])
     prefix = sdk.parent/"ps4-kit-libarchive-lz4/active"/mode
     inventory = P["verified_inventory"](prefix,{"share/libarchive-artifacts.sha256":proof["profiles"][mode]})
     required = {"include/archive.h","include/archive_entry.h","lib/libarchive.a",

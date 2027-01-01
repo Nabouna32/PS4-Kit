@@ -24,7 +24,8 @@ def resolve(sdk, mode):
             or proof["consumer_sdk_manifest_sha256"] != record["sdk_manifest_sha256"]):
         raise ValueError("Contrat Sodium différent")
     ADDITIVE["verify_provider_sdk"](sdk, proof["consumer_sdk_manifest_sha256"], SDK["verify"],
-                                   ROOT / "toolchain/sdk-provider-additions.json")
+                                   ROOT / "toolchain/sdk-provider-additions.json",
+        provider=sdk.parent/"ps4-kit-libsodium/active"/mode, package_manifest=proof["profiles"][mode])
     prefix = sdk.parent / "ps4-kit-libsodium" / "active" / mode
     files = P["verified_inventory"](prefix, {"share/libsodium-artifacts.sha256": proof["profiles"][mode]})
     required = {"include/sodium.h", "include/sodium/version.h", "lib/libsodium.a",

@@ -24,6 +24,11 @@ def resolve(sdk,mode,prefix=None,rich=False):
     if not prefix.is_absolute() or prefix.resolve()!=prefix:
         raise ValueError("Préfixe TIFF non canonique")
     inv=P["verified_inventory"](prefix,{"share/libtiff-artifacts.sha256":proof["profiles"][mode]})
+    if data.get("relink"):
+        additive=runpy.run_path(str(ROOT/"toolchain/verify-sdk-additive.py"))
+        verify=runpy.run_path(str(ROOT/"toolchain/verify-orbis-sdk.py"))["verify"]
+        additive["verify_provider_sdk"](sdk,data["sdk_manifest_sha256"],verify,
+            ROOT/"toolchain/sdk-provider-additions.json",provider=prefix,package_manifest=proof["profiles"][mode])
     share=prefix/"share"
     if ((share/"libtiff-profile").read_text().strip()!=mode or
             (share/"libtiff-feature-profile").read_text().strip()!=("rich" if rich else "core") or
