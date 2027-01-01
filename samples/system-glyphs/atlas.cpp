@@ -170,7 +170,6 @@ void main(){color=texture(tex,uv);})");
 }
 }
 
-#ifndef PS4_KIT_BUTTON_CANDIDATES
 int main(int argc,char **argv) {
 #ifdef __ORBIS__
     (void)argc;(void)argv;const char *path="/system/common/font2/PS4Icon.ttf";
@@ -180,12 +179,15 @@ int main(int argc,char **argv) {
 #endif
     report("FONTATLAS BEGIN read-only\n");
     FT_Library lib; if(FT_Init_FreeType(&lib)) {report("FONTATLAS END lib unavailable\n");return 1;}
+    report("FONTATLAS library ready\n");
     FT_Face face;if(FT_New_Face(lib,path,0,&face)){
         report("FONTATLAS END font unavailable\n");FT_Done_FreeType(lib);return 2;
     }
+    report("FONTATLAS font opened\n");
     if(FT_Select_Charmap(face,FT_ENCODING_UNICODE)&&FT_Select_Charmap(face,FT_ENCODING_MS_SYMBOL)){
         report("FONTATLAS END charmap unavailable\n");FT_Done_Face(face);FT_Done_FreeType(lib);return 3;
     }
+    report("FONTATLAS charmap ready\n");
     Frame f(size_t(W)*H*4,24);for(size_t i=3;i<f.size();i+=4)f[i]=255;
     char title[]="PS4Icon - planche native - U+code / index";
     label(f,Left,18,title,3);
@@ -211,94 +213,7 @@ int main(int argc,char **argv) {
     }
     std::snprintf(line,sizeof line,"FONTATLAS count=%u rendered=%u truncated=%d\n",count,visible,int(index!=0));report(line);
     FT_Done_Face(face);FT_Done_FreeType(lib);
+    report("FONTATLAS glyphs released\n");
     const bool success=visible>0&&show(f);report(success?"FONTATLAS END displayed\n":"FONTATLAS END unavailable\n");
     return success?0:4;
 }
-
-#else
-// Hypothèse de charmap privée, non une table de correspondance.
-// Ne lire que les polices ordinaires nommées ; aucune extraction ni autre droit.
-int main(int argc,char **argv) {
-#ifdef __ORBIS__
-    (void)argc;(void)argv;
-    const char *paths[] = {
-        "/preinst/common/font/DFHEI5-SONY.ttf",
-        "/preinst/common/font/SST-Roman.otf",
-        "/preinst/common/font/SST-Bold.otf",
-        "/preinst/common/font/SST-Light.otf",
-        "/preinst/common/font/SST-Medium.otf",
-        "/preinst/common/font/SSTJpPro-Regular.otf",
-        "/preinst/common/font/SCE-RDC-R-JPN.otf",
-        "/system/common/font2/SceWebKitSupplemental.otf",
-        "/system/common/font2/PS4Icon.ttf"
-    };
-    const unsigned pathCount=sizeof(paths)/sizeof(paths[0]);
-#else
-    if(argc<2 || argc>10)return 64;
-    const char *const *paths=argv+1;
-    const unsigned pathCount=unsigned(argc-1);
-#endif
-    report("FONTBUTTONS BEGIN read-only candidates\n");
-    FT_Library lib=nullptr;
-    if(FT_Init_FreeType(&lib)){report("FONTBUTTONS END lib unavailable\n");return 1;}
-    FT_Face best=nullptr;
-    unsigned bestCount=0,bestFont=0;
-    char line[180];
-    for(unsigned f=0;f<pathCount;++f) {
-        FT_Face face=nullptr;
-        if(const auto error=FT_New_Face(lib,paths[f],0,&face);error!=0) {
-            std::snprintf(line,sizeof line,"FONTBUTTONS font=%u open_error=%d\n",f,error);report(line);
-            continue;
-        }
-        FT_CharMap chosen=nullptr;unsigned highest=0;
-        for(auto encoding:{FT_ENCODING_UNICODE,FT_ENCODING_MS_SYMBOL}) {
-            if(FT_Select_Charmap(face,encoding))continue;
-            unsigned hits=0,mapped=0;
-            if(FT_Set_Pixel_Sizes(face,0,44))continue;
-            for(FT_ULong code=0xf880;code<=0xf8b6;++code) {
-                const auto index=FT_Get_Char_Index(face,code);
-                if(!index)continue;
-                ++mapped;
-                if(FT_Load_Glyph(face,index,FT_LOAD_RENDER))continue;
-                const auto &b=face->glyph->bitmap;
-                const bool valid=b.buffer && b.width && b.rows &&
-                    b.width<=CellW-12 && b.rows<=54 &&
-                    (b.pixel_mode==FT_PIXEL_MODE_GRAY || b.pixel_mode==FT_PIXEL_MODE_MONO);
-                if(!valid)continue;
-                ++hits;
-                std::snprintf(line,sizeof line,"FONTBUTTONS font=%u U+%04lX index=%u rendered=1\n",f,code,index);report(line);
-            }
-            std::snprintf(line,sizeof line,"FONTBUTTONS font=%u encoding=%s mapped=%u rendered=%u\n",f,
-                encoding==FT_ENCODING_UNICODE?"unicode":"symbol",mapped,hits);report(line);
-            if(hits>highest){highest=hits;chosen=face->charmap;}
-        }
-        if(highest>bestCount && chosen && !FT_Set_Charmap(face,chosen)) {
-            if(best)FT_Done_Face(best);
-            best=face;bestCount=highest;bestFont=f;
-        }else FT_Done_Face(face);
-    }
-    if(!best) {
-        FT_Done_FreeType(lib);
-        report("FONTBUTTONS END no visible candidates\n");
-        return 2;
-    }
-    std::snprintf(line,sizeof line,"FONTBUTTONS selected font=%u rendered=%u\n",bestFont,bestCount);report(line);
-    Frame frame(size_t(W)*H*4,24);for(size_t i=3;i<frame.size();i+=4)frame[i]=255;
-    char title[80];std::snprintf(title,sizeof title,"Candidate button glyphs - font %u - U+code / index",bestFont);
-    label(frame,Left,18,title,3);
-    unsigned count=0;
-    for(FT_ULong code=0xf880;code<=0xf8b6 && count<Capacity;++code,++count) {
-        const int x=Left+int(count%Cols)*CellW,y=Top+int(count/Cols)*CellH;
-        rect(frame,x+1,y+1,CellW-2,CellH-2,30);
-        const auto index=FT_Get_Char_Index(best,code);
-        const bool ok=index && glyph(frame,best,index,x+CellW/2,y+30);
-        char text[24];std::snprintf(text,sizeof text,"%04lX/%u",code,index);
-        label(frame,x+(CellW-stb_easy_font_width(text)*2)/2,y+55,text);
-        std::snprintf(line,sizeof line,"FONTBUTTONS selected U+%04lX index=%u rendered=%d\n",code,index,int(ok));report(line);
-    }
-    FT_Done_Face(best);FT_Done_FreeType(lib);
-    const bool success=show(frame);
-    report(success?"FONTBUTTONS END displayed\n":"FONTBUTTONS END unavailable\n");
-    return success?0:4;
-}
-#endif
