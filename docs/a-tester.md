@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.146 | Dernière mise à jour : 2027-01-01 12:21 (Europe/Paris)
+> Version : 1.147 | Dernière mise à jour : 2027-01-01 12:38 (Europe/Paris)
 
 ## 🔧 Sémaphores POSIX #968
 
@@ -123,7 +123,8 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 - [ ] ⚪ **Fontconfig — témoin initial** — Préparer le [témoin Fontconfig](fournisseurs.md#-fontconfig-statique-2182) C/C++ D/R avec deux fontes DejaVu autorisées copiées sous le dossier applicatif et cache writable dédié. Attendre code 0 : config absente refusée, fichier et mémoire, deux fontes et sélection U+00E9, cache relu. Adapter les chemins et vérifier le comportement lstat/readlink/mmap sur Orbis sans toucher aux données utilisateur.
 - [ ] ⚪ **HarfBuzz riche final** — Reprendre le [témoin de paire finale](fournisseurs.md#-paire-finale-riche-freetype-2150--harfbuzz-1520) D/R avec la police DejaVu Sans autorisée : 4 glyphes latin, 3 arabe RTL, SVG/PDF présents, raster 22×24/232 pixels non nuls, PNG round-trip, subset 2 glyphes et auto-hint FT 55 appels hb_shape. Noter version, erreurs, temps et résultat ; ne pas utiliser l'intermédiaire seul sur console.
 - [ ] ⚪ **FreeType riche final** — Reprendre le [témoin de paire finale](fournisseurs.md#-paire-finale-riche-freetype-2150--harfbuzz-1520) D/R : glyphes TTF/gzip/bzip2/WOFF2 identiques et Noto Color Emoji CBDT/PNG BGRA 136×128 (couleur/alpha présents). Noter version, CRC, temps et erreurs ; ne pas promouvoir le bootstrap #418 ni exécuter sur PS4 avant autorisation.
-- [ ] ⚪ **Glyphes manette de la police SST système (#972)** — Sonde FreeType standard samples/system-glyphs/main.c : ouverture sans privilèges supplémentaires, vérification de 4 symboles Unicode et 32 candidats PUA ; uniquement présence, index et taille dans klog, sans copier de police ou bitmap. Un glyphe présent ne prouve pas son identité visuelle. Si le système refuse son accès, le résultat reste indisponible ; pas de contournement. L’API libSceFont reste à qualifier séparément.
+- [x] 🟢 **Police SST système (#972)** : KFGY00001 01.00, PS4 réelle 01/01 12:36, ouverture réussie, quatre symboles Unicode et 32 candidats PUA absents.
+- [ ] ⚪ **PS4Icon.ttf** : sonde suivante, lecture normale de la charmap de la police d’icônes, nombres et métriques bornés, aucun fichier copié, pas de modification des droits ; identité visuelle à confirmer.
 - [ ] ⚪ **FreeType précompilé** — Préparer le [témoin paquet](fournisseurs.md#-freetype-2150-facultatif) en D/R et transmettre la police DejaVu Sans autorisée par son chemin explicite. Attendre version 2.15.0, famille/PostScript, glyphes A/é et bitmap non vide, code 0. Ne pas mélanger SceFreeType ni headers historiques. Aucun rendu ou débit réel acquis.
 - [ ] ⚪ **FreeType — recette source** — Inclure une police autorisée contenant « é » sous `/app0/test.ttf`. Lancer les [sondes C et C++](../samples/freetype/) en Debug et Release. Attendre 0 pour les quatre essais. Dans un paquet distinct sans police, attendre 2. Voir les [codes de retour](fournisseurs.md#-freetype-2150-facultatif).
 - [ ] ⚪ **WebP — recette source** — Avec `WEBP_ARCHIVE`, lancer les [sondes image](../samples/image/) C et C++ en Debug et Release. Attendre 0 pour les quatre essais. Le témoin sans perte doit restituer un pixel rouge et un vert opaques. Voir les [codes de retour](fournisseurs.md#-webp-160-facultatif).

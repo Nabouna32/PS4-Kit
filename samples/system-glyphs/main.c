@@ -49,7 +49,7 @@ int main(int argc, char **argv)
     // Chemin utilisé par des applications Orbis pour le chargement ordinaire.
     // Ne jamais tenter une autre permission, une copie ou un montage.
     (void)argc; (void)argv;
-    const char *path = "/preinst/common/font/SST-Roman.otf";
+    const char *path = "/system/common/font2/PS4Icon.ttf";
 #else
     if (argc != 2) {
         report("FONTGLYPH usage: system-glyphs <authorized local font>\n");
@@ -57,7 +57,7 @@ int main(int argc, char **argv)
     }
     const char *path = argv[1];
 #endif
-    report("FONTGLYPH BEGIN read-only\n");
+    report("FONTGLYPH BEGIN read-only icon-font\n");
     FT_Library library;
     FT_Error error = FT_Init_FreeType(&library);
     if (error) {
@@ -73,7 +73,14 @@ int main(int argc, char **argv)
         FT_Done_FreeType(library);
         return 2;
     }
+    report("FONTGLYPH face glyphs=%ld charmaps=%d\n", face->num_glyphs, face->num_charmaps);
     error = FT_Select_Charmap(face, FT_ENCODING_UNICODE);
+    const char *encoding = "Unicode";
+    if (error) {
+        report("FONTGLYPH Unicode unavailable error=%d\n", error);
+        error = FT_Select_Charmap(face, FT_ENCODING_MS_SYMBOL);
+        encoding = "MS_SYMBOL";
+    }
     if (!error) error = FT_Set_Pixel_Sizes(face, 0, 40);
     if (error) {
         report("FONTGLYPH END setup_error=%d\n", error);
@@ -81,16 +88,31 @@ int main(int argc, char **argv)
         FT_Done_FreeType(library);
         return 3;
     }
-    static const FT_ULong controls[] = {0x25CB, 0x2715, 0x25A1, 0x25B3};
-    unsigned ordinary = 0, candidate = 0;
-    for (unsigned i = 0; i < sizeof controls / sizeof controls[0]; ++i)
-        ordinary += glyph(face, controls[i]);
-    // Hypothèses issues des conventions PUA anciennes ; aucune association
-    // bouton/codepoint n'est affirmée. Aucun bitmap ni police enregistré.
-    for (FT_ULong code = 0xF880; code <= 0xF89F; ++code)
-        candidate += glyph(face, code);
-    report("FONTGLYPH END ordinary=%u candidate=%u visual_identity_unverified\n",
-           ordinary, candidate);
+    report("FONTGLYPH selected=%s\n", encoding);
+    // Enumérer uniquement les points de code présents dans la charmap.
+    // Travail et volume du journal bornés ; aucune copie de bitmap.
+    unsigned scanned = 0, reported = 0, candidate = 0, reported_private = 0, reported_other = 0;
+    FT_UInt index = 0;
+    FT_ULong code = FT_Get_First_Char(face, &index);
+    while (index && scanned < 8192) {
+        ++scanned;
+        const int private_use = (code >= 0xE000 && code <= 0xF8FF)
+                             || (code >= 0xF0000 && code <= 0xFFFFD)
+                             || (code >= 0x100000 && code <= 0x10FFFD);
+        if (private_use) ++candidate;
+        if ((private_use && reported_private < 128) || (!private_use && reported_other < 16)) {
+            char name[64] = {0};
+            int name_error = FT_Get_Glyph_Name(face,index,name,sizeof name);
+            report("FONTGLYPH map U+%04lX index=%u name=%s\n",
+                   code,index,name_error?"unavailable":name);
+            glyph(face,code);
+            ++reported;
+            if (private_use) ++reported_private; else ++reported_other;
+        }
+        code=FT_Get_Next_Char(face,code,&index);
+    }
+    report("FONTGLYPH END scanned=%u private_use=%u reported=%u private_reported=%u incomplete=%u visual_identity_unverified\n",
+           scanned,candidate,reported,reported_private,(unsigned)(index!=0 || scanned>reported));
     FT_Done_Face(face);
     FT_Done_FreeType(library);
     return 0;
