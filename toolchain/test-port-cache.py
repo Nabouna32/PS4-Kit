@@ -70,7 +70,7 @@ class CacheTests(unittest.TestCase):
                                    "/kit/openssl","/kit/dav1d","/kit/bzip2","/kit/xz","/tools/create-fself","","/work/spec.json"])
         with tempfile.TemporaryDirectory() as temp:
             sdk=Path(temp).resolve();(sdk/"sdk-manifest.json").write_text("unqualified")
-            with self.assertRaisesRegex(ValueError,"SDK cible non qualifié"):
+            with self.assertRaisesRegex(ValueError,"Fermeture de construction FFmpeg"):
                 CACHE["key"]("ffmpeg-rich",sdk,sdk/"archive")
 
     def test_curl_standard_recipe_commands(self):
@@ -85,7 +85,7 @@ class CacheTests(unittest.TestCase):
         self.assertEqual(test[2:],["release",str(sdk),str(work/"prefix"),*dependencies,str(fself)])
         with tempfile.TemporaryDirectory() as temp:
             sdk=Path(temp).resolve();(sdk/"sdk-manifest.json").write_text("unqualified")
-            with self.assertRaisesRegex(ValueError,"SDK cible non qualifié"):
+            with self.assertRaisesRegex(ValueError,"Fichier absent"):
                 CACHE["key"]("libcurl-8-22",sdk,sdk/"archive")
 
     def test_unmanaged_candidate_preserved(self):
@@ -95,5 +95,44 @@ class CacheTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"non géré"):
                 CACHE["refresh"](output,{},lambda p:self.fail("unexpected build"),lambda p:{},EXCHANGE)
             self.assertEqual((output/"keep").read_text(),"untouched")
+
+
+    def test_compare_compilation_inputs_not_sdk_identity(self):
+        old = {"sdk": "a", "source": "s", "recipe": {"build": "1", "port-cache.py": "old"},
+               "dependencies": {"debug": {"zlib": "a", "openssl": "x"}}}
+        new = {"sdk": "b", "source": "s", "recipe": {"build": "1", "port-cache.py": "new"},
+               "dependencies": {"debug": {"zlib": "b", "openssl": "x"}}}
+        self.assertEqual(CACHE["compile_inputs"](old), CACHE["compile_inputs"](new))
+        new["dependencies"]["debug"]["openssl"] = "new"
+        self.assertNotEqual(CACHE["compile_inputs"](old), CACHE["compile_inputs"](new))
+        new["dependencies"]["debug"]["openssl"] = "x"
+        new["recipe"]["build"] = "2"
+        self.assertNotEqual(CACHE["compile_inputs"](old), CACHE["compile_inputs"](new))
+
+    def test_validated_receipt_reused_after_sdk_transition(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            output = root / "candidate"
+            builds = []
+            def build(path):
+                builds.append(path)
+                path.mkdir()
+                (path / "lib.a").write_bytes(b"archive")
+            def inventory(path):
+                return {"lib.a": hashlib.sha256((path/"lib.a").read_bytes()).hexdigest()}
+            def compatible(before, after, prefix):
+                self.assertEqual(inventory(prefix), {"lib.a": hashlib.sha256(b"archive").hexdigest()})
+                return before["recipe"] == after["recipe"]
+            old = {"sdk": "a", "recipe": "same"}
+            new = {"sdk": "b", "recipe": "same"}
+            self.assertEqual(CACHE["refresh"](output, old, build, inventory, EXCHANGE), "REBUILT")
+            self.assertEqual(CACHE["refresh"](output, new, build, inventory, EXCHANGE, compatible), "REUSED")
+            output.rename(root/"active")
+            self.assertEqual(CACHE["refresh"](output, new, build, inventory, EXCHANGE, compatible), "REUSED_ACTIVE")
+            self.assertEqual(len(builds), 1)
+            (root/"active/lib.a").write_bytes(b"corrupt")
+            with self.assertRaises(ValueError):
+                CACHE["refresh"](output, new, build, inventory, EXCHANGE, compatible)
+            self.assertEqual(len(builds), 1)
 
 if __name__ == "__main__": unittest.main()
