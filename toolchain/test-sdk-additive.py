@@ -45,6 +45,18 @@ class DeltaTests(unittest.TestCase):
     def test_derive_exact_delta(self):
         self.assertEqual(API["derive_delta"](encoded(self.old),encoded(self.new)),self.proof)
 
+    def test_applicability_filters_nonmatching_historical_manifests(self):
+        rule={key:value for key,value in self.proof.items() if key!="candidate"}
+        match=API["matches_additive_rule"]
+        self.assertTrue(match(encoded(self.new),sha(encoded(self.old)),rule))
+        extra=copy.deepcopy(self.new)
+        extra["files"]["include/ps4-kit/later.h"]={"sha256":"3"*64,"executable":False}
+        self.assertFalse(match(encoded(extra),sha(encoded(self.old)),rule))
+        changed=copy.deepcopy(self.new)
+        changed["files"]["lib/libc.a"]["sha256"]="f"*64
+        self.assertFalse(match(encoded(changed),sha(encoded(self.old)),rule))
+        self.assertFalse(match(encoded(self.new),"f"*64,rule))
+
     def test_commit_only_delta_has_exact_inventory(self):
         candidate = copy.deepcopy(self.old)
         candidate["kit_commit"] = "c" * 40

@@ -201,18 +201,8 @@ def provider_identity(sdk, current, recorded, recipe=ADDITIONS):
     raw = ADDITIVE["read_regular"](sdk / "sdk-manifest.json")
     if sha(raw) != current:
         raise ValueError("Identité SDK modifiée pendant l'inventaire")
-    reconstructed = json.loads(raw)
-    inventory = reconstructed["files"]
-    if (len(inventory) != rule["unchanged_files"]+len(rule["added"]) or
-            any(inventory.get(name) != metadata for name, metadata in rule["added"].items())):
-        # Cet export n'est pas l'extension exacte décrite par cette règle.
-        # Ce constat n'autorise aucun lien : la qualification consommateur
-        # doit encore prouver les entrées réellement compatibles.
-        return "differs"
-    for name in rule["added"]:
-        del inventory[name]
-    reconstructed["kit_commit"]=rule["reference"]["commit"]
-    if sha((json.dumps(reconstructed,indent=2)+"\n").encode()) != recorded:
+    if not ADDITIVE["matches_additive_rule"](raw,recorded,rule):
+        # Une règle non applicable ne prouve aucune compatibilité.
         return "differs"
     # Une preuve applicable reste vérifiée physiquement ; une falsification
     # de l'inventaire n'est jamais transformée en compatibilité.
