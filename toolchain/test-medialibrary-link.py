@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Témoin de liaison ELF avec la banque statique VLC existante ; ne jamais exécuter."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shlex
+import subprocess
+
+HERE=Path(__file__).resolve().parent
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream,"sha256").hexdigest()
+
+
+def link(sdk, vlc_build, ml):
+    sdk,vlc_build,ml=(p.absolute() for p in (sdk,vlc_build,ml))
+    if any(p.resolve()!=p for p in (sdk,vlc_build,ml)):
+        raise ValueError("Chemin redirigé")
+    proof=json.loads((ml/"build-proof.json").read_text())
+    archive=ml/"build/src/libmedialibrary.a"
+    if (proof["mode"]!="debug" or digest(sdk/"sdk-manifest.json")!=proof["sdk_manifest_sha256"]
+            or digest(archive)!=proof["medialibrary_sha256"]):
+        raise ValueError("Archive/SDK du témoin différents")
+    archives=[vlc_build/"lib/.libs/libvlc.a",vlc_build/"src/.libs/libvlccore.a"]
+    if {str(p):digest(p) for p in archives}!=proof["vlc_archives"]:
+        raise ValueError("LibVLC cible différent")
+    vlc_proof=json.loads((vlc_build/"link-proof.json").read_text())
+    if (digest(vlc_build/"vlc.elf")!=vlc_proof["elf_sha256"] or
+            digest(vlc_build/"providers.json")!=vlc_proof["providers_sha256"]):
+        raise ValueError("Preuve de lien VLC différente")
+    providers=json.loads((vlc_build/"providers.json").read_text())
+    roots=[sdk/"lib/pkgconfig"]
+    for name,value in providers.items():
+        path=sdk.parent/value
+        if not path.is_relative_to(sdk.parent) or path.resolve()!=path:
+            raise ValueError("Préfixe VLC redirigé")
+        roots.append(path/"lib/pkgconfig")
+    roots.extend(sdk.parent/f"ps4-kit-{name}/active/debug/lib/pkgconfig" for name in ("sqlite","xxhash"))
+    env=os.environ.copy()
+    env["PS4_KIT_MODE"]="debug"
+    for var in ("PKG_CONFIG_PATH","PKG_CONFIG_SYSROOT_DIR","CPATH","LIBRARY_PATH","C_INCLUDE_PATH","CPLUS_INCLUDE_PATH"):
+        env.pop(var,None)
+    env["PKG_CONFIG_LIBDIR"]=":".join(map(str,roots))
+    def pc(*names):
+        return shlex.split(subprocess.check_output(["pkg-config","--static","--libs",*names],env=env,text=True))
+    flags=pc("libavformat","libswscale","libass","vorbisenc","opus","flac","theoraenc","theoradec",
+             "speexdsp","libmpg123","soxr","samplerate","fontconfig","libpng","libjpeg","libsmb2",
+             "libnfs","libxml-2.0","libbluray","dvdnav","dvdread","libarchive","taglib",
+             "libmatroska","libmodplug","libdvbpsi","sqlite3","libxxhash")
+    gpu=pc("ps4-kit-zink-cache-guard","egl","glesv2","ps4-kit-egl-compat")
+    plugins=(vlc_build/"archives.txt").read_text().splitlines()
+    if any(not (vlc_build/p).resolve().is_relative_to(vlc_build) or not (vlc_build/p).is_file()
+           for p in plugins):
+        raise ValueError("Archive plugin invalide")
+    elf=ml/"witness.elf"
+    linkmap=ml/"witness.map"
+    args=[str(sdk/"bin/ps4-kit-c++"),"-std=c++14","-I"+str(ml/"source/include"),
+          str(HERE/"test-medialibrary-host.cpp"),str(vlc_build/"registry.o"),
+          "-Wl,--start-group",str(archive),"lib/.libs/libvlc.a","src/.libs/libvlccore.a",
+          "compat/.libs/libcompat.a",*plugins,*flags,"-Wl,--end-group",*gpu,
+          "-lScePad","-lSceUserService","-lSceAudioOut","-lSceSysmodule",
+          "-lSceCommonDialog","-lSceImeDialog","-lSceVideodec2","-Wl,-Map,"+str(linkmap),"-o",str(elf)]
+    with (ml/"witness-link.log").open("w") as log:
+        subprocess.run(args,cwd=vlc_build,env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
+    symbols=subprocess.check_output(["llvm-nm","--defined-only",str(elf)],env=env,text=True).splitlines()
+    for symbol in ("NewMediaLibrary","sqlite3_open_v2","jpeg_CreateCompress","libvlc_new"):
+        if not any(line.endswith(" T "+symbol) for line in symbols):
+            raise ValueError(f"Symbole lié absent : {symbol}")
+    # L'amont utilise XXH_INLINE_ALL : le header xxHash du Kit est vérifié lors
+    # de la compilation ; l'archive xxHash n'a pas à être extraite si inutilisée.
+    if not all(name+"(" in linkmap.read_text() for name in
+               ("libmedialibrary.a","libsqlite3.a","libjpeg.a","libvlc.a")):
+        raise ValueError("Archives utilisées absentes de la carte de lien")
+    (ml/"witness-link-proof.json").write_text(json.dumps({
+        "sdk_manifest_sha256":proof["sdk_manifest_sha256"],
+        "medialibrary_sha256":proof["medialibrary_sha256"],
+        "vlc_archives":proof["vlc_archives"],
+        "elf_sha256":digest(elf),"target_execution":"NOT_PERFORMED"},indent=2)+"\n")
+    print("Lien ELF MediaLibrary :",digest(elf),"; pas d'exécution cible.")
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    for name in ("sdk","vlc-build","medialibrary-build"):
+        parser.add_argument("--"+name,type=Path,required=True)
+    a=parser.parse_args()
+    try:
+        link(a.sdk,a.vlc_build,a.medialibrary_build)
+    except (OSError,ValueError,TypeError,KeyError,subprocess.CalledProcessError) as error:
+        parser.exit(1,f"Lien MediaLibrary : {error}\n")
+
+
+if __name__=="__main__":
+    main()

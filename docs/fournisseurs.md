@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 2.02 | Dernière mise à jour : 2027-01-01 19:40 (Europe/Paris)
+> Version : 2.03 | Dernière mise à jour : 2027-01-01 19:48 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1721,6 +1721,26 @@ target_link_libraries(application PRIVATE zstd::libzstd_static)
 ### 🧪 Qualification
 
 Sur WSL le 27 décembre 2026, hôte et Orbis Debug/Release construits avec SDK b72030c (LLVM 22.1.2). Trois exécutions hôte (C/C++/CMake) vérifient le numéro de version, égalité d'octets compressés/décompressés, défaut de capacité, entrée tronquée, streaming avec deux workers, checksum corrompu et dictionnaire entraîné (identité et refus sans dictionnaire). Six OELF C/C++/CMake des profils cibles sont conformes après correction des traces, puis six depuis préfixes relocalisés. Trace -Wl,-t et `pkg-config --path` vérifient le fournisseur réel. L'exécution sur PS4 reste à réaliser ; voir la [grille permanente](a-tester.md).
+
+## 🎞️ MediaLibrary native 0.13.3 (en cours, #1003)
+
+Le client VLC Android TV épinglé à 1254d0d utilise la bibliothèque [MediaLibrary VideoLAN](https://code.videolan.org/videolan/medialibrary) au commit 8d573499ae79298f772e23bfc46dabf486843c25 et libvlcpp 44c1f48e56a66c3f418175af1e1ef3fd1ab1b118 (LGPL-2.1-or-later). Le cœur C++ est distinct du JNI Android ; il conserve une base indexée, les identités des médias, listes paginées, historique, positions et miniatures JPEG pour LibVLC 3. Le Kit ne réimplémente pas ce moteur.
+
+### Sources et build
+
+Le [verrou](../toolchain/medialibrary-source.lock.json) couvre les 253 blobs natifs (2 324 464 octets, SHA-256 inventaire 704da08afb9ab36c55b4f4d1c4c45a8fa5e88791817243c2c96f03777ee03806) et les commits amont exacts. L'acquisition ciblée exclut les fixtures multimédias, archives de test et sous-modules d'échantillons ; vérifie SHA-1 Git, taille et SHA-256. Si le répertoire est complet, aucune requête réseau. La copie de compilation reçoit uniquement le patch Meson versionné qui consomme xxHash du Kit sur la cible Orbis fixe, au lieu du dispatcher x86 embarqué incompatible avec AVX global ; autres plateformes inchangées.
+
+    python3 -B toolchain/fetch-medialibrary-source.py --directory "$SOURCE"
+    python3 -B toolchain/build-medialibrary.py --source "$SOURCE" --sdk "$SDK" --vlc-build "$VLC_BUILD" --output "$OUTPUT" --mode debug
+    python3 -B toolchain/test-medialibrary-link.py --sdk "$SDK" --vlc-build "$VLC_BUILD" --medialibrary-build "$OUTPUT"
+
+Utiliser --download uniquement si besoin. Le build initial exige LLVM compatible Kit dans PATH, Meson ≥ 0.56, Ninja, les vrais préfixes SQLite/JPEG/xxHash et le LibVLC 3.0.24 statique déjà construit par le consommateur (en-têtes source et générés). Pas d'installation d'un deuxième LibVLC ni découverte hôte en cible. La commande conserve les empreintes des trois fournisseurs, des archives LibVLC, SDK, sources et patch. Debug seulement pour ce premier jalon ; lien final consommateur et Release distincts. Aucune exécution PS4.
+
+### 🧪 Qualification
+
+🟢 Hôte LLVM 23.1.8, Meson 1.10.1, SQLite 3.46.1, JPEG 2.1.5, LibVLC 3.0.23 : 75 étapes de compilation et témoin [test-medialibrary-host.cpp](../toolchain/test-medialibrary-host.cpp) RC0 avec deux vidéos H.264 originales de 6 s. Index deux vidéos, page d'une entrée, playlist de 501 (500+1), reprise et historique, génération native JPEG 480×276 à position 40 %, vrai motif rouge et blanc confirmé par décodage, identités/reprise/playlist/JPEG après fermeture et réouverture. Des refus convertisseur transitoires ont été observés avant succès ; ils restent visibles. Le test utilise un profil isolé, jamais des données utilisateur.
+
+🟢 Cible : configuration Meson réussie avec SQLite 3.55.0, libjpeg-turbo 3.2.2 et LibVLC 3.0.24. Premier échec dispatcher AVX corrigé en consommant xxHash 0.8.4 du Kit ; deuxième échec en-tête libvlc_version.h généré, désormais inclus depuis le vrai build VLC. Archive statique Debug compilée 72/72, SHA-256 f34fc6cbce7c7e18581106b7f97c34a7331b278584aae271efa204edebf70289 avec SDK 789dc39 (manifeste 2e8346a695253b7dc525ae64c4385b265067058012258021bbdcb1f78b66ea1e). Le [témoin ELF](../toolchain/test-medialibrary-link.py) lié à la banque VLC réelle, SQLite et JPEG du Kit a réussi, SHA-256 33816f5d312f9c2f4e59a5dba74c7bd5122809bf62d8db22114a60ad0f6cbbaa reproduit deux fois ; symboles NewMediaLibrary, sqlite3_open_v2, jpeg_CreateCompress et libvlc_new définis et archives authentifiées dans la carte de lien. XXH_INLINE_ALL est le comportement amont : l'en-tête xxHash du Kit est consommé, l'archive externe non extraite (pas de revendication erronée d'un lien). Témoin non exécuté sur console. Lien de l'interface VLC et Release restent à faire. Un IDeviceLister externe est prévu par SetupConfig : ne pas confondre st_dev ou numéro d'un port USB avec un UUID persistant. Le logger et l'instance partagée LibVLC sont des interfaces natives de la bibliothèque. Vérifier intégration, montage réel et stockage sur console avant toute revendication de fidélité.
 
 ## 🗄️ SQLite statique 3.55.0
 

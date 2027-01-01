@@ -1,0 +1,14 @@
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -61,7 +61,10 @@
+   'Service.cpp',
+ ]
+ 
+-use_xxhash_dispatch = host_machine.cpu_family() == 'x86' or host_machine.cpu_family() == 'x86_64'
++# Orbis is a fixed CPU target: use the Kit's already targeted xxHash.
++# The upstream runtime dispatcher explicitly rejects globally enabled AVX.
++use_xxhash_dispatch = host_machine.system() != 'orbis' and (
++  host_machine.cpu_family() == 'x86' or host_machine.cpu_family() == 'x86_64')
+ 
+ if use_xxhash_dispatch
+   add_project_arguments('-DXXHASH_DYNAMIC_DISPATCH=1', language: ['cpp'])
