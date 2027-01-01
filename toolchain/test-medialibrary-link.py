@@ -18,7 +18,7 @@ def digest(path):
         return hashlib.file_digest(stream,"sha256").hexdigest()
 
 
-def link(sdk, vlc_build, ml):
+def link(sdk, vlc_build, ml, test_source=None, output=None):
     sdk,vlc_build,ml=(p.absolute() for p in (sdk,vlc_build,ml))
     if any(p.resolve()!=p for p in (sdk,vlc_build,ml)):
         raise ValueError("Chemin redirigé")
@@ -38,10 +38,14 @@ def link(sdk, vlc_build, ml):
     archives=[vlc_build/"lib/.libs/libvlc.a",vlc_build/"src/.libs/libvlccore.a"]
     if {str(p):digest(p) for p in archives}!=proof["vlc_archives"]:
         raise ValueError("LibVLC cible différent")
-    vlc_proof=json.loads((vlc_build/"link-proof.json").read_text())
-    if (digest(vlc_build/"vlc.elf")!=vlc_proof["elf_sha256"] or
-            digest(vlc_build/"providers.json")!=vlc_proof["providers_sha256"]):
-        raise ValueError("Preuve de lien VLC différente")
+    bank=build_api["BANK"]["verify"](vlc_build)
+    if bank is not None:
+        build_api["BANK"]["provider_receipts"](vlc_build,sdk)
+    else:
+        vlc_proof=json.loads((vlc_build/"link-proof.json").read_text())
+        if (digest(vlc_build/"vlc.elf")!=vlc_proof["elf_sha256"] or
+                digest(vlc_build/"providers.json")!=vlc_proof["providers_sha256"]):
+            raise ValueError("Preuve de lien VLC différente")
     providers=json.loads((vlc_build/"providers.json").read_text())
     roots=[sdk/"lib/pkgconfig"]
     for name,value in providers.items():
@@ -66,15 +70,29 @@ def link(sdk, vlc_build, ml):
     if any(not (vlc_build/p).resolve().is_relative_to(vlc_build) or not (vlc_build/p).is_file()
            for p in plugins):
         raise ValueError("Archive plugin invalide")
-    elf=ml/"witness.elf"
-    linkmap=ml/"witness.map"
-    args=[str(sdk/"bin/ps4-kit-c++"),"-std=c++14","-I"+str(ml/"source/include"),
-          str(HERE/"test-medialibrary-host.cpp"),str(vlc_build/"registry.o"),
+    if (test_source is None)!=(output is None):
+        raise ValueError("Source et sortie isolée doivent être spécifiées ensemble")
+    if test_source is not None:
+        test_source=test_source.absolute()
+        output=output.absolute()
+        if test_source.resolve()!=test_source or not test_source.is_file() or output.exists() or output.resolve()!=output:
+            raise ValueError("Source ou sortie de témoin invalide")
+        output.mkdir()
+        compiler_args=["-std=c++17","-Wall","-Wextra","-Werror",
+                       "-I"+str(vlc_build.parent/"include"),"-I"+str(vlc_build/"include")]
+    else:
+        test_source=HERE/"test-medialibrary-host.cpp"
+        output=ml
+        compiler_args=["-std=c++14"]
+    elf=output/"witness.elf"
+    linkmap=output/"witness.map"
+    args=[str(sdk/"bin/ps4-kit-c++"),*compiler_args,"-I"+str(ml/"source/include"),
+          str(test_source),str(vlc_build/"registry.o"),
           "-Wl,--start-group",str(archive),"lib/.libs/libvlc.a","src/.libs/libvlccore.a",
           "compat/.libs/libcompat.a",*plugins,*flags,"-Wl,--end-group",*gpu,
           "-lScePad","-lSceUserService","-lSceAudioOut","-lSceSysmodule",
           "-lSceCommonDialog","-lSceImeDialog","-lSceVideodec2","-Wl,-Map,"+str(linkmap),"-o",str(elf)]
-    with (ml/"witness-link.log").open("w") as log:
+    with (output/"witness-link.log").open("w") as log:
         subprocess.run(args,cwd=vlc_build,env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
     symbols=subprocess.check_output(["llvm-nm","--defined-only",str(elf)],env=env,text=True).splitlines()
     for symbol in ("NewMediaLibrary","sqlite3_open_v2","jpeg_CreateCompress","libvlc_new"):
@@ -85,7 +103,7 @@ def link(sdk, vlc_build, ml):
     if not all(name+"(" in linkmap.read_text() for name in
                ("libmedialibrary.a","libsqlite3.a","libjpeg.a","libvlc.a")):
         raise ValueError("Archives utilisées absentes de la carte de lien")
-    (ml/"witness-link-proof.json").write_text(json.dumps({
+    (output/"witness-link-proof.json").write_text(json.dumps({
         "sdk_manifest_sha256":current,"build_sdk_manifest_sha256":origin["sdk_manifest_sha256"],
         "medialibrary_sha256":proof["medialibrary_sha256"],
         "vlc_archives":proof["vlc_archives"],
@@ -97,9 +115,11 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ("sdk","vlc-build","medialibrary-build"):
         parser.add_argument("--"+name,type=Path,required=True)
+    parser.add_argument("--test-source",type=Path)
+    parser.add_argument("--output",type=Path)
     a=parser.parse_args()
     try:
-        link(a.sdk,a.vlc_build,a.medialibrary_build)
+        link(a.sdk,a.vlc_build,a.medialibrary_build,a.test_source,a.output)
     except (OSError,ValueError,TypeError,KeyError,subprocess.CalledProcessError) as error:
         parser.exit(1,f"Lien MediaLibrary : {error}\n")
 

@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 2.04 | Dernière mise à jour : 2027-01-01 20:06 (Europe/Paris)
+> Version : 2.05 | Dernière mise à jour : 2027-01-01 20:23 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1745,6 +1745,12 @@ Pour la même source verrouillée, le même patch et le même profil, ajouter --
 ### 🧪 Qualification
 
 🟢 Hôte LLVM 23.1.8, Meson 1.10.1, SQLite 3.46.1, JPEG 2.1.5, LibVLC 3.0.23 : 75 étapes de compilation et témoin [test-medialibrary-host.cpp](../toolchain/test-medialibrary-host.cpp) RC0 avec deux vidéos H.264 originales de 6 s. Index deux vidéos, page d'une entrée, playlist de 501 (500+1), reprise et historique, génération native JPEG 480×276 à position 40 %, vrai motif rouge et blanc confirmé par décodage, identités/reprise/playlist/JPEG après fermeture et réouverture. Des refus convertisseur transitoires ont été observés avant succès ; ils restent visibles. Le test utilise un profil isolé, jamais des données utilisateur.
+
+### 🏗️ Banque LibVLC avant le lien final (#1011)
+
+La preuve de banque produite par [medialibrary_bank.py](../toolchain/medialibrary_bank.py) intervient après la vraie compilation et la génération du registre VLC, avant le lien de l'application. Elle atteste le commit des en-têtes publiques, les deux archives du cœur, compat, registre, liste et archives de modules, fichiers PC/version, manifeste SDK et manifestes de fournisseurs. Elle ne prétend pas prouver l'ELF final et n'écrase pas sa preuve. La recette MediaLibrary peut ainsi consommer la banque sans ELF préalable. Si la preuve existe mais ne correspond plus aux fichiers, le défaut est signalé, sans reprendre silencieusement l'ancien ELF ; seule l'absence de banque permet le protocole de témoin historique. Les modifications documentaires seules ne rebâtissent pas MediaLibrary si ses entrées physiques sont identiques.
+
+Le [témoin de liaison](../toolchain/test-medialibrary-link.py) accepte aussi une source C++17 explicite et un nouveau répertoire de résultats, sans écraser le témoin standard. Les cinq scénarios isolés vérifient la preuve sans ELF, modification d'archive/en-tête, fournisseur/SDK différent, sortie redirigée et refus du repli. La vraie banque historique comportait 303 fichiers et le nouveau témoin isolé reproduit l'ELF de l'adaptateur VLC #208 (SHA-256 3833fa018e6bb055ada5506c2e410812cfd012a4a62bd59457fe1484eb98df65). Le premier raccordement automatique au build VLC est à faire ; pas de preuve concernant une nouvelle banque après build ni exécution PS4.
 
 🟢 Cible : configuration Meson réussie avec SQLite 3.55.0, libjpeg-turbo 3.2.2 et LibVLC 3.0.24. Premier échec dispatcher AVX corrigé en consommant xxHash 0.8.4 du Kit ; deuxième échec en-tête libvlc_version.h généré, désormais inclus depuis le vrai build VLC. Archive statique Debug compilée 72/72, SHA-256 f34fc6cbce7c7e18581106b7f97c34a7331b278584aae271efa204edebf70289 avec SDK 789dc39 (manifeste 2e8346a695253b7dc525ae64c4385b265067058012258021bbdcb1f78b66ea1e). Le [témoin ELF](../toolchain/test-medialibrary-link.py) lié à la banque VLC réelle, SQLite et JPEG du Kit a réussi, SHA-256 33816f5d312f9c2f4e59a5dba74c7bd5122809bf62d8db22114a60ad0f6cbbaa reproduit deux fois ; symboles NewMediaLibrary, sqlite3_open_v2, jpeg_CreateCompress et libvlc_new définis et archives authentifiées dans la carte de lien. XXH_INLINE_ALL est le comportement amont : l'en-tête xxHash du Kit est consommé, l'archive externe non extraite (pas de revendication erronée d'un lien). Témoin non exécuté sur console. Lien de l'interface VLC et Release restent à faire. Un IDeviceLister externe est prévu par SetupConfig : ne pas confondre st_dev ou numéro d'un port USB avec un UUID persistant. Le logger et l'instance partagée LibVLC sont des interfaces natives de la bibliothèque. Vérifier intégration, montage réel et stockage sur console avant toute revendication de fidélité.
 
