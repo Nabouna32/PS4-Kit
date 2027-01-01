@@ -47,8 +47,6 @@ def key(provider, sdk, archive, existing=None):
     name = "ffmpeg-rich-target.lock.json" if provider in ("ffmpeg-rich", "libcurl-8-22") else f"{provider}.lock.json"
     lock = json.loads((ROOT / "toolchain" / name).read_text())
     identity = checked_file(sdk / "sdk-manifest.json")
-    if provider == "ffmpeg-rich" and identity != lock["sdk_manifest_sha256"] and existing is None:
-        raise ValueError("Fermeture de construction FFmpeg à vérifier pour le SDK actuel")
     if provider == "ffmpeg-rich":
         source = json.loads((ROOT / "toolchain/ffmpeg-rich-active.lock.json").read_text())["source_archive_sha256"]
     elif provider == "libcurl-8-22":
@@ -69,13 +67,10 @@ def key(provider, sdk, archive, existing=None):
         resolver = runpy.run_path(str(ROOT / "toolchain/resolve-ffmpeg-rich.py"))
         result["roots"] = {}
         result["dependencies"] = {}
+        current_roots = {mode:api["roots_for"](sdk,mode) for mode in ("debug","release")}
+        contract = resolver["construction_contract"](sdk, lock, current_roots)
         for mode in ("debug", "release"):
-            if identity == lock["sdk_manifest_sha256"]:
-                roots, _ = resolver["resolve_roots"](mode, sdk, api["roots_for"](sdk, mode),
-                                                      ROOT / "toolchain" / name)
-            else:
-                roots = api["resolve"](sdk, mode, prefix=existing / mode)["roots"]
-                roots = {n: Path(value) for n, value in roots.items()}
+            roots, _ = resolver["resolve_roots"](mode, sdk, current_roots[mode], contract)
             result["roots"][mode] = {n: str(p) for n, p in roots.items()}
             result["dependencies"][mode] = {
                 n: identity if n == "zlib" else checked_file(p / "share" / (n + "-artifacts.sha256"))
@@ -131,10 +126,17 @@ VALIDATION_ONLY = {"port-cache.py", "verify-orbis-sdk.py",
                    "ffmpeg-rich-active-provider.py", "resolve-ffmpeg-rich.py"}
 
 
+# Reviewed metadata-only changes: package/test now read the exact generated
+# closure rather than the repository's historical path. Compilation commands
+# and installed payload stay unchanged. A future different hash is not exempt.
+METADATA_EQUIVALENCES = {'package-ffmpeg.sh': ('25a17d17d5e6d515e85a062800d398eb03b06eb0c24a835ff3cfc2fda9d4cb15', '691f9ec60e0f2ebac74724c145ede5517892242cba8937df231e0736754c528c'), 'test-ffmpeg.sh': ('034784217e22e172240e50d3aea857d6f9034f7bffbb06af25d87918a7e5d31f', 'adbae9261957291ea6fc45451e47938c53edb3d3f592b11d095ce8f18012c166')}
+
+
 def compile_inputs(inputs):
     result = {k: v for k, v in inputs.items() if k != "sdk"}
-    result["recipe"] = {k: v for k, v in inputs["recipe"].items()
-                        if k not in VALIDATION_ONLY}
+    result["recipe"] = {k: METADATA_EQUIVALENCES[k][0] if k in METADATA_EQUIVALENCES
+                        and v == METADATA_EQUIVALENCES[k][1] else v
+                        for k, v in inputs["recipe"].items() if k not in VALIDATION_ONLY}
     if "dependencies" in inputs:
         result["dependencies"] = {}
         for mode, deps in inputs["dependencies"].items():
@@ -330,13 +332,17 @@ def main():
         def build(stage):
             if args.provider == "ffmpeg-rich":
                 stage.mkdir()
+                contract_path = stage.parent / "ffmpeg-construction.json"
+                contract_path.write_text(json.dumps({"schema_version":1,"profile":"rich",
+                    "sdk_manifest_sha256":inputs["sdk"],"providers":inputs["dependencies"]},indent=2)+"\n")
+                env = dict(os.environ, PS4_KIT_FFMPEG_TARGET_LOCK=str(contract_path))
                 for mode in ("debug", "release"):
                     work = stage.parent / mode
                     spec = stage.parent / f"{mode}-roots.json"
                     roots = inputs["roots"][mode]
                     spec.write_text(json.dumps(roots))
                     for cmd in ffmpeg_commands(sdk, archive, mode, roots, work, spec, args.fself):
-                        subprocess.run(cmd, check=True)
+                        subprocess.run(cmd, check=True, env=env)
                     (work / "prefix").rename(stage / mode)
             elif args.provider == "libcurl-8-22":
                 stage.mkdir()

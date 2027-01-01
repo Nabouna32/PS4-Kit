@@ -81,6 +81,33 @@ class RichProviderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "zlib cible"):
             self.resolve()
 
+    def test_construction_uses_current_sdk_not_historical_identity(self):
+        manifest=self.sdk/"sdk-manifest.json"
+        record=json.loads(manifest.read_text())
+        record["kit_commit"]="c"*40
+        manifest.write_text(json.dumps(record))
+        seen=[]
+        contract=API["construction_contract"](self.sdk,self.lock,{"debug":self.roots},
+                                               qualify=lambda *a:seen.append(a))
+        self.assertEqual(contract["sdk_manifest_sha256"],sha(manifest))
+        self.assertEqual(contract["providers"]["debug"]["zlib"],sha(manifest))
+        self.assertEqual(contract["providers"]["debug"]["bzip2"],sha(self.manifest))
+        self.assertTrue(seen)  # old historical manifest absent in fixture
+        self.assertEqual(API["resolve_roots"]("debug",self.sdk,self.roots,contract)[0],
+                         {"zlib":self.sdk,"bzip2":self.provider})
+
+    def test_construction_qualifies_replacement_provider(self):
+        self.artifact.write_bytes(b"!<arch>\nreplacement")
+        self.manifest.write_text(f"{sha(self.artifact)}  ./lib/libbz2.a\n")
+        seen=[]
+        contract=API["construction_contract"](self.sdk,self.lock,{"debug":self.roots},
+                                               qualify=lambda *a:seen.append(a))
+        self.assertEqual(seen,[(self.sdk,"debug",self.provider,sha(self.manifest))])
+        self.assertEqual(contract["providers"]["debug"]["bzip2"],sha(self.manifest))
+        with self.assertRaises(RuntimeError):
+            API["construction_contract"](self.sdk,self.lock,{"debug":self.roots},
+                                          qualify=lambda *a:(_ for _ in ()).throw(RuntimeError("unqualified")))
+
     def test_sdk_inventory_and_manifest(self):
         (self.sdk / "header.h").write_text("changed")
         with self.assertRaises(ValueError):

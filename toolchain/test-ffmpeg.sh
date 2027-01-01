@@ -13,6 +13,10 @@ case "$mode" in
     host) rich_lock=ffmpeg-rich.lock.json ;;
     *) exit 2 ;;
 esac
+rich_lock_path="$toolchain/$rich_lock"
+if [ "$mode" != host ] && [ -n "${PS4_KIT_FFMPEG_TARGET_LOCK:-}" ]; then
+    rich_lock_path="$PS4_KIT_FFMPEG_TARGET_LOCK"
+fi
 grep -Fx "$mode" "$prefix/share/ffmpeg-profile"
 grep -Fx "$license" "$prefix/share/ffmpeg-license-profile"
 (cd "$prefix"; sha256sum --quiet -c share/ffmpeg-artifacts.sha256)
@@ -39,7 +43,7 @@ declare -A rich_root=()
 rich_pc=""; rich_args=(); rich_compile=(); rich_group=(); rich_end=(); rich_archives=()
 if [ -n "$rich_spec" ]; then
     grep -Fx rich "$prefix/share/ffmpeg-feature-profile"
-    cmp "$toolchain/$rich_lock" "$prefix/share/ffmpeg-rich.lock.json"
+    cmp "$rich_lock_path" "$prefix/share/ffmpeg-rich.lock.json"
     resolved=$(python3 -B "$toolchain/resolve-ffmpeg-rich.py" "$mode" "$sdk" "$rich_spec")
     while read -r name root; do rich_root[$name]=$root; done <<<"$resolved"
     for pair in "openssl:$openssl" "dav1d:$dav1d" "bzip2:$bzip2" "xz:$xz"; do
