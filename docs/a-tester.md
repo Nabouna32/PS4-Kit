@@ -1,6 +1,11 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.142 | Dernière mise à jour : 2026-12-31 10:59 (Europe/Paris)
+> Version : 1.143 | Dernière mise à jour : 2027-01-01 11:03 (Europe/Paris)
+
+## 🔧 Sémaphores POSIX #968
+
+- [ ] ⚪ Exécuter le [témoin standard](../toolchain/test-native-semaphore.c) avec le SDK natif : init à zéro, post, getvalue, wait/trywait, timeout ETIMEDOUT, destroy, signal inter-thread, canaris pile et tas intacts. Le test nommé est optionnel, sans l'activer par défaut sur console.
+- [ ] ⚪ VLC : relancer HEVC logiciel (hevc-aac.mp4) ; vérifier absence d'EINVAL, lecture continue, pause/reprise et fin. H.264 matériel : tester séparément le gel vers 4 s. [Contrat et preuve logicielle](sdk-llvm22.md#-sémaphores-posix-natifs-968).
 
 ## 🔐 Entropie système #884
 

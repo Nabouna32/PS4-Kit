@@ -141,6 +141,8 @@ jobs:
         run: python3 -B toolchain/test-orbis-jpeg-header.py
       - name: Vérifier la sémantique de l’alias lstat64
         run: python3 -B toolchain/test-native-lstat.py
+      - name: Vérifier les sémaphores POSIX
+        run: python3 -B toolchain/test-native-semaphore.py
       - name: Vérifier les en-têtes libc ajoutés par l’export
         run: python3 -B toolchain/test-sdk-libc-headers.py
       - name: Vérifier la recette xxHash et son verrou
