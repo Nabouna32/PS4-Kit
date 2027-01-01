@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.121 | Dernière mise à jour : 2027-01-01 21:55 (Europe/Paris)
+> Version : 1.122 | Dernière mise à jour : 2027-01-02 00:12 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -492,6 +492,24 @@ Le [témoin](../toolchain/test-orbis-np-rtc-headers.py) contrôle la transformat
 OpenOrbis 0.5.4 fournit un en-tête libmonovm.h dont les structures sont déclarées sous leurs balises C++ implicites, mais les mêmes noms ne sont pas définis en C. La [transformation](../toolchain/orbis-mono-header.py) insère dans la garde existante 32 typedef C des balises déjà présentes, sous #ifndef __cplusplus. Elle vérifie la source originale SHA-256 52cf03c05796ef55319209222da1bc27ae8629a9c7966b03e73191d22ba8f203 (archive locale exacte) et le résultat bda0977d1ad45953d5291f1583dee973b3d09e73befd7f692bf5818c361aca05. Retirer le bloc rétablit exactement les octets d'origine. Aucun membre, type de champ, prototype ni import ajouté ou modifié.
 
 Le [témoin](../toolchain/test-orbis-mono-header.py) reproduit l’échec du C original, vérifie les 32 équivalences alias/balise, la sortie préprocesseur C++ inchangée et les tailles/alignements des 14 structures complètes plus 12 décalages de membres non bitfields. Sur SDK 12e6fbc, neuf objets sans lien (original C++, candidat C++ et C, hôte/Orbis Debug/Release) exposent les mêmes 320 octets de constantes, SHA-256 5a4c275b0a73e2058c416ab03938a73af00110a309b42e2946c3b53725ea4de4 dans les trois modes. Le résultat a aussi été reproduit sur l’export actif e5ea1bc (manifeste 54703f5b95560e8fe5f29c085d565243ba065563d05fca9aa1131a57d399bac6), avec un seul en-tête rafraîchi. Ce contrôle concerne exclusivement l'en-tête fourni : il ne qualifie aucun runtime Mono, aucune fonction ou ABI réelle de la console, ni un accès à des services.
+
+### 📚 Dépendances d'inclusion restantes (#1032)
+
+L'audit récursif Orbis sur l'export 7cd20b4 (manifeste e3a1b9304b93e40834ddfa355c61e7775d67e50f6576d3e1184bf51e7c9d21eb) a testé 189 en-têtes inclus deux fois : 174 réussites C17 et 176 C++20 en Debug. Neuf sources originales sont identiques octet pour octet à l'archive OpenOrbis 0.5.4 SHA-256 3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526. Le [registre de préfixes](../toolchain/orbis-includes.json) fournit uniquement les dépendances suivantes ; aucun prototype ou type n'est inventé :
+
+| En-tête | Inclusions nécessaires |
+|---|---|
+| AppInstUtil | stdbool.h |
+| _types/bgft | stddef.h, stdint.h |
+| Pigletv2VSH | stdint.h, stdbool.h |
+| RegMgr | stddef.h |
+| _types/common_dialog | stddef.h |
+| _types/http | stdint.h |
+| _types/ime_dialog | stddef.h |
+| _types/net | stdint.h, stddef.h |
+| SysCore | orbis/_types/kernel.h (type OrbisAppInfo existant) |
+
+Les dépendants Bgft et _types/msg_dialog sont corrigés transitivement, sans modification de leurs octets. [Témoin](../toolchain/test-orbis-includes.py) : 9 préfixes exacts, 18 refus d'entrées modifiées/déjà préfixées, 20 échecs originaux reproduits et 22 inclusions doubles réussies dans chacun des modes Debug/Release, soit 44 contrôles du candidat sur SDK 7cd20b4 sans lien ni appel. Les en-têtes Font/FontFt (dépendance absente et ABI non étayée, #974) et les conflits de fonctions builtin LLVM dans libc.h/LibcInternal.h restent distincts. Aucune exécution PS4 et aucune modification de démarrage, de droits ou de runtime.
 
 ### 🧠 Capacité mémoire libkernel
 

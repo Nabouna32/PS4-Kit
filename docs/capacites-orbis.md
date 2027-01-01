@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.24 | Dernière mise à jour : 2027-01-01 21:55 (Europe/Paris)
+> Version : 1.25 | Dernière mise à jour : 2027-01-02 00:12 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -11,6 +11,8 @@ L'audit initial de [92ad830](https://github.com/Nabouna32/PS4-Kit/tree/92ad830) 
 ## 🔍 Audit actualisé des en-têtes et liaisons
 
 SDK e5ea1bc, manifeste 54703f5b95560e8fe5f29c085d565243ba065563d05fca9aa1131a57d399bac6, LLVM 23.1.8 : 193 en-têtes de premier niveau compilés isolément en C et C++, 9 présentent un défaut dans au moins un langage (13 sur 09c0e14, 10 sur 12e6fbc) ; les 44 témoins d'import (Debug/Release) réussissent. Les corrections NP et RTC #1018 ont passé 42 compilations sur l’export actif ; #1020 résout le défaut C de libmonovm.h par les seules balises déjà présentes, avec neuf objets identiques y compris sur l’export promu. Voir [les contrats](sdk-llvm22.md#-en-têtes-orbis-autonomes). Les défauts Font/FontFt, LibcInternal/libc, SysCore et autres en-têtes hérités restent distincts : ces contrôles n'attestent aucune capacité réseau, compte, ni appel PS4. La preuve historique ci-dessous reste attribuée à son ancien export, pas à l'état actuel.
+
+L'audit #1032 étend le contrôle aux fichiers imbriqués (dont _types) et à l'inclusion double. Sur 7cd20b4, les 189 en-têtes Orbis récursifs ont donné 174 réussites C17 et 176 C++20 ; neuf dépendances manquantes ont été identifiées et le candidat a passé 44 contrôles Debug/Release. Les détails et limites figurent dans [le contrat des inclusions](sdk-llvm22.md#-dépendances-dinclusion-restantes-1032). Ce périmètre est différent des 193 en-têtes de premier niveau de l'audit historique, qui incluait aussi ps4-kit.
 
 ## 📦 Couverture des recettes historiques PacBrew
 
@@ -116,6 +118,9 @@ La [RFC 6762 §5.1](https://www.rfc-editor.org/rfc/rfc6762#section-5.1) permet u
 
 ```bash
 python3 -B toolchain/audit-capabilities.py "$SDK" "$OPENORBIS_ARCHIVE" > audit.json
+# Audit récursif des inclusions seules, séparé par mode :
+python3 -B toolchain/audit-capabilities.py "$SDK" "$OPENORBIS_ARCHIVE" --recursive-headers --header-mode debug --headers-only > headers-debug.json
+python3 -B toolchain/audit-capabilities.py "$SDK" "$OPENORBIS_ARCHIVE" --recursive-headers --header-mode release --headers-only > headers-release.json
 # Comparaison uniquement si l'export est celui de la preuve historique :
 cmp docs/evidence/orbis-capabilities.json audit.json
 ```

@@ -1,4 +1,10 @@
 {
+  "AppInstUtil.h": {
+    "includes": [
+      "stdbool.h"
+    ],
+    "sha256": "8dcccfefb27ce85ec828b7e564841214c3ac2e47ae1e77552af5d77537d924ec"
+  },
   "CommonDialog.h": {
     "includes": [
       "stddef.h"
@@ -42,11 +48,30 @@
     ],
     "sha256": "11b667b7ea2d907e6f9640e1b07547e41514812d7523ed8a8eacad510d0b7920"
   },
+  "Pigletv2VSH.h": {
+    "includes": [
+      "stdint.h",
+      "stdbool.h"
+    ],
+    "sha256": "a7817ea3d9d6ea20ca3ff97372181001dfb6b3970349a2b950be1d238a11cbe3"
+  },
+  "RegMgr.h": {
+    "includes": [
+      "stddef.h"
+    ],
+    "sha256": "cb932e43d42a2435e05a30ddd63f43a5243adf1c0f771fc909f4ab1b876ce578"
+  },
   "Ssl.h": {
     "includes": [
       "stddef.h"
     ],
     "sha256": "cdde7a4ece2b7ebdafb30960ebd600399a490baf1e87733303b7ed7a929ce2ff"
+  },
+  "SysCore.h": {
+    "includes": [
+      "orbis/_types/kernel.h"
+    ],
+    "sha256": "009045c7c398ee7651d17537265d8271a5b04253a1e2915b99341adc60e60bf2"
   },
   "_types/Np.h": {
     "includes": [
@@ -55,6 +80,38 @@
       "stdbool.h"
     ],
     "sha256": "fe1a9cf6890d29ed057b2fc13f0959eb426ed034946199e5dfabae6c054fd2ff"
+  },
+  "_types/bgft.h": {
+    "includes": [
+      "stddef.h",
+      "stdint.h"
+    ],
+    "sha256": "e89ceb523b3576d65a453bf834fb9a846571250fab30b4e5b86b82a365ad2d20"
+  },
+  "_types/common_dialog.h": {
+    "includes": [
+      "stddef.h"
+    ],
+    "sha256": "822bbc4498f5a6fd81746c246c6545a3b91ce81fc07bb792f6ce1c47b6697512"
+  },
+  "_types/http.h": {
+    "includes": [
+      "stdint.h"
+    ],
+    "sha256": "6f429aa558cd0df1713a6dd9975a8449d1bb326ec6e9c19031fce172053de3f7"
+  },
+  "_types/ime_dialog.h": {
+    "includes": [
+      "stddef.h"
+    ],
+    "sha256": "f58839d4eacb19ea2e419fa928422c58d75e37bf50a47a6ed61984d6a20ae2aa"
+  },
+  "_types/net.h": {
+    "includes": [
+      "stdint.h",
+      "stddef.h"
+    ],
+    "sha256": "391073e6ae6787b40ca5095fdfda551f8dc8174862f20a2d3cabf3a32a33e231"
   },
   "_types/rtc.h": {
     "includes": [
