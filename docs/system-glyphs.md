@@ -1,12 +1,15 @@
 # 🎮 Répertoire visuel PS4Icon
 
-> Version : 1.0 | Dernière mise à jour : 2027-01-01 13:21 (Europe/Paris)
+> Version : 1.1 | Dernière mise à jour : 2027-01-01 14:11 (Europe/Paris)
 
 ## 📌 État actuel
 
 La sonde 01.04 (KFGY00001) a affiché la planche dans le contexte réel autorisé de Benjamin. Klog : 131 codes parcourus, 88 bitmaps rendus, zéro tronquage ; EGL ready et READY. Observation de la planche via Chiaki, puis session fermée. Il s’agit de descriptions visuelles, pas d’identifiants officiels ni de garanties de compatibilité tous firmwares. Aucun fichier de police, dessin ni image système redistribué. Le rendu repose sur une ouverture normale de PS4Icon.ttf ; un refus reste un refus.
 
 **Important pour les manettes** : U+F87F représente les quatre symboles groupés ; U+F8B7 représente la croix directionnelle groupée. Aucune correspondance individuelle Croix/Rond/Carré/Triangle, L1/R1/L2/R2 et OPTIONS n’a été observée dans cette charmap. Ne pas affecter arbitrairement un code à ces touches.
+
+> [!WARNING]
+> La 01.05 a provoqué un plantage complet signalé à 13:38 ; ne pas la relancer. La recherche de plusieurs polices est retirée du candidat suivant, qui reprend la 01.04 avec des jalons klog. La cause exacte demeure inconnue et la requalification réelle reste nécessaire. Voir la [sonde](../samples/system-glyphs/README.md).
 
 ## 🔌 Utiliser dans une application
 

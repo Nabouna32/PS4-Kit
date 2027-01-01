@@ -15,6 +15,9 @@ Les symboles de commande individuels ne sont pas établis par cette charmap. Les
 
 Preuves et détails des étapes antérieures : [issue #972](https://github.com/Nabouna32/PS4-Kit/issues/972) et [lien graphique commun #983](https://github.com/Nabouna32/PS4-Kit/pull/983).
 
-## 🔎 Recherche des commandes individuelles
+## ⚠️ Régression 01.05 et candidat de retour
 
-La cible system-glyph-buttons vérifie le bloc U+F880–U+F8B6 comme hypothèse non confirmée (aucune affectation inventée). Elle essaie uniquement les polices système ordinaires nommées dans la source, dont DFHEI5-SONY (chemin utilisé par [PS4CheatsManager](https://github.com/bucanero/PS4CheatsManager/blob/main/source/main.c)), les variantes SST, un candidat japonais, un supplément de WebKit et PS4Icon comme témoin. Le probe indique ouverture, charmap et glyphes rendus pour chaque police ; si des candidats existent, il affiche la planche de la police la mieux couverte. Si aucun n’existe, arrêt explicite sans affichage. Aucun inventaire global, copie ou accès privilégié.
+La sonde 01.05 a provoqué un plantage complet signalé le 01/01/2027 à 13:38. Aucune capture klog n’a établi la cause exacte. Le parcours de recherche simultanée de neuf polices et l’hypothèse U+F880–U+F8B6 sont retirés de la cible console. Ne pas relancer 01.05. Le candidat suivant reprend exclusivement le parcours PS4Icon de 01.04, déjà observé, avec jalons klog supplémentaires après initialisation FreeType, ouverture de la police, sélection de la charmap et libération des glyphes. Il reste à qualifier en réel ; ce retour ne démontre ni la cause du crash, ni l’existence de glyphes individuels.
+
+- 🟢 Retour candidat : hôte DejaVu Sans, 144 cases, 142 rendues et pixels comparés, EGL READY ; SDK 9f4a0e6 Debug 02ab2fa278c868f7bd62dbcc48cea6705e73414c7352aff725841e255478b4c2, Release 0a136ffb8eec534524c9b1d96682d6f9a66d88351e8e12986aa69f81e58c21ec.
+- ⚪ 01.06 : validation PS4 uniquement après disponibilité et capture coordonnée.
