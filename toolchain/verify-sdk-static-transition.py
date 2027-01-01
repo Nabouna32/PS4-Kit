@@ -159,7 +159,32 @@ def locked_archive_name(data):
         if data.get("commit") != git[2]:
             raise ValueError("Commit Codeload différent du verrou")
         return git[1] + "-" + git[2][:7] + ".tar.gz"
+    # Gitiles archive URLs carry only the commit in the final segment.
+    gitiles = re.fullmatch(r"https://[A-Za-z0-9.-]+\.googlesource\.com/(?:[A-Za-z0-9._-]+/)*([A-Za-z0-9._-]+)/\+archive/([0-9a-f]{40})\.tar\.gz", url)
+    if gitiles:
+        if data.get("commit") != gitiles[2]:
+            raise ValueError("Commit Gitiles différent du verrou")
+        return gitiles[1] + "-" + gitiles[2][:7] + ".tar.gz"
     return url.rsplit("/", 1)[-1]
+
+
+def local_archive_choices(name, roots, provider):
+    # The source record identifies bytes by digest. Some existing local
+    # archives use a version, full commit, or the Kit family name rather than
+    # the upstream short-commit spelling. Search only these source roots and
+    # related basenames; never infer identity from a filename.
+    direct = [root/name for root in roots if (root/name).is_file()]
+    pattern = re.fullmatch(r"([A-Za-z0-9._+-]+?)-(?:[0-9a-f]{7,40}|v?[0-9]+(?:\.[0-9]+)+(?:[A-Za-z0-9._+-]*))\.(?:tar\.(?:gz|xz|bz2)|tgz|tbz2)",name,re.I)
+    prefixes = {pattern[1].casefold()} if pattern else set()
+    prefixes.update(x.removeprefix("ps4-kit-").casefold() for x in provider.parts
+                    if x.startswith("ps4-kit-") and x!="ps4-kit-")
+    for root in roots:
+        if not root.is_dir():
+            continue
+        direct.extend(sorted(p for p in root.iterdir()
+                             if p.is_file() and any(p.name.casefold().startswith(prefix+"-") for prefix in prefixes)
+                             and re.fullmatch(r"[A-Za-z0-9._+-]+\.(?:tar\.(?:gz|xz|bz2)|tgz|tbz2)",p.name)))
+    return list(dict.fromkeys(direct))
 
 
 def provider_sources(provider, manifest, expected, archives):
@@ -200,17 +225,12 @@ def provider_sources(provider, manifest, expected, archives):
                         add(locked_archive_name(record), fingerprint)
     sources = []
     for name, fingerprint in sorted(found.items()):
-        choices = [root / name for root in archives if (root / name).is_file()]
-        # Older local Codeload archives sometimes use eight rather than
-        # seven characters. Only the exact recorded digest authorizes reuse.
-        abbreviation = re.fullmatch(r"([A-Za-z0-9._+-]+)-([0-9a-f]{7})\.tar\.gz", name)
-        if abbreviation:
-            for root in archives:
-                choices.extend(sorted(root.glob(abbreviation[1]+"-"+abbreviation[2]+"[0-9a-f].tar.gz")))
         algorithm = "sha512" if len(fingerprint) == 128 else "sha256"
-        exact = [path for path in choices if path.resolve() == path and digest(path, algorithm) == fingerprint]
-        need(exact, "Archive de construction vérifiée absente : " + name)
-        sources.append((exact[0], digest(exact[0])))
+        choices = local_archive_choices(name, archives, provider)
+        exact = next((path for path in choices if path.resolve() == path and
+                      not path.is_symlink() and digest(path,algorithm) == fingerprint),None)
+        need(exact is not None, "Archive de construction vérifiée absente : " + name)
+        sources.append((exact, fingerprint if algorithm=="sha256" else digest(exact)))
     need(sources, "Aucune archive source attestée dans le paquet")
     sources.extend((provider/name, checksum) for name, checksum in files.items()
                    if Path(name).suffix in (".patch", ".h", ".hpp", ".cmake", ".pc"))

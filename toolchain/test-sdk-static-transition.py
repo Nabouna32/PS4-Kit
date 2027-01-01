@@ -127,6 +127,37 @@ class StaticTransitionTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     API["provider_sources"](provider,"share/nested-artifacts.sha256",digest(manifest),[archives])
 
+    def test_local_aliases_are_digest_bound(self):
+        for upstream,local,family in (
+            ("brotli-db24a98.tar.gz","brotli-1.2.1.tar.gz","freetype-rich"),
+            ("libconfig-a211339.tar.gz","libconfig-1.8.3-a211339.tar.gz","libconfig"),
+            ("QR-Code-generator-720f62b.tar.gz","qrcodegen-720f62b.tar.gz","qrcodegen"),
+            ("xxHash-c87183a.tar.gz","xxHash-c87183a77d67f7d37e3d2d1b7eaac5e7c695e4f0.tar.gz","xxhash"),
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp); provider=root/("ps4-kit-"+family)/"active"/"debug"
+                share=provider/"share";share.mkdir(parents=True)
+                archives=root/"archives";archives.mkdir()
+                archive=archives/local;archive.write_bytes(b"exact source")
+                unrelated=archives/upstream;unrelated.write_bytes(b"wrong digest")
+                checksum=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+                lock=share/"source-source.sha256";lock.write_text(checksum(archive)+"  "+upstream+"\n")
+                manifest=share/"source-artifacts.sha256"
+                manifest.write_text(checksum(lock)+"  ./share/source-source.sha256\n")
+                self.assertEqual(API["provider_sources"](provider,"share/source-artifacts.sha256",checksum(manifest),[archives]),
+                                 [(archive,checksum(archive))])
+                archive.write_bytes(b"tampered")
+                with self.assertRaises(ValueError):
+                    API["provider_sources"](provider,"share/source-artifacts.sha256",checksum(manifest),[archives])
+
+    def test_gitiles_archive_name_checks_commit(self):
+        commit="3cd1e08fbb06dba5658f0d69a56eddbaddcbf627"
+        data={"url":"https://chromium.googlesource.com/libyuv/libyuv/+archive/"+commit+".tar.gz","commit":commit}
+        self.assertEqual(API["locked_archive_name"](data),"libyuv-3cd1e08.tar.gz")
+        data["commit"]="0"*40
+        with self.assertRaises(ValueError):
+            API["locked_archive_name"](data)
+
     def test_codeload_eight_character_archive_is_digest_bound(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp).resolve()
