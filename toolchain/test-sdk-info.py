@@ -578,6 +578,37 @@ class InfoTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 API["inspect_provider"](sdk, "openssl-host", self.digest)
 
+    def test_find_only_matching_local_families(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            sdk = base / "ps4-kit"
+            shutil.copytree(self.root, sdk)
+            self.package(base / "ps4-kit-example/active/debug", "example", "debug")
+            (base / "ps4-kit-example-old/candidate").mkdir(parents=True)
+            (base / "ps4-kit-unrelated/active").mkdir(parents=True)
+            cmd = [sys.executable, "-B", str(Path(__file__).with_name("sdk-info.py")), str(sdk), "--json", "--find"]
+            def search(name):
+                result = subprocess.run(cmd + [name], capture_output=True, text=True)
+                return result, json.loads(result.stdout)
+            result, data = search("EXAMPLE")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual([x["family"] for x in data["optional_providers"]], ["example"])
+            self.assertEqual(data["provider_families_without_active"], ["example-old"])
+            self.assertEqual(data["provider_errors"], [])
+            self.assertNotIn("active_logical_bytes", data)
+            result, data = search("absent")
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(data["optional_providers"], [])
+            result, data = search("unrelated")
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(data["provider_errors"][0]["family"], "unrelated")
+            (base / "ps4-kit-example-link").symlink_to(base / "external", target_is_directory=True)
+            result, data = search("example")
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(data["provider_errors"][0]["family"], "example-link")
+            result = subprocess.run(cmd + [""], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+
     def test_pkg_config_versions(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp).resolve()

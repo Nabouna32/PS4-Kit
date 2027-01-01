@@ -520,6 +520,8 @@ def main():
                         help="Vérifier aussi un fournisseur actif facultatif ; répétable")
     selection.add_argument("--all-providers", action="store_true",
                            help="Découvrir et vérifier tous les fournisseurs actifs")
+    selection.add_argument("--find", metavar="NOM",
+                           help="Rechercher les familles locales par nom, sans parcourir les autres paquets")
     operation = parser.add_mutually_exclusive_group()
     operation.add_argument("--cmake-args", choices=("debug", "release"),
                            help="Arguments CMake attestés des --provider explicites, par profil")
@@ -530,11 +532,19 @@ def main():
     try:
         if (args.cmake_args or args.pkg_config_args) and (args.all_providers or not args.provider):
             raise ValueError("La génération d’arguments exige un ou plusieurs --provider explicites")
+        if args.find is not None and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]*", args.find):
+            raise ValueError("Recherche par nom de famille non vide (lettres, chiffres, tirets)")
         info = inspect(args.sdk, expected_manifest=args.expect_manifest_sha256,
                        expected_commit=args.expect_kit_commit)
         if len(set(args.provider)) != len(args.provider):
             raise ValueError("Famille fournisseur dupliquée")
-        layouts = discover_provider_layouts(args.sdk) if args.all_providers else None
+        discovery = args.all_providers or args.find is not None
+        layouts = discover_provider_layouts(args.sdk) if discovery else None
+        if args.find is not None:
+            query = args.find.casefold()
+            layouts = {key: [name for name in values if query in name.casefold()]
+                       for key, values in layouts.items()}
+            info["provider_search"] = {"query": args.find, "scope": "local_family_names"}
         names = layouts["active"] if layouts is not None else sorted(args.provider)
         info["optional_providers"] = []
         errors = []
@@ -548,12 +558,13 @@ def main():
                 info["optional_providers"].append(
                     inspect_provider(args.sdk, name, info["manifest_sha256"], identity_session))
             except (OSError, KeyError, TypeError, ValueError) as error:
-                if not args.all_providers:
+                if not discovery:
                     raise
                 errors.append({"family": name, "error": str(error)})
         identity_session.finish()
-        if args.all_providers:
+        if discovery:
             info["provider_errors"] = errors
+        if args.all_providers:
             info["active_logical_bytes"] = (None if errors else info["logical_bytes"] +
                 sum(p["logical_bytes"] for p in info["optional_providers"]))
         if args.cmake_args or args.pkg_config_args:
@@ -574,6 +585,10 @@ def main():
             print("Taille logique SDK, manifeste compris : " + format_bytes(info["logical_bytes"]))
             print("En-têtes Kit : " + ", ".join(info["public_headers"]))
             print("Cibles CMake déclarées : " + (", ".join(info["cmake_targets_declared"]) or "aucune"))
+            if args.find is not None:
+                print(f"Recherche locale par nom de famille : {args.find}")
+                if not any(layouts.values()):
+                    print("Aucune famille correspondante ; aucun paquet recherché en ligne.")
             for provider in info["optional_providers"]:
                 print(f"Fournisseur actif {provider['family']} — {provider['file_count']} fichiers vérifiés · "
                       + format_bytes(provider["logical_bytes"]))
@@ -606,12 +621,13 @@ def main():
                         detail = ", ".join(f"{key}={value or 'non résolue'}"
                                            for key, value in package["pkg_config_versions"].items())
                         print("    Versions déclarées : " + detail)
-            if args.all_providers:
+            if discovery:
                 unmanaged = info["provider_families_without_active"]
                 print(f"Familles sans préfixe active ({len(unmanaged)}, contenu non vérifié) : "
                       + (", ".join(unmanaged) or "aucune"))
-                total = info["active_logical_bytes"]
-                print("Total SDK + fournisseurs actifs : " + (format_bytes(total) if total is not None else "incomplet"))
+                if args.all_providers:
+                    total = info["active_logical_bytes"]
+                    print("Total SDK + fournisseurs actifs : " + (format_bytes(total) if total is not None else "incomplet"))
             for error in errors:
                 print(f"Fournisseur refusé {error['family']} : {error['error']}")
             print("Exécution matérielle : non effectuée. Utiliser --json pour l'inventaire complet.")
