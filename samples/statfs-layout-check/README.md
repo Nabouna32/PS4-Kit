@@ -23,7 +23,7 @@ Ces décalages sont calculés des déclarations sources, **pas** des preuves PS4
 ## 🧪 Qualification
 
 - Hôte : 12 cas de classification synthétiques, ASan/UBSan et CTest 1/1 : trois dispositions, ambiguïté, champ absent/zéro, garde, préfixe ou chaînes invalides.
-- Orbis : compilations/liens Debug et Release avec SDK cd56bdd (manifeste 103b60899c178625d75018acd5afee08c8178e8f9ae3a5995a5bcb2cd4f18ca6), LLVM 23.1.8 et BUILD_ID b98d9efdc2a08b88 (SHA-256 tronqué du source, CMakeLists.txt et manifeste). Debug 835 608 octets SHA-256 d67daa8837ba3228fc70b601af99c58a4e51901ba98b40fb41065fb60faa0cc8 ; Release 807 936 octets SHA-256 3ee83b8d0bd1bfe75ef88a3cb3466ee0c4314dcdddb9d7c29828b66009d405bc. Import _fstatfs dans les deux, sceKernelDebugOutText en Debug. Aucun ELF exécuté sur console, aucun PKG généré.
+- Orbis : compilations/liens Debug et Release avec SDK cd56bdd (manifeste 103b60899c178625d75018acd5afee08c8178e8f9ae3a5995a5bcb2cd4f18ca6), LLVM 23.1.8 et BUILD_ID a7b4ab77eb697e3a (SHA-256 tronqué du source, CMakeLists.txt et manifeste). Debug 835 608 octets SHA-256 e4380bf47be80b62379f84871b034688bd2c3f6a9f53e275510a3149140830ed ; Release 807 936 octets SHA-256 d13dba51860851614bfe1e104c2eb987325ec95d29d3cf4f212cd3e9496742c4. Import _fstatfs dans les deux, sceKernelDebugOutText en Debug. Aucun ELF exécuté sur console, aucun PKG généré.
 
 ## 🎮 Procédure future (sur demande)
 

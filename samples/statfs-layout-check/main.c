@@ -5,8 +5,8 @@
 #include <stdio.h>
 #include <string.h>
 
-// The existing statvfs bridge already uses a 2344-byte aligned output
-// buffer and interprets only the first 72 bytes. No new native struct.
+// Le pont statvfs existant utilise déjà un tampon aligné de 2 344 octets
+// et n’interprète que les 72 premiers octets. Aucun nouveau type natif.
 enum { BUF_SIZE=2344, PREFIX_SIZE=72, FSID_OFFSET=192 };
 typedef union { uint64_t align; unsigned char bytes[BUF_SIZE]; } NativeBuffer;
 typedef struct { uint64_t before; NativeBuffer data; uint64_t after; } Guarded;
@@ -41,7 +41,7 @@ static void prepare(Guarded *g,unsigned char tail)
     g->before=before_guard;
     g->after=after_guard;
     memset(g->data.bytes+PREFIX_SIZE,tail,BUF_SIZE-PREFIX_SIZE);
-    // Known output prefix, as used by the existing statvfs bridge.
+    // Préfixe de sortie connu du pont statvfs existant.
     set64(g->data.bytes+32,UINT64_MAX);
     set64(g->data.bytes+40,UINT64_MAX);
     set64(g->data.bytes+48,UINT64_C(1)<<63);
@@ -89,7 +89,7 @@ static Observation classify(const Guarded *a,const Guarded *b,const char *known)
             width=c->id_width;
         }
     }
-    // Never interpret the identifier if no layout or several layouts match.
+    // Ne jamais interpréter l’identifiant si aucune ou plusieurs dispositions correspondent.
     if (!out.mask || (out.mask&(out.mask-1))) return out;
     out.id_written_equal=memcmp(x+FSID_OFFSET,y+FSID_OFFSET,width)==0;
     if (out.id_written_equal) {
@@ -111,7 +111,7 @@ static Observation classify(const Guarded *a,const Guarded *b,const char *known)
 #ifndef BUILD_ID
 #error BUILD_ID required
 #endif
-extern int _fstatfs(int fd, void *out); // same existing runtime contract
+extern int _fstatfs(int fd, void *out); // contrat du runtime existant
 
 static void report(const char *fmt,...)
 {
@@ -160,7 +160,7 @@ int main(void)
         error=fd_device(fd,&first);
         bool stop=false;
         if (error || first==parent) {
-            // A directory on the same filesystem is not a proven mount.
+            // Un répertoire sur le même système de fichiers ne prouve pas un montage.
             report("STATFS SLOT %u MOUNT_UNCONFIRMED error=%d\n",slot,error);
             if (error) ++errors;
         } else {
@@ -184,11 +184,11 @@ int main(void)
                 ++observed;
                 out=classify(&a,&b,path);
             } else ++errors;
-            // Do not log paths from the kernel, raw fsid, owner, or device.
+            // Ne jamais journaliser chemins du noyau, fsid brut, propriétaire ou périphérique.
             report("STATFS SLOT %u rc1=%d err1=%d second=%d rc2=%d err2=%d guards=%d same_fd=%d prefix=%d mask=%u id_written_equal=%d id_nonzero=%d\n",
                    slot,ra,ea,second_attempted,rb,eb,guards,same_fd,out.prefix_ok,out.mask,
                    out.id_written_equal,out.id_nonzero);
-            // Any unexpected buffer mutation makes further calls inappropriate.
+            // Une mutation inattendue des gardes interdit de poursuivre les appels.
             if (!guards) stop=true;
         }
         errno=0;
