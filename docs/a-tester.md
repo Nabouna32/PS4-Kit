@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.148 | Dernière mise à jour : 2027-01-01 12:48 (Europe/Paris)
+> Version : 1.149 | Dernière mise à jour : 2027-01-01 20:44 (Europe/Paris)
 
 ## 📌 Règle de requalification
 
@@ -120,6 +120,8 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 - [ ] ⚪ **UtfCpp** — Préparer le [témoin Unicode](fournisseurs.md#-utfcpp-421-header-only) C++ D/R ; attendre 6 points de code, UTF-8/16/32 et caractère non-BMP exacts, code 0. Noter version, temps et résultat.
 
 #### Images, polices, métadonnées et sous-titres
+
+- [ ] ⚪ **PNG encode natif — demande de taille seulement** : [sonde ciblée #1015](../samples/png-query-check/), Debug uniquement ; klog BEGIN/MODULE/CALL/RETURN/END, retour brut et champs intacts, libération propre. Ne pas répéter après échec ni extrapoler aux autres requêtes ou à l'encodage. Aucun PKG préparé.
 
 - [ ] ⚪ **qrcodegen 1.8.0 (#752)** — Exécuter le [témoin C/C++](../toolchain/test-qrcodegen.c) dans une application de qualification autorisée. Attendre cinq matrices synthétiques exactes, capacité maximale et deux refus, résultat 0. Ne pas encoder de code utilisateur ou secret ; pas de caméra ni validation du rendu graphique revendiquée. Hôte et liaison D/R qualifiés ; aucun essai réel.
 - [ ] ⚪ **utf8proc 2.12.0 (#756)** — Exécuter le [témoin C/C++](../toolchain/test-utf8proc.c) dans une application autorisée : Unicode 18, normalisation, casse, graphèmes, octets invalides et libération. Attendre code 0 ; données synthétiques seulement. Hôte et liaisons D/R qualifiés ; aucun essai réel.
