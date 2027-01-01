@@ -1,6 +1,6 @@
 # 🎬 Qualifier la lecture vidéo sur PS4
 
-> Version : 1.25 | Dernière mise à jour : 2027-01-01 00:41 (Europe/Paris)
+> Version : 1.26 | Dernière mise à jour : 2027-01-01 01:46 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -209,6 +209,10 @@ Pour une reconstruction standard du profil riche LGPL3, `ps4-kit port ffmpeg-ric
 Paquets historiques `ps4-kit-ffmpeg-rich/334d68b344abeb155cdbe66314b3f5befb95fa8e/{host,debug,release}`, 201 entrées SHA-256 chacun. Manifestes H `c476195c78d97eccbda172d3ee4aa4a79333c7531aba89ea0a20880ce67cac02`, D `27127b800217f74df9ee94d185692d5a59bd38e8311535839198009bb80ff4d1`, R `041888e197e6edc47abe0fb3c8deb867ca2a14d9ae34b4bb10d66f152ca02ec0`. Aucun artefact distribué, aucune modification du SDK actif.
 
 ### 🔁 Qualification cible actuelle pour VLC · #888
+
+🟢 **Nouveau candidat 5db8c3d (01/01/2027) :** reconstruction FFmpeg riche LGPL3 des deux profils sur le SDK `5db8c3d`, via `ps4-kit port ffmpeg-rich --ensure`. Les 19 fournisseurs par profil ont été vérifiés avant fabrication ; zlib et ses en-têtes sont identiques. Les six liaisons C/C++/CMake ont réussi, les profils/configurations de composants sont identiques à la référence précédente et les inventaires complets sont attestés : Debug `0351c043998b8ef356be3129261efec1b738b5f4c6204ae55510fb87f8019e06`, Release `9d65c6402897b63b7422df541d5889620573763500910e9314883ea3852826b9`. La promotion standard et le lien VLC réel restent à réaliser ; aucun essai console.
+
+**Référence historique 8bf362e :**
 
 🟢 FFmpeg 9.1 riche LGPL3, SDK 8bf362e / LLVM 23.1.8, six archives par
 profil cible. Les [verrous](../toolchain/ffmpeg-rich-active.lock.json)
