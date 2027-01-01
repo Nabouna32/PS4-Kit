@@ -23,6 +23,12 @@ class StaticTransitionTests(unittest.TestCase):
         after = self.manifest({"lib/libc.a": {"sha256": "new"}})
         self.assertEqual(API["classify"](before, after), ([], ["lib/libc.a"], []))
 
+    def test_link_wrap_policy_and_application_helper_are_runtime_inputs(self):
+        before=self.manifest({"lib/kit-core.o":1,"link-wraps.txt":1,"cmake/application.cmake":1})
+        after=self.manifest({"lib/kit-core.o":2,"link-wraps.txt":2,"cmake/application.cmake":2})
+        self.assertEqual(API["classify"](before,after),
+                         ([],["cmake/application.cmake","lib/kit-core.o","link-wraps.txt"],[]))
+
     def test_changed_compilation_driver_rejected(self):
         with self.assertRaisesRegex(ValueError, "non classée"):
             API["classify"](self.manifest({"bin/ps4-kit-cc": 1}),

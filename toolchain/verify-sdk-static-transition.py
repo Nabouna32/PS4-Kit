@@ -21,7 +21,7 @@ ABI_KEYS = ("schema_version", "name", "headers_lock_sha256", "native_lock_sha256
             "native_proof_sha256", "clock_runtime_lock_sha256", "exported_archives",
             "prepared_runtime", "capabilities")
 RUNTIME_PATHS = {"lib/kit-core.o", "lib/release/kit-core.o", "lib/libc.a",
-                 "runtime/ps4_fileat.cpp"}
+                 "runtime/ps4_fileat.cpp", "link-wraps.txt", "cmake/application.cmake"}
 PACKAGING_PATHS = {"bin/app-runtime.lock.json", "bin/ps4-kit-package-check",
                    "bin/ps4-kit-sfo-info"}
 HEADER = re.compile(r"^(?:include|libc-overlay)/[A-Za-z0-9_./+-]+\.(?:h|hpp)$")
@@ -310,7 +310,12 @@ def transition(reference, candidate, sources, verifier, *, reference_sha=None):
     after, current = read_verified(candidate, verifier)
     headers, runtime, packaging = classify(before, after)
     tokens = header_tokens(roots, headers)
-    need(not headers or sources, "En-tête SDK modifié sans sources de compilation attestées")
+    # link-wraps.txt is only read at final link by the compiler driver and
+    # CMake EXE_LINKER_FLAGS. application.cmake also changes app target
+    # sources: a static provider using the helper is not assumed compatible.
+    if "cmake/application.cmake" in runtime:
+        tokens.update({b"application.cmake",b"ps4_kit_app"})
+    need(not tokens or sources, "Entrée SDK modifiée sans sources de compilation attestées")
     checked = inspect_sources(sources, tokens) if tokens else []
     need(digest(old_manifest) == previous and
          digest(candidate / "sdk-manifest.json") == current, "SDK modifié")
