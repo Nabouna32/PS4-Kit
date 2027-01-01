@@ -2,6 +2,7 @@
 #include <libmpq/mpq.h>
 #include <assert.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 int main(int argc, char **argv)
 {
@@ -26,6 +27,15 @@ int main(int argc, char **argv)
     assert(libmpq__file_size_unpacked(archive,file,&size)==0 && size==sizeof(input));
     assert(libmpq__file_read(archive,file,output,sizeof(output),&transferred)==0);
     assert(transferred==sizeof(input) && memcmp(input,output,sizeof(input))==0);
+    assert(libmpq__file_number(archive,"absent.dat",&file)!=0);
     assert(libmpq__archive_close(archive)==0);
+
+    /* This path was created by this witness above, not supplied media. */
+    FILE *invalid=fopen(argv[1],"wb");
+    assert(invalid);
+    assert(fwrite("bad",1,3,invalid)==3);
+    assert(fclose(invalid)==0);
+    archive=0;
+    assert(libmpq__archive_open(&archive,argv[1],0)!=0);
     return 0;
 }

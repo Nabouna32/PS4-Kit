@@ -2872,7 +2872,7 @@ commun des entrées statiques, avec liaison consommatrice si nécessaire.
 
 | Vérification | État |
 |---|---|
-| Hôte C/C++ | 🟢 Création et relecture d'une archive originale compressée, 6 000 octets exacts |
+| Hôte C/C++ | 🟢 Création et relecture d'une archive originale compressée, 6 000 octets exacts ; refus d’un fichier absent et d’une archive tronquée à trois octets |
 | Orbis Debug/Release | 🟢 Compilation statique, liens C et C++ |
 | CMake et pkg-config H/D/R | 🟢 Liens depuis préfixe relocalisé ; refus d'une racine zlib absente |
 | Exécution PS4 réelle | ⚪ Non réalisée |
