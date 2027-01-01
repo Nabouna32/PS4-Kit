@@ -4,8 +4,83 @@
 #include <stdint.h>
 #include <ps4-kit/plane_upload.h>
 
+#ifdef __cplusplus
+#include <type_traits>
+using ps4kit::GlesUnpackScope;
+static int alignment=8, length=17, reads, writes;
+static bool rowLengthAvailable=true;
+static void getInteger(unsigned key,int *value)
+{
+    ++reads;
+    if (key==GlesUnpackScope::Alignment) *value=alignment;
+    else {
+        assert(key==GlesUnpackScope::RowLength && rowLengthAvailable);
+        *value=length;
+    }
+}
+static void pixelStore(unsigned key,int value)
+{
+    ++writes;
+    if (key==GlesUnpackScope::Alignment) alignment=value;
+    else {
+        assert(key==GlesUnpackScope::RowLength && rowLengthAvailable);
+        length=value;
+    }
+}
+static void unpackScopeTests()
+{
+    static_assert(!std::is_copy_constructible_v<GlesUnpackScope>);
+    static_assert(!std::is_move_constructible_v<GlesUnpackScope>);
+    {
+        GlesUnpackScope outer(getInteger,pixelStore,true,4,9);
+        assert(outer && alignment==4 && length==9 && reads==2 && writes==2);
+        {
+            GlesUnpackScope inner(getInteger,pixelStore,true,1,0);
+            assert(inner && alignment==1 && length==0);
+            assert(!inner.set(3,5) && !inner.set(2,-1));
+            assert(alignment==1 && length==0);
+        }
+        assert(alignment==4 && length==9 && reads==4 && writes==6);
+        assert(outer.set(4,0));
+        assert(alignment==4 && length==0 && reads==4 && writes==7);
+        assert(outer.set(4,0) && writes==7);
+    }
+    assert(alignment==8 && length==17 && writes==9);
+    auto earlyReturn=[] {
+        GlesUnpackScope scope(getInteger,pixelStore,true,1,0);
+        return static_cast<bool>(scope);
+    };
+    assert(earlyReturn() && alignment==8 && length==17);
+    rowLengthAvailable=false;
+    const int oldReads=reads, oldWrites=writes;
+    {
+        GlesUnpackScope scope(getInteger,pixelStore,false,2,0);
+        assert(scope && alignment==2 && length==17);
+        assert(!scope.set(2,1) && alignment==2 && length==17);
+    }
+    assert(alignment==8 && length==17 && reads==oldReads+1 && writes==oldWrites+2);
+    const int finalReads=reads, finalWrites=writes;
+    {
+        GlesUnpackScope invalid(getInteger,pixelStore,false,2,1);
+        GlesUnpackScope invalidAlignment(getInteger,pixelStore,false,3,0);
+        GlesUnpackScope missing(nullptr,pixelStore,false,1,0);
+        assert(!invalid && !invalidAlignment && !missing && !invalid.set(1,0));
+    }
+    assert(finalReads==reads && finalWrites==writes);
+    alignment=0;
+    {
+        GlesUnpackScope badContext(getInteger,pixelStore,false,1,0);
+        assert(!badContext && alignment==0);
+    }
+    assert(writes==finalWrites);
+}
+#endif
+
 int main(void)
 {
+#ifdef __cplusplus
+    unpackScopeTests();
+#endif
     Ps4KitPlaneUpload result = {0, 0, 0, 0, 0, 0, 0};
     assert(ps4_kit_chroma_extent(5, 1) == 3);
     assert(ps4_kit_chroma_extent(UINT_MAX, 1) == UINT_MAX / 2 + 1);

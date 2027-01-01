@@ -103,3 +103,79 @@ static inline int ps4_kit_plane_unpack_alignment(unsigned pixel_bytes, int pads_
     if (pads_to_four || pixel_bytes % 4u == 0) return 4;
     return pixel_bytes % 2u == 0 ? 2 : 1;
 }
+
+#ifdef __cplusplus
+namespace ps4kit {
+
+// Scope for the two GLES pixel-unpack states used by plane uploads. The caller
+// supplies the ordinary GL functions and knows whether row length is supported
+// (GLES 3 or EXT_unpack_subimage). No GL dependency for non-graphics users.
+// A current context must remain active until destruction. GL errors are left
+// to the renderer; this helper does not consume glGetError.
+class GlesUnpackScope {
+public:
+    using GetInteger = void (*)(unsigned, int *);
+    using PixelStore = void (*)(unsigned, int);
+    static constexpr unsigned Alignment = 0x0CF5; // GL_UNPACK_ALIGNMENT
+    static constexpr unsigned RowLength = 0x0CF2; // GL_UNPACK_ROW_LENGTH[_EXT]
+
+    GlesUnpackScope(GetInteger get, PixelStore store, bool rowLengthAvailable,
+                    int alignment, int rowLength) noexcept
+        : store_(store), rowLengthAvailable_(rowLengthAvailable)
+    {
+        if (!get || !store_ || !validValues(alignment,rowLength)) return;
+        get(Alignment,&originalAlignment_);
+        if (rowLengthAvailable_) {
+            originalRowLength_=-1;
+            get(RowLength,&originalRowLength_);
+        }
+        if (!validValues(originalAlignment_,originalRowLength_)) return;
+        alignment_=originalAlignment_;
+        rowLength_=originalRowLength_;
+        valid_=true;
+        set(alignment,rowLength);
+    }
+
+    GlesUnpackScope(const GlesUnpackScope &) = delete;
+    GlesUnpackScope &operator=(const GlesUnpackScope &) = delete;
+    GlesUnpackScope(GlesUnpackScope &&) = delete;
+    GlesUnpackScope &operator=(GlesUnpackScope &&) = delete;
+
+    ~GlesUnpackScope() noexcept
+    {
+        if (valid_) set(originalAlignment_,originalRowLength_);
+    }
+
+    explicit operator bool() const noexcept { return valid_; }
+
+    // Change the layout during the same scope (e.g. tightly packed edge
+    // texels after a strided plane), without another driver state query.
+    bool set(int alignment, int rowLength) noexcept
+    {
+        if (!valid_ || !validValues(alignment,rowLength)) return false;
+        if (rowLengthAvailable_ && rowLength_!=rowLength) {
+            store_(RowLength,rowLength);
+            rowLength_=rowLength;
+        }
+        if (alignment_!=alignment) {
+            store_(Alignment,alignment);
+            alignment_=alignment;
+        }
+        return true;
+    }
+
+private:
+    bool validValues(int alignment, int rowLength) const noexcept
+    {
+        return (alignment==1 || alignment==2 || alignment==4 || alignment==8) &&
+               rowLength>=0 && (rowLengthAvailable_ || rowLength==0);
+    }
+    PixelStore store_;
+    bool rowLengthAvailable_;
+    bool valid_=false;
+    int originalAlignment_=-1, originalRowLength_=0;
+    int alignment_=0, rowLength_=0;
+};
+
+} // namespace ps4kit
+#endif

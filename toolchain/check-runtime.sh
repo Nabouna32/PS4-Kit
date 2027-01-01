@@ -164,6 +164,11 @@ if (( $# )); then
         done
     done
     echo "PASS OpenOrbis SDL2, SDL2_image, FreeType, stb, C/C++ Debug/Release"
+    for mode in debug release; do
+        PS4_KIT_MODE=$mode "$1/bin/ps4-kit-c++" -std=c++17 -Wall -Wextra -Werror \
+            -c toolchain/test-gles-unpack.cpp -o "$tmp/gles-unpack-$mode.o"
+    done
+    echo "PASS GLES unpack scope, en-têtes SDK Debug/Release"
 fi
 
 # Un seul pilote cible. Les deux normes sont des modes du même compilateur.
