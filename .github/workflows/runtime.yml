@@ -252,6 +252,13 @@ jobs:
           clang-18 -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \
             samples/system-info-check/main.c -o "$scratch/system-info-check"
           "$scratch/system-info-check"
+      - name: Vérifier l’environnement flottant C et son isolation par thread
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          clang-18 -std=c11 -O2 -Wall -Wextra -Werror -frounding-math -fno-builtin-nearbyint \
+            -fsanitize=undefined -fno-sanitize-recover=all samples/fenv-check/main.c -pthread -lm -o "$scratch/fenv-check"
+          "$scratch/fenv-check"
       - name: Vérifier les observations Pad tactiles et mouvement
         run: |
           scratch="$(mktemp -d)"
