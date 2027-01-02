@@ -51,7 +51,7 @@ def curl_consumer(sdk,mode):
     # create-fself was an original OELF test tool, not a static library
     # compilation input nor a prerequisite for an application's new link.
     before.pop("fself",None)
-    after=api["key"]("libcurl-8-22",sdk,archive,active)
+    after=api["key"]("libcurl-8-22",sdk,archive)
     if not api["compatible_inputs"]("libcurl-8-22",before,after,active,sdk,archive):
         raise ValueError("Entrées réellement différentes : réévaluer le fournisseur cURL")
     roots=after["roots"][mode]

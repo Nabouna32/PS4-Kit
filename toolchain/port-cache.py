@@ -39,7 +39,7 @@ def checked_file(path):
     return digest(path)
 
 
-def key(provider, sdk, archive, existing=None):
+def key(provider, sdk, archive):
     files = ["orbis-runtime.lock", "qualify-static-provider.py", "port-qualify.py",
              "port-cache.py", "verify-orbis-sdk.py", *RECIPES[provider]]
     # Source and build recipe remain pinned; the SDK itself is verified at
@@ -77,7 +77,7 @@ def key(provider, sdk, archive, existing=None):
     if provider == "libcurl-8-22":
         # The 8.22 standard recipe verifies the SDK, version/profile and static
         # link closure; capture only canonical active provider inventories.
-        inspector = runpy.run_path(str(ROOT / "scripts/promote-provider.py"))
+        inspector = runpy.run_path(str(ROOT / "scripts/provider-inventory.py"))
         result["roots"] = {}
         result["dependencies"] = {}
         for mode in ("debug", "release"):
@@ -110,7 +110,7 @@ def curl_roots(sdk, mode):
 
 
 def fingerprint(provider, candidate):
-    inspector = runpy.run_path(str(ROOT / "scripts/promote-provider.py"))
+    inspector = runpy.run_path(str(ROOT / "scripts/provider-inventory.py"))
     label = {"ffmpeg-rich": "ffmpeg", "libcurl-8-22": "curl"}.get(provider, provider)
     specs = {f"{mode}/share/{label}-artifacts.sha256": checked_file(
         candidate / f"{mode}/share/{label}-artifacts.sha256") for mode in ("debug", "release")}
@@ -319,14 +319,8 @@ def main():
         guard["admit"](output.parent, peak, 5 * guard["GB"], (output,))
         promotion = runpy.run_path(str(ROOT / "scripts/promote-provider.py"))
         transition = promotion["receipt"](output.parent)
-        # A retained rollback is not the active provider; reuse may still be
-        # proven without changing either directory.
-        existing = output.parent / "active" if transition is not None else (
-            output if output.is_dir() else output.parent / "active")
-        if not existing.is_dir():
-            existing = None
         def current_inputs():
-            state = key(args.provider, sdk, archive, existing)
+            state = key(args.provider, sdk, archive)
             if args.provider in ("ffmpeg-rich", "libcurl-8-22"):
                 if args.fself is None or not args.fself.is_absolute() or not os.access(args.fself, os.X_OK):
                     raise ValueError("Outil de test cible explicite requis")
