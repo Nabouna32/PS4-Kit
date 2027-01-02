@@ -44,16 +44,15 @@ def key(provider, sdk, archive, existing=None):
              "port-cache.py", "verify-orbis-sdk.py", *RECIPES[provider]]
     # Source and build recipe remain pinned; the SDK itself is verified at
     # its actual identity, not at an unrelated historical provider commit.
-    name = "ffmpeg-rich-target.lock.json" if provider in ("ffmpeg-rich", "libcurl-8-22") else f"{provider}.lock.json"
-    lock = json.loads((ROOT / "toolchain" / name).read_text())
     identity = checked_file(sdk / "sdk-manifest.json")
     if provider == "ffmpeg-rich":
+        lock = json.loads((ROOT / "toolchain/ffmpeg-rich-target.lock.json").read_text())
         source = json.loads((ROOT / "toolchain/ffmpeg-rich-active.lock.json").read_text())["source_archive_sha256"]
     elif provider == "libcurl-8-22":
         # Same exact source hash enforced independently by build-libcurl.sh.
         source = "f7ef3ae8a22e521f289803fe93543eb64c329b58aa73a9e224dfd915a2a5f4f7"
     else:
-        source = lock["sha256"]
+        source = json.loads((ROOT / "toolchain" / f"{provider}.lock.json").read_text())["sha256"]
     if checked_file(archive) != source:
         raise ValueError("Archive source différente")
     result = {"sdk": identity, "source": source,
