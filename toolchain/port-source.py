@@ -24,13 +24,13 @@ PORT_SOURCES = ("glm", "tomlplusplus", "earcut", "fast-float", *runpy.run_path(s
 # Source availability does not imply a new automated port/build recipe.
 SOURCE_ONLY = ("exiv2", "flatbuffers", "fmt", "fribidi", "harfbuzz", "lcms2", "lerc",
                "libavif", "libdeflate", "libdvbpsi", "libjpeg-turbo", "libjxl", "libplist",
-               "libpng", "libunibreak", "lz4", "nlohmann-json", "pcre2", "pugixml",
+               "libpng", "libunibreak", "lz4", "mariadb", "nlohmann-json", "pcre2", "pugixml",
                "spdlog", "tinyxml2", "utfcpp")
 SOURCES = (*PORT_SOURCES, *SOURCE_ONLY)
 MAX_BYTES = 256 * 1024 * 1024
 TIMEOUT = 15
 DEADLINE = 120
-ORIGINS = {"github.com", "codeload.github.com", "chromium.googlesource.com", "download.libsodium.org", "download.videolan.org"}
+ORIGINS = {"github.com", "codeload.github.com", "chromium.googlesource.com", "download.libsodium.org", "download.videolan.org", "dlm.mariadb.com"}
 GITHUB_REDIRECTS = {"github.com", "codeload.github.com", "release-assets.githubusercontent.com",
                     "objects.githubusercontent.com"}
 
@@ -51,7 +51,7 @@ def validate_url(url, allowed):
 
 def lock_record(component):
     require(component in SOURCES, "Source unique non enregistrée")
-    lock_path = TOOLS/(component+".lock.json")
+    lock_path = TOOLS / ("mariadb-connector-c.lock.json" if component == "mariadb" else component + ".lock.json")
     require(lock_path.is_file() and lock_path.resolve() == lock_path, "Verrou source absent ou redirigé")
     data = json.loads(lock_path.read_text())
     url, digest = data["url"], data["sha256"]
