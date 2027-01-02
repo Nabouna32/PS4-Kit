@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.39 | Dernière mise à jour : 2027-01-02 13:39 (Europe/Paris)
+> Version : 1.40 | Dernière mise à jour : 2027-01-02 13:52 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -424,69 +424,48 @@ Requalification #414 sur SDK 5b55519/zlib 1.4 et OpenSSL #402 : H/D/R RC0, C/C++
 
 ## 🗃️ MariaDB Connector/C statique 3.4.12 — client SQL
 
-**Qualification LLVM 23.1.8 (#590)** : reconstruction Debug/Release sur le SDK actif d0dc74a (manifeste 5126c8466e5e6f4a20872db1af9e19cb9936f6bbb6ee5bb2a1bb117de8c33884), OpenSSL 3.5.10 actif et zstd 1.6.0 attesté ; tests C/C++/CMake et refus des fermetures divergentes réussis dans les deux modes. Journal synthétique SHA-256 61676b52bfda99e960bcf43e452a88f346fcb0e7070f390e89de0505e5a0bbc2. Le paquet actif cible est `ps4-kit-mariadb/active/<mode>`; aucun nouveau test SQL hôte ni console.
+### 📌 Contrat actuel
 
-[Fournisseur facultatif générique](../toolchain/build-mariadb.sh) pour les applications qui utilisent une base MariaDB/MySQL distante. [Source officielle 3.4.12](../toolchain/mariadb-connector-c.lock.json), SHA-256 publié exact et signature RSA vérifiée avec la clé `4C470FFFEFC4D3DC59778655CE1A3DD5E3C94F49` du keyserver public (confiance non certifiée localement), licence LGPL et notices des sources à préserver. Respecter les obligations de reliaison en statique et les licences de la fermeture. Aucun serveur, outil, binaire publié ni base utilisateur.
+Le Kit fournit le client statique MariaDB/MySQL, sans serveur ni outil de ligne de commande. Les [sources vérifiées](../toolchain/mariadb-connector-c.lock.json) et leurs notices sont conservées ; la LGPL impose de respecter les obligations de reliaison en statique ainsi que les licences des dépendances.
 
-Profil statique, OpenSSL 3.5.10, zlib 1.4 et Zstd 1.6.0 exactement assortis au mode ; la qualification historique utilisait le SDK 1bec123. Pour une nouvelle construction D/R, le SDK réellement sélectionné est vérifié puis son identité est conservée jusqu’au conditionnement du préfixe, sans imposer l’empreinte historique. Les trois dépendances physiques restent contrôlées ; hôte sans fausse identité cible. Les préfixes historiques actifs sont conservés ; qualification 01/01/2027 05:29 (Paris), SDK dd7978e : construction H/D/R et témoins C/C++/CMake (ELF uniquement pour cible), marqueurs D/R exacts et hôte absent, refus sur port boucle locale hôte vérifié ; deux manifestes actifs inchangés. Aucun remplacement ni essai console. pas de zlib embarquée ni de recherche de dépendance hôte implicite. TCP, threads, API synchrones/asynchrones, colonnes dynamiques, plugins natifs mysql_native_password, caching_sha2_password, sha256_password, client_ed25519, PARSEC et compressions zlib/Zstd compilés. GSSAPI, dialog, cleartext, old password, remote I/O et chargement dynamique exclus. LOAD DATA LOCAL désactivé par défaut ; vérification certificat activée. Le consommateur fixe explicitement TLS obligatoire, ancre de confiance autorisée, hôte, port, délais et ses propres données ; ne jamais déduire une connexion sécurisée du seul profil compilé.
+| Élément | État actuel |
+|---|---|
+| Fournisseur | `ps4-kit-mariadb/active/<mode>`, Debug et Release |
+| Dépendances | OpenSSL 3.5.10, zlib 1.4, Zstd 1.6.0 |
+| Intégration | `libmariadb.pc`, cible CMake `MariaDB::MariaDB`, en-têtes publics `<mysql.h>` et `<mariadb/mysql.h>` |
+| Tests | 🟢 Hôte SQL/TLS isolé ; ⚪ session PS4 réelle [#357](https://github.com/Nabouna32/PS4-Kit/issues/357) |
+
+Les paquets actifs D/R sont présents et leur inventaire est valide. Le [renouvellement automatique #579](https://github.com/Nabouna32/PS4-Kit/issues/579) doit encore permettre de reconstruire les paquets historiques qui ne contiennent pas l'identité de compilation du SDK. Cela ne démontre pas à lui seul une incompatibilité binaire.
+
+La source est réutilisable avec la [commande commune](../toolchain/port-source.py) : téléchargement uniquement si absente, contrôle des octets si déjà présente. Les [recettes de construction](../toolchain/build-mariadb.sh) et [conditionnement des bibliothèques](../toolchain/package-mariadb.sh) enregistrent le SDK effectivement utilisé pour toute nouvelle construction D/R, sans exiger une ancienne empreinte. Les trois dépendances physiques restent vérifiées. Il n'y a pas de zlib embarquée ni de recherche de dépendance hôte implicite.
 
 ```bash
-# Réutilise l’archive locale si vérifiée ; téléchargement uniquement si absente.
 ARCHIVE=$(./ps4-kit source mariadb --archive "$ARCHIVE" --download)
 toolchain/build-mariadb.sh "$MODE" "$SDK" "$ARCHIVE" "$OPENSSL" "$ZLIB" "$ZSTD" "$OUT"
 toolchain/package-mariadb.sh "$MODE" "$OUT" "$OPENSSL" "$ZLIB" "$ZSTD"
-# La recette de test accepte --elf-only à la place de CREATE_FSELF pour une liaison sans conditionnement exécutable.
-toolchain/test-mariadb.sh "$MODE" "$SDK" "$OUT/prefix" "$OPENSSL" "$ZLIB" "$ZSTD" "$CREATE_FSELF"
 ```
 
-Le préfixe fournit libmariadb.a, en-têtes `include/mariadb`, `libmariadb.pc` (utiliser `pkg-config --static` avec les quatre préfixes explicites) et `MariaDB::MariaDB` CMake CONFIG EXACT. Renseigner `MARIADB_OPENSSL_ROOT`, `MARIADB_ZLIB_ROOT` et `MARIADB_ZSTD_ROOT` ; manifestes, archives et profil contrôlés avant lien. L'[adaptation statique](../toolchain/mariadb-3.4.12-static-fd.patch) élimine la cible partagée et le chargement de plugins dynamiques ; les sockets neuves utilisent le helper commun de non-héritage et nonblocage avec relecture effective. Échec et fermeture visibles ; [#357](https://github.com/Nabouna32/PS4-Kit/issues/357) reste à prouver sur matériel. Le [correctif d'en-têtes publics](../toolchain/mariadb-3.4.12-public-headers.patch) installe le contrat de compression manquant et rend les types des colonnes dynamiques portables en C standard, sans changement ABI.
-
-### 🧪 Qualification et limites
-
-WSL le 28 décembre 2026 : H/D/R RC0 après correction de la collision de cible partagée, 80 objets compilés selon chaque profil. Hôte : version 30412, sécurité/options TLS (certificat par défaut et TLS obligatoire explicite), local-infile désactivé, plugins natifs/sha2/ed25519/PVIO/Zstd présents et plugin cleartext refusé, statement initialisé/libéré, colonne dynamique -42 exacte ; port loopback réservé sans serveur et connexion refusée (CR_CONNECTION_ERROR 2002, erreur non vide). H/D/R C/C++/CMake 9/9 puis répétition depuis paquets relocalisés ; six OELF D/R contrôlés par phase, traces de liaison des cinq archives exactes. Pas de connexion SQL réussie, serveur isolé absent, aucun identifiant réel. Authentification, requêtes, préparations distantes, transactions, compression sur fil, TLS/nom/CA et API asynchrones non exécutés. Aucun test PS4 réel, aucune activation applicative automatique ; voir la grille et #357.
-
-Paquets permanents `ps4-kit-mariadb/8a00132e52a09696f49793817dfbe342afb25af3/{host,debug,release}`, manifestes H `60d0d2f48da0e6e6cd2ccf1b8ecfd12752838d37fa9439110fc37a9d05a4967f`, D `f6c71611a0de34e80ab364975286fcbe77ec30cb5905a4d6bb67c1d86f88a660`, R `f203431d54c2b563e483bfe5f1874657a9c37ea34b267737391e813758e8ec6e`. SDK actif inchangé.
+Le profil comprend TCP, threads, API synchrones/asynchrones, colonnes dynamiques, plugins mysql_native_password, caching_sha2_password, sha256_password, client_ed25519, PARSEC et compressions zlib/Zstd. GSSAPI, dialog, cleartext, old password, remote I/O et chargement dynamique sont exclus. LOAD DATA LOCAL est désactivé par défaut ; vérification du certificat activée. Pour une application, imposer TLS, une CA autorisée, la vérification du nom, des délais bornés et vérifier les résultats des options et la présence du cipher. Ne jamais retenter en clair ni journaliser des identifiants.
 
 ### 🔁 Repack des en-têtes et qualification AVC (#550)
 
-Le paquet #537 initial expose seulement `include/mariadb` : `<mysql.h>` fonctionne, mais `<mariadb/mysql.h>` échoue sans ajout d'un chemin externe (constaté hôte et Orbis). Le [repack](../toolchain/repack-mariadb-layout.sh) expose **les deux conventions** via `include` et `include/mariadb`. Le champ pkg-config includedir désigne la racine publique ; la fermeture statique reste identique. Pour un système de build qui exige une cible locale avec un autre nom, importer `MariaDB::MariaDB` CONFIG EXACT avec les trois racines requises, puis la relayer par une cible INTERFACE : ne pas rechercher seulement libmariadb.a ni reconstruire sa fermeture par approximation. Les définitions et comportements propres à l'application restent chez elle.
+La disposition active prend en charge les deux conventions d'inclusion. Utiliser `pkg-config --static` ou CMake CONFIG EXACT avec les trois racines `MARIADB_OPENSSL_ROOT`, `MARIADB_ZLIB_ROOT` et `MARIADB_ZSTD_ROOT`. La recette actuelle installe les [en-têtes publics adaptés](../toolchain/mariadb-3.4.12-public-headers.patch) et [plugins statiques](../toolchain/mariadb-3.4.12-static-fd.patch) ; le [repack attesté](../toolchain/mariadb-layout-compatibility.json) documente la transition historique sans changer le contenu des archives.
 
-```bash
-./toolchain/repack-mariadb-layout.sh "$MODE" "$OLD_PREFIX" "$NEW_PREFIX"
-./toolchain/test-mariadb.sh "$MODE" "$SDK" "$NEW_PREFIX" "$OPENSSL" "$ZLIB" "$ZSTD" "$CREATE_FSELF" namespaced
-# Vérifier aussi sans dernier argument pour la convention historique.
-./toolchain/test-mariadb-layout-sdk.sh "$MODE" "$SDK_1BEC123" "$SDK_C9CEF58" "$OLD_PREFIX" "$NEW_PREFIX" "$OPENSSL" "$ZSTD" "$CREATE_FSELF"
-```
+### 🧪 Qualification et limites
 
-[Preuve indépendante du repack](../toolchain/mariadb-layout-compatibility.json) : elle conserve l'identité de construction #537 et référence l'attestation AVC historique SHA e2c919be… sans la modifier. 30 fichiers par mode, uniquement `libmariadb.pc` et `MariaDBConfig.cmake` changent, 28 fichiers dont les archives et en-têtes identiques. Paquets permanents `ps4-kit-mariadb/1cfe29ce1ea45bce4369bf2d2023e522c92a59ac/{host,debug,release}`, manifestes H `74da52f7740bb3fcefa48da9c74b8202c83637442fb1c6465c9118e45af8d348`, D `5bba49280aaf622c9aa9a29293c2f03388bc14e45c5ed976067c9f7620b970ff`, R `1b1e0c0e64ce5c58c2a9b1915ca05dec217a663032c4bec96ea06c2afa77c80e`. La recette de construction reste épinglée à 1bec123 ; aucun retag ni modification SDK.
-
-WSL 28 décembre 2026 : H/D/R 18/18 (deux conventions C/C++/CMake), puis 18/18 depuis préfixes relocalisés, 12 OELF D/R par phase. Reliaison c9cef58 séparée avec delta exact (2926 fichiers identiques, un en-tête ajouté) : 12/12 sondes D/R, archives originales intactes. Contrôle du chemin d'en-tête et des cinq archives sélectionnées. Refus CMake d'un manifeste OpenSSL altéré, d'une cible concurrente et d'un en-tête modifié ; ancien paquet #537 hôte encore utilisable avec la convention historique. API SQL ordinaires liées, options de délais lecture/écriture/connexion, TCP, désactivation de reconnexion implicite et échappement mémoire vérifiés ; contrôle natif Kit RC0.
+Les tests H/D/R de liaison C, C++ et CMake ainsi que les tests de refus des fermetures divergentes ont été réalisés hors console. La preuve historique complète (sources, manifestes, notices, résultats par révision et disposition relocalisable) reste dans [Git](https://github.com/Nabouna32/PS4-Kit/blob/49ae410c6fdaee41c7b2bb54170879646aaf7eac/docs/network-contract.md#L425-L490).
 
 ### 🧪 Connexion SQL/TLS hôte isolée
 
-Le [témoin SQL hôte](../toolchain/test-mariadb-sql-host.sh) utilise les cinq paquets Ubuntu 26.04 amd64 exacts du [verrou du serveur de test](../toolchain/mariadb-sql-host-fixture.lock.json), obtenus avec `apt-get download` et empreintes concordantes avec les métadonnées des dépôts signés. Les paquets (MariaDB 11.8.6, libaio et liburing) sont extraits dans un répertoire temporaire, **aucune installation système, aucun script d'installation, aucun service persistant**. Leur licence (serveur GPL et licences des dépendances) reste applicable ; aucun binaire serveur n'est distribué. Fournir le dossier des .deb attestés, puis :
+Le [témoin SQL hôte](../toolchain/test-mariadb-sql-host.sh) utilise les paquets du [serveur de test](../toolchain/mariadb-sql-host-fixture.lock.json), extraits temporairement sans installation ni service persistant. Il refuse l'exécution privilégiée, utilise uniquement loopback, une base et des certificats synthétiques éphémères, vérifie le processus serveur et effectue son nettoyage. Un témoin C++ externe de confiance est possible avec `--probe-cxx "$PROBE_CPP" --include-dir "$PROBE_INCLUDE"`, ensemble ; ces options ne constituent pas un bac à sable. Le témoin doit rester limité à la base synthétique et retourner une erreur explicite en cas d'échec. Ne pas utiliser de données ou de comptes réels.
 
 ```bash
 ./toolchain/test-mariadb-sql-host.sh "$MARIADB_HOST" "$OPENSSL_HOST" "$ZLIB_HOST" "$ZSTD_HOST" "$DEB_DIR" "$OUTPUT_NEUF"
 ```
 
-Le script refuse l'exécution privilégiée, vérifie les empreintes des paquets et la fermeture du client, initialise un datadir synthétique neuf sans réseau, crée un compte limité à sa seule base, génère une CA et un certificat éphémères, puis lance le serveur sur loopback à un port éphémère. Vérifie que le listener appartient au processus créé avant connexion, fixe des délais, arrête les deux démarrages successifs et retire le répertoire temporaire (clés et base synthétique). Les journaux restent privés dans la sortie.
+🟢 Hôte : connexion TLS avec CA et nom vérifiés, UTF-8/UTF-8mb4, types/NULL, rollback/commit, statement paramétré, reconnexion et compression zlib ; refus CA étrangère, mauvais nom, mot de passe erroné et serveur sans TLS.  
+⚪ PS4 : aucune validation de connexion SQL réelle, ni compression Zstd sur le fil, ni API asynchrone ou serveur MySQL distinct. Suivi [#357](https://github.com/Nabouna32/PS4-Kit/issues/357).
 
-Un projet consommateur peut substituer son propre **témoin C++ de confiance**, en gardant exactement le même serveur, les contrôles de fermeture et le nettoyage :
-
-```bash
-./toolchain/test-mariadb-sql-host.sh "$MARIADB_HOST" "$OPENSSL_HOST" "$ZLIB_HOST" "$ZSTD_HOST" "$DEB_DIR" "$OUTPUT_NEUF" \
-  --probe-cxx "$PROBE_CPP" --include-dir "$PROBE_INCLUDE"
-```
-
-Sans les deux options, le témoin C de référence reste inchangé. Le compilateur est fixé à `clang++-22`/C++20 pour le témoin externe, et les en-têtes et archives MariaDB sélectionnés restent vérifiés. Les options ne sont pas un bac à sable : employer uniquement du code de test maintenu et relu, sans réseau externe ni accès aux données du poste. Le source et le répertoire d'en-têtes sont explicites ; aucun argument libre de compilation ou binaire n'est accepté. L'empreinte SHA-256 du source compilé est conservée dans `probe-source.sha256`, et les chemins de compilation dans le journal privé de lien.
-
-Le programme reçoit exactement quatre arguments : port TCP loopback, fichier CA éphémère, CA étrangère éphémère, puis mode `tls` ou `no-tls`. Il utilise uniquement le compte fictif et la base synthétique `kit_fixture` du témoin de référence ; ne pas y mettre de données/identifiants réels. Il doit rendre un code non nul à toute erreur, ne pas attendre une interaction, et vérifier explicitement les comportements attendus dans les deux modes. Distinguer les résultats du témoin consommateur de ceux du témoin C historique ; ils ne prouvent ni le produit entier ni une exécution Orbis.
-
-
-Résultat hôte reproduit deux fois RC0 : connexion TLS avec CA et nom vérifiés, UTF-8/UTF-8mb4, résultats SQL et types/NULL exacts, transactions rollback/commit, statement paramétré (40+2=42), reconnexion et compression négociée ON (zlib via CLIENT_COMPRESS). Refus CA étrangère et mauvais nom 2026, mauvais mot de passe 1045, serveur sans TLS 2026. Deux essais initiaux de bootstrap isolé ont échoué sur syntaxe puis privilèges avant la correction dans un répertoire neuf ; aucun serveur utilisateur ni accès réseau externe.
-
-Pour une application : choisir explicitement un hôte/port et une base autorisée, conserver le nom configuré pour vérifier le certificat (ne pas le remplacer par une IP non couverte), imposer `MYSQL_OPT_SSL_ENFORCE` et `MYSQL_OPT_SSL_VERIFY_SERVER_CERT` avec CA autorisée, vérifier les retours des options et la présence du cipher après connexion, définir des délais bornés et garder LOAD DATA LOCAL désactivé. Ne jamais retenter en clair ni replier implicitement vers une autre base, ne pas rejouer automatiquement une mutation dont le résultat est inconnu, ne jamais journaliser identifiants ou données. #357 reste la condition de qualification réelle des descripteurs sur Orbis. Aucune exécution PS4, opération SQL sur une base utilisateur, authentification sur serveur MySQL distinct, compression Zstd sur le fil ni API asynchrone démontrée.
 
 ## 🔐 libssh 0.12.2 client statique (SSH/SFTP)
 
