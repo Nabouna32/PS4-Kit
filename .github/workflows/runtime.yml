@@ -287,6 +287,13 @@ jobs:
           clang-18 -std=c11 -O2 -Wall -Wextra -Werror \
             -fsanitize=undefined -fno-sanitize-recover=all samples/mutex-clock-check/main.c -pthread -o "$scratch/mutex-clock-check"
           timeout 10 "$scratch/mutex-clock-check"
+      - name: Vérifier l’initialisation unique et les clés POSIX
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          clang-18 -std=c11 -O2 -Wall -Wextra -Werror \
+            -fsanitize=undefined -fno-sanitize-recover=all samples/pthread-once-key-check/main.c -pthread -o "$scratch/pthread-once-key-check"
+          timeout 10 "$scratch/pthread-once-key-check"
       - name: Vérifier les options IME avec les doubles de l’API native
         run: |
           scratch="$(mktemp -d)"
