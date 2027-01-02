@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 2.06 | Dernière mise à jour : 2027-01-01 22:08 (Europe/Paris)
+> Version : 2.7 | Dernière mise à jour : 2027-01-02 01:39 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1750,7 +1750,7 @@ Pour la même source verrouillée, le même patch et le même profil, ajouter --
 
 ### 🏗️ Banque LibVLC avant le lien final (#1011)
 
-La preuve de banque produite par [medialibrary_bank.py](../toolchain/medialibrary_bank.py) intervient après la vraie compilation et la génération du registre VLC, avant le lien de l'application. Elle atteste le commit des en-têtes publiques, les deux archives du cœur, compat, registre, liste et archives de modules, fichiers PC/version, manifeste SDK et manifestes de fournisseurs. Elle ne prétend pas prouver l'ELF final et n'écrase pas sa preuve. La recette MediaLibrary peut ainsi consommer la banque sans ELF préalable. Si la preuve existe mais ne correspond plus aux fichiers, le défaut est signalé, sans reprendre silencieusement l'ancien ELF ; seule l'absence de banque permet le protocole de témoin historique. Les modifications documentaires seules ne rebâtissent pas MediaLibrary si ses entrées physiques sont identiques.
+La preuve de banque produite par [medialibrary_bank.py](../toolchain/medialibrary_bank.py), exporté comme outil hôte bin/ps4-kit-medialibrary-bank (#1040) et attesté par le manifeste SDK, intervient après la vraie compilation et la génération du registre VLC, avant le lien de l'application. Elle atteste le commit des en-têtes publiques, les deux archives du cœur, compat, registre, liste et archives de modules, fichiers PC/version, manifeste SDK et manifestes de fournisseurs. Elle ne prétend pas prouver l'ELF final et n'écrase pas sa preuve. La recette MediaLibrary peut ainsi consommer la banque sans ELF préalable. Si la preuve existe mais ne correspond plus aux fichiers, le défaut est signalé, sans reprendre silencieusement l'ancien ELF ; seule l'absence de banque permet le protocole de témoin historique. Les modifications documentaires seules ne rebâtissent pas MediaLibrary si ses entrées physiques sont identiques. Le consommateur appelle directement l'outil hôte attesté avec --vlc-build et --sdk, sans charger le script d'un checkout Kit mutable. Son ajout ou sa modification est classé explicitement comme entrée hôte non compilée ; la preuve de banque et la liaison finale conservent leurs contrôles d'identité.
 
 Le [témoin de liaison](../toolchain/test-medialibrary-link.py) accepte aussi une source C++17 explicite et un nouveau répertoire de résultats, sans écraser le témoin standard. Les cinq scénarios isolés vérifient la preuve sans ELF, modification d'archive/en-tête, fournisseur/SDK différent, sortie redirigée et refus du repli. La vraie banque historique comportait 303 fichiers et le nouveau témoin isolé reproduit l'ELF de l'adaptateur VLC #208 (SHA-256 3833fa018e6bb055ada5506c2e410812cfd012a4a62bd59457fe1484eb98df65). Le premier raccordement automatique au build VLC est à faire ; pas de preuve concernant une nouvelle banque après build ni exécution PS4.
 
