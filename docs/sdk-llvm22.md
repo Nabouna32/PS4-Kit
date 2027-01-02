@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.129 | Dernière mise à jour : 2027-01-02 13:55 (Europe/Paris)
+> Version : 1.130 | Dernière mise à jour : 2027-01-02 14:43 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md).
 
@@ -25,7 +25,7 @@ manifeste et les fournisseurs réellement installés, sans compiler :
 ./ps4-kit sync-sdk --follow-main
 ```
 
-La première commande décrit l'export local vérifié ; la seconde indique si
+La première commande décrit l'export local vérifié ; `./ps4-kit info --json` fournit aussi le schéma du manifeste, les références d'en-têtes et de preuve native déclarées dans cet export. Les consommateurs peuvent lire cette identité courante sans recopier une SHA ; une donnée absente reste explicite, et les vérifications de leur propre contrat ne sont pas remplacées. La seconde commande indique si
 une actualisation du SDK est nécessaire. Le SHA de main, le manifeste actif
 et la preuve de compilation d'une application sont trois informations
 distinctes. Le suivi du poste de développement et les dernières mesures
