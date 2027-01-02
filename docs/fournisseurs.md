@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 2.8 | Dernière mise à jour : 2027-01-02 10:40 (Europe/Paris)
+> Version : 2.9 | Dernière mise à jour : 2027-01-02 13:16 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1550,7 +1550,13 @@ CMake : fixer `FREETYPE_FEATURE_PROFILE=rich-final`, `FREETYPE_HARFBUZZ_ROOT` ve
 
 Hôte : trois témoins C/C++/CMake 9/9 puis 9 relocalisés : CRC glyphes compressés 09ad9e9b, CBDT couleur dffe3d3e ; shaping/vector/raster/subset identiques au témoin intermédiaire ; auto-hint FreeType réel avec wrap de hb_shape (55 appels depuis FT, bitmap non vide). D/R 18 OELF puis 18 depuis la paire relocalisée ; trace exacte des archives réellement chargées. Cible source CMake hôte et D/R validée, archives reconstruites bit-identiques, deux OELF supplémentaires ; aucun test console.
 
-182 fichiers attestés par profil (123 FT + 59 HB) ; manifestes de paire H 014ed49dff7b472b406aa32a8cfff87aaceb099166c48f892725163a5faff118, D 7096ce4ab08d1f0fe0dd93bce40fe9f5db104f2688f73808f30c43d1621b6be5, R 6e2176060c02eaac1bb503952b80deecd769389f794f82b69430996fe08cdb9a. Fontconfig final et intégration des consommateurs restent à qualifier (#389).
+Pour vérifier la paire installée avec le SDK actif, exécuter
+`./ps4-kit info --provider freetype-rich`. L'attestation distingue une
+déclaration d'alias d'une cible importée locale et une véritable dépendance
+à la configuration CMake du SDK. Un changement du SDK inutilisé par les
+sources de compilation ne force pas la reconstruction des archives ;
+la nouvelle liaison du consommateur reste nécessaire. Les preuves et
+limites sont suivies dans [#579](https://github.com/Nabouna32/PS4-Kit/issues/579).
 
 ### 🔤 HarfBuzz 15.2.0 : étape intermédiaire du profil typographique riche
 

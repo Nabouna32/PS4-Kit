@@ -153,6 +153,35 @@ def header_tokens(roots, changed):
     return tokens
 
 
+def cmake_local_alias_declarations(data):
+    """Exclude declarations of an imported target's own alias, not SDK use."""
+    alias_block = re.compile(
+        rb"(?m)^[ \t]*if\(not target (ps4kit::[a-z0-9_+-]+)\)[ \t]*\r?\n"
+        rb"[ \t]*add_library\(\1 alias ([a-z0-9_+:-]+)\)[ \t]*\r?\n"
+        rb"[ \t]*endif\(\)[ \t]*$")
+    pairs = []
+    def replace(match):
+        alias, target = match.groups()
+        # The alias must name an imported static target declared in this
+        # exact file, not a target resolved from the SDK or another package.
+        if target.startswith(b"ps4kit::") or not re.search(
+            rb"(?m)^[ \t]*add_library\(" + re.escape(target) +
+            rb" static imported\)[ \t]*$", data):
+            return match.group(0)
+        pairs.append((alias, target))
+        return b""
+    result = alias_block.sub(replace, data)
+    for alias, target in pairs:
+        # A companion collision check can only raise a configuration error.
+        # It neither reads options nor links to the SDK's target.
+        guard = (rb"(?m)^[ \t]*if\(target " + re.escape(alias) + rb" and not target " +
+                 re.escape(target) + rb"\)[ \t]*\r?\n"
+                 rb"[ \t]*message\(fatal_error \"[^\"\r\n]*\"\)[ \t]*\r?\n"
+                 rb"[ \t]*endif\(\)[ \t]*$")
+        result = re.sub(guard, b"", result)
+    return result
+
+
 def inspect_sources(sources, tokens, *, cmake_package=False):
     # A byte-substring prefilter avoids repeatedly running a boundary regex
     # over whole unrelated translation units. Keep the exact regex decision.
@@ -193,7 +222,12 @@ def inspect_sources(sources, tokens, *, cmake_package=False):
             # PS4Kit is a CMake package name, not the prefix of every
             # unrelated header such as FFmpeg's ps4kit-fd.h.
             if cmake_package:
-                need(b"ps4kit" not in lowered or not cmake_pattern.search(lowered),
+                # The local imported-target alias emitted by a provider is
+                # not a call to find_package(PS4Kit) or a dependency on an
+                # imported SDK target. Do not ignore other package references.
+                cmake_data = (cmake_local_alias_declarations(lowered)
+                              if Path(name).suffix.lower() == ".cmake" else lowered)
+                need(b"ps4kit" not in cmake_data or not cmake_pattern.search(cmake_data),
                      "Configuration CMake SDK potentiellement consommée : " + name)
         if not re.search(r"\.(?:tar(?:\.(?:gz|xz|bz2))?|tgz|tbz2)$",path.name,re.I):
             need(path.stat().st_size <= 64 * 1024 * 1024, "Entrée de compilation trop volumineuse")
