@@ -2687,7 +2687,6 @@ La politique embarquée exige une décision explicite de l'application pour tout
 zlib_args=()
 if [ "$MODE" = host ]; then zlib_args+=("$ZLIB_PREFIX"); fi
 ./toolchain/build-libxslt.sh "$MODE" "$SDK" "$ARCHIVE" "$LIBXML2_PREFIX" "$OUTPUT" "${zlib_args[@]}"
-./toolchain/package-libxslt.sh "$MODE" "$SDK" "$LIBXML2_PREFIX" "$OUTPUT" "$ZLIB_PREFIX"
 ./toolchain/test-libxslt.sh "$MODE" "$SDK" "$OUTPUT/prefix" "$LIBXML2_PREFIX" "$CREATE_FSELF" "${zlib_args[@]}"
 export LIBXSLT_LIBXML2_ROOT="$LIBXML2_PREFIX"
 export PKG_CONFIG_PATH=

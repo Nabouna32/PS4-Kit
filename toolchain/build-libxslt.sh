@@ -49,3 +49,4 @@ cmake -S "$source" -B "$out/build" -G Ninja "${args[@]}" \
 cmake --build "$out/build" --parallel "${JOBS:-2}"
 cmake --install "$out/build"
 test -s "$prefix/lib/libxslt.a" && test -s "$prefix/lib/libexslt.a"
+"$toolchain/package-libxslt.sh" "$mode" "$sdk" "$xml" "$out" "$zlib"
