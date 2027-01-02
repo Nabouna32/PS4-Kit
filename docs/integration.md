@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.74 | Dernière mise à jour : 2027-01-01 06:23 (Europe/Paris)
+> Version : 1.75 | Dernière mise à jour : 2027-01-02 01:29 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -941,3 +941,19 @@ target_link_libraries(mon_application PRIVATE PS4Kit::SDL2_mixer)
 Les profils Debug et Release statiques utilisent SDL2 moderne et Xiph actifs du Kit pour WAV, Vorbis, Opus, FLAC et MP3. Il exclut MIDI et MOD. Redistribuer les notices Xiph ainsi que les fichiers SDL2_mixer.txt (zlib) et minimp3.txt (CC0) du dossier licenses produit par CMake.
 
 Pour tester la [sonde](../samples/mixer/main.c), lancer `bash toolchain/test-mixer.sh "$SDK" "$ARCHIVES" "$PORTS" "$SDL_MIXER_ARCHIVE"` avec create-fself dans le PATH. La liaison et la conversion Orbis ne qualifient pas le rendu sonore sur console.
+
+## 🔎 Attestation des fournisseurs indépendante du checkout (#1038)
+
+Le Kit exporte un outil hôte ps4-kit-provider-info, avec sa propre empreinte dans le manifeste vérifié du SDK. Il n'est ni un compilateur ni une entrée des bibliothèques statiques. Il exécute la commande info officielle à partir d'une archive temporaire du commit origin/main du dépôt source Kit, même si ce checkout est sur une autre branche ou contient du travail non commité. L'identité de l'archive Git (PAX), le type des entrées, la référence main et le manifeste SDK sont contrôlés, avant de rendre le rapport JSON. Aucun fichier du checkout n'est modifié et aucun second checkout durable n'est créé. Le consommateur vérifie le rapport et les preuves des fournisseurs comme auparavant.
+
+Exemple de commande, SDK actif et dépôt Git source disponibles sur la machine de développement :
+
+~~~sh
+"$SDK/bin/ps4-kit-provider-info" --source "$KIT_SOURCE" --sdk "$SDK" \
+  --provider taglib --provider ffmpeg-rich --mode debug \
+  --expect-manifest-sha256 "$SDK_MANIFEST_SHA256"
+~~~
+
+Les familles sont regroupées dans une seule invocation : la source immuable est extraite une fois. Le commit local origin/main doit correspondre à la référence Git récupérée pour le chantier ; l'outil ne contacte pas GitHub et ne modifie pas cette référence. Une modification effective de main ou du manifeste pendant l'attestation reste une erreur visible. Les chemins retournés sont les préfixes actifs vérifiés, pas des chemins de l'instantané temporaire. La classification de transition statique reconnaît précisément ce seul nouvel outil hôte ; elle ne dispense ni des preuves antérieures des archives ni de la nouvelle liaison du consommateur. Aucun test PS4 impliqué.
+
+Preuve de développement #1038 sur le SDK d1ce834 / manifeste c48b4d004f051d8523da428072ae0dd5fec5b022a01dbc324d08691e9db8add8 : depuis la branche feat/1038, la commande groupée a retourné les deux familles TagLib et FFmpeg-rich Debug, identité relink_required, et leurs répertoires pkg-config actifs. Le témoin préalable sur le main propre et son archive a donné des rapports JSON identiques ; taille de l'archive temporaire 10 014 720 octets, sans téléchargement. Huit tests de l'outil couvrent branche divergente et fichier local modifié, lien dans l'archive, mauvaise racine, manifeste incorrect avant/pendant, référence main absente/modifiée et rapport invalide. Vingt tests de transition statique réussissent, notamment l'ajout ou la modification de cet outil hôte sans présumer une compatibilité pour un autre exécutable. Vérification du SDK exporté encore à réaliser après fusion.

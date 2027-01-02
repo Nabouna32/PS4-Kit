@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tarfile
 import tempfile
 
@@ -81,9 +82,14 @@ def main():
     parser.add_argument("--mode", choices=("debug", "release"), required=True)
     parser.add_argument("--expect-manifest-sha256", required=True)
     args = parser.parse_args()
-    print(json.dumps(provider_info(args.source, args.sdk, args.provider, args.mode,
-                                  args.expect_manifest_sha256), sort_keys=True, ensure_ascii=False))
+    try:
+        report = provider_info(args.source, args.sdk, args.provider, args.mode, args.expect_manifest_sha256)
+    except (OSError, ValueError, tarfile.TarError, subprocess.SubprocessError) as error:
+        print(f"Attestation des fournisseurs impossible : {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(report, sort_keys=True, ensure_ascii=False))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

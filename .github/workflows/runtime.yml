@@ -155,6 +155,8 @@ jobs:
           "$RUNNER_TEMP/png-query-check"
       - name: Vérifier la résolution LLVM de l’audit SDK
         run: python3 -B toolchain/test-audit-capabilities.py
+      - name: Vérifier l’attestation de fournisseurs depuis le main immuable
+        run: python3 -B toolchain/test-provider-info-main.py
       - name: Vérifier les alias C des balises Mono historiques
         run: python3 -B toolchain/test-orbis-mono-header.py
       - name: Vérifier les inclusions des en-têtes NP et RTC

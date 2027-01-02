@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-import contextlib
 import hashlib
-import json
 from pathlib import Path
 import runpy
 import subprocess
@@ -65,6 +63,38 @@ class ProviderInfoMain(unittest.TestCase):
         self.git("commit", "-m", "Redirect")
         self.git("update-ref", "refs/remotes/origin/main", self.git("rev-parse", "HEAD"))
         with self.assertRaisesRegex(ValueError, "entrée non régulière"):
+            self.query()
+
+    def replace_main_script(self, before_report):
+        raw = self.script.read_text()
+        self.script.write_text(raw.replace("a=sys.argv\n", "a=sys.argv\n" + before_report + "\n"))
+        self.git("add", "ps4-kit")
+        self.git("commit", "-m", "New witness")
+        self.git("update-ref", "refs/remotes/origin/main", self.git("rev-parse", "HEAD"))
+
+    def test_main_change_during_proof_rejected(self):
+        self.replace_main_script(
+            "import subprocess;subprocess.run([" + repr("git") + "," + repr("-C") + "," +
+            repr(str(self.source)) + "," + repr("update-ref") + "," + repr("refs/remotes/origin/main") +
+            "," + repr(self.main) + "],check=True)")
+        with self.assertRaisesRegex(ValueError, "main modifiée"):
+            self.query()
+
+    def test_manifest_change_during_proof_rejected(self):
+        self.replace_main_script("from pathlib import Path;Path(" +
+                                 repr(str(self.sdk / "sdk-manifest.json")) +
+                                 ").write_text('modified')")
+        with self.assertRaisesRegex(ValueError, "SDK modifié"):
+            self.query()
+
+    def test_invalid_report_rejected(self):
+        self.replace_main_script("print('not JSON');sys.exit(0)")
+        with self.assertRaises(ValueError):
+            self.query()
+
+    def test_missing_main_ref_rejected(self):
+        self.git("update-ref", "-d", "refs/remotes/origin/main")
+        with self.assertRaises(subprocess.CalledProcessError):
             self.query()
 
     def test_subdirectory_not_repository_root(self):
