@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.79 | Dernière mise à jour : 2027-01-02 14:06 (Europe/Paris)
+> Version : 1.80 | Dernière mise à jour : 2027-01-02 16:08 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -449,7 +449,7 @@ Les deux listes ci-dessous sont calculées depuis les recettes et références d
 ./ps4-kit port --help
 ```
 
-Le catalogue distingue les sources à archive unique avec commande de port des sources de recettes existantes. Pour obtenir ou réutiliser une archive, indiquer son chemin dans un dossier parent existant :
+Le catalogue distingue les sources à archive unique avec commande de port des sources de recettes existantes (notamment TagLib et libass). La présence dans ce catalogue ne signifie pas que la recette entière peut être lancée par la commande `port` : les dépendances propres à ces bibliothèques restent décrites dans le catalogue des fournisseurs. Pour obtenir ou réutiliser une archive, indiquer son chemin dans un dossier parent existant :
 
 ```bash
 archive=$(./ps4-kit source utf8proc --archive "$HOME/dev/archives/utf8proc-2.12.0.tar.gz" --download)

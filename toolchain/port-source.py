@@ -25,7 +25,7 @@ PORT_SOURCES = ("glm", "tomlplusplus", "earcut", "fast-float", *runpy.run_path(s
 SOURCE_ONLY = ("exiv2", "flatbuffers", "fmt", "fribidi", "harfbuzz", "lcms2", "lerc",
                "libavif", "libdeflate", "libdvbpsi", "libjpeg-turbo", "libjxl", "libplist",
                "libpng", "libunibreak", "lz4", "mariadb", "nlohmann-json", "pcre2", "pugixml",
-               "spdlog", "tinyxml2", "utfcpp")
+               "spdlog", "taglib", "libass", "tinyxml2", "utfcpp")
 SOURCES = (*PORT_SOURCES, *SOURCE_ONLY)
 MAX_BYTES = 256 * 1024 * 1024
 TIMEOUT = 15

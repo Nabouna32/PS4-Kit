@@ -85,6 +85,14 @@ class SourceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             API["validate_url"]("https://other.example/mariadb.tar.gz", hosts)
         self.assertEqual(entries["libjxl"]["sha256"], API["read_lock"]("libjxl")[1])
+        for component in ("taglib", "libass"):
+            with self.subTest(component=component):
+                data, hosts = API["lock_record"](component)
+                self.assertEqual(entries[component]["url"], data["url"])
+                self.assertEqual(entries[component]["sha256"], data["sha256"])
+                self.assertEqual(entries[component]["version"], data["version"])
+                self.assertFalse(entries[component]["port_command"])
+                self.assertIn("release-assets.githubusercontent.com", hosts)
 
     def test_download_atomic_and_reuse(self):
         path, opener = self.run_download(FakeResponse(length=str(len(DATA))))
