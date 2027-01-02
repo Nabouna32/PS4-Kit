@@ -1,6 +1,6 @@
 # 📦 Fournisseurs facultatifs PS4 Kit
 
-> Version : 2.9 | Dernière mise à jour : 2027-01-02 13:16 (Europe/Paris)
+> Version : 2.10 | Dernière mise à jour : 2027-01-02 14:29 (Europe/Paris)
 
 [Accueil](../README.md) · [Vue d’état](README.md) · [Produire un SDK](sdk-llvm22.md) · [Intégrer une application](integration.md) · [Essais PS4](a-tester.md)
 
@@ -1175,202 +1175,44 @@ Les deux paquets sont indépendants du SDK de base. Le profil hôte ne reste pas
 
 ## 🔁 Préfixes fournisseurs actifs
 
-Sur le poste de référence, un fournisseur versionné est exposé sous
-`~/dev/toolchains/ps4-kit-<famille>/active/<profil>` (sous-paquets
-éventuels pour une fermeture telle que FreeType/HarfBuzz). Un profil
-`common` est réservé aux paquets d'en-têtes textuels non exécutables :
-un seul manifeste, aucun mélange avec Debug/Release/Host, aucun binaire,
-profil ` header-only ` explicite. Le paquet n'atteste pas une identité
-SDK spécifique tant qu'il n'enregistre pas de marqueur ; les liaisons
-de consommateurs restent les preuves. Les recettes
-et verrous conservent les versions et empreintes ; une autre version
-seulement lorsqu'un consommateur l'exige reste explicitement distincte,
-sans dupliquer le SDK entier. Le profil hôte historique n'est pas
-remplacé implicitement par Debug/Release.
+### 📌 Contrat actuel
 
-Pour introduire le chemin actif d'un fournisseur historique déjà attesté,
-sans reconstruction, utiliser scripts/promote-provider-layout.py avec
---family, --source-build (commit de fabrication d'origine), et un
---incoming MANIFEST=SHA256 par profil. Sans --apply, le plan vérifie
-l'inventaire complet de la source, son volume et l'absence de candidat
-ou d'actif. Avec --apply, le garde disque, main fusionné propre et
-l'ascendance du commit de fabrication sont requis. Une fabrication sur
-une branche fusionnée en squash est acceptée avec --merged-pr NUMÉRO
-uniquement si le commit source est ancêtre de la tête de cette PR
-fusionnée vers main et que le commit de fusion est ancêtre de main. Une copie transitoire
-de tous les fichiers attestés, avec leurs dates, est vérifiée puis
-promue via le mécanisme standard. Aucun marqueur ni manifeste n'est
-réécrit ; la source historique reste intacte pour les consommateurs
-existants. Un paquet avec fichiers étrangers hors manifeste est refusé.
-Pour une ancienne installation où le profil hôte est à la racine
-nommée par le SHA-256 de son manifeste, utiliser explicitement
-`--legacy-split-host` (#764). Le chemin hôte est dérivé de cette empreinte
-exacte, jamais d'un chemin libre ; H/D/R du même paquet et
-le marqueur hôte attesté sont exigés. Les deux inventaires, volumes et
-sources sont vérifiés avant, pendant et après la copie. Le mode
-`common` est incompatible avec cette disposition. Aucune source
-historique ni identité n'est modifiée.
- Les seules
-notes de preuve de niveau racine (nom *.log ou provenance.txt) peuvent
-être déclarées avec --retained-note NOM=SHA256 : leur empreinte et
-l'inventaire entier sont vérifiés, elles ne sont jamais copiées. Après
-validation du consommateur réel et actualisation de ses références, le
-retrait historique doit suivre une décision attestée séparée.
+Chaque famille est exposée sous `ps4-kit-<famille>/active/<profil>`, à côté du SDK. Les bibliothèques nécessaires au même fournisseur peuvent partager une fermeture avec des sous-paquets explicites (par exemple FreeType/HarfBuzz).
 
-Pour les anciennes recettes exclusivement header-only dont le manifeste
-se trouve directement à la racine du dossier SHA, utiliser explicitement
-`--legacy-common-root` avec un seul manifeste
-`common/share/<nom>-artifacts.sha256` et sans notes hors paquet.
-Le plan vérifie l'inventaire exact de la racine et le marqueur
-`header-only`, puis la transaction place ces mêmes octets sous
-`active/common`, sans recalculer le manifeste. Les seuls noms de
-métadonnées CMake/PC supplémentaires autorisés sont les formes amont
-connues de nlohmann-json et UtfCpp ; binaires, exécutables, redirections
-et inventaires divergents restent refusés. Les consommateurs historiques
-doivent être migrés et qualifiés avant retrait de leur source.
+| Profil | Usage |
+|---|---|
+| `debug` / `release` | Archives compilées pour le mode Orbis correspondant |
+| `host` | Outils et bibliothèques hôtes distincts, si présents |
+| `common` | Un seul paquet d'en-têtes textuels, non exécutable et sans archive native |
 
-Promotion #726, le 30/12/2026 : nlohmann-json 3.12.0,
-54 fichiers / 966 663 octets, PR historique #453 ; UtfCpp 4.2.1,
-15 fichiers / 67 997 octets, #435. Vingt tests de promotion et douze
-tests d'inventaire locaux passent. Les 69 fichiers (1 034 660 octets)
-ont été copiés octet pour octet depuis les racines historiques vers
-`active/common`, sous garde du volume depuis main f122cfe.
-Les deux manifestes viennent exactement des verrous wchar/AVC.
-Les témoins versionnés Hôte/Debug/Release (C++17, C++20 et CMake)
-consomment réellement les chemins communs actifs, 18 cas réussis.
-JSON : objets, tableaux, Unicode, CBOR/MessagePack et erreurs API ;
-UtfCpp : conversions UTF-8/16/32, non-BMP et itérateurs. OELF D/R
-inspectés, aucun PKG ni exécution PS4.
-Retrait réel après [Kodi #1055](https://github.com/Nabouna32/Kodi-PS4/pull/1055)
-(main 7df84e44), le 30/12/2026 à 20:26 : sous garde et verrou workspace,
-preuve du consommateur réel revalidée, 1 325 métadonnées sans ancien
-chemin, trois caches Kodi remplacés retirés. Les deux copies
-historiques exactes ont alors été supprimées (69 fichiers, 1 034 660
-octets logiques). Les deux manifestes wchar/AVC sont intégralement
-vérifiés depuis le chemin commun actif après retrait ; aucun SDK,
-autre fournisseur ni candidat PKG touché.
+Une version alternative reste distincte uniquement lorsqu'un consommateur en a besoin. L'absence de profil hôte ou d'identité SDK enregistrée ne permet pas de prétendre à une compatibilité non démontrée.
 
-Promotion réelle #711 : microhttpd 1.0.11, fabrication 206ebe3,
-Debug/Release, 16 fichiers, 3 131 868 octets (PR #340) ; pugixml 1.16,
-fa9357a, Host/Debug/Release, 42 fichiers, 2 003 481 octets (PR #429) ; fermeture TLS,
-da67dc9, Debug/Release, 334 fichiers, 93 182 526 octets, cinq notes
-historiques explicitement conservées à la source. L'identité de fermeture
-TLS/MHD et la preuve de compatibilité LLVM du consommateur restent
-inchangées. Aucun nouvel export SDK ni PKG. Le consommateur Kodi
-[#1038](https://github.com/Nabouna32/Kodi-PS4/pull/1038) a réellement lié
-les dix archives actives sur SDK 368109b, ELF
-afd88b69aa6204d3797ac9c34acb798217e73a4285becad2c8e9dda01e0b6c98.
-Retrait réel #712 : [Kodi #1041](https://github.com/Nabouna32/Kodi-PS4/pull/1041)
-vérifie l'équivalence main 630fb965 du build f91be725 (état Piers,
-graphe Ninja et ELF exacts), sans le reconstruire ni réétiqueter son reçu.
-Sous garde partagé et verrou workspace, 585 métadonnées de consommation
-contrôlées sans ancien chemin, les dix archives actives réellement liées,
-392 fichiers fournisseur identiques à active. Les seules trois copies
-historiques et cinq notes TLS synthétisées ont été retirées :
-microhttpd 3 131 868, pugixml 2 003 481, TLS 93 188 526 octets,
-total 98 323 875 octets logiques. Actifs revérifiés intacts, aucun SDK,
-cache de build ou candidat PKG touché. Les preuves TLS sont conservées dans
-[le contrat réseau](network-contract.md#-preuves-historiques-du-paquet-tls-relocalisable-337).
+### 🧭 Consultation et utilisation
 
-Promotion réelle #719 (30/12/2026, 19:31) : la fermeture de lecture
-de DVD/UDF non protégés utilise désormais trois préfixes actifs, sans
-changement d'archive ni de manifeste. Les paquets Host historiques ne
-sont pas présents dans ces trois installations ; aucune copie hôte
-n'est inventée et leurs empreintes restent dans les verrous consommateurs.
+Le catalogue décrit les paquets réellement présents et vérifiés ; inutile de recopier leurs empreintes depuis un ancien guide.
 
-| Fournisseur | Fabrication (PR fusionnée) | Fichiers D/R | Octets |
-|---|---|---:|---:|
-| DVDRead 7.1.1 | da92cc0 (#375) | 50 | 1 282 158 |
-| DVDNav 7.0.0 | 62ef10a (#393) | 40 | 1 159 676 |
-| UDFRead 1.2.0 | 797c0cf (#373) | 24 | 240 424 |
+```bash
+./ps4-kit info "$SDK" --all-providers
+./ps4-kit info "$SDK" --find taglib
+./ps4-kit info "$SDK" --provider taglib --pkg-config-args debug
+```
 
-114 fichiers, 2 682 258 octets logiques ; six manifestes de cible
-inchangés. Les sources historiques ont été conservées jusqu'à la
-qualification du retrait ci-dessous.
-[Le consommateur Kodi #1045](https://github.com/Nabouna32/Kodi-PS4/pull/1045)
-a vérifié le préfixe et les trois sondes Orbis, puis lié son ELF Debug sur
-SDK 368109b : 10 actions Ninja, aucune recompilation des bibliothèques
-précompilées. Les preuves exactes sont dans son guide workflow. Aucun
-accès au lecteur physique ni support CSS ajouté, aucun test console.
+Le [module d'inventaire en lecture seule](../scripts/provider-inventory.py) est commun à l'inspection et à la promotion. Il vérifie les chemins, chaque empreinte, la fermeture entière et les règles du profil ; il ne charge ni n'exécute les fichiers proposés par les fournisseurs. Les inventaires, versions et identités réelles restent distincts des preuves de compatibilité et de la liaison de l'application.
 
-Retrait réel #719 après fusion Kodi #1045 (main 8e51faba) et
-Kit #722 (main 6e894a0), le 30/12/2026, 19:43. Sous garde de volume
-et verrou workspace, état/ELF Debug exacts revérifiés sans recompilation,
-trois archives réellement liées depuis le préfixe consommateur, 1 284
-métadonnées vérifiées (graphe, préfixes, configurations fournisseurs
-et autres dépôts concernés). Aucun ancien chemin opérationnel ; les
-seules trois copies D/R versionnées du tableau ont été retirées,
-114 fichiers identiques à active, 2 682 258 octets logiques.
-Les six manifestes historiques ont ensuite été relus et intégralement
-vérifiés via les chemins actifs, sans réécriture des verrous. Les autres
-versions, le SDK et les candidats PKG restent intacts.
+Pour préparer ou renouveler un fournisseur, utiliser les [commandes communes de source et de port](integration.md#-qualifier-un-fournisseur-facultatif) lorsqu'elles couvrent sa recette. Réutiliser les entrées réellement compatibles et reconstruire celles qui ont changé, sans changer l'identité de provenance d'un ancien paquet. L'intégration automatique du renouvellement dans les commandes consommateurs reste suivie dans [#579](https://github.com/Nabouna32/PS4-Kit/issues/579) et [Kodi #1199](https://github.com/Nabouna32/Kodi-PS4/issues/1199).
+
+### 🛡️ Promotion et rétention
+
+La préparation s'effectue à part du préfixe actif. Le [script de promotion](../scripts/promote-provider.py) vérifie les inventaires, la branche main et le garde disque, conserve les dates des fichiers identiques et échange les répertoires atomiquement sur le même volume. Son plan ne modifie rien ; les manifestes et les profils ne sont pas réécrits. L'ancien paquet reste disponible comme rollback tant que les références actives ne sont pas vérifiées. Le reçu de transition identifie les deux inventaires et permet la rétention uniquement après contrôle du consommateur réel.
+
+Les migrations historiques exceptionnelles disposent du [script de disposition](../scripts/promote-provider-layout.py) : anciennes racines versionnées, profil hôte séparé et racine d'en-têtes commune. Elles restent explicites et attestées, sans copie hors manifeste ni disparition implicite de profil. Ces procédures ne sont pas le parcours quotidien de compilation.
 
 ### 🧾 Relire une attestation historique après migration (#721)
 
-Les verrous de compatibilité wchar et AVC sont immuables : ils identifient
-la fabrication et les manifestes exacts. Le résolveur
-[historical_provider_layout.py](../toolchain/historical_provider_layout.py)
-autorise seulement les huit couples famille/révision explicitement promus
-octet pour octet (#710/#712, #719, #726). Un dossier historique présent doit
-être valide ; une absence permet uniquement la relocalisation explicitement
-attestée vers le même profil actif, ou common pour les deux racines
-header-only, avec diagnostic et empreinte exacte.
-Une redirection, un manifeste différent ou une version non attestée est
-refusé. La vérification contrôle aussi les fichiers du manifeste.
+Le [résolveur de disposition historique](../toolchain/historical_provider_layout.py) n'autorise qu'une relocalisation explicitement attestée au même profil et aux mêmes octets. Un dossier historique présent doit lui-même être valide ; une absence ne permet pas de choisir arbitrairement une autre version. Les redirections, empreintes divergentes et profils non autorisés restent refusés.
 
-Les outils de contrôle wchar/AVC et leurs matrices de reliaison
-emploient le même résolveur. Sur le poste de référence, 14 manifestes
-actifs ont été vérifiés avec les empreintes historiques, dont six
-(HTTP/XML/TLS) retrouvés après retrait de leurs copies versionnées. Les
-12 tests couvrent notamment l'absence, le manifeste ou membre divergent,
-la redirection et le profil non autorisé. Les anciennes versions remplacées
-par des binaires différents ne sont pas déclarées présentes : refaire
-leur qualification demanderait de reconstruire les artefacts exacts
-depuis leurs verrous et sources. Aucun ancien SDK n'a été reconstitué,
-aucune réexécution de la matrice entière ni validation PS4 revendiquée.
+Les preuves des migrations et retraits antérieurs (JSON/UtfCpp, HTTP/XML/TLS, DVD/UDF et leurs mesures de consommation) sont conservées dans [Git](https://github.com/Nabouna32/PS4-Kit/blob/e54eb397196cd404ab15eb46c67f10467c9df8cc/docs/fournisseurs.md#L1176-L1374). Elles ne sont pas dupliquées ici ni présentées comme l'inventaire actuel.
 
-Préparer la fermeture qualifiée dans `candidate`, frère de `active`,
-sur le même volume. Fournir tous les manifestes exacts déjà attestés
-par le lot Kit fusionné et le consommateur, sans réécrire leurs SHA :
-
-```bash
-python3 -B scripts/promote-provider.py --family "$FAMILY" \
-  --incoming "debug/share/brotli-artifacts.sha256=$NEW_DEBUG" \
-  --incoming "release/share/brotli-artifacts.sha256=$NEW_RELEASE" \
-  --current "debug/share/brotli-artifacts.sha256=$OLD_DEBUG" \
-  --current "release/share/brotli-artifacts.sha256=$OLD_RELEASE"
-```
-
-Le plan est en lecture seule. Ajouter `--apply` seulement après
-qualification du candidat et contrôle des consommateurs : le script
-vérifie main, la totalité des inventaires et la garde disque, puis
-conserve les dates des archives/en-têtes identiques et actualise celles
-des entrées nouvelles ou changées via le [helper commun](../scripts/promotion-times.py),
-puis échange en une opération atomique, sans recopier les archives.
-Les compteurs de dates préservées/actualisées sont retournés par le script ;
-la décision de réutiliser un objet reste au consommateur. Le
-premier export utilise `--current absent`. Le rollback s'effectue
-avec les deux ensembles d'empreintes inversés ; aucun profil ou
-sous-paquet ne peut disparaître implicitement. Une erreur laisse
-les deux répertoires disponibles pour diagnostic.
-
-Le candidat devenu rollback n'est pas un nouveau cache permanent :
-ne pas préparer un autre candidat avant la qualification du
-consommateur, vérifier son verrou et sa liaison effective après fusion,
-puis retirer uniquement l'ancien paquet attesté et non référencé.
-L’échange réussi produit un unique reçu de transition, identifiant le
-rollback par ses manifestes et inode. Le consommateur appelle la
-rétention avec ses verrous sélectionnés, ses manifestes réellement
-liés et ses références actives (autres profils et fermetures).
-Le plan reste en lecture seule ; le retrait n’est admis qu’après
-vérification complète des deux inventaires, en main Kit synchronisée
-et sous le verrou commun hérité du consommateur. Les paquets non
-promus, références historiques, sources et versions alternatives
-ne sont jamais des candidats implicites. Un reçu manquant après
-interruption préserve les deux chemins. L’intégration du consommateur
-et ses preuves réelles restent suivies dans #579 et Kodi #898.
-
-Les sections suivantes conservent leurs titres, commandes et preuves historiques.
 
 ## 🖼️ SDL2_image facultatif
 
