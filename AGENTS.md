@@ -1,16 +1,16 @@
 # 🤖 AGENTS.md — Règles de travail de l'agent
 
-> Version : 1.6 | Dernière mise à jour : 2026-12-29 19:33 (Europe/Paris)
+> Version : 1.7 | Dernière mise à jour : 2027-01-02 15:29 (Europe/Paris)
 
 ## 📌 Résumé
 
-Lire ce fichier intégralement. Le socle général est autonome ; la partie spécifique fixe le mandat du fork PS4 Kit pour les applications Orbis. La source commune est le socle 1.3 adopté par le propriétaire ; aucune consultation distante du modèle n'est requise pour travailler.
+Lire ce fichier intégralement. Le socle général est autonome ; la partie spécifique fixe le mandat du fork PS4 Kit pour les applications Orbis. La source commune est le socle 1.5 adopté par le propriétaire ; aucune consultation distante du modèle n'est requise pour travailler.
 
 ---
 
 ## 🧰 Règles générales — socle réutilisable
 
-> Socle général : 1.3
+> Socle général : 1.5
 
 ### 🔴 Noyau vital
 
@@ -47,16 +47,18 @@ Lire ce fichier intégralement. Le socle général est autonome ; la partie spé
 
 ### 🧭 Pilotage et challenge départ de zéro
 
-- Pour chaque choix structurant, demander : « Si nous partions de zéro aujourd'hui, quelle serait l'architecture la plus simple, fiable, maintenable et performante pour ce produit ? » Comparer l'existant, au moins une alternative pertinente et le coût de migration ; consigner les preuves et critères de réversibilité dans l'issue ou l'ADR. Un investissement passé ne suffit pas à justifier une option.
-- Le propriétaire conserve les décisions de dépenses, positionnement produit, droits et actions sensibles. L'agent décide et exécute les choix techniques et la priorisation du backlog dans le mandat. QA vérifie les critères et distingue compilation, exécution locale et matériel. DevOps protège le poste, les caches, les secrets et la CI. Si le même agent cumule ces rôles, une seconde vérification est une auto-revue, jamais une revue indépendante inventée.
+- Pour chaque choix structurant, demander : « Si nous partions de zéro aujourd'hui, quelle serait l'architecture la plus simple, fiable, maintenable et performante pour ce produit ? » Comparer l'existant, au moins une alternative pertinente et le coût de migration ; consigner les preuves et critères de réversibilité dans l'issue ou l'ADR. Un investissement passé ne suffit pas à justifier une option. Repenser même l'architecture existante lorsque le gain réel est démontré ; préserver les fonctionnalités et les contrôles utiles.
+- Le propriétaire conserve les décisions de dépenses, positionnement produit, droits et actions sensibles. L'agent décide et exécute les choix techniques et la priorisation du backlog dans le mandat. Arbitrer entre fonctionnalités, fiabilité et workflow selon les gains mesurables, les dépendances et les blocages, plutôt qu'une priorité rigide. QA vérifie les critères et distingue compilation, exécution locale et matériel. DevOps protège le poste, les caches, les secrets et la CI. Si le même agent cumule ces rôles, une seconde vérification est une auto-revue, jamais une revue indépendante inventée.
 - Ne pas réécrire pour réécrire : une solution nouvelle doit améliorer des critères observables, conserver les fonctionnalités ou expliciter leur migration. Toute alternative structurante est comparée par une qualification isolée logiquement, sans toucher à la référence avant validation. Réutiliser les environnements existants ; ne pas créer de checkout supplémentaire sans accord.
-- En cas de lots dépendants, fusionner le prérequis validé avant le lot consommateur. Ne pas lancer un lot bloqué par un prérequis ; avancer sur un autre lot autonome et tracer le blocage.
+- **Compromis simplicité / vitesse** — Garder les caches dont le gain est réel et dont l'invalidation est compréhensible et fiable. Une entrée réellement modifiée déclenche automatiquement la reconstruction nécessaire ; une entrée inchangée n'est ni reconstruite ni téléchargée inutilement. Préférer un mécanisme simple ou une reconstruction ciblée à une succession de contrôles redondants ou d'états à maintenir manuellement. Ne jamais masquer une incompatibilité ou une erreur réelle, ni affaiblir une vérification d'intégrité.
+- En cas de lots dépendants, fusionner le prérequis validé avant le lot consommateur. Ne pas lancer un lot bloqué par un prérequis ; avancer sur un autre lot autonome et tracer le blocage. Lorsqu'une fonctionnalité officielle est difficile à porter, maintenir son issue à jour (cause, essais, résultats, hypothèses restantes et prochaine action), puis poursuivre un chantier indépendant.
 
 ### 🔀 Git et PR
 
 - **État avant intervention** — Consulter les issues ouvertes, l'état Git, les branches et les changements locaux avant toute modification. Ne jamais écraser de changements locaux.
 - **Validation locale de référence** — Utiliser l'environnement de référence indiqué dans la partie spécifique. Avant fusion, terminer les vérifications locales pertinentes : tests, analyses, lint, compilation ou rendu selon le périmètre ; relire le diff final.
-- **CI informative** — Les tests locaux réussis suffisent à la décision de fusion. Ne pas attendre une CI en file d'attente, hors ligne ou indisponible si le périmètre est validé localement. Une erreur CI connue et pertinente doit être analysée ; ne pas ignorer une régression réelle ni présenter une CI non terminée comme verte. Distinguer défaut du code, environnement, incident réseau et fournisseur.
+- **Essais sur matériel réel** — Adapter la préparation des candidats à la disponibilité du propriétaire et au type de bug : grouper les correctifs indépendants lorsque cela économise des essais, isoler un correctif lorsque le diagnostic l'exige. Pendant l'indisponibilité du matériel, continuer les travaux et tests locaux autorisés ; tenir la liste des essais réels en attente sans les déclarer réussis. L'autorisation et le scénario borné de l'essai restent nécessaires.
+- **Contrôles de fusion propres au projet** — La section spécifique définit les vérifications locales requises, les contrôles CI ou Preview obligatoires et les diagnostics informatifs. La CI n’est ni systématiquement informative ni systématiquement bloquante. Avant fusion, vérifier que les contrôles requis ont réussi sur la révision concernée et que les protections de branche sont satisfaites. Si la politique du projet n’est pas définie, ne pas supposer que les tests locaux suffisent ; faire préciser les contrôles requis avant la première fusion.
 - **Protection de branche** — Ne pas confondre une politique GitHub de checks obligatoires avec notre règle de travail. Si une protection ou un paramètre GitHub bloque techniquement une fusion malgré des contrôles locaux réussis, respecter le contrôle, signaler le réglage bloquant et proposer une adaptation explicite ; ne pas le contourner ni transformer la CI en validation humaine implicite.
 - **PR transparentes** — Décrire le problème, les changements, les validations réellement exécutées, leurs résultats et les limites restantes.
 - **Après chaque push** — Vérifier que la PR affiche bien le changement, puis mettre à jour immédiatement le corps de la PR et l'issue avec les validations réelles.
@@ -74,7 +76,7 @@ Lire ce fichier intégralement. Le socle général est autonome ; la partie spé
 ### 🗂️ Issues (suivi strict : une issue pour tout)
 
 - **Une issue pour tout travail** et pour tout ce qui n'est pas terminé en fin de session, même un petit défaut découvert et corrigé immédiatement. Dans le mandat, traiter proactivement un problème indépendant si utile ; créer son issue avant le correctif, préserver le lot actif et utiliser une PR distincte si le sujet est indépendant. Chercher les doublons avant de créer ; en cas de doublon, garder une issue de référence et fermer les autres en les reliant.
-- **Hiérarchie légère** — Pour un objectif large, utiliser une issue parente et des sous-issues correspondant à des lots autonomes ; deux niveaux par défaut. Une petite tâche reste une issue simple. Préférer les relations natives si disponibles, sinon des liens explicites. Distinguer parent, dépendance et jalon ; pas de doublon pour remplir un tableau.
+- **Hiérarchie légère** — Pour un objectif large, utiliser une issue parente et des sous-issues correspondant à des lots autonomes ; deux niveaux par défaut. Une petite tâche reste une issue simple. Une tâche concrète possède sa propre issue ; ne pas confondre une matrice de suivi ou un objectif parent avec le suivi opérationnel et ne pas créer de doublons. Préférer les relations natives si disponibles, sinon des liens explicites. Distinguer parent, dépendance et jalon ; pas de doublon pour remplir un tableau.
 - **Le corps est la source de vérité** — Il reflète l'état actuel (résumé, objectif, critères de fin, avancement, décisions). Le mettre à jour plutôt que multiplier les commentaires.
 - **Commentaires** — Uniquement pour une décision, une preuve ou une information durable. Jamais « je commence », « en cours » ou « terminé ». Ne jamais supprimer un commentaire encore utile ; ne supprimer qu'après transfert dans le corps.
 - **Nettoyage** — Retirer les sections, consignes et statuts obsolètes. Pas de journal de progression redondant.
@@ -135,6 +137,14 @@ Lire ce fichier intégralement. Le socle général est autonome ; la partie spé
 
 > [!IMPORTANT]
 > Ces règles concernent le fork [Nabouna32/ps4-kit](https://github.com/Nabouna32/ps4-kit).
+
+### 🔀 Contrôles de fusion et coordination propres au dépôt
+
+Les règles ci-dessous précisent le socle commun pour ce projet, sans contourner les protections de branche.
+
+- **CI de ce projet** — Les tests locaux réussis suffisent à la décision de fusion. Ne pas attendre une CI en file d'attente, hors ligne ou indisponible si le périmètre est validé localement. Une erreur CI connue et pertinente doit être analysée ; ne pas ignorer une régression réelle ni présenter une CI non terminée comme verte. Distinguer défaut du code, environnement, incident réseau et fournisseur.
+- **Preview** — Aucun contrôle Preview obligatoire dans la politique actuelle ; tester les changements visuels ou matériels selon le périmètre et les critères de la tâche.
+
 
 ### 🧭 Mandat et coordination
 
