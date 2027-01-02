@@ -296,6 +296,13 @@ jobs:
           clang-18 -std=c11 -O2 -Wall -Wextra -Werror \
             -fsanitize=undefined -fno-sanitize-recover=all samples/pthread-once-key-check/main.c -pthread -o "$scratch/pthread-once-key-check"
           timeout 10 "$scratch/pthread-once-key-check"
+      - name: Vérifier les barrières et verrous tournants POSIX
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          clang-18 -std=c11 -O2 -Wall -Wextra -Werror \
+            -fsanitize=undefined -fno-sanitize-recover=all samples/barrier-spin-check/main.c -pthread -o "$scratch/barrier-spin-check"
+          timeout 10 "$scratch/barrier-spin-check"
       - name: Vérifier le répertoire iconv multimédia
         run: |
           scratch="$(mktemp -d)"
