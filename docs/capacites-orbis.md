@@ -1,6 +1,6 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.26 | Dernière mise à jour : 2027-01-02 00:51 (Europe/Paris)
+> Version : 1.27 | Dernière mise à jour : 2027-01-02 01:18 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -10,9 +10,24 @@ L'audit initial de [92ad830](https://github.com/Nabouna32/PS4-Kit/tree/92ad830) 
 
 ## 🔍 Audit actualisé des en-têtes et liaisons
 
-SDK e5ea1bc, manifeste 54703f5b95560e8fe5f29c085d565243ba065563d05fca9aa1131a57d399bac6, LLVM 23.1.8 : 193 en-têtes de premier niveau compilés isolément en C et C++, 9 présentent un défaut dans au moins un langage (13 sur 09c0e14, 10 sur 12e6fbc) ; les 44 témoins d'import (Debug/Release) réussissent. Les corrections NP et RTC #1018 ont passé 42 compilations sur l’export actif ; #1020 résout le défaut C de libmonovm.h par les seules balises déjà présentes, avec neuf objets identiques y compris sur l’export promu. Voir [les contrats](sdk-llvm22.md#-en-têtes-orbis-autonomes). Les défauts Font/FontFt, LibcInternal/libc, SysCore et autres en-têtes hérités restent distincts : ces contrôles n'attestent aucune capacité réseau, compte, ni appel PS4. La preuve historique ci-dessous reste attribuée à son ancien export, pas à l'état actuel.
+Sur l'export 0e8f8bb (manifeste 2687b157cddead797c143a6407b8bffba51b56e489fc5b6a7be67626b4d388d8), LLVM 23.1.8, **187/189 en-têtes Orbis et 33/33 en-têtes Kit** réussissent la double inclusion C17/C++20, Debug et Release. Seuls Font.h et FontFt.h restent en échec, faute de types attestés ([#974](https://github.com/Nabouna32/PS4-Kit/issues/974)). Les neuf dépendances d'#1032 et les deux conflits builtin d'#1034 sont corrigés. Le témoin #1034 réussit ses 52 contrôles syntaxiques sur l'export promu ; les 488 avertissements de déclarations héritées par mode ne constituent pas une qualification des signatures. Voir [les contrats](sdk-llvm22.md#-en-têtes-orbis-autonomes) et [les preuves réelles #1034](https://github.com/Nabouna32/PS4-Kit/issues/1034#issuecomment-8294128860).
 
-L'audit #1032 étend le contrôle aux fichiers imbriqués (dont _types) et à l'inclusion double. Sur 7cd20b4, les 189 en-têtes Orbis récursifs ont donné 174 réussites C17 et 176 C++20 ; neuf dépendances manquantes ont été identifiées et le candidat a passé 44 contrôles Debug/Release. Les détails et limites figurent dans [le contrat des inclusions](sdk-llvm22.md#-dépendances-dinclusion-restantes-1032). Ce périmètre est différent des 193 en-têtes de premier niveau de l'audit historique, qui incluait aussi ps4-kit. Le lot #1034 retire ensuite les six déclarations builtin incompatibles de chacun des deux en-têtes libc hérités ; les huit contrôles supplémentaires réussissent (voir [preuve et limites ABI](sdk-llvm22.md#-déclarations-builtin-llvm-1034)).
+L'ancien audit e5ea1bc portait sur 193 en-têtes de premier niveau (neuf défauts, 44/44 témoins de liaison). Le périmètre récursif #1032 inclut également les fichiers de types ; sur 7cd20b4, 174/189 Orbis en C17 et 176/189 en C++20. Ces mesures historiques ne remplacent pas la preuve actuelle et ne démontrent aucun appel matériel.
+
+### 🔎 Déclarations historiques sans type attesté (#1036)
+
+L'option non bloquante --prototypes-only inventorie récursivement les lignes au motif historique void nom(); (ou extern void nom();), hors commentaires, chaînes et directives. Elle vérifie le manifeste puis rapproche uniquement leurs noms des symboles définis dans les bibliothèques d'import existantes, sans compiler ou exécuter. Ne pas confondre un motif lexical avec une erreur ABI : en C++ une liste vide peut être intentionnelle ; une correspondance de nom ne prouve ni arguments, ni retours, ni disponibilité, ni autorisation.
+
+| Indicateur | Export 0e8f8bb |
+|---|---:|
+| En-têtes Orbis contenant le motif | 152 |
+| Occurrences / noms distincts | 13 855 / 9 064 |
+| Noms avec correspondance d'import | 7 509 |
+| Noms sans correspondance | 1 555 |
+| Noms présents dans plusieurs bibliothèques | 258 |
+| Bibliothèques d'import examinées | 422 |
+
+Font/FontFt contiennent respectivement 121 et 2 déclarations candidates, toutes avec nom présent ; le manque de types demeure. Audio3d, Ajm et AvPlayer ont 31, 22 et 24 déclarations candidates, toutes appariées par nom, sans preuve de leur ABI. Ce relevé aide à cibler les futures améliorations et témoins ordinaires : aucune signature n'est inventée. Deux exécutions identiques ont produit le même JSON SHA-256 b058dc1fe5457179c04fd153c86df3648771a81fb87f6d33a075c6ec6a69c005 (manifeste et lignes attribués à l'export ci-dessus). Le fichier détaillé se régénère localement ; ne pas versionner un second inventaire statique qui deviendrait obsolète.
 
 ## 📦 Couverture des recettes historiques PacBrew
 
@@ -121,6 +136,7 @@ python3 -B toolchain/audit-capabilities.py "$SDK" "$OPENORBIS_ARCHIVE" > audit.j
 # Audit récursif des inclusions seules, séparé par mode :
 python3 -B toolchain/audit-capabilities.py "$SDK" "$OPENORBIS_ARCHIVE" --recursive-headers --header-mode debug --headers-only > headers-debug.json
 python3 -B toolchain/audit-capabilities.py "$SDK" "$OPENORBIS_ARCHIVE" --recursive-headers --header-mode release --headers-only > headers-release.json
+python3 -B toolchain/audit-capabilities.py "$SDK" "$OPENORBIS_ARCHIVE" --prototypes-only > prototypes.json
 # Comparaison uniquement si l'export est celui de la preuve historique :
 cmp docs/evidence/orbis-capabilities.json audit.json
 ```
