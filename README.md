@@ -1,6 +1,6 @@
 # 🧰 PS4 Kit
 
-> Version : 1.20 | Dernière mise à jour : 2027-01-02 12:25 (Europe/Paris)
+> Version : 1.21 | Dernière mise à jour : 2027-01-02 12:45 (Europe/Paris)
 
 SDK communautaire pour développer des applications C et C++ sur PlayStation 4 avec [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
 
@@ -79,5 +79,10 @@ Le contrat de fichiers du runtime reste indépendant du rendu. Le [guide techniq
 [Licence MIT du Kit](LICENSE) · [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain)
 
 Ce fork poursuit le travail de [iHaiDeeZ/ps4-kit](https://github.com/iHaiDeeZ/ps4-kit).
-Les [notes d’intégration](docs/archive/merge-notes/) conservent les crédits
-et les paramètres historiques. Les composants tiers gardent leurs propres licences.
+Les composants tiers gardent leurs propres licences et notices.
+Les [sources de provenance et crédits des portages](https://github.com/Nabouna32/PS4-Kit/tree/45fd6043f0466ea58629392b83844d968487122f/docs/archive/merge-notes) restent consultables dans le commit Git qui contient les notes d'origine, sans recopier ces archives dans la documentation active.
+
+> [!IMPORTANT]
+> Les droits de redistribution des composants tiers, notamment la provenance
+> historique du présentateur graphique, doivent être vérifiés avant publication
+> d'une préversion en sources. [Suivi de publication #149](https://github.com/Nabouna32/PS4-Kit/issues/149).
