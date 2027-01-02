@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.128 | Dernière mise à jour : 2027-01-02 12:36 (Europe/Paris)
+> Version : 1.129 | Dernière mise à jour : 2027-01-02 13:55 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md).
 
@@ -66,107 +66,36 @@ Objets cible LLVM 23.1.8 Debug 11 224 et Release 3 152 octets, cinq symboles pub
 
 ### ⚙️ Synchroniser l'export standard
 
-Sur un poste avec les entrées de construction déjà préparées, utiliser une
-seule commande depuis le checkout propre et synchronisé sur `main` :
+Un seul SDK précompilé est maintenu à un emplacement stable. Sur le poste de développement, la commande commune vérifie main et l'export local, puis intervient seulement si nécessaire.
 
 ```bash
-./ps4-kit sync-sdk          # plan en lecture seule
-./ps4-kit sync-sdk --apply  # export, vérification, check, promotion
+./ps4-kit sync-sdk --follow-main    # plan en lecture seule
+./ps4-kit sync-sdk --follow-main --apply --retire-identical
 ```
 
-Le plan ne lance aucun build. Si le SDK stable correspond déjà au commit
-fusionné, la commande ne fait rien ; un candidat exact déjà construit est
-réutilisé. Sinon, l'export utilise le runtime, Mesa, les archives et les outils
-locaux existants (voir `--help` pour les chemins).
+| Situation | Comportement |
+|---|---|
+| SDK déjà à jour | Aucun export, téléchargement ni reconstruction |
+| Nouveau main ordinaire | Fast-forward du checkout propre, export depuis les entrées locales, vérifications et remplacement atomique |
+| Entrées modifiées | Dates des artefacts identiques conservées ; les fichiers modifiés sont identifiés, le cache du consommateur décide de la reconstruction |
+| Échec réel | L'erreur reste visible, le précédent export est préservé |
 
-Le LLVM du verrou est recherché lors du premier export ou contrôle : priorité à ~/dev/toolchains/llvm-VERSION/bin, sinon au PATH existant avec les compilateurs C et C++ de version exacte. Le PATH du shell appelant reste intact ; un plan ou un SDK déjà à jour ne requiert pas LLVM.
-
-Aucun téléchargement
-d'archive ni build de Kodi ou VLC n'est déclenché. Une entrée locale absente
-ou incompatible reste une erreur explicite de préparation. L'ancien SDK
-reste intact jusqu'au succès du contrôle et de l'échange atomique sous le
-garde partagé. Le rollback précédent n'est jamais écrasé par automatisme :
-sa retraite intervient après contrôle des consommateurs et des références. Si les deux exportations attestées sont strictement identiques sauf kit_commit, le plan distingue ROLLBACK_IDENTICAL. Après contrôle des références externes, sync-sdk --apply --retire-identical sauvegarde les manifestes légers, revérifie les deux inventaires, puis retire uniquement ce rollback identique sous la garde commune. Un export dont un fichier ou un contrat change reste protégé. À la fin de la promotion réussie, l’identité de l’ancien stable est connue ; la commande le conserve par renommage atomique sans remplacement sous ps4-kit-rollback-COMMIT-MANIFESTE (préfixes de 12 caractères). Le candidat est alors libre pour la prochaine fusion. Sans --retire-identical, même le précédent identique est archivé plutôt que supprimé. Un candidat orphelin préexistant ou une collision d’archive demeure explicitement protégé : aucun déplacement supposé. Pour un retour arrière volontaire, réintroduire l’archive vérifiée au chemin candidat libre avant la procédure de rollback. Aucune recompilation d’application n’est déclenchée.
-Pour un PC de développement, `./ps4-kit sync-sdk --follow-main --apply`
-vérifie la tête GitHub et la CI de main, actualise seulement un checkout propre
-par fast-forward et délègue à la même synchronisation. Une modification
-touchant les droits, le chargement, l'initialisation ou le mécanisme de
-synchronisation n'est pas activée par une tâche non supervisée.
-Sans `--apply`, `--follow-main` est une lecture seule.
+LLVM est recherché dans les outils locaux de version exacte, puis dans le PATH existant ; aucun changement du PATH appelant. Le plan et un SDK déjà à jour ne nécessitent pas le compilateur. Aucune archive n'est téléchargée par cette commande. La CI de main, l'intégrité de l'export et le [garde disque](../scripts/disk-guard.md) restent vérifiés. Les évolutions sensibles de droits, chargement, initialisation ou de l'automate lui-même demandent une revue distincte : ne pas les assimiler à une invalidation de cache.
 
 ### 🚀 Mise à jour à la demande
 
-La synchronisation standard est déclenchée uniquement lorsque nécessaire :
+- **Kodi** : [#1200](https://github.com/Nabouna32/Kodi-PS4/pull/1200) a intégré la synchronisation à `./kodi-ps4 compile`. L'adoption automatique de toute nouvelle identité SDK et la reconstruction des dépendances restent en cours dans [#1199](https://github.com/Nabouna32/Kodi-PS4/issues/1199) ; le parcours complet n'est pas encore validé.
+- **Autres applications** : utiliser la commande commune avant leur configuration ou compilation ; ne pas recopier le mécanisme de mise à jour dans chaque dépôt.
+- **Manuellement** : le raccourci Bureau Windows « Mettre à jour PS4-Kit » lance la même synchronisation. Pas de tâche périodique ni de recompilation automatique de Kodi/VLC lors d'une fusion.
 
-- **Compilation d'une application** : sa commande de build doit vérifier et actualiser l'export avant de configurer ou compiler. Cette intégration reste à réaliser côté consommateur ([Kodi #1199](https://github.com/Nabouna32/Kodi-PS4/issues/1199)).
-- **Mise à jour manuelle** : le raccourci Bureau Windows « Mettre à jour PS4-Kit » appelle `./ps4-kit sync-sdk --follow-main --apply --retire-identical` dans le checkout WSL.
-- Si l'export vérifié est déjà à jour, la synchronisation ne reconstruit rien. Une mise à jour réutilise les entrées identiques ; les erreurs réelles restent visibles.
+Les empreintes constituent la provenance : elles sont calculées et vérifiées par les outils. Le parcours ordinaire ne demande pas de recopier une SHA à la main. Aucun PKG, déploiement ou essai console n'est déclenché.
 
-Aucune tâche Windows périodique ni recompilation automatique des applications n'est requise. Aucun paquet ou déploiement n'est déclenché.
+### 🛡️ Retour arrière et vérifications
 
-L'objectif est un seul export actif `~/dev/toolchains/ps4-kit`. Préparer
-au plus un candidat temporaire voisin `ps4-kit-candidate` depuis Kit
-`main` fusionné ; qualifier le contenu, ses fournisseurs et son ABI
-avant d'enregistrer l'empreinte complète dans la preuve du lot.
-Le [garde de volume](../scripts/disk-guard.md) doit être actif ; ne pas
-promouvoir pendant un build consommateur non couvert.
+La synchronisation gère le répertoire temporaire et le remplacement atomique. Elle conserve les dates des fichiers strictement identiques, ne remplace jamais un rollback existant par approximation et ne retire automatiquement qu'un rollback aux octets identiques, après contrôle des références. Un export réellement différent reste protégé pour le retour arrière. Ne pas actualiser l'export partagé pendant une compilation consommatrice hors du garde.
 
-Le [script de promotion](../scripts/promote-sdk.py) vérifie le checkout
-Kit propre, le vrai SHA de main distante et les inventaires complets des
-deux exports. Fournir les SHA-256 de manifestes déjà attestés, ou
-`absent` uniquement pour un premier export réellement inexistant.
+Pour la maintenance exceptionnelle ou un retour arrière volontaire, utiliser le [script de promotion](../scripts/promote-sdk.py) et ses options documentées. Le [contrat des fournisseurs actifs](fournisseurs.md#-préfixes-fournisseurs-actifs) décrit les bibliothèques autonomes ; la [rétention #579](https://github.com/Nabouna32/PS4-Kit/issues/579) suit les travaux restants. Les preuves des anciennes promotions sont consultables dans [Git](https://github.com/Nabouna32/PS4-Kit/blob/49ae410c6fdaee41c7b2bb54170879646aaf7eac/docs/sdk-llvm22.md#L65-L170), sans recopier leurs empreintes dans le guide courant.
 
-```bash
-python3 -B scripts/promote-sdk.py --candidate-manifest "$CANDIDATE_SHA" --current-manifest "$ACTIVE_SHA"
-# Après qualification et revue du plan :
-python3 -B scripts/promote-sdk.py --candidate-manifest "$CANDIDATE_SHA" --current-manifest "$ACTIVE_SHA" --apply
-```
-
-Le plan ne modifie rien. L'application refait tous les contrôles sous
-le verrou commun. Pour un remplacement, elle préserve les dates des fichiers
-strictement identiques du candidat et date les fichiers nouveaux ou modifiés au
-moment de la promotion, après vérification des empreintes, modes, inode et volume.
-Aucun octet, manifeste ou fichier de l'ancien export ne change. Les liens
-symboliques et les fichiers à plusieurs liens sont refusés ; une anomalie
-empêche l'échange. Elle échange ensuite les deux répertoires par `renameat2` atomique
-sur le même volume, sans copier ni supprimer de fichiers, puis contrôle
-les identités. En l'absence de stable, elle renomme sans écrasement.
-L'ancien export reste au chemin candidat pour le retour arrière, possible
-avec `--rollback --apply` et les deux empreintes inversées (ancien commit
-ancêtre de main). Le script ne prétend pas certifier lui-même les preuves
-externes ou la compatibilité effective de Kodi : le statut est
-`PROMOTED_NOT_CONSUMER_VALIDATED` jusqu'aux contrôles du consommateur.
-Ne retirer l'ancien export qu'après adoption effective et qualification
-de ses consommateurs. Une erreur de volume, de manifeste ou d'identité
-interdit toute copie/repli silencieux.
-
-Sur le poste de référence, la première promotion LLVM 23.1.8 provenait de
-`d0dc74aec912b665e48d7f42728d1f94a653460d`, manifeste
-`5126c8466e5e6f4a20872db1af9e19cb9936f6bbb6ee5bb2a1bb117de8c33884`
-(2938 fichiers, 19 archives Mesa). L'export stable suivant était
-`18130193b2b641c16a3c2c5dcf303baec36ae74d`, manifeste
-`a4a758181037cbda4879d33ed1b176eed3801970b466e4ee7390fd145492e3ad`
-(2940 fichiers, mêmes 19 archives Mesa, 2938 fichiers identiques).
-L’export actif du 30/12 est 958be85a3bb4ed5f9d02812147498d32dcf5d28c,
-manifeste 49c4d5aff90de86c7127df69f9db84df1fcc4e00b60e3cbfcb67a7c7ab8730ef
-(2 945 fichiers, dont 2 927 identiques). [Kodi #985](https://github.com/Nabouna32/Kodi-PS4/pull/985)
-a lié les quatre fournisseurs actualisés et six reconnus compatibles ;
-les dates préservées de 1 497 artefacts du préfixe ont permis 15 actions Ninja
-au lieu d’une reconstruction du moteur. Main requalifié et ancien export retiré.
-La conservation des dates est désormais intégrée aux scripts de promotion :
-21 tests hôte, dont ancien/nouveau, rollback, mutation et lien dur refusé.
-Aucune nouvelle promotion réelle n'est effectuée par ce changement de script.
-Le [lot réseau #611](https://github.com/Nabouna32/PS4-Kit/issues/611)
-a qualifié le Kit et la liaison Debug de [Kodi #943](https://github.com/Nabouna32/Kodi-PS4/issues/943).
-Aucun PKG ni nouveau test PS4 à ce stade. Le rollback reste protégé
-jusqu'à intégration sur main et contrôle consommateur. Kodi [#912](https://github.com/Nabouna32/Kodi-PS4/pull/912)
-a migré le verrou, et [#913](https://github.com/Nabouna32/Kodi-PS4/pull/913)
-automatise la transition du préfixe et workspace après fusion consommateur.
-La promotion LLVM 23 a été réalisée ; aucun autre export SDK actif
-n'est nécessaire. Les preuves historiques ci-dessous ne sont pas
-retaguées. Les fournisseurs autonomes suivent le
-[contrat de promotion](fournisseurs.md#-préfixes-fournisseurs-actifs).
-La rétention complète reste suivie dans #579 et Kodi #898.
 
 ## 🧩 Évolution additive et fournisseurs (#613)
 
