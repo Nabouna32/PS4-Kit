@@ -63,6 +63,32 @@ class StaticTransitionTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError,"potentiellement consommé"):
                         API["transition"](old,new,inputs,verify)
 
+    def test_local_imported_alias_is_not_sdk_dependency(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "provider-config.cmake"
+            local = """add_library(Freetype::Freetype STATIC IMPORTED)
+if(TARGET PS4Kit::FreeType AND NOT TARGET Freetype::Freetype)
+  message(FATAL_ERROR "Cible concurrente")
+endif()
+if(NOT TARGET PS4Kit::FreeType)
+  add_library(PS4Kit::FreeType ALIAS Freetype::Freetype)
+endif()
+"""
+            source.write_text(local)
+            API["inspect_sources"]([(source, API["digest"](source))], set(), cmake_package=True)
+            for additional in ("find_package(PS4Kit CONFIG REQUIRED)",
+                               "target_link_libraries(provider PRIVATE PS4Kit::Graphics)"):
+                source.write_text(local + additional)
+                with self.assertRaisesRegex(ValueError, "potentiellement consommé"):
+                    API["inspect_sources"]([(source, API["digest"](source))], set(), cmake_package=True)
+            for different in (local.replace("add_library(Freetype::Freetype STATIC IMPORTED)", ""),
+                              local.replace('message(FATAL_ERROR "Cible concurrente")',
+                                            'target_link_libraries(provider PRIVATE PS4Kit::FreeType)'),
+                              local.replace("ALIAS Freetype::Freetype", "ALIAS PS4Kit::Graphics")):
+                source.write_text(different)
+                with self.assertRaisesRegex(ValueError, "potentiellement consommé"):
+                    API["inspect_sources"]([(source, API["digest"](source))], set(), cmake_package=True)
+
     def test_provider_info_host_tool_does_not_invalidate_static_archive(self):
         common = {"lib/libc.a": 1}
         before = self.manifest(common)
