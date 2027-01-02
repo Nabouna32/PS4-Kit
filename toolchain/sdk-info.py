@@ -257,14 +257,19 @@ class ProviderIdentitySession:
             self.check_identity()
 
 
-def inspect_provider(sdk, family, sdk_identity, identity_session=None):
+def provider_inventory_api():
+    """Charger les fonctions de vérification, jamais leurs résultats."""
+    return runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/promote-provider.py"))
+
+
+def inspect_provider(sdk, family, sdk_identity, identity_session=None, *, inventory_api=None):
     """Sélection stricte du préfixe actif, sans recherche de versions historiques."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", family):
         raise ValueError("Nom de famille fournisseur invalide")
     active = sdk.absolute().parent / ("ps4-kit-" + family) / "active"
     if active.is_symlink() or not active.is_dir() or active.resolve() != active:
         raise ValueError("Préfixe actif absent ou redirigé : " + family)
-    api = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/promote-provider.py"))
+    api = provider_inventory_api() if inventory_api is None else inventory_api
     specs, inventory = provider_inventory(active, family, api)
     sizes = logical_file_sizes(active, inventory)
     packages = []
@@ -569,10 +574,12 @@ def main():
             errors.extend({"family": name, "error": "Famille fournisseur redirigée"}
                           for name in layouts["redirected"])
         identity_session = ProviderIdentitySession(args.sdk, info["manifest_sha256"])
+        inventory_api = provider_inventory_api() if names else None
         for name in names:
             try:
                 info["optional_providers"].append(
-                    inspect_provider(args.sdk, name, info["manifest_sha256"], identity_session))
+                    inspect_provider(args.sdk, name, info["manifest_sha256"], identity_session,
+                                     inventory_api=inventory_api))
             except (OSError, KeyError, TypeError, ValueError) as error:
                 if not discovery:
                     raise
