@@ -1,12 +1,23 @@
 # 🧭 Capacités natives des applications Orbis
 
-> Version : 1.27 | Dernière mise à jour : 2027-01-02 01:18 (Europe/Paris)
+> Version : 1.28 | Dernière mise à jour : 2027-01-02 11:39 (Europe/Paris)
 
 ## 📌 Résumé
 
 L’[export actif](sdk-llvm22.md#-promotion-vers-le-sdk-unique) contient 422 fichiers de liaison `.so` à la racine de `lib/` (inventaire vérifié le 30 décembre 2026 sur le SDK LLVM 23.1.8). Le manifeste de capacités v1 indique toujours `unknown` pour la disponibilité réelle AVC, réseau et sortie audio. La présence d'un fichier ou d'un symbole n'est pas une preuve d'exécution ou de droit d'accès.
 
 L'audit initial de [92ad830](https://github.com/Nabouna32/PS4-Kit/tree/92ad830) portait sur 12 interfaces exportées et onze témoins applicatifs liés dans les deux langages et modes. Il reste une preuve historique. L'export 9bb7939 a ensuite fait l'objet de [844 contrôles de liaison/conversion](sdk-llvm22.md#-vérifier-chaque-bibliothèque-de-liaison), un symbole par bibliothèque et mode. Ne pas attribuer automatiquement ces essais à une autre révision ; c9cef58 est un delta additif attesté de 1bec123, pas un nouvel essai console. Le [suivi #207](https://github.com/Nabouna32/PS4-Kit/issues/207) conserve les décisions initiales, [#282](https://github.com/Nabouna32/PS4-Kit/issues/282) la couverture restante ; les essais réels sont exclusivement dans la [grille permanente](a-tester.md).
+
+### Horodatages POSIX ordinaires (#1063)
+
+Le SDK ne redirige plus `utimensat` vers un autre appel libc. La pile du
+candidat Kodi 01.14 et son binaire attestent une boucle lorsque `utimes`
+revient à `utimensat` via `futimesat`. La libc conserve désormais sa
+sémantique normale, notamment une erreur explicite si l'opération n'est pas
+prise en charge. Aucun nouveau droit ni accès n'est introduit.
+Le témoin hôte vérifie les dates d'un fichier temporaire, la propagation de
+l'erreur native et le refus d'une réintroduction du wrapper. Validation
+matérielle à réaliser séparément.
 
 ## 🔍 Audit actualisé des en-têtes et liaisons
 

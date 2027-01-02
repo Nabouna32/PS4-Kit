@@ -1,13 +1,13 @@
 // The *at file functions (fstatat, openat, unlinkat, mkdirat, renameat, faccessat, readlinkat,
-// fchmodat, utimensat) on top of the path ones, and realpath, readlink. See ps4_statvfs.cpp for volume capacity.
+// fchmodat) on top of the path ones, and realpath, readlink. See ps4_statvfs.cpp for volume capacity.
 // The OpenOrbis C library's fstatat, unlinkat, mkdirat, renameat, faccessat, readlinkat, fchmodat
-// and utimensat only fail with ENOSYS (the PS4 has no such system calls for apps), and the
+// only fail with ENOSYS (the PS4 has no such system calls for apps), and the
 // sysroot's Boost.Filesystem (built with the POSIX *at APIs) and libc++'s std::filesystem go
 // through them for every status, directory listing and removal: Vita3K v00.02 died at its first
 // create_directories ("Function not implemented").
 // With the linker's --wrap (ps4-kit.cmake) a name relative to a directory descriptor is resolved
 // against the path that descriptor was opened on (open and openat remember each directory's until
-// it's closed), and stat, lstat, open, unlink, rmdir, mkdir, rename, access, chmod and utimes,
+// it's closed), and stat, lstat, open, unlink, rmdir, mkdir, rename, access and chmod,
 // which the kernel has, do the work.
 //
 // The path functions themselves (open, close, stat, lstat, mkdir, rmdir, unlink, rename, access) are
@@ -34,7 +34,6 @@
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <sys/sysctl.h>
-#include <sys/time.h>
 #include <unistd.h>
 
 #include <limits.h>
@@ -641,35 +640,9 @@ extern "C" int __wrap_fchmodat(int dirfd, const char* path, mode_t mode, int fla
     return chmod(full.c_str(), mode);
 }
 
-extern "C" int __wrap_utimensat(int dirfd, const char* path, const struct timespec times[2], int flags) {
-    (void)flags;
-    std::string full;
-    if (!resolve(dirfd, path, full))
-        return -1;
-    if (!times)
-        return utimes(full.c_str(), nullptr);
-    struct timeval tv[2];
-    struct stat st;
-    bool have_st = false;
-    for (int i = 0; i < 2; i++) {
-        if (times[i].tv_nsec == UTIME_NOW) {
-            gettimeofday(&tv[i], nullptr);
-        } else if (times[i].tv_nsec == UTIME_OMIT) {
-            if (!have_st) {
-                if (stat(full.c_str(), &st) != 0)
-                    return -1;
-                have_st = true;
-            }
-            const struct timespec& kept = i == 0 ? st.st_atim : st.st_mtim;
-            tv[i].tv_sec = kept.tv_sec;
-            tv[i].tv_usec = kept.tv_nsec / 1000;
-        } else {
-            tv[i].tv_sec = times[i].tv_sec;
-            tv[i].tv_usec = times[i].tv_nsec / 1000;
-        }
-    }
-    return utimes(full.c_str(), tv);
-}
+// Les horodatages restent du ressort de la libc. Dans la libc qui implémente
+// utimes à travers futimesat puis utimensat, wrapper utimensat avec utimes
+// crée une boucle. La libc conserve ses retours normaux, y compris ENOSYS.
 
 // realpath: the C library's opens the path and reads the link /proc/self/fd/N with readlink,
 // which it only has as an ENOSYS stub (the PS4 has neither), so libc++'s canonical and

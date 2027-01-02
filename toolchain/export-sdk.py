@@ -252,6 +252,21 @@ def extract_interfaces(archive, output, evidence, expected_count=422):
             f"Incomplete OpenOrbis interfaces: {len(seen)}/{expected_count}")
 
 
+def runtime_link_wrap_policy(defined):
+    wraps = sorted(n.removeprefix("__wrap_") for n in defined if n.startswith("__wrap_"))
+    require("exit" in wraps, "Contrat de sortie absent du runtime applicatif")
+    required_paths = {
+        "open", "close", "stat", "lstat", "access", "mkdir", "rmdir", "unlink", "rename",
+        "getcwd", "chdir", "fchdir", "fstatat", "openat", "faccessat", "mkdirat", "renameat",
+        "unlinkat", "fchmodat", "realpath", "readlink", "readlinkat",
+    }
+    require(required_paths <= set(wraps),
+            "Le runtime fichier commun n'est pas lié au noyau SDK")
+    require("utimensat" not in wraps,
+            "utimensat doit rester fourni par la libc (risque de récursion utimes)")
+    return " ".join("-Wl,--wrap=" + n for n in wraps) + "\n"
+
+
 def compile_runtime(output, runtime, *, installed=False):
     for mode in ("debug", "release"):
         lib = output / "lib"
@@ -329,16 +344,7 @@ def compile_variant(output, runtime, installed, mode, lib):
                                          "--format=posix", str(core)))
     require(defined.get("getrandom") == "W" and defined.get("getentropy") == "T",
             "Incorrect Orbis entropy provider bindings")
-    wraps = sorted(n.removeprefix("__wrap_") for n in defined if n.startswith("__wrap_"))
-    require("exit" in wraps, "Contrat de sortie absent du runtime applicatif")
-    required_paths = {
-        "open", "close", "stat", "lstat", "access", "mkdir", "rmdir", "unlink", "rename",
-        "getcwd", "chdir", "fchdir", "fstatat", "openat", "faccessat", "mkdirat", "renameat",
-        "unlinkat", "fchmodat", "utimensat", "realpath", "readlink", "readlinkat",
-    }
-    require(required_paths <= set(wraps),
-            "Le runtime fichier commun n'est pas lié au noyau SDK")
-    policy = " ".join("-Wl,--wrap=" + n for n in wraps) + "\n"
+    policy = runtime_link_wrap_policy(defined)
     path = output / "link-wraps.txt"
     if mode == "debug":
         path.write_text(policy)

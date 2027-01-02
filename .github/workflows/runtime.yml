@@ -28,6 +28,8 @@ jobs:
               -fno-sanitize-recover=all toolchain/test-entropy-runtime.c -o "$scratch/entropy"
             "$scratch/entropy"
           done
+      - name: Vérifier les appels POSIX de dates de fichiers
+        run: python3 -B toolchain/test-runtime-timestamps.py
       - name: Vérifier les modules runtime obligatoires des PKG privés
         run: python3 -B scripts/test_app_runtime.py -v
       - name: Vérifier les métadonnées SFO ordinaires sur fixtures
