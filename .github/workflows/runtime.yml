@@ -259,6 +259,13 @@ jobs:
           clang-18 -std=c11 -O2 -Wall -Wextra -Werror -frounding-math -fno-builtin-nearbyint \
             -fsanitize=undefined -fno-sanitize-recover=all samples/fenv-check/main.c -pthread -lm -o "$scratch/fenv-check"
           "$scratch/fenv-check"
+      - name: Vérifier les conversions Unicode et les locales C11
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          clang-18 -std=c11 -O2 -Wall -Wextra -Werror \
+            -fsanitize=undefined -fno-sanitize-recover=all samples/locale-check/main.c -o "$scratch/locale-check"
+          "$scratch/locale-check"
       - name: Vérifier les observations Pad tactiles et mouvement
         run: |
           scratch="$(mktemp -d)"
