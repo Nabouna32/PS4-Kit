@@ -44,6 +44,38 @@ class AuditEnvironment(unittest.TestCase):
             self.assertEqual((root / "test.c").read_text(),
                              "#include <orbis/_types/net.h>\n#include <orbis/_types/net.h>\n")
 
+    def test_empty_void_inventory_preserves_physical_lines_and_ignores_non_candidates(self):
+        text = (
+            "void native(); // comment\r\n"
+            "/* hidden\nvoid commented();\n*/\n"
+            "void explicitly_void(void);\n"
+            "int nonvoid();\n"
+            "void typed(int value);\n"
+            "const char *literal = \"void inside_string();\";\n"
+            "#define MACRO " + chr(92) + "\n"
+            "void expanded();\n"
+            "// continued " + chr(92) + "\n"
+            "void in_comment();\n"
+            "extern void other ( );\n"
+            "void repeated();\n"
+            "void repeated();\n"
+            "void\n multiline();\n"
+        )
+        self.assertEqual(API["empty_void_declarations"](text),
+                         [(1, "native"), (13, "other"), (14, "repeated"), (15, "repeated")])
+
+    def test_import_symbols_one_name_can_belong_to_multiple_libraries(self):
+        paths = [Path("/sdk with spaces/libA.so"), Path("/sdk with spaces/libB.so")]
+        output = ("\n/sdk with spaces/libA.so: name T 0100 8\n"
+                  "/sdk with spaces/libA.so: another W 0200 4\n"
+                  "/sdk with spaces/libB.so: name T 0300 8\n")
+        self.assertEqual(API["import_symbol_index"](output, paths),
+                         {"name": {"libA.so", "libB.so"}, "another": {"libA.so"}})
+        with self.assertRaisesRegex(ValueError, "inattendue"):
+            API["import_symbol_index"]("/else/libA.so: name T 0100 8", paths)
+        with self.assertRaisesRegex(ValueError, "illisible"):
+            API["import_symbol_index"]("/sdk with spaces/libA.so: name", paths)
+
     def test_selects_current_sdk_and_keeps_stdout_json_clean(self):
         environment = {"PATH": "/original", "OTHER": "unchanged"}
         home = Path("/test/home")

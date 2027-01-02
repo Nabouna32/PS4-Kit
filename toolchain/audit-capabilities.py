@@ -61,6 +61,81 @@ def header_inventory(sdk, recursive=False):
             yield path.relative_to(sdk / "include").as_posix()
 
 
+# This is intentionally a lexical inventory, not a C/C++ parser or ABI
+# inference. The historical source has thousands of identical one-line
+# declarations; explicit (void), arguments, macros and other return types
+# are outside this metric. Preserve line numbers when excluding comments.
+IGNORED_TEXT = re.compile(r'/\*.*?\*/|//(?:\\\r?\n|[^\n])*|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', re.S)
+EMPTY_VOID = re.compile(r"^[ \t]*(?:extern[ \t]+)?void[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\([ \t]*\)[ \t]*;[ \t]*$")
+
+
+def empty_void_declarations(text):
+    clean = IGNORED_TEXT.sub(lambda match: "".join("\n" if c == "\n" else " " for c in match[0]), text)
+    continuation = False
+    result = []
+    for line, value in enumerate(clean.splitlines(), 1):
+        directive = continuation or value.lstrip().startswith("#")
+        continuation = directive and value.rstrip().endswith("\\")
+        if not directive and (match := EMPTY_VOID.fullmatch(value)):
+            result.append((line, match[1]))
+    return result
+
+
+def import_symbol_index(output, paths):
+    allowed = {str(path): path.name for path in paths}
+    names = {}
+    for line in output.splitlines():
+        if not line.strip():
+            continue
+        file, separator, fields = line.rpartition(": ")
+        if not separator or file not in allowed:
+            raise ValueError(f"Sortie llvm-nm inattendue : {line}")
+        parts = fields.split()
+        if len(parts) < 2:
+            raise ValueError(f"Symbole llvm-nm illisible : {line}")
+        names.setdefault(parts[0], set()).add(allowed[file])
+    return names
+
+
+def prototype_inventory(sdk, environment):
+    paths = sorted((sdk / "lib").glob("*.so"))
+    if not paths:
+        raise ValueError("Aucune bibliothèque d’import dans le SDK")
+    # Match names in existing link stubs only. No calling convention,
+    # return value, argument or runtime accessibility is inferred.
+    output = subprocess.check_output(
+        ["llvm-nm", "-D", "--defined-only", "--format=posix", "--print-file-name",
+         *(str(path) for path in paths)], env=environment, text=True, timeout=60)
+    exports = import_symbol_index(output, paths)
+    headers = {}
+    unique = set()
+    for name in header_inventory(sdk, True):
+        # The public Kit APIs have independent typed contracts; keep their
+        # inventory separate from inherited OpenOrbis candidates.
+        if not name.startswith("orbis/"):
+            continue
+        declarations = empty_void_declarations((sdk / "include" / name).read_text())
+        if declarations:
+            headers[name] = [{"line": line, "name": symbol} for line, symbol in declarations]
+            unique.update(symbol for _, symbol in declarations)
+    matches = {symbol: sorted(exports.get(symbol, ())) for symbol in sorted(unique)}
+    return {
+        "scope": "orbis recursive, lexical empty-void declaration candidates",
+        "headers": headers,
+        "imports_by_name": matches,
+        "summary": {
+            "headers_with_candidates": len(headers),
+            "declarations": sum(len(rows) for rows in headers.values()),
+            "unique_names": len(unique),
+            "matched_names": sum(bool(files) for files in matches.values()),
+            "unmatched_names": sum(not files for files in matches.values()),
+            "multiple_import_libraries": sum(len(files) > 1 for files in matches.values()),
+            "import_libraries_examined": len(paths),
+        },
+        "limitation": "No verified ABI or execution: () is not necessarily a missing argument list in C++, and a name match is not a callable interface.",
+    }
+
+
 def probe(sdk, temp, lang, header, mode="debug", module=None, *, environment, double_include=False):
     driver = sdk / "bin" / ("ps4-kit-cc" if lang == "c" else "ps4-kit-c++")
     src = temp / ("test." + lang)
@@ -102,7 +177,11 @@ def main():
                         help="SDK mode used for header syntax checks (default Debug)")
     parser.add_argument("--headers-only", action="store_true",
                         help="skip the independent link witnesses")
+    parser.add_argument("--prototypes-only", action="store_true",
+                        help="report historical empty void declarations and link-stub names without compiling")
     args = parser.parse_args()
+    if args.prototypes_only and (args.recursive_headers or args.header_mode != "debug" or args.headers_only):
+        parser.error("--prototypes-only is independent of syntax/link options")
     sdk = args.sdk.resolve()
     subprocess.run(["python3", "-B", HERE / "verify-orbis-sdk.py", "--output", sdk],
                    check=True, stdout=subprocess.DEVNULL)
@@ -114,6 +193,10 @@ def main():
             "archive": inventory(args.archive),
             "export": sorted(p.name for p in (sdk / "lib").glob("*.so")),
             "headers": {}, "links": {}}
+    if args.prototypes_only:
+        data["prototype_inventory"]=prototype_inventory(sdk, environment)
+        print(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True))
+        return
     with tempfile.TemporaryDirectory() as work:
         temp = Path(work)
         if args.recursive_headers or args.header_mode != "debug" or args.headers_only:
