@@ -171,7 +171,7 @@ def inspect_sources(sources, tokens, *, cmake_package=False):
                    rb"(?:-i|-isystem|-iquote|-idirafter)\s*" + escaped +
                    rb"(?:[/\s]|$)")
         namespace_patterns.append((namespace, re.compile(pattern)))
-    cmake_pattern = re.compile(rb"(?<![a-z0-9_-])ps4kit(?![a-z0-9_-])")
+    cmake_pattern = re.compile(rb"(?<![a-z0-9_-])ps4kit(?![a-z0-9_-]|:(?!:))")
     checked = []
     for path, expected in sources:
         need(path.is_file() and path.resolve() == path and digest(path) == expected,

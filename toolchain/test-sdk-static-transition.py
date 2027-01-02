@@ -50,10 +50,11 @@ class StaticTransitionTests(unittest.TestCase):
                          "include(PS4KitConfig.cmake)",
                          "include(ps4kit-config.cmake)",
                          "ps4_kit_link_mesa(provider)",
-                         "set(PS4Kit_DIR /somewhere)"):
+                         "set(PS4Kit_DIR /somewhere)",
+                         "module: ps4kit:trust"):
                 source.write_text(data)
                 inputs=[(source,API["digest"](source))]
-                if data.startswith(("add_library","#include")):
+                if data.startswith(("add_library","#include","module:")):
                     result=API["transition"](old,new,inputs,verify)
                     self.assertEqual(result["state"],"relink_required")
                     self.assertEqual(result["runtime"],[config])
