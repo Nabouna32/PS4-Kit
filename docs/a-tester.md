@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.155 | Dernière mise à jour : 2027-01-02 03:34 (Europe/Paris)
+> Version : 1.156 | Dernière mise à jour : 2027-01-02 05:42 (Europe/Paris)
 
 ## 📌 Règle de requalification
 
@@ -103,6 +103,8 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 - [ ] ⚪ **Environnement flottant C (#1042)** — [Sonde Debug](../samples/fenv-check/README.md#-procédure-future-sur-demande) : quatre arrondis nearbyint, drapeaux, héritage/isolation d’un thread et restauration. Hôte GCC/Clang, CTest et liens D/R verts ; aucune exécution réelle, aucun changement de privilèges.
 
 - [ ] ⚪ **Conversions Unicode C11 (#1044)** — [Sonde locale-check](../samples/locale-check/README.md#-procédure-future-sur-demande) : locales UTF-8, BMP, paires UTF-16, caractères supplémentaires C32, erreur EILSEQ, état et restauration. Hôte GCC/Clang, CTest et liens D/R verts ; essai réel non réalisé.
+
+- [ ] ⚪ **Conditions POSIX (#1046)** — [Sonde cond-clock-check](../samples/cond-clock-check/README.md#-procédure-future-sur-demande) : horloges temps réel et monotone, ETIMEDOUT, signal et prédicat, mutex rendu, garde et nettoyage. GCC/Clang hôte, CTest et liens D/R verts ; aucune exécution réelle.
 
 - [ ] ⚪ **ABI wchar_t** — Compiler le témoin SDK C/C++ D/R (voir [procédure](sdk-llvm22.md#-limites-du-type-wchar_t-orbis)). Sur console vérifier l’affichage/traitement d’un texte U+00E9 et d’un caractère supplémentaire U+1F3B5 selon les fonctions du consommateur ; ne pas assimiler wchar_t à wint_t. Noter le résultat observé et la révision du SDK.
 - [ ] ⚪ **CPython** — Préparer le [témoin d'intégration](fournisseurs.md#-cpython-statique-31411-338) avec le ZIP standard du profil et son chemin autorisé explicite. Exécuter deux cycles en Debug/Release ; attendre code 0, zlib 1.4 et compression.zstd 1.6.0, ZIP cinq méthodes/CRC et lecture exacte, XML, SQLite, SSLContext/hash, threading, ressources ZIP/sysconfig, refus _ctypes/extension dynamique/_uuid/_remote_debugging. Relever mémoire, durée, erreurs et journaux. Vérifier séparément les fichiers/chemins, sockets/TLS vers un serveur local autorisé, délais et fermeture, droits et ressources standard ; aucune extension native non qualifiée. Prérequis migration : [#357](https://github.com/Nabouna32/PS4-Kit/issues/357), aucune exemption globale des descripteurs.
