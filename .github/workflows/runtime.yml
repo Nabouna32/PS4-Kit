@@ -287,6 +287,14 @@ jobs:
           clang-18 -std=c11 -O2 -Wall -Wextra -Werror \
             -fsanitize=undefined -fno-sanitize-recover=all samples/mutex-clock-check/main.c -pthread -o "$scratch/mutex-clock-check"
           timeout 10 "$scratch/mutex-clock-check"
+      - name: Vérifier les options IME avec les doubles de l’API native
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          clang++-18 -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -fno-sanitize-recover=all -Itoolchain/fixtures/ime-api -Iruntime \
+            toolchain/test-ime.cpp -pthread -o "$scratch/ime"
+          timeout 20 "$scratch/ime"
       - name: Vérifier les observations Pad tactiles et mouvement
         run: |
           scratch="$(mktemp -d)"
