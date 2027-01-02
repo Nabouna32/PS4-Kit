@@ -4,6 +4,7 @@
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <time.h>
@@ -17,7 +18,12 @@
 #endif
 
 enum { WORKERS=3, PAYLOAD=0x5a17 };
-static pthread_once_t once=PTHREAD_ONCE_INIT;
+// The exported type is opaque to this witness; guard its neighboring fields.
+static struct {
+    uint32_t before;
+    pthread_once_t value;
+    uint32_t after;
+} guarded_once={.before=UINT32_C(0x13572468),.value=PTHREAD_ONCE_INIT,.after=UINT32_C(0x24681357)};
 static pthread_key_t key;
 static atomic_int arrivals,run,init_calls,payload,init_sleep;
 
@@ -74,9 +80,9 @@ static void *worker(void *opaque)
         if((entry->wait=pause_ms(1))!=0)break;
     if(!entry->wait&&!atomic_load(&run))entry->wait=ETIMEDOUT;
     if(entry->wait)return NULL;
-    entry->once_first=pthread_once(&once,init_once);
+    entry->once_first=pthread_once(&guarded_once.value,init_once);
     entry->visible=atomic_load_explicit(&payload,memory_order_relaxed);
-    entry->once_second=pthread_once(&once,init_once);
+    entry->once_second=pthread_once(&guarded_once.value,init_once);
     entry->initial_null=pthread_getspecific(key)==NULL;
     entry->set=pthread_setspecific(key,entry);
     if(!entry->set) {
@@ -118,9 +124,9 @@ int main(void)
         if(!start_wait&&atomic_load(&arrivals)<(int)created)start_wait=ETIMEDOUT;
     }
     atomic_store(&run,1);
-    const int first=pthread_once(&once,init_once);
+    const int first=pthread_once(&guarded_once.value,init_once);
     const int main_payload=atomic_load_explicit(&payload,memory_order_relaxed);
-    const int second=pthread_once(&once,init_once);
+    const int second=pthread_once(&guarded_once.value,init_once);
     // Always release the gate and join every successfully created worker.
     for(unsigned i=0;i<created;++i) {
         const int rc=pthread_join(threads[i],NULL);
@@ -132,12 +138,13 @@ int main(void)
         report("PTHREAD_ONCE_KEY join=%d valid=0\n",join_rc);
         return 1;
     }
-    bool valid=main_initial&&main_set==0&&create_rc==0&&created==WORKERS&&
+    const bool guard_ok=guarded_once.before==UINT32_C(0x13572468)&&guarded_once.after==UINT32_C(0x24681357);
+    bool valid=guard_ok&&main_initial&&main_set==0&&create_rc==0&&created==WORKERS&&
                start_wait==0&&first==0&&second==0&&main_payload==PAYLOAD&&
                atomic_load(&init_calls)==1&&atomic_load(&init_sleep)==0;
-    report("ONCE calls=%d payload=%d rc=%d/%d create=%d ready=%d sleep=%d valid=%d\n",
+    report("ONCE calls=%d payload=%d rc=%d/%d create=%d ready=%d sleep=%d guard=%d valid=%d\n",
            atomic_load(&init_calls),main_payload,first,second,create_rc,start_wait,
-           atomic_load(&init_sleep),valid);
+           atomic_load(&init_sleep),guard_ok,valid);
     for(unsigned i=0;i<created;++i) {
         const struct slot *entry=&slots[i];
         const int destroys=atomic_load(&entry->destructor_calls);

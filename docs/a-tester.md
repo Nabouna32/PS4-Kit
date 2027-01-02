@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.160 | Dernière mise à jour : 2027-01-02 09:35 (Europe/Paris)
+> Version : 1.160 | Dernière mise à jour : 2027-01-02 09:37 (Europe/Paris)
 
 ## 📌 Règle de requalification
 
@@ -108,7 +108,7 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 
 - [ ] ⚪ **Conditions POSIX (#1046)** — [Sonde cond-clock-check](../samples/cond-clock-check/README.md#-procédure-future-sur-demande) : horloges temps réel et monotone, ETIMEDOUT, signal et prédicat, mutex rendu, garde et nettoyage. GCC/Clang hôte, CTest et liens D/R verts ; aucune exécution réelle.
 - [ ] ⚪ **Verrous POSIX lecture/écriture (#1048)** — [Sonde rwlock-check](../samples/rwlock-check/README.md#-procédure-future-sur-demande) : lecture partagée, conflits EBUSY, échéances absolues, verrou libre malgré échéance passée, nettoyage. GCC/Clang UBSan, CTest et liens D/R verts ; aucun essai réel.
-- [ ] ⚪ **Initialisation unique et clés POSIX (#1054)** — [Sonde pthread-once-key-check](../samples/pthread-once-key-check/README.md#-procédure-future-sur-demande) : concurrence, isolation, destructeurs retour/exit, effacement et suppression ; en qualification hors console.
+- [ ] ⚪ **Initialisation unique et clés POSIX (#1054)** — [Sonde pthread-once-key-check](../samples/pthread-once-key-check/README.md#-procédure-future-sur-demande) : concurrence, sentinelles de limites, isolation, destructeurs retour/exit, effacement et suppression ; GCC/Clang UBSan, CTest et liens D/R verts (wrapper Kit once/create, six imports), PS4 non testée.
 - [ ] ⚪ **Mutex POSIX temporisés (#1050)** — [Sonde mutex-clock-check](../samples/mutex-clock-check/README.md#-procédure-future-sur-demande) : EBUSY, ETIMEDOUT, acquisition après libération, échéance passée sur mutex libre, types explicites RECURSIVE/ERRORCHECK. GCC/Clang UBSan, CTest et liens D/R verts ; aucun essai réel.
 
 - [ ] ⚪ **ABI wchar_t** — Compiler le témoin SDK C/C++ D/R (voir [procédure](sdk-llvm22.md#-limites-du-type-wchar_t-orbis)). Sur console vérifier l’affichage/traitement d’un texte U+00E9 et d’un caractère supplémentaire U+1F3B5 selon les fonctions du consommateur ; ne pas assimiler wchar_t à wint_t. Noter le résultat observé et la révision du SDK.
