@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.76 | Dernière mise à jour : 2027-01-02 01:39 (Europe/Paris)
+> Version : 1.77 | Dernière mise à jour : 2027-01-02 12:35 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -14,45 +14,45 @@
 
 ## 🔎 Consulter le SDK installé
 
-Sans compiler ni créer de cache, contrôler le SDK local et afficher ses véritables interfaces :
-
-Sans chemin, `info` consulte `PS4_KIT_SDK` si défini, sinon le chemin stable `~/dev/toolchains/ps4-kit`. Un chemin explicite reste prioritaire. La racine sélectionnée est affichée dans le rapport lisible ; une racine absente, invalide ou redirigée est signalée sans repli vers une ancienne version. Les commandes JSON et les arguments générés conservent leur format.
-
 ```bash
 ./ps4-kit info
 ./ps4-kit info "$SDK" --json
 ./ps4-kit info "$SDK" --all-providers --json
-./ps4-kit info "$SDK" --expect-kit-commit <commit-complet>
+./ps4-kit info "$SDK" --provider xxhash
 ```
 
-La commande vérifie l’intégralité de l’inventaire par le vérificateur du Kit, puis expose manifeste SHA-256, commit, en-têtes (publics et privés distingués dans le JSON), archives statiques, modules de liaison et cibles CMake **déclarées**. `--expect-manifest-sha256` permet d’imposer une empreinte connue. Une modification, un fichier imprévu ou un lien redirigé est refusé. Un inventaire cohérent ne constitue ni une signature de distribution ni une exécution réelle sur PS4. Le JSON versionné peut être consommé par un futur outil d’installation, en distinguant les identités portables (manifestes/profils) et les chemins locaux utiles au développeur. Pour les fournisseurs facultatifs, ajouter `--provider libconfig --provider json-c` (par exemple). La commande contrôle le préfixe `active` frère du SDK, l’ensemble des fichiers de chaque manifeste et les profils. Elle affiche la version et l’identité SDK si elles sont enregistrées, ou leur indisponibilité explicite ; elle ne choisit jamais un ancien paquet et ne parcourt pas les candidats. Un SDK identique ne démontre ni les API matérielles ni la compatibilité d’un autre consommateur. Pour découvrir toutes les familles actives en une seule commande, utiliser --all-providers au lieu de --provider. La paire FreeType/HarfBuzz vérifie aussi ses deux manifestes extérieurs et OpenSSL hôte vérifie son profil direct. Le JSON contient provider_errors ; les familles refusées restent visibles et la commande sort avec le code 1 si une seule est invalide, même si les autres sont valides. Aucun candidat ni préfixe versionné n’est parcouru. Sur le poste de référence (SDK 368109b), 31 familles, 66 paquets vérifiés, sans mutation ni compilation. Les versions proviennent du verrou JSON ou des champs Version littéraux des fichiers pkg-config attestés (version_source). Les modules sont exposés dans pkg_config_versions, sans interpréter de variables ni confondre une version pkg-config avec un tag de publication. Les valeurs différentes sont affichées séparément : LibXSLT 1.1.45 et LibEXSLT 0.8.25, sans version globale inventée. Relevé réel : 34 paquets par verrou, 29 par version pkg-config concordante et 3 profils LibXSLT à versions distinctes ; aucune erreur.
+Sans chemin explicite, `info` utilise `PS4_KIT_SDK` si défini, sinon
+l'export stable `~/dev/toolchains/ps4-kit`. Il vérifie les fichiers,
+affiche le chemin, le commit, le manifeste SHA-256, les en-têtes,
+les archives, les modules de liaison et les cibles CMake déclarées.
+Un export absent, altéré ou invalide est signalé sans repli sur une
+ancienne version. Aucune compilation ni création de cache.
 
-**Optimisation #876.** Une consultation multi-fournisseurs réutilise en
-mémoire les preuves positives d'une même origine SDK durant cette seule
-commande. Chaque manifeste de fournisseur est toujours contrôlé ; une
-identité SDK ou un catalogue modifié est refusé, et l'inventaire physique
-du SDK est revérifié avant la sortie si une preuve a été réutilisée.
-Aucun cache disque, aucun résultat persistant et aucune relaxation des
-contrats de compatibilité. Une ancienne règle additive n’est plus considérée applicable si le nombre de fichiers ou les octets du manifeste reconstruit divergent : l’inventaire indique alors un SDK différent et laisse la qualification réelle du fournisseur décider de sa réutilisation. Une preuve applicable reste vérifiée physiquement. Lors de la recherche d’un manifeste historique, la référence exacte est examinée en premier ; les règles additives manifestement non applicables sont écartées avant une preuve de transition. Seuls les refus de candidats pertinents sont journalisés, sans cache persistant ni confiance supplémentaire. Mesure 01/01/2027 05:22 (Paris), SDK a4b72e4, requête identique Theora/libzip/Sodium Debug : 50 → 6 lignes de diagnostic, 44 anciennes règles non applicables écartées, même JSON octet pour octet (SHA 0b3499f8f32800bd91316fb3444d7bf4c5edcd4b6e3e3839fa771fddc8b60dda), 8,76 → 8,68 s (aucun gain de temps significatif revendiqué). Qualification 01/01/2027 05:11 (Paris), SDK 4d1262e : Theora/libzip auparavant refusées au stade additif, maintenant arguments CMake/pkg-config Debug et Release générés après preuve statique. L’archive locale libzip est reconnue par le champ source du verrou authentifié ; son empreinte reste obligatoire. Les liaisons C/C++/CMake des trois préfixes Theora/libzip/Sodium réussissent dans les deux profils, neuf manifestes actifs inchangés. Aucun fournisseur reconstruit, aucune exécution console. Relevés sur SDK 8bf362e : 19,92 s et 18,37 s
-avant, 15,52 s après (15 à 22 % de temps en moins), 88 familles,
-221 paquets et 1 510 433 245 octets logiques, zéro erreur.
-Rapport JSON identique octet pour octet :
-SHA-256 `69cf8471ca69407684286699d2036a25a2e3cdcb17e1b6ee5bc55e9e0807ee51`.
-Vingt tests hôte, dont altération du manifeste, du catalogue et d'un
-fichier après réutilisation. Aucun build ni nouvel export.
+| Besoin | Option |
+|---|---|
+| Vérifier une identité précise | `--expect-kit-commit` ou `--expect-manifest-sha256` |
+| Examiner un fournisseur | `--provider NOM` (répétable) |
+| Examiner toutes les familles actives | `--all-providers` |
+| Obtenir un rapport exploitable par un outil | `--json` |
 
-Pour intégrer un composant facultatif, la commande
-`./ps4-kit info "$SDK" --provider xxhash` affiche le préfixe et les
-fichiers CMake/pkg-config attestés, pour Debug et Release séparément.
-Utiliser le répertoire du fichier `xxHashConfig.cmake` dans `-DxxHash_DIR=...`
-ou celui de `libxxhash.pc` dans le chemin de recherche pkg-config isolé
-du consommateur. Le format `--json` expose `prefix`,
-`cmake_config_files` et `pkg_config_files` ; aucune configuration n'est
-chargée ni exécutée. L’identité SDK reste indiquée : des chemins vérifiés
-ne constituent pas une preuve de compatibilité inter-SDK ou d'exécution cible.
-Aucun choix de version ou de profil implicite. Relevé réel : 70 fichiers
-CMake et 97 métadonnées pkg-config attestés, 31 familles/66 paquets,
-SDK 368109b inchangé et aucune erreur.
+Les fournisseurs actifs sont vérifiés par manifeste, version, profil
+et fichiers réellement présents. Les familles refusées apparaissent
+dans `provider_errors` et le code de sortie est 1 si une seule est invalide.
+Les chemins des configurations CMake et pkg-config attestées sont fournis
+dans `cmake_config_files` et `pkg_config_files` ; version et profil ne sont
+jamais choisis implicitement. Plusieurs modules d'un fournisseur peuvent
+porter des versions distinctes (par exemple LibXSLT et LibEXSLT).
+Le JSON distingue `prefix`, `version_source` et `pkg_config_versions`.
+Pour obtenir directement les arguments du profil demandé, utiliser
+`--cmake-args debug` ou `--pkg-config-args release` avec le fournisseur.
+La consultation ne charge ni n'exécute les configurations retournées.
+
+> [!NOTE]
+> Un inventaire cohérent ne démontre ni la compatibilité avec tous les
+> consommateurs ni l'exécution réelle sur PS4. Les preuves positives sont
+> réutilisées uniquement en mémoire pendant la consultation ; les
+> inventaires et fichiers concernés restent vérifiés, y compris à la
+> fin de la consultation lorsqu'une preuve a été réutilisée. [Tests et suivi #876](https://github.com/Nabouna32/PS4-Kit/issues/876).
 
 ### 🌐 Consommer cURL 8.22
 
