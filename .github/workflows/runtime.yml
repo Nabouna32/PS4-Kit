@@ -280,6 +280,13 @@ jobs:
           clang-18 -std=c11 -O2 -Wall -Wextra -Werror \
             -fsanitize=undefined -fno-sanitize-recover=all samples/rwlock-check/main.c -pthread -o "$scratch/rwlock-check"
           timeout 10 "$scratch/rwlock-check"
+      - name: Vérifier les mutex POSIX temporisés et types explicites
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          clang-18 -std=c11 -O2 -Wall -Wextra -Werror \
+            -fsanitize=undefined -fno-sanitize-recover=all samples/mutex-clock-check/main.c -pthread -o "$scratch/mutex-clock-check"
+          timeout 10 "$scratch/mutex-clock-check"
       - name: Vérifier les observations Pad tactiles et mouvement
         run: |
           scratch="$(mktemp -d)"

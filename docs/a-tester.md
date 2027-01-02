@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.157 | Dernière mise à jour : 2027-01-02 06:47 (Europe/Paris)
+> Version : 1.158 | Dernière mise à jour : 2027-01-02 08:21 (Europe/Paris)
 
 ## 📌 Règle de requalification
 
@@ -106,6 +106,7 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 
 - [ ] ⚪ **Conditions POSIX (#1046)** — [Sonde cond-clock-check](../samples/cond-clock-check/README.md#-procédure-future-sur-demande) : horloges temps réel et monotone, ETIMEDOUT, signal et prédicat, mutex rendu, garde et nettoyage. GCC/Clang hôte, CTest et liens D/R verts ; aucune exécution réelle.
 - [ ] ⚪ **Verrous POSIX lecture/écriture (#1048)** — [Sonde rwlock-check](../samples/rwlock-check/README.md#-procédure-future-sur-demande) : lecture partagée, conflits EBUSY, échéances absolues, verrou libre malgré échéance passée, nettoyage. GCC/Clang UBSan, CTest et liens D/R verts ; aucun essai réel.
+- [ ] ⚪ **Mutex POSIX temporisés (#1050)** — [Sonde mutex-clock-check](../samples/mutex-clock-check/README.md#-procédure-future-sur-demande) : EBUSY, ETIMEDOUT, acquisition après libération, échéance passée sur mutex libre, types explicites RECURSIVE/ERRORCHECK. GCC/Clang UBSan, CTest et liens D/R verts ; aucun essai réel.
 
 - [ ] ⚪ **ABI wchar_t** — Compiler le témoin SDK C/C++ D/R (voir [procédure](sdk-llvm22.md#-limites-du-type-wchar_t-orbis)). Sur console vérifier l’affichage/traitement d’un texte U+00E9 et d’un caractère supplémentaire U+1F3B5 selon les fonctions du consommateur ; ne pas assimiler wchar_t à wint_t. Noter le résultat observé et la révision du SDK.
 - [ ] ⚪ **CPython** — Préparer le [témoin d'intégration](fournisseurs.md#-cpython-statique-31411-338) avec le ZIP standard du profil et son chemin autorisé explicite. Exécuter deux cycles en Debug/Release ; attendre code 0, zlib 1.4 et compression.zstd 1.6.0, ZIP cinq méthodes/CRC et lecture exacte, XML, SQLite, SSLContext/hash, threading, ressources ZIP/sysconfig, refus _ctypes/extension dynamique/_uuid/_remote_debugging. Relever mémoire, durée, erreurs et journaux. Vérifier séparément les fichiers/chemins, sockets/TLS vers un serveur local autorisé, délais et fermeture, droits et ressources standard ; aucune extension native non qualifiée. Prérequis migration : [#357](https://github.com/Nabouna32/PS4-Kit/issues/357), aucune exemption globale des descripteurs.
