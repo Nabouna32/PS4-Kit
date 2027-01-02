@@ -89,6 +89,25 @@ class CacheTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Fichier absent"):
                 CACHE["key"]("libcurl-8-22",sdk,sdk/"archive")
 
+    def test_curl_source_check_does_not_read_the_ffmpeg_lock(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            (root / "toolchain").mkdir()
+            sdk = root / "sdk"
+            sdk.mkdir()
+            (sdk / "sdk-manifest.json").write_text("fixture")
+            archive = root / "untrusted-curl.tar.xz"
+            archive.write_bytes(b"not the pinned source")
+            with patch.dict(CACHE["key"].__globals__, ROOT=root):
+                # Sans aucun verrou FFmpeg, cURL vérifie toujours ses propres
+                # octets et refuse une archive différente avant la compilation.
+                with self.assertRaisesRegex(ValueError, "Archive source différente"):
+                    CACHE["key"]("libcurl-8-22", sdk, archive)
+                with self.assertRaisesRegex(FileNotFoundError, "ffmpeg-rich-target.lock.json"):
+                    CACHE["key"]("ffmpeg-rich", sdk, archive)
+                with self.assertRaisesRegex(FileNotFoundError, "libmodplug.lock.json"):
+                    CACHE["key"]("libmodplug", sdk, archive)
+
     def test_unmanaged_candidate_preserved(self):
         with tempfile.TemporaryDirectory() as temp:
             output=Path(temp).resolve()/"candidate"
