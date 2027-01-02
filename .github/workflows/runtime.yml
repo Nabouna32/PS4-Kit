@@ -266,6 +266,13 @@ jobs:
           clang-18 -std=c11 -O2 -Wall -Wextra -Werror \
             -fsanitize=undefined -fno-sanitize-recover=all samples/locale-check/main.c -o "$scratch/locale-check"
           "$scratch/locale-check"
+      - name: Vérifier les délais et signaux des conditions POSIX
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          clang-18 -std=c11 -O2 -Wall -Wextra -Werror \
+            -fsanitize=undefined -fno-sanitize-recover=all samples/cond-clock-check/main.c -pthread -o "$scratch/cond-clock-check"
+          timeout 10 "$scratch/cond-clock-check"
       - name: Vérifier les observations Pad tactiles et mouvement
         run: |
           scratch="$(mktemp -d)"
