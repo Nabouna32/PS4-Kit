@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.125 | Dernière mise à jour : 2027-01-02 12:22 (Europe/Paris)
+> Version : 1.126 | Dernière mise à jour : 2027-01-02 12:25 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -17,7 +17,20 @@ Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant
 
 ### 📌 Export réellement consommé
 
-Contrôle du 30/12/2026 : le manifeste de l'export actif et le [verrou du consommateur Kodi](https://github.com/Nabouna32/Kodi-PS4/blob/b3d89ee08b48ec9c9832477743afcadbf1cd5799/toolchain/ps4-kit-orbis.lock.json) concordent sur Kit `18130193b2b641c16a3c2c5dcf303baec36ae74d`, LLVM 23.1.8 et SHA-256 du manifeste `a4a758181037cbda4879d33ed1b176eed3801970b466e4ee7390fd145492e3ad` (2940 fichiers). Le lot NetCtl #612 ajoute deux interfaces par rapport au candidat LLVM de référence ; [Kodi #944](https://github.com/Nabouna32/Kodi-PS4/pull/944) a adopté son identité exacte et qualifié sa liaison Debug. Le `main` du Kit peut contenir des changements ultérieurs non exportés : ne pas confondre son SHA, un export actif attesté et un résultat matériel.
+L'identité actuelle d'un export n'est pas figée dans ce guide. Consultez le
+manifeste et les fournisseurs réellement installés, sans compiler :
+
+```bash
+./ps4-kit info
+./ps4-kit sync-sdk --follow-main
+```
+
+La première commande décrit l'export local vérifié ; la seconde indique si
+une actualisation du SDK est nécessaire. Le SHA de main, le manifeste actif
+et la preuve de compilation d'une application sont trois informations
+distinctes. Le suivi du poste de développement et les dernières mesures
+sont dans [#579](https://github.com/Nabouna32/PS4-Kit/issues/579). Aucun de
+ces contrôles ne démontre une exécution réelle sur console.
 
 ## 🔐 Entropie système · #884
 
