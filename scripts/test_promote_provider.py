@@ -31,6 +31,19 @@ class ProviderPromotionTests(unittest.TestCase):
         manifest.write_text(hashlib.sha256(data).hexdigest() + "  ./lib/libtest.a\n")
         return {manifest.relative_to(root).as_posix(): M["digest"](manifest)}
 
+    def test_inventory_is_independent_of_promotion(self):
+        reader = runpy.run_path(str(Path(__file__).with_name("provider-inventory.py")))
+        self.assertNotIn("SDK", reader)
+        self.assertNotIn("apply", reader)
+        self.assertIs(M["verified_inventory"], M["INVENTORY"]["verified_inventory"])
+        specs = self.package(self.candidate, b"archive")
+        self.assertEqual(reader["verified_inventory"](self.candidate, specs),
+                         M["verified_inventory"](self.candidate, specs))
+        (self.candidate / "debug/lib/libtest.a").write_bytes(b"modified")
+        for verify in (reader["verified_inventory"], M["verified_inventory"]):
+            with self.assertRaisesRegex(ValueError, "Artefact modifié"):
+                verify(self.candidate, specs)
+
     def split_host_fixture(self):
         revision = "a"*40
         source = self.family / revision
