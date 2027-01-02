@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.77 | Dernière mise à jour : 2027-01-02 12:35 (Europe/Paris)
+> Version : 1.78 | Dernière mise à jour : 2027-01-02 13:10 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -67,11 +67,13 @@ OpenSSL, Zstd, Brotli, nghttp2 et IDNA). Le SDK d'origine de l'archive reste
 celui du reçu ; l'argument de liaison vise le SDK actif. L'outil de conversion
 OELF historique n'est pas exigé pour une liaison consommateur. Les répertoires
 CMake/pkg-config sont fournis ensemble, aucune copie ni reconstruction.
-Sur SDK 58fe9b6, les deux profils cURL sont réutilisables (`relink_required`),
-21 modules pkg-config attestés, commandes statiques vérifiées en ~5,5 s,
-alors que seul l’en-tête JPEG non consommé a changé. Quatre nouveaux ELF
-liés avec les archives actives via pkg-config et CMake (Debug 23 166 992
-octets, Release 10 164 624), sans appel réseau ni exécution PS4.
+Seules les vraies entrées de compilation déterminent si les archives sont
+réutilisables. L'ajout d'un port indépendant au répartiteur ne suffit pas à
+invalider cURL ; l'équivalence est vérifiée sur les versions exactes, et les
+changements du SDK restent contrôlés. Si les entrées sont conservées,
+l'inventaire annonce `relink_required` : relier le consommateur au SDK actif,
+sans reconstruire cURL. Le [suivi #579](https://github.com/Nabouna32/PS4-Kit/issues/579)
+consigne les résultats de transition.
 
 ### 🔍 Rechercher une bibliothèque installée
 

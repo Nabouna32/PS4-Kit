@@ -110,6 +110,19 @@ class CacheTests(unittest.TestCase):
         new["recipe"]["build"] = "2"
         self.assertNotEqual(CACHE["compile_inputs"](old), CACHE["compile_inputs"](new))
 
+    def test_exact_dispatch_choice_addition_does_not_invalidate_existing_port(self):
+        old = {"sdk": "a", "source": "s", "recipe": {
+            "port-qualify.py": "bdd97a1c6fbe065af144649bff0e9c9d1c851b398c0a45618c813b43efa7ee8e",
+            "build-libcurl.sh": "unchanged"}}
+        new = dict(old, sdk="b", recipe=dict(old["recipe"]))
+        new["recipe"]["port-qualify.py"] = "21f6dc211fb761b0b7c705d2dcda27ad464ba4cc84f256f5cb8f68ecdab94778"
+        self.assertEqual(CACHE["compile_inputs"](old), CACHE["compile_inputs"](new))
+        new["recipe"]["port-qualify.py"] = "future-unknown-change"
+        self.assertNotEqual(CACHE["compile_inputs"](old), CACHE["compile_inputs"](new))
+        new["recipe"]["port-qualify.py"] = "21f6dc211fb761b0b7c705d2dcda27ad464ba4cc84f256f5cb8f68ecdab94778"
+        new["recipe"]["build-libcurl.sh"] = "changed"
+        self.assertNotEqual(CACHE["compile_inputs"](old), CACHE["compile_inputs"](new))
+
     def test_validated_receipt_reused_after_sdk_transition(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve()

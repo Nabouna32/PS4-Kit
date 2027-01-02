@@ -129,7 +129,23 @@ VALIDATION_ONLY = {"port-cache.py", "verify-orbis-sdk.py",
 # Reviewed metadata-only changes: package/test now read the exact generated
 # closure rather than the repository's historical path. Compilation commands
 # and installed payload stay unchanged. A future different hash is not exempt.
-METADATA_EQUIVALENCES = {'package-ffmpeg.sh': ('25a17d17d5e6d515e85a062800d398eb03b06eb0c24a835ff3cfc2fda9d4cb15', '691f9ec60e0f2ebac74724c145ede5517892242cba8937df231e0736754c528c'), 'test-ffmpeg.sh': ('034784217e22e172240e50d3aea857d6f9034f7bffbb06af25d87918a7e5d31f', 'adbae9261957291ea6fc45451e47938c53edb3d3f592b11d095ce8f18012c166')}
+METADATA_EQUIVALENCES = {
+    "package-ffmpeg.sh": (
+        "25a17d17d5e6d515e85a062800d398eb03b06eb0c24a835ff3cfc2fda9d4cb15",
+        "691f9ec60e0f2ebac74724c145ede5517892242cba8937df231e0736754c528c",
+    ),
+    "test-ffmpeg.sh": (
+        "034784217e22e172240e50d3aea857d6f9034f7bffbb06af25d87918a7e5d31f",
+        "adbae9261957291ea6fc45451e47938c53edb3d3f592b11d095ce8f18012c166",
+    ),
+    # #579 : seule l'entrée libmpq a été ajoutée à PROVIDERS. Les commandes,
+    # les options et la construction des ports déjà présents sont identiques.
+    # Une autre révision du répartiteur n'est pas exemptée.
+    "port-qualify.py": (
+        "bdd97a1c6fbe065af144649bff0e9c9d1c851b398c0a45618c813b43efa7ee8e",
+        "21f6dc211fb761b0b7c705d2dcda27ad464ba4cc84f256f5cb8f68ecdab94778",
+    ),
+}
 
 
 def compile_inputs(inputs):
