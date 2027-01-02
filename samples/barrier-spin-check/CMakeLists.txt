@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+cmake_minimum_required(VERSION 3.24)
+project(barrier_spin_check LANGUAGES C)
+find_package(Threads REQUIRED)
+add_executable(barrier-spin-check main.c)
+target_compile_features(barrier-spin-check PRIVATE c_std_11)
+target_compile_options(barrier-spin-check PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(barrier-spin-check PRIVATE Threads::Threads)
+if(NOT CMAKE_CROSSCOMPILING)
+  enable_testing()
+  add_test(NAME barrier_spin_contract COMMAND barrier-spin-check)
+  set_tests_properties(barrier_spin_contract PROPERTIES TIMEOUT 10)
+endif()
