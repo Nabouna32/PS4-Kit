@@ -165,7 +165,7 @@ def inspect_sources(sources, tokens, *, cmake_package=False):
         escaped = re.escape(namespace)
         # Full paths, split CMake path arguments, relative -I and
         # macro-constructed includes can expose the bare headers.
-        pattern = (rb"(?m:^\s*#\s*define[^\r\n]*" + escaped + rb"/)|"
+        pattern = (rb"(?m:^\s*#\s*define\s+(?:[a-z_][a-z0-9_]*)?(?:include|header)[a-z0-9_]*(?:\([^()\r\n]*\))?[^\r\n]*" + escaped + rb"/)|"
                    rb"(?:-i|-isystem|-iquote|-idirafter|include_directories)"
                    rb"[^\r\n]*[/\"']" + escaped + rb"(?:[/\"'\s]|$)|"
                    rb"(?:-i|-isystem|-iquote|-idirafter)\s*" + escaped +

@@ -140,6 +140,7 @@ class StaticTransitionTests(unittest.TestCase):
                 (b'if __has_include("ps4-kit/memory.h")',False),
                 (b'CFLAGS+=-I/sdk/include/ps4-kit',False),
                 (b'include_directories("/sdk/" "ps4-kit")',False),
+                (b'#define MARIADB_PLUGINDIR "/ps4-kit/mariadb/lib//libmariadb3/plugin"',True),
                 (b'#define KIT_HEADER(x) <ps4-kit/x.h>',False),
             ]:
                 source.write_bytes(data)
