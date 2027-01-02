@@ -63,12 +63,15 @@ class StaticTransitionTests(unittest.TestCase):
                         API["transition"](old,new,inputs,verify)
 
     def test_provider_info_host_tool_does_not_invalidate_static_archive(self):
-        path = "bin/ps4-kit-provider-info"
         common = {"lib/libc.a": 1}
         before = self.manifest(common)
-        after = self.manifest({**common, path: 1})
-        self.assertEqual(API["classify"](before, after), ([], [], [path]))
-        self.assertEqual(API["classify"](after, self.manifest({**common, path: 2})), ([], [], [path]))
+        for path in ("bin/ps4-kit-provider-info", "bin/ps4-kit-medialibrary-bank"):
+            after = self.manifest({**common, path: 1})
+            self.assertEqual(API["classify"](before, after), ([], [], [path]))
+            self.assertEqual(API["classify"](after, self.manifest({**common, path: 2})), ([], [], [path]))
+        paths = ["bin/ps4-kit-medialibrary-bank", "bin/ps4-kit-provider-info"]
+        self.assertEqual(API["classify"](before, self.manifest({**common, **dict.fromkeys(paths, 1)})),
+                         ([], [], paths))
         # Never generalize the exception to a compiler or unknown executable.
         with self.assertRaisesRegex(ValueError, "non classée"):
             API["classify"](before, self.manifest({**common, "bin/unknown": 1}))

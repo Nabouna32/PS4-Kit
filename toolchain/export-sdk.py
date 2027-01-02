@@ -572,6 +572,8 @@ def export(work, runtime, c_inputs, archive, qualified, output, mesa_source=None
     copy_file(KIT / "scripts/app-runtime.lock.json", output / "bin/app-runtime.lock.json")
     copy_file(HERE / "provider-info-main.py", output / "bin/ps4-kit-provider-info")
     (output / "bin/ps4-kit-provider-info").chmod(0o755)
+    copy_file(HERE / "medialibrary_bank.py", output / "bin/ps4-kit-medialibrary-bank")
+    (output / "bin/ps4-kit-medialibrary-bank").chmod(0o755)
     copy_file(KIT / "scripts/sfo_info.py", output / "bin/ps4-kit-sfo-info")
     (output / "bin/ps4-kit-sfo-info").chmod(0o755)
     copy_file(KIT / "LICENSE", output / "licenses/PS4Kit-LICENSE")
