@@ -194,6 +194,10 @@ class InfoTests(unittest.TestCase):
         info = API["inspect"](self.root, expected_manifest=self.digest,
                               expected_commit="a"*40)
         self.assertEqual(info["file_count"], 7)
+        self.assertEqual(info["manifest_schema_version"], 2)
+        self.assertEqual(info["headers_lock_sha256"], "b"*64)
+        self.assertIsNone(info["native_proof_sha256"])
+        self.assertEqual(info["manifest_sha256"], self.digest)
         self.assertEqual(info["pkg_config_files"], {"example": str(self.root / "lib/pkgconfig/example.pc")})
         expected = sum(p.stat().st_size for p in self.root.rglob("*")
                        if p.is_file() and p != self.manifest)
@@ -310,6 +314,17 @@ class InfoTests(unittest.TestCase):
             header.write_text("tampered")
             with self.assertRaises(ValueError):
                 session.finish()
+
+    def test_report_declared_native_proof_without_inventing_one(self):
+        manifest = json.loads(self.manifest.read_text())
+        manifest["native_proof_sha256"] = "c"*64
+        self.manifest.write_text(json.dumps(manifest))
+        digest = hashlib.sha256(self.manifest.read_bytes()).hexdigest()
+        info = API["inspect"](self.root, expected_manifest=digest)
+        self.assertEqual(info["native_proof_sha256"], "c"*64)
+        self.assertEqual(info["manifest_sha256"], digest)
+        self.assertEqual(info["kit_commit"], "a"*40)
+        self.assertEqual(info["headers_lock_sha256"], "b"*64)
 
     def test_manifest_and_commit_mismatch(self):
         for keyword in ({"expected_manifest": "0"*64}, {"expected_commit": "0"*40}):
