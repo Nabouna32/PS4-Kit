@@ -76,6 +76,14 @@ class SourceTests(unittest.TestCase):
         self.assertFalse(entries["libjxl"]["port_command"])
         self.assertEqual(entries["libpng"]["version"], "1.6.59")
         self.assertEqual(entries["libdvbpsi"]["version"], "1.3.3")
+        self.assertEqual(entries["mariadb"]["version"], "3.4.12")
+        self.assertFalse(entries["mariadb"]["port_command"])
+        url, digest, hosts = API["read_lock"]("mariadb")
+        self.assertEqual(hosts, {"dlm.mariadb.com"})
+        self.assertTrue(url.startswith("https://dlm.mariadb.com/"))
+        self.assertEqual(digest, entries["mariadb"]["sha256"])
+        with self.assertRaises(ValueError):
+            API["validate_url"]("https://other.example/mariadb.tar.gz", hosts)
         self.assertEqual(entries["libjxl"]["sha256"], API["read_lock"]("libjxl")[1])
 
     def test_download_atomic_and_reuse(self):

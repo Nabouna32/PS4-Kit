@@ -1,6 +1,6 @@
 # 🔬 Vérifier les contrats réseau hors console (#220)
 
-> Version : 1.38 | Dernière mise à jour : 2027-01-01 00:43 (Europe/Paris)
+> Version : 1.39 | Dernière mise à jour : 2027-01-02 13:39 (Europe/Paris)
 
 ## 📌 Résumé
 Dans 0b58abe, Net fournit la couche réseau et NetCtl renseigne sur la connexion. Un lien actif ne garantit ni résolution DNS ni accès au service. Http et Ssl ont des en-têtes sans bibliothèques dédiées exportées. NetCtlV6 reste indisponible. Garder HTTP et TLS dans une pile portable avec validation du nom et de la chaîne.
@@ -431,6 +431,8 @@ Requalification #414 sur SDK 5b55519/zlib 1.4 et OpenSSL #402 : H/D/R RC0, C/C++
 Profil statique, OpenSSL 3.5.10, zlib 1.4 et Zstd 1.6.0 exactement assortis au mode ; la qualification historique utilisait le SDK 1bec123. Pour une nouvelle construction D/R, le SDK réellement sélectionné est vérifié puis son identité est conservée jusqu’au conditionnement du préfixe, sans imposer l’empreinte historique. Les trois dépendances physiques restent contrôlées ; hôte sans fausse identité cible. Les préfixes historiques actifs sont conservés ; qualification 01/01/2027 05:29 (Paris), SDK dd7978e : construction H/D/R et témoins C/C++/CMake (ELF uniquement pour cible), marqueurs D/R exacts et hôte absent, refus sur port boucle locale hôte vérifié ; deux manifestes actifs inchangés. Aucun remplacement ni essai console. pas de zlib embarquée ni de recherche de dépendance hôte implicite. TCP, threads, API synchrones/asynchrones, colonnes dynamiques, plugins natifs mysql_native_password, caching_sha2_password, sha256_password, client_ed25519, PARSEC et compressions zlib/Zstd compilés. GSSAPI, dialog, cleartext, old password, remote I/O et chargement dynamique exclus. LOAD DATA LOCAL désactivé par défaut ; vérification certificat activée. Le consommateur fixe explicitement TLS obligatoire, ancre de confiance autorisée, hôte, port, délais et ses propres données ; ne jamais déduire une connexion sécurisée du seul profil compilé.
 
 ```bash
+# Réutilise l’archive locale si vérifiée ; téléchargement uniquement si absente.
+ARCHIVE=$(./ps4-kit source mariadb --archive "$ARCHIVE" --download)
 toolchain/build-mariadb.sh "$MODE" "$SDK" "$ARCHIVE" "$OPENSSL" "$ZLIB" "$ZSTD" "$OUT"
 toolchain/package-mariadb.sh "$MODE" "$OUT" "$OPENSSL" "$ZLIB" "$ZSTD"
 # La recette de test accepte --elf-only à la place de CREATE_FSELF pour une liaison sans conditionnement exécutable.
