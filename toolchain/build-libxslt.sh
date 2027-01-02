@@ -25,7 +25,8 @@ grep -Fx "$mode" "$xml/share/libxml2-profile"
 test -s "$xml/share/libxml2-2.15.4-explicit-catalog.patch"
 if [ "$mode" = host ]; then
     unset PS4_KIT_MODE
-    args=(-DCMAKE_C_COMPILER=clang-${llvm_major} -DCMAKE_BUILD_TYPE=Release)
+    args=(-DCMAKE_C_COMPILER=clang-${llvm_major} -DCMAKE_BUILD_TYPE=Release
+          "-DCMAKE_C_FLAGS=-ffile-prefix-map=$out=/ps4-kit/libxslt-build")
 else
     export PS4_KIT_MODE="$mode"
     args=("-DCMAKE_TOOLCHAIN_FILE=$sdk/cmake/ps4-kit.cmake" "-DCMAKE_BUILD_TYPE=${mode^}")
