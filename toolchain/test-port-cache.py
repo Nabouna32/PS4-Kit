@@ -108,6 +108,27 @@ class CacheTests(unittest.TestCase):
                 with self.assertRaisesRegex(FileNotFoundError, "libmodplug.lock.json"):
                     CACHE["key"]("libmodplug", sdk, archive)
 
+    def test_fingerprint_uses_only_readonly_inventory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            candidate = Path(temp).resolve() / "candidate"
+            for mode in ("debug", "release"):
+                prefix = candidate / mode
+                (prefix / "lib").mkdir(parents=True)
+                (prefix / "share").mkdir()
+                archive = prefix / "lib/libmodplug.a"
+                archive.write_bytes(mode.encode())
+                manifest = prefix / "share/libmodplug-artifacts.sha256"
+                manifest.write_text(hashlib.sha256(archive.read_bytes()).hexdigest()
+                                    + "  ./lib/libmodplug.a\n")
+            with patch.object(runpy, "run_path", wraps=runpy.run_path) as loader:
+                result = CACHE["fingerprint"]("libmodplug", candidate)
+            self.assertEqual(len(result), 2)
+            self.assertEqual([Path(call.args[0]).name for call in loader.call_args_list],
+                             ["provider-inventory.py"])
+            (candidate / "debug/lib/libmodplug.a").write_bytes(b"modified")
+            with self.assertRaisesRegex(ValueError, "Artefact modifié"):
+                CACHE["fingerprint"]("libmodplug", candidate)
+
     def test_unmanaged_candidate_preserved(self):
         with tempfile.TemporaryDirectory() as temp:
             output=Path(temp).resolve()/"candidate"
