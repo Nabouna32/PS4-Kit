@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.124 | Dernière mise à jour : 2027-01-02 12:01 (Europe/Paris)
+> Version : 1.125 | Dernière mise à jour : 2027-01-02 12:22 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -51,7 +51,7 @@ Objets cible LLVM 23.1.8 Debug 11 224 et Release 3 152 octets, cinq symboles pub
 
 ## 🔁 Promotion vers le SDK unique
 
-### ⚙️ Synchronisation locale après fusion
+### ⚙️ Synchroniser l'export standard
 
 Sur un poste avec les entrées de construction déjà préparées, utiliser une
 seule commande depuis le checkout propre et synchronisé sur `main` :
@@ -79,17 +79,17 @@ vérifie la tête GitHub et la CI de main, actualise seulement un checkout propr
 par fast-forward et délègue à la même synchronisation. Une modification
 touchant les droits, le chargement, l'initialisation ou le mécanisme de
 synchronisation n'est pas activée par une tâche non supervisée.
-Une tâche planifiée Windows et un raccourci manuel peuvent appeler cette
-même commande ; aucun paquet, déploiement ou build d'application automatique.
 Sans `--apply`, `--follow-main` est une lecture seule.
 
-Sous Windows, une tâche du Planificateur et un raccourci Bureau peuvent
-appeler la même commande WSL dans le checkout Kit. La tâche de référence
-s'exécute sous le compte utilisateur toutes les dix minutes et à l'ouverture
-de session, sans élévation ; une seule instance à la fois. Le raccourci
-déclenche la vérification à la demande, sans forcer une réinstallation.
-Le journal de la dernière vérification reste local. Aucun script Windows
-supplémentaire ni conversation ChatGPT n'est nécessaire.
+### 🚀 Mise à jour à la demande
+
+La synchronisation standard est déclenchée uniquement lorsque nécessaire :
+
+- **Compilation d'une application** : sa commande de build doit vérifier et actualiser l'export avant de configurer ou compiler. Cette intégration reste à réaliser côté consommateur ([Kodi #1199](https://github.com/Nabouna32/Kodi-PS4/issues/1199)).
+- **Mise à jour manuelle** : le raccourci Bureau Windows « Mettre à jour PS4-Kit » appelle `./ps4-kit sync-sdk --follow-main --apply` dans le checkout WSL.
+- Si l'export vérifié est déjà à jour, la synchronisation ne reconstruit rien. Une mise à jour réutilise les entrées identiques ; les erreurs réelles restent visibles.
+
+Aucune tâche Windows périodique ni recompilation automatique des applications n'est requise. Aucun paquet ou déploiement n'est déclenché.
 
 L'objectif est un seul export actif `~/dev/toolchains/ps4-kit`. Préparer
 au plus un candidat temporaire voisin `ps4-kit-candidate` depuis Kit
