@@ -1,6 +1,6 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.37 | Dernière mise à jour : 2026-12-31 09:57 (Europe/Paris)
+> Version : 1.38 | Dernière mise à jour : 2027-01-02 12:25 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
@@ -45,7 +45,7 @@ Mettre à jour cette vue lorsque l'état d'un domaine change ; conserver les ré
 | Utiliser la présentation sur PS4 | [VideoOut et durée de vie des images](videoout.md) |
 | Qualifier les codecs et la 4K | [Parcours vidéo](video-codecs.md) |
 | Travailler sur les surfaces ou les performances | [Plans NV12](nv12.md) · [Mesures GPU](gpu-thread-performance.md) |
-| Retrouver l’origine d’une décision | [Retours ReXGlue](rexglue-ports.md) · [Notes historiques](archive/merge-notes/) |
+| Actualiser l’export SDK | [Synchronisation à la demande](sdk-llvm22.md#-mise-à-jour-à-la-demande) |
 
 ## 🔍 Que vérifie chaque étape ?
 
