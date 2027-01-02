@@ -639,13 +639,35 @@ class InfoTests(unittest.TestCase):
             manifest.write_text("".join(
                 f"{hashlib.sha256(p.read_bytes()).hexdigest()}  ./{p.relative_to(package).as_posix()}\n"
                 for p in sorted(package.rglob("*")) if p.is_file()))
-            report = API["inspect_provider"](sdk, "example", self.digest)
+            shared_inventory = API["provider_inventory_api"]()
+            report = API["inspect_provider"](sdk, "example", self.digest,
+                                             inventory_api=shared_inventory)
             self.assertEqual(len(report["packages"]), 1)
             entry = report["packages"][0]
             self.assertEqual(entry["profile"], "common")
             self.assertEqual(entry["version"], "1.0")
             self.assertEqual(entry["sdk_identity"], "not_recorded")
             self.assertEqual(entry["logical_bytes"], report["logical_bytes"])
+            (package / "include/example.hpp").write_text("// changed")
+            with self.assertRaisesRegex(ValueError, "Artefact modifié"):
+                API["inspect_provider"](sdk, "example", self.digest,
+                                        inventory_api=shared_inventory)
+
+    def test_multiple_families_load_inventory_functions_once(self):
+        shared_inventory = {}
+        load_api = Mock(return_value=shared_inventory)
+        inspect_provider = Mock(side_effect=lambda sdk, family, identity, session, **kwargs: {"family": family})
+        main = API["main"]
+        with patch.dict(main.__globals__, selected_sdk=lambda value: self.root,
+                        inspect=Mock(return_value={"manifest_sha256": self.digest}),
+                        provider_inventory_api=load_api, inspect_provider=inspect_provider), \
+                patch("sys.argv", ["sdk-info", "--provider", "one", "--provider", "two", "--json"]), \
+                patch("builtins.print"):
+            main()
+        load_api.assert_called_once_with()
+        self.assertEqual(inspect_provider.call_count, 2)
+        for call in inspect_provider.call_args_list:
+            self.assertIs(call.kwargs["inventory_api"], shared_inventory)
 
     def test_redirected_family_is_not_followed(self):
         with tempfile.TemporaryDirectory() as tmp:
