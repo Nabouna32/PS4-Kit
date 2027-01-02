@@ -62,6 +62,68 @@ class LLVMEnvironmentTests(unittest.TestCase):
             M["llvm_environment"]({"PATH": ""}, self.home, version="23.1.8")
 
 
+class FollowMainTests(unittest.TestCase):
+    def setUp(self):
+        self.head = OLD["commit"]
+        self.remote = NEW["commit"]
+        self.clean = True
+        self.ci_ok = True
+        self.changed = "docs/integration.md"
+        self.calls = []
+
+    def git(self, *args):
+        self.calls.append(args)
+        if args == ("branch", "--show-current"): return "main"
+        if args == ("status", "--porcelain"): return "" if self.clean else " M file"
+        if args == ("remote", "get-url", "origin"): return "https://github.com/Nabouna32/PS4-Kit.git"
+        if args == ("rev-parse", "HEAD"): return self.head
+        if args == ("ls-remote", "--heads", "origin", "refs/heads/main"):
+            return self.remote + "\trefs/heads/main"
+        if args == ("rev-parse", "refs/remotes/origin/main"): return self.remote
+        if args[0] == "fetch" or args[0] == "merge-base": return ""
+        if args[0] == "diff": return self.changed
+        if args[0:2] == ("merge", "--ff-only"):
+            self.head = args[2]
+            return ""
+        raise AssertionError(args)
+
+    def sync(self, active=OLD):
+        return M["refresh_checked_main"](active, git=self.git, ci=lambda _: self.ci_ok)
+
+    def test_fast_forward_only_after_ci(self):
+        self.assertEqual(self.sync(), self.remote)
+        self.assertIn(("merge", "--ff-only", self.remote), self.calls)
+
+    def test_dirty_checkout(self):
+        self.clean = False
+        with self.assertRaisesRegex(ValueError, "occupé"):
+            self.sync()
+        self.assertFalse(any(c[0] in ("fetch", "merge") for c in self.calls))
+
+    def test_pending_ci(self):
+        self.ci_ok = False
+        with self.assertRaisesRegex(ValueError, "CI"):
+            self.sync()
+        self.assertFalse(any(c[0] in ("fetch", "merge") for c in self.calls))
+
+    def test_sensitive_change_not_activated(self):
+        self.changed = "runtime/ps4_runtime.cpp"
+        with self.assertRaisesRegex(ValueError, "sensible"):
+            self.sync()
+        self.assertFalse(any(c[0] == "merge" for c in self.calls))
+
+    def test_current_no_mutation(self):
+        self.head = self.remote
+        self.assertEqual(self.sync(NEW), self.remote)
+        self.assertFalse(any(c[0] in ("fetch", "merge", "diff") for c in self.calls))
+
+    def test_local_main_current_but_export_old(self):
+        self.head = self.remote
+        self.assertEqual(self.sync(), self.remote)
+        self.assertFalse(any(c[0] in ("fetch", "merge") for c in self.calls))
+        self.assertTrue(any(c[0] == "diff" for c in self.calls))
+
+
 class PlanTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()

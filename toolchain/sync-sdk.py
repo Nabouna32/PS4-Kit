@@ -198,6 +198,85 @@ def execute(args, main, run):
     print(json.dumps({"action": "UPDATED", "stable": final}), flush=True)
 
 
+
+def git_command(*args):
+    return subprocess.check_output(["git", "-C", str(ROOT), *args],
+                                   text=True, timeout=60).strip()
+
+
+def remote_main_snapshot(git=git_command):
+    if (git("branch", "--show-current") != "main" or
+            git("status", "--porcelain")):
+        raise ValueError("Checkout main occupé ou modifié ; aucune synchronisation")
+    if git("remote", "get-url", "origin").lower().rstrip("/") not in (
+            "https://github.com/nabouna32/ps4-kit.git",
+            "https://github.com/nabouna32/ps4-kit",
+            "git@github.com:nabouna32/ps4-kit.git"):
+        raise ValueError("Dépôt origin inattendu")
+    head = git("rev-parse", "HEAD")
+    result = git("ls-remote", "--heads", "origin", "refs/heads/main")
+    match = re.fullmatch(r"([0-9a-f]{40})\trefs/heads/main", result)
+    if not match:
+        raise ValueError("Main distante indisponible")
+    return head, match.group(1)
+
+
+def main_ci_green(commit):
+    runs = json.loads(subprocess.check_output([
+        "gh", "run", "list", "--repo", "Nabouna32/PS4-Kit",
+        "--workflow", "runtime.yml", "--branch", "main", "--commit", commit,
+        "--event", "push", "--limit", "3",
+        "--json", "headSha,status,conclusion"
+    ], text=True, timeout=30))
+    return bool(runs and runs[0]["headSha"] == commit and
+                runs[0]["status"] == "completed" and runs[0]["conclusion"] == "success")
+
+
+def sensitive_sync_path(path):
+    # La tâche locale non supervisée ne construit pas les évolutions de
+    # l'initialisation, des droits, du chargement ou de son propre automate.
+    sensitive = {
+        "runtime/ps4_runtime.cpp", "runtime/ps4_fileat.cpp",
+        "runtime/ps4_modules.cpp", "runtime/ps4_crt1.S",
+        "runtime/ps4_profile.cpp", "toolchain/sync-sdk.py",
+        "toolchain/export-sdk.py", "toolchain/application.cmake",
+        "scripts/promote-sdk.py", "scripts/disk_guard.py", "ps4-kit",
+    }
+    return path in sensitive or any(s in path.lower() for s in (
+        "libjbc", "goldhen", "jailbreak", "create-fself", "packaging", "make-pkg"))
+
+
+def refresh_checked_main(active, *, git=git_command, ci=main_ci_green):
+    """Fast-forward ordinaire, sous l'admission disque existante."""
+    head, remote = remote_main_snapshot(git)
+    if active is not None and head == remote == active["commit"]:
+        return remote
+    if not ci(remote):
+        raise ValueError("CI de main non validée ; export actuel conservé")
+    if active is None:
+        raise ValueError("Premier export : préparation explicite requise")
+    if head != remote:
+        git("fetch", "--no-tags", "--no-recurse-submodules", "origin",
+            "refs/heads/main:refs/remotes/origin/main")
+        if git("rev-parse", "refs/remotes/origin/main") != remote:
+            raise ValueError("Main distante modifiée pendant la vérification")
+        git("merge-base", "--is-ancestor", head, remote)
+    # La référence active reste la base de revue même si main local avait
+    # déjà avancé. Ne jamais faire passer un écart sensible pour un défaut de cache.
+    git("merge-base", "--is-ancestor", active["commit"], remote)
+    changes = git("diff", "--no-renames", "--name-only", active["commit"], remote).splitlines()
+    risk = [path for path in changes if sensitive_sync_path(path)]
+    if risk:
+        raise ValueError("Évolution sensible à examiner avant export automatique : " +
+                         ", ".join(risk))
+    if remote_main_snapshot(git) != (head, remote):
+        raise ValueError("Checkout ou main modifié pendant la vérification")
+    if head != remote:
+        git("merge", "--ff-only", remote)
+    if remote_main_snapshot(git) != (remote, remote):
+        raise ValueError("Main locale différente après synchronisation")
+    return remote
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     home = Path.home() / "dev"
@@ -210,13 +289,28 @@ def main():
                         default=home / "archives/openorbis-0.5.4-toolchain-llvm-18.tar.gz")
     parser.add_argument("--mesa-source", type=Path, default=home / "archives/mesa-reference.git")
     parser.add_argument("--apply", action="store_true", help="Construire, vérifier et promouvoir sous garde commune")
+    parser.add_argument("--follow-main", action="store_true",
+                        help="Vérifier main distante et sa CI ; actualiser main local avant export standard")
     parser.add_argument("--retire-identical", action="store_true",
                         help="Retirer le seul rollback aux octets identiques après contrôle des références externes")
     args = parser.parse_args()
     if args.retire_identical and not args.apply:
         parser.error("--retire-identical exige --apply et un contrôle préalable des références")
     try:
-        main_commit = PROMOTE["repo_main"]()
+        if args.follow_main:
+            head, remote = remote_main_snapshot()
+            if not args.apply:
+                active = manifest(args.stable)
+                print(json.dumps({"action": "CURRENT" if active and head == remote == active["commit"]
+                                  else "FOLLOW_MAIN", "stable": active,
+                                  "local_main": head, "remote_main": remote}, indent=2))
+                return
+            active = manifest(args.stable)
+            if active and head == remote == active["commit"]:
+                print(json.dumps({"action": "CURRENT", "stable": active, "main": remote}, indent=2))
+                return
+        else:
+            main_commit = PROMOTE["repo_main"]()
         if not args.apply:
             print(json.dumps(plan(args.stable, main_commit), indent=2))
             return
@@ -226,6 +320,8 @@ def main():
         guard = runpy.run_path(str(ROOT / "scripts/disk_guard.py"))
         guard["admit_build"](args.stable, 1)
         fd = int(os.environ[guard["TOKEN"]])
+        if args.follow_main:
+            refresh_checked_main(manifest(args.stable))
         tool_environment = None
 
         def run(command):
