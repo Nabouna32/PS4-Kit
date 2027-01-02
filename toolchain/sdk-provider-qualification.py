@@ -55,7 +55,7 @@ def curl_consumer(sdk,mode):
     if not api["compatible_inputs"]("libcurl-8-22",before,after,active,sdk,archive):
         raise ValueError("Entrées réellement différentes : réévaluer le fournisseur cURL")
     roots=after["roots"][mode]
-    inspector=runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
+    inspector=runpy.run_path(str(ROOT/"scripts/provider-inventory.py"))
     inputs=set()
     for name,value in roots.items():
         root=Path(value)
@@ -73,7 +73,7 @@ def curl_consumer(sdk,mode):
 
 def libmpq_consumer(sdk, mode, prefix):
     args,pc=[],{}
-    inspector=runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
+    inspector=runpy.run_path(str(ROOT/"scripts/provider-inventory.py"))
     manifest=prefix/"share/libmpq-artifacts.sha256"
     fingerprint=inspector["digest"](manifest)
     inspector["verified_inventory"](prefix,{"share/libmpq-artifacts.sha256":fingerprint})
@@ -105,7 +105,7 @@ def libmpq_consumer(sdk, mode, prefix):
 
 def data_consumer(sdk, mode, family, prefix):
     """Check the existing SQLite/JPEG contracts; keep historical origin unknown."""
-    inspector=runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
+    inspector=runpy.run_path(str(ROOT/"scripts/provider-inventory.py"))
     manifest=f"share/{family}-artifacts.sha256"
     files=inspector["verified_inventory"](prefix,{manifest:inspector["digest"](prefix/manifest)})
     if (prefix/"share"/f"{family}-profile").read_text().strip()!=mode:
@@ -217,7 +217,7 @@ def qualify(sdk,family,mode):
     elif family=="taglib":
         # Vérifier les dépendances réellement utilisées ; l'identité de
         # construction absente de l'ancien paquet reste absente.
-        api=runpy.run_path(str(ROOT/"scripts/promote-provider.py"))
+        api=runpy.run_path(str(ROOT/"scripts/provider-inventory.py"))
         manifest=prefix/"share/taglib-artifacts.sha256"
         fingerprint=api["digest"](manifest)
         api["verified_inventory"](prefix,{"share/taglib-artifacts.sha256":fingerprint})

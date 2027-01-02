@@ -259,7 +259,7 @@ class ProviderIdentitySession:
 
 def provider_inventory_api():
     """Charger les fonctions de vérification, jamais leurs résultats."""
-    return runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/promote-provider.py"))
+    return runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/provider-inventory.py"))
 
 
 def inspect_provider(sdk, family, sdk_identity, identity_session=None, *, inventory_api=None):
