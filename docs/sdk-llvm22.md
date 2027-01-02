@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.123 | Dernière mise à jour : 2027-01-02 00:51 (Europe/Paris)
+> Version : 1.124 | Dernière mise à jour : 2027-01-02 12:01 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md) ; les anciennes ancres de ce guide sont conservées comme renvois.
 
@@ -74,8 +74,22 @@ ou incompatible reste une erreur explicite de préparation. L'ancien SDK
 reste intact jusqu'au succès du contrôle et de l'échange atomique sous le
 garde partagé. Le rollback précédent n'est jamais écrasé par automatisme :
 sa retraite intervient après contrôle des consommateurs et des références. Si les deux exportations attestées sont strictement identiques sauf kit_commit, le plan distingue ROLLBACK_IDENTICAL. Après contrôle des références externes, sync-sdk --apply --retire-identical sauvegarde les manifestes légers, revérifie les deux inventaires, puis retire uniquement ce rollback identique sous la garde commune. Un export dont un fichier ou un contrat change reste protégé. À la fin de la promotion réussie, l’identité de l’ancien stable est connue ; la commande le conserve par renommage atomique sans remplacement sous ps4-kit-rollback-COMMIT-MANIFESTE (préfixes de 12 caractères). Le candidat est alors libre pour la prochaine fusion. Sans --retire-identical, même le précédent identique est archivé plutôt que supprimé. Un candidat orphelin préexistant ou une collision d’archive demeure explicitement protégé : aucun déplacement supposé. Pour un retour arrière volontaire, réintroduire l’archive vérifiée au chemin candidat libre avant la procédure de rollback. Aucune recompilation d’application n’est déclenchée.
-Le déclenchement externe sur fusion attend le contrôle GitHub de main vert,
-puis appelle cette commande. Ni publication d'artefact ni test console.
+Pour un PC de développement, `./ps4-kit sync-sdk --follow-main --apply`
+vérifie la tête GitHub et la CI de main, actualise seulement un checkout propre
+par fast-forward et délègue à la même synchronisation. Une modification
+touchant les droits, le chargement, l'initialisation ou le mécanisme de
+synchronisation n'est pas activée par une tâche non supervisée.
+Une tâche planifiée Windows et un raccourci manuel peuvent appeler cette
+même commande ; aucun paquet, déploiement ou build d'application automatique.
+Sans `--apply`, `--follow-main` est une lecture seule.
+
+Sous Windows, une tâche du Planificateur et un raccourci Bureau peuvent
+appeler la même commande WSL dans le checkout Kit. La tâche de référence
+s'exécute sous le compte utilisateur toutes les dix minutes et à l'ouverture
+de session, sans élévation ; une seule instance à la fois. Le raccourci
+déclenche la vérification à la demande, sans forcer une réinstallation.
+Le journal de la dernière vérification reste local. Aucun script Windows
+supplémentaire ni conversation ChatGPT n'est nécessaire.
 
 L'objectif est un seul export actif `~/dev/toolchains/ps4-kit`. Préparer
 au plus un candidat temporaire voisin `ps4-kit-candidate` depuis Kit
