@@ -14,6 +14,41 @@ namespace ps4kit::ime
 {
 enum class Outcome { unavailable, accepted, cancelled, failed };
 
+// Map only the native values declared by the SDK. No undocumented
+// keyboard behavior is inferred from those names.
+enum class InputType : uint32_t {
+    Text=ORBIS_TYPE_DEFAULT, BasicLatin=ORBIS_TYPE_BASIC_LATIN,
+    Url=ORBIS_TYPE_TYPE_URL, Mail=ORBIS_TYPE_MAIL, Number=ORBIS_TYPE_NUMBER
+};
+enum class EnterLabel : uint32_t {
+    Default=ORBIS_BUTTON_LABEL_DEFAULT, Send=ORBIS_BUTTON_LABEL_SEND,
+    Search=ORBIS_BUTTON_LABEL_SEARCH, Go=ORBIS_BUTTON_LABEL_GO
+};
+struct Options
+{
+    static constexpr uint32_t Capacity=2048;
+    InputType type=InputType::Text;
+    EnterLabel enterLabel=EnterLabel::Default;
+    uint32_t maxLength=Capacity; // UTF-16 code units, excluding terminator.
+
+    constexpr bool valid() const
+    {
+        switch(type)
+        {
+        case InputType::Text: case InputType::BasicLatin: case InputType::Url:
+        case InputType::Mail: case InputType::Number: break;
+        default: return false;
+        }
+        switch(enterLabel)
+        {
+        case EnterLabel::Default: case EnterLabel::Send:
+        case EnterLabel::Search: case EnterLabel::Go: break;
+        default: return false;
+        }
+        return maxLength>0 && maxLength<=Capacity;
+    }
+};
+
 // One session per process. Call on the UI thread after user service startup.
 // Storage must survive the application if termination fails.
 class Dialog
@@ -27,11 +62,11 @@ public:
 
     template<class Pump, class Commit>
     Outcome show(int32_t user, std::u16string_view initial, std::u16string_view title,
-                 Pump pump, Commit commit)
+                 Pump pump, Commit commit, Options options={})
     {
         if (busy_ || poisoned_)
             return Outcome::failed;
-        if (initial.size() > limit || title.size() > 64 ||
+        if (!options.valid() || initial.size() > options.maxLength || title.size() > 64 ||
             initial.find(u'\0') != initial.npos || title.find(u'\0') != title.npos)
             return Outcome::unavailable;
         if (!loaded_)
@@ -46,7 +81,9 @@ public:
         std::copy(title.begin(), title.end(), title_);
         settings_ = {};
         settings_.userId = user;
-        settings_.maxTextLength = limit;
+        settings_.type = static_cast<OrbisImeType>(options.type);
+        settings_.enterLabel = static_cast<OrbisButtonLabel>(options.enterLabel);
+        settings_.maxTextLength = options.maxLength;
         settings_.inputTextBuffer = reinterpret_cast<wchar_t*>(text_);
         settings_.title = title.empty() ? nullptr : reinterpret_cast<const wchar_t*>(title_);
         settings_.posx = 960;
@@ -85,8 +122,9 @@ public:
             return Outcome::failed;
         if (result.endstatus == ORBIS_DIALOG_CANCEL || result.endstatus == ORBIS_DIALOG_ABORD)
             return Outcome::cancelled;
-        const auto end = std::find(text_, text_ + limit + 1, u'\0');
-        if (result.endstatus != ORBIS_DIALOG_OK || end == text_ + limit + 1)
+        const auto bound = text_ + options.maxLength + 1;
+        const auto end = std::find(text_, bound, u'\0');
+        if (result.endstatus != ORBIS_DIALOG_OK || end == bound)
             return Outcome::failed;
         return commit(std::u16string_view(text_, end - text_)) ? Outcome::accepted : Outcome::failed;
     }
@@ -97,7 +135,7 @@ private:
         std::fill_n(text_, limit + 1, 0);
         std::fill_n(title_, 65, 0);
     }
-    static constexpr unsigned limit = 2048;
+    static constexpr unsigned limit = Options::Capacity;
     alignas(8) char16_t text_[limit + 1]{};
     alignas(8) char16_t title_[65]{};
     OrbisImeDialogSetting settings_{};

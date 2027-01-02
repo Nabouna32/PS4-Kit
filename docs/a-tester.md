@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.158 | Dernière mise à jour : 2027-01-02 08:21 (Europe/Paris)
+> Version : 1.159 | Dernière mise à jour : 2027-01-02 08:46 (Europe/Paris)
 
 ## 📌 Règle de requalification
 
@@ -66,6 +66,8 @@ Décision 01/01/2027 13:35 (Europe/Paris) : les résultats négatifs antérieurs
 ## ⌨️ IME #619
 
 [Sonde 01.00](../samples/ime-check/README.md) PIME00619, SDK 1813019. Sept scénarios simulés réussis, ELF lié et PKG produit (SHA-256 `20e6fc618ad3a0bbfd121fc5d7d63e56731de2ebce893a4d71c7c4728957cfb7`). PS4 réelle, validation du texte intact puis annulation (end 0 et 1), deux term 0 et done 0. Un autre passage a rendu 2 au second dialogue, geste inconnu.
+
+- [ ] ⚪ **Options IME (#1052)** — [Sonde](../samples/ime-options-check/README.md#-procédure-future-sur-demande) : mode numérique signe/décimale, mode URL, libellé Recherche ; uniquement les valeurs synthétiques indiquées. Options et limites UTF-16 validées sur hôte, D/R liés ; pas de comportement matériel revendiqué.
 
 La sonde 01.01 utilise le composant C++ [ime.hpp](../runtime/ps4-kit/ime.hpp). Ajouter 7 à Café puis valider et annuler le second dialogue. Attendre edit-ok puis cancel-ok. SHA-256 `64bc98b0e9cbbd63fdd2d5327bf26ddbc59c62103459195f0ab87107bdf7af38`. PS4 réelle, edit-ok puis sortie sans second dialogue.
 

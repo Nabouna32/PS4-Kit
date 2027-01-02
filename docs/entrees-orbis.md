@@ -1,6 +1,6 @@
 # 🎮 Manettes, clavier, souris et Bluetooth sur Orbis
 
-> Version : 1.13 | Dernière mise à jour : 2026-12-30 17:32 (Europe/Paris)
+> Version : 1.14 | Dernière mise à jour : 2027-01-02 08:46 (Europe/Paris)
 
 ## 📌 Résumé
 
@@ -88,6 +88,30 @@ auto result = dialog.show(user, u"Café", u"Texte", pump, commit);
 ```
 
 🟢 [Sonde IME 01.02](a-tester.md#-ime-619) : édition accentuée et annulation confirmées sur PS4 par Benjamin ; revue #620, huit résultats hôtes sous ASan/UBSan et liens Orbis D/R du composant. 🟢 Le consommateur CMake `samples/ime-edit` utilise la cible exportée ; liens Debug/Release contrôlés avec le metadata candidat et le SDK 1813019, quatre bibliothèques nécessaires présentes. 🟢 En-tête et cible disponibles dans le SDK actif 958be85, consommés par Kodi. Les parcours Kodi autres que le test utilisateur attribué à 01.06, notamment météo et masquage natif, restent à qualifier. Ne pas publier de texte saisi.
+
+### 🔢 Options typées du dialogue · #1052
+
+L'appel existant demeure identique. Un dernier argument facultatif
+`ps4kit::ime::Options` sélectionne exclusivement les types déclarés
+dans l'en-tête Orbis (`Text`, `BasicLatin`, `Url`, `Mail`, `Number`),
+le libellé (`Default`, `Send`, `Search`, `Go`) et la longueur maximale
+de 1 à 2048 unités UTF-16 (terminateur exclu).
+
+```cpp
+using namespace ps4kit::ime;
+auto result = dialog.show(user, u"https://", u"Adresse", pump, commit,
+                          Options{InputType::Url, EnterLabel::Go, 256});
+```
+
+Le contrat vérifie les valeurs et la longueur avant l'ouverture,
+transmet les constantes natives déclarées, puis refuse un retour
+dépassant la limite avant d'appeler `commit`. La durée de garde de
+fermeture, la quarantaine en cas d'échec natif et la valeur par défaut
+restent inchangées. Aucun texte n'est journalisé par le Kit. Le mode
+Number n'est **pas** qualifié pour les nombres signés ou décimaux
+sur console : conserver la saisie texte pour ces champs tant que
+l'[essai dédié](../samples/ime-options-check/README.md) n'a pas été
+effectué. 🟢 Doubles hôte ASan/UBSan et liens Orbis D/R ; matériel ⚪.
 
 ## 🖱️ Cible souris candidate · #649
 
