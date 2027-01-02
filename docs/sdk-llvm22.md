@@ -1,6 +1,6 @@
 # 🛠️ Produire un export PS4 Kit
 
-> Version : 1.127 | Dernière mise à jour : 2027-01-02 12:29 (Europe/Paris)
+> Version : 1.128 | Dernière mise à jour : 2027-01-02 12:36 (Europe/Paris)
 
 Construire le SDK dans un dossier isolé puis contrôler sa compatibilité avant de le fournir à une application. Les recettes facultatives et leurs preuves détaillées sont maintenant dans le [catalogue des fournisseurs](fournisseurs.md).
 
@@ -99,7 +99,7 @@ Sans `--apply`, `--follow-main` est une lecture seule.
 La synchronisation standard est déclenchée uniquement lorsque nécessaire :
 
 - **Compilation d'une application** : sa commande de build doit vérifier et actualiser l'export avant de configurer ou compiler. Cette intégration reste à réaliser côté consommateur ([Kodi #1199](https://github.com/Nabouna32/Kodi-PS4/issues/1199)).
-- **Mise à jour manuelle** : le raccourci Bureau Windows « Mettre à jour PS4-Kit » appelle `./ps4-kit sync-sdk --follow-main --apply` dans le checkout WSL.
+- **Mise à jour manuelle** : le raccourci Bureau Windows « Mettre à jour PS4-Kit » appelle `./ps4-kit sync-sdk --follow-main --apply --retire-identical` dans le checkout WSL.
 - Si l'export vérifié est déjà à jour, la synchronisation ne reconstruit rien. Une mise à jour réutilise les entrées identiques ; les erreurs réelles restent visibles.
 
 Aucune tâche Windows périodique ni recompilation automatique des applications n'est requise. Aucun paquet ou déploiement n'est déclenché.
