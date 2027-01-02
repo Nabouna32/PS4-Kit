@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.153 | Dernière mise à jour : 2027-01-01 23:27 (Europe/Paris)
+> Version : 1.154 | Dernière mise à jour : 2027-01-02 02:17 (Europe/Paris)
 
 ## 📌 Règle de requalification
 
@@ -99,6 +99,8 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 - [ ] ⚪ **UDP + métadonnées fichiers (#609)** — [Témoin platform-check](../samples/platform-check/README.md), boucle UDP, ports, options multicast (sans annonce LAN), répertoire synthétique et stat/lstat/fstat/readlink/NOFOLLOW, nettoyage contrôlé. Hôte et liens D/R réussis ; PS4 à requalifier après disponibilité.
 - [ ] ⚪ **Informations système (#608, reprise #936 Kodi)** — [Sonde Debug](../samples/system-info-check/README.md) : uname, noyau, CPU/fréquence/température brute/compteurs, stat/lstat/fstat sur propre exécutable, capacité et USB 0–7. Benjamin signale noyau/température CPU accessibles ; vérifier chaque résultat actuel. Pas de changement de droits.
 - [ ] ⚪ **Disposition statfs (#1025)** — Une clé déjà montée, version Debug de la [sonde](../samples/statfs-layout-check/README.md#-procédure-future-sur-demande), capture klog ciblée ; relever uniquement les candidats, booléens et erreurs, aucun fsid brut. Hôte et liens D/R verts ; pas d'ABI native ni identité durable revendiquées. Pas de relance si une garde ou fermeture échoue.
+
+- [ ] ⚪ **Environnement flottant C (#1042)** — [Sonde Debug](../samples/fenv-check/README.md#-procédure-future-sur-demande) : quatre arrondis nearbyint, drapeaux, héritage/isolation d’un thread et restauration. Hôte GCC/Clang, CTest et liens D/R verts ; aucune exécution réelle, aucun changement de privilèges.
 
 - [ ] ⚪ **ABI wchar_t** — Compiler le témoin SDK C/C++ D/R (voir [procédure](sdk-llvm22.md#-limites-du-type-wchar_t-orbis)). Sur console vérifier l’affichage/traitement d’un texte U+00E9 et d’un caractère supplémentaire U+1F3B5 selon les fonctions du consommateur ; ne pas assimiler wchar_t à wint_t. Noter le résultat observé et la révision du SDK.
 - [ ] ⚪ **CPython** — Préparer le [témoin d'intégration](fournisseurs.md#-cpython-statique-31411-338) avec le ZIP standard du profil et son chemin autorisé explicite. Exécuter deux cycles en Debug/Release ; attendre code 0, zlib 1.4 et compression.zstd 1.6.0, ZIP cinq méthodes/CRC et lecture exacte, XML, SQLite, SSLContext/hash, threading, ressources ZIP/sysconfig, refus _ctypes/extension dynamique/_uuid/_remote_debugging. Relever mémoire, durée, erreurs et journaux. Vérifier séparément les fichiers/chemins, sockets/TLS vers un serveur local autorisé, délais et fermeture, droits et ressources standard ; aucune extension native non qualifiée. Prérequis migration : [#357](https://github.com/Nabouna32/PS4-Kit/issues/357), aucune exemption globale des descripteurs.
