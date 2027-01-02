@@ -1,6 +1,6 @@
 # Intégrer PS4 Kit
 
-> Version : 1.78 | Dernière mise à jour : 2027-01-02 13:10 (Europe/Paris)
+> Version : 1.79 | Dernière mise à jour : 2027-01-02 14:06 (Europe/Paris)
 
 [Accueil](../README.md) · [Guides](README.md)
 
@@ -441,91 +441,39 @@ même préfixe pour Release, aucune archive supplémentaire à relier.
 
 ### 📥 Récupérer la source exacte
 
-Les sources à archive unique enregistrées peuvent être consultées sans réseau :
+Les deux listes ci-dessous sont calculées depuis les recettes et références du dépôt ; elles constituent la source de vérité, sans inventaire numérique à maintenir.
 
 ```bash
 ./ps4-kit source --list
 ./ps4-kit source --list --json
+./ps4-kit port --help
 ```
 
-Le catalogue lit les verrous existants (nom, version, URL, SHA-256), distingue
-`source + port` des recettes disposant seulement de la commande de source,
-et n'effectue ni installation ni compilation. Les sources peuvent ensuite
-être vérifiées sans réseau, ou récupérées uniquement si l'archive est absente
-et que `--download` a été demandé :
+Le catalogue distingue les sources à archive unique avec commande de port des sources de recettes existantes. Pour obtenir ou réutiliser une archive, indiquer son chemin dans un dossier parent existant :
 
 ```bash
 archive=$(./ps4-kit source utf8proc --archive "$HOME/dev/archives/utf8proc-2.12.0.tar.gz" --download)
-./ps4-kit port utf8proc --sdk "$SDK" --archive "$archive" --output "$CANDIDATE"
 ```
 
-Le dossier parent doit déjà exister. Une archive locale identique est
-réutilisée même avec `--download` ; un fichier différent ou redirigé est
-refusé et conservé. L'URL provient uniquement du verrou de source
-du composant. HTTPS et les redirections officielles autorisées,
-plafond de 256 Mio, délai borné et SHA-256 sont vérifiés avant publication
-atomique sans écrasement (garde disque commun si installé). Aucun fichier
-source n'est extrait ou exécuté par cette commande, aucun cache
-supplémentaire ; les ports à plusieurs archives, dont Xiph, gardent leurs
-procédures et verrous actuels.
-
-Relevé hôte : 41 sources à archive unique (19 commandes de port associées,
-22 sources de recettes existantes), catalogue JSON en ~0,07 s. Les archives
-locales JPEG XL 0.13.0 et libdvbpsi 1.3.3 sont attestées en ~0,07 s chacune,
-sans téléchargement ni modification de leurs dates. Dix tests hôte.
+Une archive exacte déjà présente est réutilisée sans téléchargement ni modification ; une archive différente ou redirigée est refusée et conservée. L'URL provient de la référence de source du composant ; HTTPS, redirections autorisées, plafond 256 Mio, délai borné et empreinte sont contrôlés avant publication atomique sans écrasement. Aucun contenu n'est extrait ou exécuté. Les composants à plusieurs archives suivent leur propre recette, dans [le catalogue](fournisseurs.md).
 
 ### 🔧 Qualifier le port
 
-`./ps4-kit port --help` liste les composants pris en charge. Pour json-c,
-Libconfig, Libsamplerate, LibYAML ou xxHash, la même commande prépare un candidat
-avec les recettes et verrous existants :
-
-```bash
-./ps4-kit port libyaml --sdk "$SDK" --archive "$LIBYAML_ARCHIVE" --output "$CANDIDATE"
-```
-
-Utiliser le nom du composant (`json-c`, `libconfig`, `libsamplerate`,
-`libyaml`, `xxhash`, `highway`, `libyuv`, `qrcodegen`, `utf8proc`, `libcbor`, `qoi`, `meshoptimizer`) et son archive attestée (voir [les fiches des fournisseurs](fournisseurs.md)).
-Avant toute extraction, ce parcours vérifie l'export SDK, l'identité LLVM
-du verrou de la recette, les huit outils LLVM exacts, les prérequis hôtes
-et le SHA-256 de l'archive. Si seuls des outils LLVM manquent du PATH,
-il peut sélectionner le répertoire voisin exact vérifié de l'export
-(`llvm-<version>/bin`) pour le seul processus du port, avec un message
-explicite. Un outil présent mais incompatible, un répertoire redirigé
-ou un autre prérequis absent est refusé ; aucun écrasement du PATH du
-terminal ni téléchargement automatique. L'ajout ne masque pas les outils
-hôtes déjà sélectionnés.
+`./ps4-kit port --help` liste les ports disponibles. Exemple de préparation d'une bibliothèque à partir de sa source vérifiée :
 
 ```bash
 ./ps4-kit port libyaml --sdk "$SDK" --archive "$LIBYAML_ARCHIVE" --output "$CANDIDATE" --check-only
+./ps4-kit port libyaml --sdk "$SDK" --archive "$LIBYAML_ARCHIVE" --output "$CANDIDATE"
 ```
 
-`--check-only` s'arrête après ces contrôles sans écriture ni réservation
-du budget disque. Le garde disque reste obligatoire pour la qualification
-réelle, qui revalide les sources et l'export dans les recettes.
-🟢 #773 : contrôle réel de libcbor sur SDK 368109b avec PATH Linux minimal
-(sélection LLVM 23.1.8 voisin) puis PATH explicite, sans créer le candidat.
+Le premier appel ne construit rien, ne réserve pas de disque et n'écrit pas. Le second contrôle l'export, LLVM exact, les prérequis, la source et le garde disque, puis la recette exécute ses tests et liaisons D/R. Si les seuls outils LLVM nécessaires manquent du PATH, le répertoire voisin compatible est sélectionné pour le processus du port seulement ; un outil présent mais incompatible reste une erreur. La sortie est neuve, hors SDK actif, et son dossier parent existe déjà.
 
-Le garde disque existant réserve le budget de travail : aucun dossier du SDK
-actif n'est modifié. La sortie doit être nouvelle, hors SDK, et son parent
-doit déjà exister. Les tests hôte C/C++ et les liaisons Orbis Debug/Release
-sont exécutés par la recette ; le résultat est un candidat, pas une promotion.
-La procédure est indépendante de tout projet consommateur.
+Pour une recette gérée qui accepte `--ensure` (par exemple libmodplug), le cache décide automatiquement s'il doit réutiliser les artefacts vérifiés ou reconstruire. Les autres paramètres requis sont indiqués par le port ; l'activation d'un nouveau fournisseur reste actuellement une opération distincte. Le renouvellement automatique des dépendances lors d'une compilation consommatrice est suivi dans [#579](https://github.com/Nabouna32/PS4-Kit/issues/579). Ne recopier ni empreinte du paquet ni version de SDK historique pour simuler une réutilisation.
 
-Les composants uniquement composés d'en-têtes peuvent partager
-un seul profil `common` attesté, sans archives natives à dupliquer. Earcut suit ce parcours C++17/20 :
-  `./ps4-kit port earcut --archive "$ARCHIVE" --output "$CANDIDATE/common"`.
-GLM, toml++, Earcut et fast_float acceptent également `--check-only` : la source régulière
-non redirigée, son empreinte verrouillée, le contenu des métadonnées et la
-destination sont vérifiés en mémoire sans créer de dossier ni réserver de
-budget disque. Le résultat distingue un cache exact d'une installation neuve.
-Une installation neuve passe par le garde disque commun ; un cache exact
-est réutilisé sans écriture. Source modifiée, lien symbolique, cache divergent
-ou destination SDK sont refusés. Aucun LLVM ni compilation n'est nécessaire
-pour préparer ces paquets d'en-têtes ; la qualification C/C++ reste distincte.
-Voir [toml++ 3.5.3](fournisseurs.md#-toml-353--configuration-toml-header-only)
-pour le paquet commun, CMake et qualification C++17/20. `info` affiche
-ce profil sans supposer la compatibilité avec un autre SDK.
+Les composants composés d'en-têtes (GLM, toml++, Earcut et fast_float) partagent un profil `common`, sans archives natives à dupliquer. Leur contrôle `--check-only` ne requiert ni LLVM ni compilation. Une installation neuve passe par le garde disque ; un cache exact est réutilisé sans écriture. Source modifiée, lien symbolique, cache divergent ou destination SDK sont refusés. Voir [toml++](fournisseurs.md#-toml-353--configuration-toml-header-only) pour le contrat du profil commun.
+
+Les preuves et mesures antérieures restent dans [Git](https://github.com/Nabouna32/PS4-Kit/blob/9803fb3cf5134784e4db937a2f075e370f8db085/docs/integration.md#L440-L529), sans figer de total devenu rapidement obsolète.
+
 
 ## 📐 GLM 1.0.3 en C++17 et C++20
 
