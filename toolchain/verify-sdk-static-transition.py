@@ -24,8 +24,10 @@ ABI_KEYS = ("schema_version", "name", "headers_lock_sha256", "native_lock_sha256
 RUNTIME_PATHS = {"lib/kit-core.o", "lib/release/kit-core.o", "lib/libc.a",
                  "runtime/ps4_fileat.cpp", "link-wraps.txt", "cmake/application.cmake",
                  "lib/cmake/PS4Kit/PS4KitConfig.cmake"}
+# Preserve the existing transition report's "packaging" field for
+# host-only tools. provider-info is never a static compilation input.
 PACKAGING_PATHS = {"bin/app-runtime.lock.json", "bin/ps4-kit-package-check",
-                   "bin/ps4-kit-sfo-info"}
+                   "bin/ps4-kit-sfo-info", "bin/ps4-kit-provider-info"}
 HEADER = re.compile(r"^(?:include|libc-overlay)/[A-Za-z0-9_./+-]+\.(?:h|hpp)$")
 
 

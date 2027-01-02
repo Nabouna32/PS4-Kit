@@ -62,6 +62,17 @@ class StaticTransitionTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError,"potentiellement consommé"):
                         API["transition"](old,new,inputs,verify)
 
+    def test_provider_info_host_tool_does_not_invalidate_static_archive(self):
+        path = "bin/ps4-kit-provider-info"
+        common = {"lib/libc.a": 1}
+        before = self.manifest(common)
+        after = self.manifest({**common, path: 1})
+        self.assertEqual(API["classify"](before, after), ([], [], [path]))
+        self.assertEqual(API["classify"](after, self.manifest({**common, path: 2})), ([], [], [path]))
+        # Never generalize the exception to a compiler or unknown executable.
+        with self.assertRaisesRegex(ValueError, "non classée"):
+            API["classify"](before, self.manifest({**common, "bin/unknown": 1}))
+
     def test_changed_compilation_driver_rejected(self):
         with self.assertRaisesRegex(ValueError, "non classée"):
             API["classify"](self.manifest({"bin/ps4-kit-cc": 1}),
