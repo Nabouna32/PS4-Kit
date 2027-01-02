@@ -1,6 +1,6 @@
 # 🧪 PS4 Kit — Suivi permanent des essais PS4
 
-> Version : 1.160 | Dernière mise à jour : 2027-01-02 09:37 (Europe/Paris)
+> Version : 1.161 | Dernière mise à jour : 2027-01-02 09:57 (Europe/Paris)
 
 ## 📌 Règle de requalification
 
@@ -104,6 +104,7 @@ Choisir le profil exact réellement utilisé : les recettes source, paquets de b
 
 - [ ] ⚪ **Environnement flottant C (#1042)** — [Sonde Debug](../samples/fenv-check/README.md#-procédure-future-sur-demande) : quatre arrondis nearbyint, drapeaux, héritage/isolation d’un thread et restauration. Hôte GCC/Clang, CTest et liens D/R verts ; aucune exécution réelle, aucun changement de privilèges.
 
+- [ ] ⚪ **Répertoire iconv multimédia (#1056)** — [Sonde iconv-repertoire-check](../samples/iconv-repertoire-check/README.md#-procédure-future-sur-demande) : 41 encodages, vecteurs de conversion UTF-8 et cas d'erreur ; GCC/Clang UBSan 40 conversions hôte exactes, ISO-2022-TW indisponible, CTest et liens D/R verts, PS4 non testée.
 - [ ] ⚪ **Conversions Unicode C11 (#1044)** — [Sonde locale-check](../samples/locale-check/README.md#-procédure-future-sur-demande) : locales UTF-8, BMP, paires UTF-16, caractères supplémentaires C32, erreur EILSEQ, état et restauration. Hôte GCC/Clang, CTest et liens D/R verts ; essai réel non réalisé.
 
 - [ ] ⚪ **Conditions POSIX (#1046)** — [Sonde cond-clock-check](../samples/cond-clock-check/README.md#-procédure-future-sur-demande) : horloges temps réel et monotone, ETIMEDOUT, signal et prédicat, mutex rendu, garde et nettoyage. GCC/Clang hôte, CTest et liens D/R verts ; aucune exécution réelle.
