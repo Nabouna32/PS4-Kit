@@ -1,33 +1,34 @@
 # 📚 Documentation PS4 Kit
 
-> Version : 1.38 | Dernière mise à jour : 2027-01-02 12:25 (Europe/Paris)
+> Version : 1.39 | Dernière mise à jour : 2027-01-02 16:12 (Europe/Paris)
 
 [Accueil](../README.md) · [Changements](../CHANGELOG.md) · [Préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149) · [À tester](a-tester.md)
 
-Commencez par compiler une application avec PS4 Kit. Ajoutez la couche graphique uniquement si vous avez besoin de rendu. [Couverture des portages historiques](capacites-orbis.md#-couverture-des-recettes-historiques-pacbrew).
+Commencez par le [premier exécutable](profil-llvm22.md), puis [intégrez le SDK](integration.md) à votre application. Graphisme, médias et fournisseurs facultatifs s'ajoutent selon vos besoins.
 
 ## 📊 État actuel du Kit
 
-**Préversion en sources, SDK binaire non publié.** L’export actif est décrit dans le guide SDK (LLVM, Clang et libc++ 23.1.8 / OpenOrbis 0.5.4, zlib 1.4). La version exacte, les manifestes, la qualification et la procédure de promotion sont maintenus dans le [guide SDK](sdk-llvm22.md#-export-réellement-consommé). Les mêmes ABI et contraintes `wchar_t` de 16 bits s’appliquent en Debug et Release. Les fournisseurs facultatifs restent distincts du sysroot et leurs qualifications ne sont pas automatiquement transférées à un autre export. Aucun résultat matériel n’est déduit d’un test PC.
+**Préversion en sources, SDK binaire non publié.** Les versions et contraintes exactes du SDK sont dans le [guide SDK](sdk-llvm22.md#-export-réellement-consommé). L'état des fournisseurs est consultable depuis le registre du Kit, sans maintenir une seconde liste de versions :
 
-| Domaine | Disponible et qualifié hors console | Limites et guides |
-|---|---|---|
-| Socle et outils | Runtime C/C++, fils d'exécution, fichiers, compilateurs, CMake, Mesa/EGL/VideoOut et session AVC optionnelle | [Export et intégration](sdk-llvm22.md), [capacités natives](capacites-orbis.md), [session AVC](videodec2.md) ; l'exécution matérielle reste distincte. |
-| Vidéo | FFmpeg 9.1 local et profil riche LGPL3, encodeurs/décodeurs VP8/VP9 (libvpx) et AV1 (libaom), décodage AV1 logiciel dav1d, surfaces vidéo | [Codecs et limites](video-codecs.md) ; qualifier chaque profil et SDK exact, pas d’accélération généralisée ni de performance console déclarées. |
-| Audio | [SDL2 2.32.10 actif](fournisseurs.md#-sdl2-23210--fournisseur-actif), primitives audio, fournisseurs Ogg/Vorbis/Opus/Opusfile local/FLAC C-C++ et SDL2_mixer, libopusenc, SoXR, SpeexDSP, WavPack, mpg123 | [Audio](audio.md), [pile Xiph](integration.md#-audio-xiph-statique-hdr) ; encode/décode hôte sur signaux originaux, liaisons D/R, pas de rendu audio réel. |
-| Images et typographie | SDL2_image et SDL2_ttf modernes, PNG/JPEG/WebP/TIFF riche, AVIF et RAW/DNG (fournisseurs), transformations ICC ; FreeType/HarfBuzz/Fontconfig riches, FriBidi/libunibreak/libass | [Images](images.md), [fournisseurs](fournisseurs.md) ; codecs raster et rendu texte qualifiés hors console, limites par profil. |
-| Métadonnées | TagLib audio et Exiv2 riche EXIF/XMP/vidéo | [Fournisseurs](fournisseurs.md) ; propriétés et métadonnées sur mires originales, ne démontrent pas le décodage multimédia. |
-| Disques et médias | ISO/UDF (libcdio, libudfread), DVDRead/DVDNav et filesystem virtuel, libbluray | [Lecteurs et preuves](video-codecs.md) ; lecture DVD-Video/BDMV synthétique hors console, ni lecteur physique ni menus BD-J qualifiés. |
-| Réseau | TLS OpenSSL/GnuTLS, libmicrohttpd HTTPS, HTTP/2, SMB2/3, curl moderne, RTMP/RTMPS, libssh client, MariaDB Connector/C | [Contrats réseau](network-contract.md) ; SQL/TLS hôte isolé, libssh liaison/PKI sans transfert réel, aucun service par défaut ; NFS reste non promu. |
-| Données et compression | SQLite VFS, XML/XSLT, JSON/plist, DOM XML, formats structurés, archives, compression zlib/XZ/BZip2/Brotli/Zstd/LZ4/LZO/libdeflate | [Fournisseurs](fournisseurs.md) ; formats et dépendances par profil, fermeture vérifiée, versions exactes dans les guides. |
-| Bibliothèques C++ | fmt/spdlog, bibliothèques de chaînes/Unicode, PCRE2, FlatBuffers, GLM 1.0.3 (en-têtes) et CrossGUID (UUID v4) | [Fournisseurs](fournisseurs.md), [GLM](integration.md#-glm-103-en-c17-et-c20), [CrossGUID](fournisseurs.md#-crossguid-statique-023--uuid-v4) ; JIT et sinks réseau non qualifiés désactivés, génération de schémas avec outil correspondant. |
-| Python | CPython 3.14.11 statique (nouveau paquet c9cef58, chemins PyConfig explicites et uname), libffi pour les appels, bibliothèque standard et dépendances, ZIP cinq formats | [Fournisseurs](fournisseurs.md), [CPython](fournisseurs.md#-cpython-statique-31411-338) ; extensions natives dynamiques et closures non exposées, le contrat runtime [#357](https://github.com/Nabouna32/PS4-Kit/issues/357) a été qualifié côté logiciel et Kodi a adopté CPython 3.14.11 ([#916](https://github.com/Nabouna32/Kodi-PS4/pull/916)) ; limites des extensions natives et validation réelle distinctes. |
+```bash
+./ps4-kit info
+./ps4-kit source --list
+```
 
-**Comment lire cet état :** « qualifié hors console » indique les preuves hôtes et/ou liaisons Orbis D/R documentées pour chaque fournisseur ; ce n'est pas une garantie de fonctionnement sur PS4. Les [changements](../CHANGELOG.md) et les guides spécialisés donnent les versions et recettes exactes, la [grille permanente](a-tester.md) conserve les essais matériels à réaliser et leurs résultats. Ne pas dupliquer ces inventaires dans les descriptions générales.
+| Domaine | Référence canonique |
+|---|---|
+| Socle C/C++, runtime et capacités natives | [SDK](sdk-llvm22.md) · [Capacités Orbis](capacites-orbis.md) |
+| Audio | [Audio et codecs](audio.md) |
+| Vidéo et disques | [Codecs, conteneurs et lecteurs](video-codecs.md) |
+| Images et typographie | [Images, polices et glyphes](images.md) |
+| Graphismes | [EGL natif](mesa-native.md) · [VideoOut](videoout.md) |
+| Réseau | [Contrats et limites](network-contract.md) |
+| Bibliothèques, données et compression, Python | [Catalogue des fournisseurs](fournisseurs.md) |
 
-**Priorités ouvertes :** [limites SMB/NFS](https://github.com/Nabouna32/PS4-Kit/issues/301), [compléter les capacités optiques](https://github.com/Nabouna32/PS4-Kit/issues/368), [interfaces protégées officiellement accessibles](https://github.com/Nabouna32/PS4-Kit/issues/335), [couverture OpenOrbis](https://github.com/Nabouna32/PS4-Kit/issues/282) et [préparation de la préversion](https://github.com/Nabouna32/PS4-Kit/issues/149). La [migration LLVM 23.1.8](https://github.com/Nabouna32/PS4-Kit/issues/294) est terminée ; maintenir le contrôle des évolutions sans reconstruire les versions historiques. Aucune utilisation de LibJbc : [mécanisme optionnel retiré des nouveaux exports](https://github.com/Nabouna32/PS4-Kit/pull/400). Aucun contournement de protection.
+> [!NOTE]
+> Les tests hôte et les liaisons Orbis Debug/Release ne prouvent pas le fonctionnement sur console. Les essais matériels et les limites sont suivis dans [la grille de qualification](a-tester.md). Ne pas déduire une qualification d'une bibliothèque simplement référencée dans le catalogue. Le Kit vise les applications ordinaires, sans contournement de protections.
 
-Mettre à jour cette vue lorsque l'état d'un domaine change ; conserver les résultats, paramètres et versions détaillés dans le guide canonique concerné.
+Les [issues ouvertes](https://github.com/Nabouna32/PS4-Kit/issues?q=is%3Aissue+is%3Aopen) contiennent les chantiers et les critères de fin. Les versions, recettes et preuves restent dans leurs guides respectifs.
 
 ## 🧭 Guides par usage
 
@@ -38,7 +39,7 @@ Mettre à jour cette vue lorsque l'état d'un domaine change ; conserver les ré
 | Mesurer les files audio | [Guide applicatif](audio.md) |
 | Gérer suspension et reprise | [Guide applicatif](lifecycle.md) |
 | Gérer les entrées | [Entrées et manettes](entrees-orbis.md) |
-| Intégrer le SDK à une application | [CMake et OpenOrbis](integration.md) |
+| Intégrer le SDK à une application | [Intégration CMake](integration.md) |
 | Choisir les fournisseurs facultatifs | [Catalogue par domaine](fournisseurs.md) |
 | Compiler avec PS4 Kit | [Premier exécutable](profil-llvm22.md) · [Construire un export](sdk-llvm22.md) |
 | Comprendre le rendu natif ou hors écran | [EGL natif](mesa-native.md) · [Rendu hors écran](mesa-offscreen.md) |
@@ -46,6 +47,14 @@ Mettre à jour cette vue lorsque l'état d'un domaine change ; conserver les ré
 | Qualifier les codecs et la 4K | [Parcours vidéo](video-codecs.md) |
 | Travailler sur les surfaces ou les performances | [Plans NV12](nv12.md) · [Mesures GPU](gpu-thread-performance.md) |
 | Actualiser l’export SDK | [Synchronisation à la demande](sdk-llvm22.md#-mise-à-jour-à-la-demande) |
+
+## 🔧 Contrats spécialisés
+
+| Besoin | Guide |
+|---|---|
+| Budgets CPU, mémoire et E/S | [Ressources](resource-budget.md) |
+| Saisie Unicode et dialogues | [Dialogues](dialog-contract.md) |
+| Sauvegardes par utilisateur | [Sauvegardes](save-contract.md) |
 
 ## 🔍 Que vérifie chaque étape ?
 
@@ -57,11 +66,3 @@ Mettre à jour cette vue lorsque l'état d'un domaine change ; conserver les ré
 | Essai sur console | Observation limitée au matériel, à la révision et au scénario exécutés. |
 
 Les [rapports techniques](evidence/) identifient les révisions contrôlées. La création d’une sonde ne démontre pas son exécution.
-
-- [CPU, mémoire et E/S (#224)](resource-budget.md)
-
-- [Vérifier les contrats réseau hors console (#220)](network-contract.md)
-- [Pixels, images et glyphes](images.md)
-- [Simuler la saisie Unicode et la fermeture des dialogues](dialog-contract.md)
-- [Simuler les transactions de sauvegarde par utilisateur](save-contract.md)
-
